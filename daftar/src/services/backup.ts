@@ -226,10 +226,10 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (!clean.app_settings.length) warnings.push('تنظیمات در فایل نیست؛ تنظیمات پیش‌فرض استفاده می‌شود.');
 
   // Cross-field invariants: row schemas and foreign keys alone are not enough for a financial ledger.
-  const categoriesById = new Map(clean.categories.map((r) => [String(r.id), r]));
-  const obligationsById = new Map(clean.obligations.map((r) => [String(r.id), r]));
-  const plansById = new Map(clean.installment_plans.map((r) => [String(r.id), r]));
-  const installmentsById = new Map(clean.installments.map((r) => [String(r.id), r]));
+  const categoriesById = new Map(clean.categories.map((r) => [String(r.id), r] as const));
+  const obligationsById = new Map(clean.obligations.map((r) => [String(r.id), r] as const));
+  const plansById = new Map(clean.installment_plans.map((r) => [String(r.id), r] as const));
+  const installmentsById = new Map(clean.installments.map((r) => [String(r.id), r] as const));
   const paidObligations = new Map<string, number>();
   const paidInstallments = new Map<string, number>();
 
