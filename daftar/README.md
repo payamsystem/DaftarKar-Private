@@ -37,10 +37,11 @@ npm run test:e2e     # Playwright end-to-end, desktop and mobile (builds & serve
 npm run test:android # the Android app on a connected emulator (see docs/ANDROID.md)
 ```
 
-* **Unit / integration / component (118 test cases currently defined)** — Jalali conversion, date ranges, money parsing
+* **Unit / integration / component (119 test cases currently defined)** — Jalali conversion, date ranges, money parsing
   and formatting, installment splitting and recurrence; finance and account balances, soft delete / restore and edits;
   receivables, payables and installments; CRM and lead conversion; projects and tasks; reminders and notifications;
   recurring growth activities; advertising metrics; reports, recycle bin, search and backup validation / restore.
+* **Rust native tests (3 currently defined)** — safe file-name handling, mobile navigation allow-list and WebView2 browser arguments.
 * **Browser E2E (17 tests currently defined)** — route rendering, RTL and Persian typography, finance flows, dashboard
   consistency, lead conversion, global search, Kanban, growth completion, backup / restore, recycle bin and mobile layout.
 * **Windows packaged-app E2E (5 tests currently defined)** — installer, launch, persistence, backup / restore and
