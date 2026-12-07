@@ -4,6 +4,9 @@ on:
   push:
     branches: [claude/blissful-pasteur-1hycbe, development, feature/android-app, main]
     paths: ['daftar/**', '.github/workflows/daftar.yml']
+  pull_request:
+    branches: [main]
+    paths: ['daftar/**', '.github/workflows/daftar.yml']
   workflow_dispatch:
 
 permissions:
