@@ -8,7 +8,7 @@ name: daftar — Android APK
 
 on:
   push:
-    branches: [development, feature/android-app, main]
+    branches: [feature/android-app, main]
     paths: ['daftar/**', '.github/workflows/daftar-android.yml']
   workflow_dispatch:
 
