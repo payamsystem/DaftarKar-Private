@@ -67,7 +67,11 @@ export class DaftarDB extends Dexie {
   activity_log!: Table<ActivityLogEntry, string>;
   notification_state!: Table<NotificationState, string>;
   backup_history!: Table<BackupRecord, string>;
-  snapshots!: Table<Snapshot, string>;\n  sync_state!: Table<SyncState, string>;\n  sync_outbox!: Table<SyncOutboxOperation, string>;\n  sync_conflicts!: Table<SyncConflict, string>;\n  sync_tombstones!: Table<SyncTombstone, string>;
+  snapshots!: Table<Snapshot, string>;
+  sync_state!: Table<SyncState, string>;
+  sync_outbox!: Table<SyncOutboxOperation, string>;
+  sync_conflicts!: Table<SyncConflict, string>;
+  sync_tombstones!: Table<SyncTombstone, string>;
 
   constructor(name: string) {
     super(name);
