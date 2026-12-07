@@ -253,8 +253,10 @@ export function validateBackup(raw: unknown): ValidationResult {
       if (obligation) {
         const expected = obligation.direction === 'receivable' ? 'income' : 'expense';
         if (type !== expected) errors.push('نوع تراکنش با جهت مطالبه یا بدهی مرتبط سازگار نیست.');
-        const key = String(obligation.id);
-        paidObligations.set(key, (paidObligations.get(key) ?? 0) + Number(tx.amount));
+        if (!tx.deletedAt) {
+          const key = String(obligation.id);
+          paidObligations.set(key, (paidObligations.get(key) ?? 0) + Number(tx.amount));
+        }
       }
     }
     if (tx.installmentId != null) {
@@ -263,8 +265,10 @@ export function validateBackup(raw: unknown): ValidationResult {
       if (installment && plan) {
         const expected = plan.direction === 'receivable' ? 'income' : 'expense';
         if (type !== expected) errors.push('نوع تراکنش با جهت طرح اقساط مرتبط سازگار نیست.');
-        const key = String(installment.id);
-        paidInstallments.set(key, (paidInstallments.get(key) ?? 0) + Number(tx.amount));
+        if (!tx.deletedAt) {
+          const key = String(installment.id);
+          paidInstallments.set(key, (paidInstallments.get(key) ?? 0) + Number(tx.amount));
+        }
       }
     }
   }
