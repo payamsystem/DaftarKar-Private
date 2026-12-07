@@ -6,6 +6,7 @@ import { accountBalances } from '@/domain/finance';
 import { createGrowthActivity, incrementGoal, createGrowthGoal, resolveGrowthActivity, setGrowthActivityActive, undoOccurrence } from '../growth';
 import { createCampaign } from '../marketing';
 import { createAccount, createTransaction } from '../finance';
+import { createInstallmentPlan, createObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
 import { exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
@@ -172,6 +173,43 @@ describe('backup', () => {
     expect(v.errors[0]).toContain('accounts');
     const future = { ...JSON.parse(JSON.stringify(b)), format: 99 };
     expect(validateBackup(future).ok).toBe(false);
+  });
+
+  it('rejects semantically invalid financial records and newer database schemas', async () => {
+    const from = await createAccount({ name: 'حساب مبدأ', type: 'bank', openingBalance: 0 });
+    const to = await createAccount({ name: 'حساب مقصد', type: 'cash', openingBalance: 0 });
+    await createTransaction({ type: 'transfer', amount: 20, date: today, accountId: from.id, toAccountId: to.id });
+
+    const obligation = await createObligation({ direction: 'receivable', counterpartyName: 'مشتری', amount: 100 });
+    await createTransaction({ type: 'income', amount: 50, date: today, accountId: from.id, obligationId: obligation.id });
+
+    await createInstallmentPlan({
+      direction: 'payable',
+      title: 'قسط‌ها',
+      counterpartyName: 'فروشنده',
+      totalAmount: 200,
+      count: 2,
+      firstDueDate: today,
+      recurrence: 'monthly',
+    });
+
+    const base = JSON.parse(JSON.stringify(await exportBackup()));
+
+    const badTransfer = JSON.parse(JSON.stringify(base));
+    badTransfer.tables.transactions.find((t: { type: string }) => t.type === 'transfer').toAccountId = null;
+    expect(validateBackup(badTransfer).ok).toBe(false);
+
+    const badDirection = JSON.parse(JSON.stringify(base));
+    badDirection.tables.transactions.find((t: { obligationId: string | null }) => t.obligationId === obligation.id).type = 'expense';
+    expect(validateBackup(badDirection).ok).toBe(false);
+
+    const incompletePlan = JSON.parse(JSON.stringify(base));
+    incompletePlan.tables.installments.pop();
+    expect(validateBackup(incompletePlan).ok).toBe(false);
+
+    const futureSchema = JSON.parse(JSON.stringify(base));
+    futureSchema.schemaVersion = 99;
+    expect(validateBackup(futureSchema).ok).toBe(false);
   });
 
   it('drops or detaches dangling references on import', async () => {
