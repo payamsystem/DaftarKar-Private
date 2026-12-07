@@ -70,6 +70,18 @@ describe('recurring growth activities', () => {
 });
 
 describe('advertising metrics', () => {
+  it('uses explicit transaction campaign attribution before the customer source campaign', async () => {
+    const channels = await db.advertising_channels.toArray();
+    const campaignA = await createCampaign({ name: 'کمپین صریح', channelId: channels[0].id });
+    const campaignB = await createCampaign({ name: 'کمپین جذب مشتری', channelId: channels[1].id });
+    const customer = await createCustomer({ fullName: 'مشتری کمپین دوم', campaignId: campaignB.id });
+    const account = await createAccount({ name: 'حساب کمپین', type: 'bank', openingBalance: 0 });
+    await createTransaction({ type: 'income', amount: 1_000, date: today, accountId: account.id, customerId: customer.id, campaignId: campaignA.id });
+    const txs = await db.transactions.toArray();
+    expect(campaignMetrics(campaignA, txs, [], [customer]).revenue).toBe(1_000);
+    expect(campaignMetrics(campaignB, txs, [], [customer]).revenue).toBe(0);
+  });
+
   it('connects ad expenses to campaigns and never invents missing metrics', async () => {
     const acc = await createAccount({ name: 'بانک', type: 'bank', openingBalance: 0 });
     const divar = (await db.advertising_channels.toArray()).find((c) => c.name === 'دیوار')!;
