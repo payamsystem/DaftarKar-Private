@@ -27,6 +27,7 @@ import type {
   Task,
   Transaction,
 } from './types';
+import type { SyncConflict, SyncOutboxOperation, SyncState, SyncTombstone } from '@/sync/types';
 
 /**
  * Local-first relational database on top of IndexedDB (via Dexie).
