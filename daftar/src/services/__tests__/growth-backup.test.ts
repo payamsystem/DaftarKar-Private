@@ -5,7 +5,7 @@ import { adSpend, campaignMetrics, channelMetrics } from '@/domain/advertising';
 import { accountBalances } from '@/domain/finance';
 import { createGrowthActivity, incrementGoal, createGrowthGoal, resolveGrowthActivity, setGrowthActivityActive, undoOccurrence } from '../growth';
 import { createCampaign } from '../marketing';
-import { createAccount, createTransaction } from '../finance';
+import { createAccount, createTransaction, deleteTransaction } from '../finance';
 import { createInstallmentPlan, createObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
@@ -181,7 +181,9 @@ describe('backup', () => {
     await createTransaction({ type: 'transfer', amount: 20, date: today, accountId: from.id, toAccountId: to.id });
 
     const obligation = await createObligation({ direction: 'receivable', counterpartyName: 'مشتری', amount: 100 });
-    await createTransaction({ type: 'income', amount: 50, date: today, accountId: from.id, obligationId: obligation.id });
+    const oldPayment = await createTransaction({ type: 'income', amount: 50, date: today, accountId: from.id, obligationId: obligation.id });
+    await deleteTransaction(oldPayment.id);
+    await createTransaction({ type: 'income', amount: 100, date: today, accountId: from.id, obligationId: obligation.id });
 
     await createInstallmentPlan({
       direction: 'payable',
@@ -194,13 +196,14 @@ describe('backup', () => {
     });
 
     const base = JSON.parse(JSON.stringify(await exportBackup()));
+    expect(validateBackup(base).ok).toBe(true); // deleted payments must not count toward outstanding totals
 
     const badTransfer = JSON.parse(JSON.stringify(base));
     badTransfer.tables.transactions.find((t: { type: string }) => t.type === 'transfer').toAccountId = null;
     expect(validateBackup(badTransfer).ok).toBe(false);
 
     const badDirection = JSON.parse(JSON.stringify(base));
-    badDirection.tables.transactions.find((t: { obligationId: string | null }) => t.obligationId === obligation.id).type = 'expense';
+    badDirection.tables.transactions.find((t: { obligationId: string | null; deletedAt: string | null }) => t.obligationId === obligation.id && !t.deletedAt).type = 'expense';
     expect(validateBackup(badDirection).ok).toBe(false);
 
     const incompletePlan = JSON.parse(JSON.stringify(base));
