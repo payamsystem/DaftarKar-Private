@@ -268,10 +268,18 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
-          profile: pixel_6
+          # The app is offline-first and does not require Google Play Services.
+          # Use the lean AOSP image to avoid background GMS processes on the CI device.
+          target: default
+          profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-boot-timeout: 900
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-spellchecker: true
+          # Always boot a clean AVD; the custom options replace the action defaults.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           working-directory: daftar
           script: bash android-e2e/ci-device.sh "$(ls android-release/Daftar-*-android*.apk | grep -v -- '-debug\.apk$' | head -n1)" "$(ls android-release/Daftar-*-android-debug.apk | head -n1)"
 
