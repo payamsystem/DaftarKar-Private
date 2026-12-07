@@ -37,19 +37,16 @@ npm run test:e2e     # Playwright end-to-end, desktop and mobile (builds & serve
 npm run test:android # the Android app on a connected emulator (see docs/ANDROID.md)
 ```
 
-* **Unit / integration (62 tests)** — Jalali conversion (round‑trips 8 years of days), date ranges, money parsing
-  and formatting, integer installment splitting, recurrence; finance (income/expense/transfer, balances, soft delete
-  & restore, edits), receivables/payables (partial & full payments, overpayment protection), installments
-  (generation, status, structural‑edit protection, cancellation, reminder roll‑forward), CRM (lead creation,
-  conversion, "no follow‑up needed", follow‑up completion/snooze), projects (deadline math, urgency ordering,
-  progress from tasks, timeline, project ↔ finance, revenue vs. estimated profit), recurring growth activities
-  (occurrence generation, late completion → missed occurrences, undo), advertising metrics (never invents CPL/CPC),
-  reports, recycle bin, and backup (export → validate → replace/merge restore → undo snapshot, malformed files,
-  dangling references).
-* **End‑to‑end (10 tests)** — every route renders without runtime errors, no login, RTL + Vazirmatn, finance flows
-  keep dashboard numbers consistent, lead → customer conversion, global search, kanban, one‑click growth
-  completion, backup → wipe → restore, delete → recycle bin → restore, mobile bottom nav / FAB / no horizontal
-  overflow.
+* **Unit / integration / component (118 test cases currently defined)** — Jalali conversion, date ranges, money parsing
+  and formatting, installment splitting and recurrence; finance and account balances, soft delete / restore and edits;
+  receivables, payables and installments; CRM and lead conversion; projects and tasks; reminders and notifications;
+  recurring growth activities; advertising metrics; reports, recycle bin, search and backup validation / restore.
+* **Browser E2E (17 tests currently defined)** — route rendering, RTL and Persian typography, finance flows, dashboard
+  consistency, lead conversion, global search, Kanban, growth completion, backup / restore, recycle bin and mobile layout.
+* **Windows packaged-app E2E (5 tests currently defined)** — installer, launch, persistence, backup / restore and
+  re-installation without losing the local database.
+* **Android emulator E2E (21 tests currently defined)** — installation, app navigation, local persistence, reminders,
+  backup / restore, privacy page and Android system back navigation.
 
 In the Claude Code cloud environment Playwright uses the pre‑installed Chromium automatically; elsewhere run
 `npx playwright install chromium` once.
