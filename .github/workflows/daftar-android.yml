@@ -1,11 +1,10 @@
 name: daftar — Android APK
 
 # Builds the Android app, checks the APK's identity, then installs and exercises it on an emulator.
-# The Windows desktop workflow (daftar.yml) is separate and unchanged.
+# The Windows desktop workflow (daftar.yml) runs separately.
 #
-# Signing: with the ANDROID_* repository secrets the APK is signed with the project's release key.
-# Without them it is signed with a throw-away debug key, named "…-test-signed.apk" and marked as a
-# TESTING artifact — such a file must never be published as a release.
+# Only main may access the ANDROID_* release-signing secrets. Development and feature builds use a
+# throw-away debug key, are named "…-test-signed.apk" and are marked as TESTING artifacts — never publish them.
 
 on:
   push:
@@ -90,10 +89,10 @@ jobs:
       - name: Release signing key (when configured)
         id: signing
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          KEYSTORE_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
           set -euo pipefail
           present=0
@@ -137,7 +136,7 @@ jobs:
         env:
           SIGNING_CONFIGURED: ${{ steps.signing.outputs.configured }}
           # optional: SHA-256 fingerprint of the release certificate, to detect a swapped key
-          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+          EXPECTED_CERT_SHA256: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_SIGNING_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
           apk=$(ls android-release/Daftar-*-android*.apk | grep -v -- '-debug\.apk$' | head -n1)
