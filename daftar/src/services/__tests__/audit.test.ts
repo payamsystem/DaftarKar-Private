@@ -15,9 +15,9 @@ import { globalSearch } from '@/domain/search';
 import { matchesQuery } from '@/lib/text';
 import { addDays, localDateOf, todayISO } from '@/lib/dates';
 import { createAccount, createTransaction, deleteTransaction, restoreTransaction, updateTransaction } from '../finance';
-import { createInstallmentPlan, createObligation, payInstallment, recordObligationPayment, setObligationCancelled, setPlanCancelled } from '../obligations';
+import { createInstallmentPlan, createObligation, payInstallment, recordObligationPayment, setObligationCancelled, setPlanCancelled, updateObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createFollowUp, createLead } from '../crm';
-import { createProject, createTask, setProjectStatus, setTaskStatus } from '../projects';
+import { createProject, createTask, setProjectStatus, setTaskStatus, updateProject, updateTask } from '../projects';
 import { completeReminder, setEntityReminder, setPlanReminder } from '../reminders';
 import { createGrowthActivity, resolveGrowthActivity } from '../growth';
 import { exportBackup, importBackup, validateBackup } from '../backup';
@@ -359,5 +359,58 @@ describe('search', () => {
     }
     expect(globalSearch(data, '   ').transactions).toHaveLength(0);
     expect(matchesQuery('علي', 'علی')).toBe(true);
+  });
+});
+
+
+describe('relative reminders follow optional due dates', () => {
+  it('hides relative reminders when an anchor date is removed and re-arms them when restored', async () => {
+    const task = await createTask({ title: 'تسک دارای موعد', dueDate: d(5) });
+    const project = await createProject({ name: 'پروژه دارای موعد', deadline: d(5) });
+    const obligation = await createObligation({ direction: 'receivable', counterpartyName: 'طرف حساب', amount: 100, dueDate: d(5) });
+
+    await setEntityReminder('task', task.id, 'یادآوری تسک', d(5), 2, 'high');
+    await setEntityReminder('project', project.id, 'یادآوری پروژه', d(5), 2, 'high');
+    await setEntityReminder('obligation', obligation.id, 'یادآوری مطالبه', d(5), 2, 'high');
+
+    const readLinkedReminders = async () => [
+      await db.reminders.where('[entityType+entityId]').equals(['task', task.id]).first(),
+      await db.reminders.where('[entityType+entityId]').equals(['project', project.id]).first(),
+      await db.reminders.where('[entityType+entityId]').equals(['obligation', obligation.id]).first(),
+    ];
+    const makeGuard = async () => reminderLinkGuard({
+      tasks: await db.tasks.toArray(),
+      projects: await db.projects.toArray(),
+      obligations: await db.obligations.toArray(),
+      installment_plans: await db.installment_plans.toArray(),
+      installments: await db.installments.toArray(),
+      transactions: await db.transactions.toArray(),
+      follow_ups: await db.follow_ups.toArray(),
+      customers: await db.customers.toArray(),
+      leads: await db.leads.toArray(),
+      growth_activities: await db.growth_activities.toArray(),
+    }, today);
+
+    let reminders = (await readLinkedReminders()).filter((r): r is NonNullable<typeof r> => !!r);
+    expect(reminders).toHaveLength(3);
+    let guard = await makeGuard();
+    reminders.forEach((r) => expect(guard(r)).toBe(true));
+
+    await updateTask(task.id, { title: 'تسک دارای موعد', dueDate: null });
+    await updateProject(project.id, { name: 'پروژه دارای موعد', deadline: null });
+    await updateObligation(obligation.id, { direction: 'receivable', counterpartyName: 'طرف حساب', amount: 100, dueDate: null });
+
+    reminders = (await readLinkedReminders()).filter((r): r is NonNullable<typeof r> => !!r);
+    guard = await makeGuard();
+    reminders.forEach((r) => expect(guard(r)).toBe(false));
+
+    await updateTask(task.id, { title: 'تسک دارای موعد', dueDate: d(10) });
+    await updateProject(project.id, { name: 'پروژه دارای موعد', deadline: d(10) });
+    await updateObligation(obligation.id, { direction: 'receivable', counterpartyName: 'طرف حساب', amount: 100, dueDate: d(10) });
+
+    reminders = (await readLinkedReminders()).filter((r): r is NonNullable<typeof r> => !!r);
+    expect(reminders.map((r) => r.date)).toEqual([d(8), d(8), d(8)]);
+    guard = await makeGuard();
+    reminders.forEach((r) => expect(guard(r)).toBe(true));
   });
 });

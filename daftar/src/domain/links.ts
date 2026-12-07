@@ -66,17 +66,17 @@ export function reminderLinkGuard(d: LinkData, today: string): (r: Reminder) => 
     switch (r.entityType) {
       case 'task': {
         const t = tasks.get(id);
-        return !!t && isTaskOpen(t);
+        return !!t && isTaskOpen(t) && (r.offsetDays == null || !!t.dueDate);
       }
       case 'project': {
         const p = projects.get(id);
-        return !!p && isProjectOpen(p);
+        return !!p && isProjectOpen(p) && (r.offsetDays == null || !!p.deadline);
       }
       case 'obligation': {
         const o = obligations.get(id);
         if (!o || o.deletedAt || o.cancelledAt) return false;
         paidOb ??= paidByObligation(d.transactions);
-        return obligationSummary(o, paidOb.get(id) ?? 0, today).remaining > 0;
+        return obligationSummary(o, paidOb.get(id) ?? 0, today).remaining > 0 && (r.offsetDays == null || !!o.dueDate);
       }
       case 'installment_plan': {
         const p = plans.get(id);

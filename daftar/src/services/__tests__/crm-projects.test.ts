@@ -17,7 +17,7 @@ import {
   setLeadStatus,
   snoozeFollowUp,
 } from '../crm';
-import { createProject, createTask, setProjectStatus, setTaskStatus, snoozeTask, updateProject } from '../projects';
+import { createProject, createTask, setProjectStatus, setTaskStatus, snoozeTask, updateProject, updateTask } from '../projects';
 import { convertIdeaToProject, convertIdeaToTask, createIdea } from '../content';
 import { freshDb } from '@/test/helpers';
 import { addDays, todayISO } from '@/lib/dates';
@@ -156,6 +156,15 @@ describe('projects & tasks', () => {
     expect(isTaskOverdue(t1, today)).toBe(true);
     await snoozeTask(t1.id);
     expect((await db.tasks.get(t1.id))!.dueDate).toBe(d(1));
+  });
+
+  it('rejects missing idea links and preserves an unchanged link to a soft-deleted idea', async () => {
+    await expect(createTask({ title: 'بدون ایده معتبر', ideaId: 'missing-idea' })).rejects.toThrow('ایده');
+    const idea = await createIdea({ title: 'ایده مرتبط' });
+    const task = await convertIdeaToTask(idea.id);
+    await db.ideas.update(idea.id, { deletedAt: new Date().toISOString() });
+    await expect(updateTask(task.id, { title: 'ویرایش تسک', ideaId: idea.id })).resolves.toBeUndefined();
+    expect((await db.tasks.get(task.id))?.ideaId).toBe(idea.id);
   });
 
   it('converts ideas into a project or a task', async () => {
