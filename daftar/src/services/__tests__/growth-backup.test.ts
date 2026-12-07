@@ -215,6 +215,29 @@ describe('backup', () => {
     expect(validateBackup(futureSchema).ok).toBe(false);
   });
 
+  it('detaches children when a required parent row is dropped', async () => {
+    const account = await createAccount({ name: 'حساب اقساط', type: 'bank', openingBalance: 0 });
+    const plan = await createInstallmentPlan({
+      direction: 'payable',
+      title: 'طرح حذف‌شده',
+      counterpartyName: 'فروشنده',
+      totalAmount: 200,
+      count: 2,
+      firstDueDate: today,
+      recurrence: 'monthly',
+    });
+    const installment = (await db.installments.where('planId').equals(plan.id).first())!;
+    await createTransaction({ type: 'expense', amount: installment.amount, date: today, accountId: account.id, installmentId: installment.id });
+
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    backup.tables.installment_plans = [];
+    const result = validateBackup(backup);
+    expect(result.ok).toBe(true);
+    expect(result.data!.tables.installments).toHaveLength(0);
+    const tx = (result.data!.tables.transactions as { installmentId: string | null }[]).find((row) => row.installmentId === null);
+    expect(tx).toBeTruthy();
+  });
+
   it('drops or detaches dangling references on import', async () => {
     const acc = await createAccount({ name: 'بانک', type: 'bank', openingBalance: 0 });
     await createTransaction({ type: 'income', amount: 100, date: today, accountId: acc.id, categoryId: await cat(db, 'income', 'مشاوره') });

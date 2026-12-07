@@ -200,26 +200,37 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (errors.length) return { ok: false, errors, warnings, counts };
 
   // relationships
-  const ids = Object.fromEntries(DATA_TABLES.map((t) => [t, new Set(clean[t].map((r) => r.id as string))])) as Record<DataTableName, Set<string>>;
   let nulled = 0;
   let dropped = 0;
-  for (const t of Object.keys(FK) as DataTableName[]) {
-    const required = REQUIRED_FK[t] ?? [];
-    clean[t] = clean[t].filter((r) => {
-      for (const [col, ref] of FK[t]!) {
-        const v = r[col] as string | null;
-        if (v && !ids[ref].has(v)) {
-          if (required.includes(col)) {
-            dropped++;
-            return false;
+  let relationshipsChanged = true;
+  // Iterate until stable: dropping a required child (e.g. an installment with a missing plan)
+  // can invalidate optional references to that child (e.g. a transaction's installmentId).
+  while (relationshipsChanged) {
+    relationshipsChanged = false;
+    const ids = Object.fromEntries(DATA_TABLES.map((tableName) => {
+      const keyField = tableName === 'notification_state' ? 'key' : 'id';
+      return [tableName, new Set(clean[tableName].map((r) => String(r[keyField])))] as const;
+    })) as Record<DataTableName, Set<string>>;
+    for (const t of Object.keys(FK) as DataTableName[]) {
+      const required = REQUIRED_FK[t] ?? [];
+      clean[t] = clean[t].filter((r) => {
+        for (const [col, ref] of FK[t]!) {
+          const v = r[col] as string | null;
+          if (v && !ids[ref].has(v)) {
+            if (required.includes(col)) {
+              dropped++;
+              relationshipsChanged = true;
+              return false;
+            }
+            r[col] = null;
+            nulled++;
+            relationshipsChanged = true;
           }
-          r[col] = null;
-          nulled++;
         }
-      }
-      return true;
-    });
-    counts[t] = clean[t].length;
+        return true;
+      });
+      counts[t] = clean[t].length;
+    }
   }
   if (nulled) warnings.push(`${nulled} ارتباط به رکوردهای ناموجود اشاره داشت و حذف شد.`);
   if (dropped) warnings.push(`${dropped} رکورد به دلیل وابستگی به داده ناموجود کنار گذاشته شد.`);
