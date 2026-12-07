@@ -80,7 +80,12 @@ describe('Dexie sync schema v2', () => {
     await db.sync_tombstones.add(tombstone);
 
     expect(await db.sync_state.get('local')).toMatchObject({ deviceId: 'device-1' });
-    expect(await db.sync_outbox.where('[workspaceId+status+createdAt]').count()).toBe(1);
+    expect(
+      await db.sync_outbox
+        .where('[workspaceId+status+createdAt]')
+        .equals(['workspace-1', 'pending', '2026-12-07T00:00:00.000Z'])
+        .count(),
+    ).toBe(1);
     await expect(db.sync_tombstones.add({ ...tombstone, id: 'tombstone-2' })).rejects.toMatchObject({
       name: 'ConstraintError',
     });
