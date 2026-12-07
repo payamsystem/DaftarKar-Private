@@ -10,6 +10,9 @@ on:
   push:
     branches: [feature/android-app, main]
     paths: ['daftar/**', '.github/workflows/daftar-android.yml']
+  pull_request:
+    branches: [main]
+    paths: ['daftar/**', '.github/workflows/daftar-android.yml']
   workflow_dispatch:
 
 permissions:
@@ -36,6 +39,26 @@ jobs:
       signing: ${{ steps.verify.outputs.signing }}
     steps:
       - uses: actions/checkout@v4
+
+      # This job builds APKs but does not boot an emulator. Remove large runner-image
+      # components that are not needed here, while keeping the Android SDK, build-tools,
+      # NDK and command-line tools required by Gradle/Tauri.
+      - name: Reclaim runner disk space
+        run: |
+          set -euo pipefail
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/hostedtoolcache/CodeQL /usr/local/share/powershell
+          if [ -n "${ANDROID_HOME:-}" ]; then
+            sudo rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/system-images" "$ANDROID_HOME/sources"
+          fi
+          echo "Disk after cleanup:"
+          df -h /
+          test "$(df --output=avail / | tail -n1 | tr -d ' ')" -gt 1048576 || {
+            echo "::error::Less than 1 GiB remains after runner cleanup"
+            exit 1
+          }
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -49,9 +72,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: daftar/src-tauri -> target
+
+      # Deliberately do not use rust-cache on this disk-constrained Android job.
+      # Its post-job cargo metadata/cache finalization previously exhausted the runner
+      # after the APK had already built and uploaded. The emulator job is isolated below.
 
       - run: npm ci
       - run: npm run typecheck
