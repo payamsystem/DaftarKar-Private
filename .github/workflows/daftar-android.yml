@@ -163,7 +163,7 @@ jobs:
           EXPECTED_CERT_SHA256: ${{ github.ref == 'refs/heads/main' && secrets.ANDROID_SIGNING_CERT_SHA256 || '' }}
         run: |
           set -euo pipefail
-          apk=$(ls android-release/Daftar-*-android*.apk | grep -v -- '-debug\\.apk$' | head -n1)
+          apk=$(ls android-release/Daftar-*-android*.apk | grep -v -- '-debug\.apk$' | head -n1)
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)
           badging=$("$tools/aapt2" dump badging "$apk")
           echo "$badging" | grep -E "^(package|minSdkVersion|targetSdkVersion|native-code|uses-permission)"
@@ -191,7 +191,7 @@ jobs:
           done
 
           if echo "$badging" | grep -q "application-debuggable"; then fail "the release-profile APK is debuggable"; fi
-          if unzip -l "$apk" | grep -Eq "\\.map$"; then fail "source maps in the APK"; fi
+          if unzip -l "$apk" | grep -Eq "\.map$"; then fail "source maps in the APK"; fi
 
           certs=$("$tools/apksigner" verify --verbose --print-certs "$apk")
           echo "$certs" | grep -E "^Verifies|Verified using|Signer #1 certificate (DN|SHA-256)"
@@ -210,7 +210,7 @@ jobs:
             case "$apk" in *test-signed*) ;; *) fail "no signing secrets, but the APK is not named as a test build" ;; esac
             signing="DEBUG KEY — TESTING ARTIFACT, NOT FOR PUBLISHING"
             echo "signing=testing" >> "$GITHUB_OUTPUT"
-            printf '%s\\n' \
+            printf '%s\n' \
               "This APK is a TESTING artifact." \
               "It is signed with a throw-away debug key, not with the project's release key." \
               "Do not publish it: an update signed with the real key cannot be installed over it." \
@@ -273,7 +273,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           working-directory: daftar
-          script: bash android-e2e/ci-device.sh "$(ls android-release/Daftar-*-android*.apk | grep -v -- '-debug\\.apk$' | head -n1)" "$(ls android-release/Daftar-*-android-debug.apk | head -n1)"
+          script: bash android-e2e/ci-device.sh "$(ls android-release/Daftar-*-android*.apk | grep -v -- '-debug\.apk$' | head -n1)" "$(ls android-release/Daftar-*-android-debug.apk | head -n1)"
 
       - uses: actions/upload-artifact@v4
         if: always()
