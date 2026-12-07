@@ -1,48 +1,21 @@
-# Contributing to Daftar (دفتر کار)
+# Contributing to the private DaftarKar workspace
 
-Thank you for your interest in contributing! This document explains how to work with the repository.
+This repository is the private, independent development workspace for Daftar (دفتر کار).
 
-## Code of Conduct
+## Repository and branch rules
 
-- Be respectful and constructive
-- Persian and English are both welcome in issues and discussions
+- Do all development in this private repository: `payamsystem/DaftarKar-Private`.
+- The working branch is `development`; `main` is the internal stable baseline.
+- Create feature and fix branches from `development` when work needs isolation.
+- Push changes only to this private repository.
+- **Do not add the public upstream as a Git remote, sync from it, open issues or pull requests against it, or push any development changes to the upstream repository or the public fork.**
+- Do not publish builds or artifacts from this private workspace without explicit approval.
 
-## How to Contribute
+The original project is available at https://github.com/Tigerir43/DaftarKar for provenance and license history only. The MIT license and copyright notices must remain in redistributed copies.
 
-### 1. Fork the Repository
+## Development checks
 
-Click **Fork** on https://github.com/Tigerir43/DaftarKar to create your own copy.
-
-### 2. Clone Your Fork
-
-```bash
-git clone https://github.com/<your-username>/DaftarKar.git
-cd DaftarKar
-```
-
-### 3. Keep the Remote in Sync
-
-```bash
-git remote add upstream https://github.com/Tigerir43/DaftarKar.git
-git fetch upstream
-```
-
-### 4. Create a Branch
-
-```bash
-git checkout -b feature/my-improvement
-# or
-git checkout -b fix/bug-description
-```
-
-Branch naming:
-- `feature/` — new features
-- `fix/` — bug fixes
-- `docs/` — documentation only
-- `refactor/` — code changes that neither fix bugs nor add features
-- `chore/` — build, CI, dependencies
-
-### 5. Make Your Changes
+The application lives in `daftar/`.
 
 ```bash
 cd daftar
@@ -50,48 +23,41 @@ npm ci
 npm run typecheck
 npm run lint
 npm test
+npm run build
 ```
 
-Ensure all checks pass before committing.
-
-### 6. Commit
+Platform checks:
 
 ```bash
-git add <files>
-git commit -m "feat: add ..."
+npm run test:e2e
+npm run test:desktop
+npm run test:android
+cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Follow [Conventional Commits](https://www.conventionalcommits.org/):
-- `feat:` — new feature
-- `fix:` — bug fix
-- `docs:` — documentation
-- `refactor:` — code change
-- `test:` — tests
-- `chore:` — build/tooling
+Desktop and Android packaged-app tests require their respective platforms and test devices/emulators. Do not mark a check as passed unless it has actually been run.
 
-### 7. Push and Open a Pull Request
+## Branch naming
 
-```bash
-git push origin feature/my-improvement
-```
+- `feature/` — new features
+- `fix/` — bug fixes
+- `docs/` — documentation only
+- `refactor/` — code changes that neither fix bugs nor add features
+- `chore/` — build, CI, dependencies
 
-Then open a PR on GitHub against the `main` branch of `Tigerir43/DaftarKar`.
+## Development conventions
 
-## Development Notes
-
-- The app lives entirely inside `daftar/`. The top level contains CI workflows and documentation only.
 - UI is Persian / RTL — test with RTL direction.
 - Money is stored as integer تومان. Dates are ISO `YYYY-MM-DD`, displayed in Jalali.
-- The platform abstraction layer is `daftar/src/platform/`. Don't let UI code check the platform directly.
+- Platform-specific code belongs in `daftar/src/platform/`; pages and services should not check the platform directly.
+- Database schema changes require a new Dexie version and a corresponding backup schema update. Never edit an already-released migration in place.
+- Keep backup/restore, financial calculations, and notification scheduling covered by regression tests.
 
-## Areas That Need Help
+## Internal review
 
-- Additional E2E test coverage
-- Accessibility improvements
-- Performance optimization for large datasets
-- Documentation translations
-- Android-specific improvements
+Before merging into `main` in this private repository:
 
-## Questions?
-
-Open an issue for discussion before starting large changes.
+1. Review the full diff and its effect on existing modules.
+2. Run the relevant typecheck, lint, unit, browser, and platform tests.
+3. Confirm that no secrets, signing keys, personal data, or unrelated build artifacts are committed.
+4. Confirm that no change has been sent to the public upstream or public fork.
