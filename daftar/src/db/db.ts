@@ -27,6 +27,7 @@ import type {
   Task,
   Transaction,
 } from './types';
+import type { SyncConflict, SyncOutboxOperation, SyncState, SyncTombstone } from '@/sync/types';
 
 /**
  * Local-first relational database on top of IndexedDB (via Dexie).
@@ -67,15 +68,20 @@ export class DaftarDB extends Dexie {
   notification_state!: Table<NotificationState, string>;
   backup_history!: Table<BackupRecord, string>;
   snapshots!: Table<Snapshot, string>;
+  sync_state!: Table<SyncState, string>;
+  sync_outbox!: Table<SyncOutboxOperation, string>;
+  sync_conflicts!: Table<SyncConflict, string>;
+  sync_tombstones!: Table<SyncTombstone, string>;
 
   constructor(name: string) {
     super(name);
-    this.version(1).stores({
+    // Version 1 is the released business schema. Version 2 adds internal sync
+    // stores while preserving all existing business tables and records.
+    const businessStores = {
       app_settings: 'id',
       categories: 'id, kind, &[kind+name], order',
       accounts: 'id, &name, type, isActive, order',
-      transactions:
-        'id, type, date, accountId, toAccountId, categoryId, customerId, projectId, campaignId, obligationId, installmentId, deletedAt, [type+date]',
+      transactions: 'id, type, date, accountId, toAccountId, categoryId, customerId, projectId, campaignId, obligationId, installmentId, deletedAt, [type+date]',
       obligations: 'id, direction, customerId, projectId, dueDate, deletedAt',
       installment_plans: 'id, direction, customerId, projectId, firstDueDate, deletedAt',
       installments: 'id, planId, dueDate, &[planId+seq]',
@@ -98,6 +104,14 @@ export class DaftarDB extends Dexie {
       notification_state: 'key',
       backup_history: 'id, at',
       snapshots: 'id, at',
+    };
+    this.version(1).stores(businessStores);
+    this.version(2).stores({
+      ...businessStores,
+      sync_state: 'id, workspaceId, deviceId',
+      sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
+      sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
+      sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
     });
   }
 }

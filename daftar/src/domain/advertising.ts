@@ -62,7 +62,7 @@ export function campaignMetrics(
         !t.deletedAt &&
         t.type === 'income' &&
         within(t.date) &&
-        (t.campaignId === campaign.id || (!!t.customerId && ids.has(t.customerId))),
+        (t.campaignId === campaign.id || (!t.campaignId && !!t.customerId && ids.has(t.customerId))),
     )
     .reduce((s, t) => s + t.amount, 0);
   return finish(spend, campLeads.length, campCustomers.length, revenue);

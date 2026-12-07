@@ -2,7 +2,10 @@ name: daftar — verify & Windows desktop build
 
 on:
   push:
-    branches: [claude/blissful-pasteur-1hycbe, feature/android-app, main]
+    branches: [claude/blissful-pasteur-1hycbe, development, feature/android-app, main]
+    paths: ['daftar/**', '.github/workflows/daftar.yml']
+  pull_request:
+    branches: [main]
     paths: ['daftar/**', '.github/workflows/daftar.yml']
   workflow_dispatch:
 
@@ -40,6 +43,7 @@ jobs:
       - run: npm run build
 
   windows:
+    if: github.ref != 'refs/heads/development' || github.event_name == 'workflow_dispatch'
     name: Windows installer (Tauri) + packaged-app E2E
     needs: verify
     runs-on: windows-latest

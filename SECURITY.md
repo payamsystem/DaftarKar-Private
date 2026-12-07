@@ -2,19 +2,14 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Daftar (دفتر کار), please report it **privately** so it can be fixed before public disclosure.
+This is a private, independent working copy of Daftar (دفتر کار).
 
-**Do not open a public GitHub issue for security vulnerabilities.**
+- Report security findings privately to the owner of this private repository.
+- If GitHub private vulnerability reporting is enabled for this repository, use that channel.
+- Otherwise, contact the repository owner through a private channel.
+- Do not open public issues or pull requests on the upstream repository or the public fork for findings discovered in this private workspace.
 
-### How to Report
-
-Send an email to the maintainer with:
-- A description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
-
-The maintainer will acknowledge receipt within 48 hours and provide a timeline for a fix.
+No public security-reporting email address is published in this repository.
 
 ## Scope
 
@@ -29,7 +24,7 @@ Out of scope:
 
 ## Security Notes
 
-- Daftar is a **local-first** app — business data never leaves the device under normal operation.
+- Daftar is a **local-first** app — business data is not sent to an application backend under normal operation.
 - No cloud accounts, no login, no server-side processing.
 - Backup files contain unencrypted business data — treat them like any sensitive document.
-- The Android app requests only the `POST_NOTIFICATIONS` permission. No `INTERNET`, no storage access.
+- The Android release app requests only the `POST_NOTIFICATIONS` permission. It does not request `INTERNET` or broad storage access.

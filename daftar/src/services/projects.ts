@@ -203,7 +203,7 @@ const TASK_TABLES = () => {
   return [d.tasks, d.projects, d.customers, d.categories, d.ideas, d.activity_log, d.reminders];
 };
 
-async function validateTask(input: TaskInput) {
+async function validateTask(input: TaskInput, existing?: Task) {
   const d = db();
   const status = input.status ?? 'todo';
   assert(status in TASK_STATUS, 'وضعیت تسک نامعتبر است.');
@@ -216,6 +216,11 @@ async function validateTask(input: TaskInput) {
     const c = await d.categories.get(input.categoryId);
     assert(c && c.kind === 'task', 'دسته تسک نامعتبر است.');
   }
+  const ideaId = input.ideaId || null;
+  if (ideaId) {
+    const idea = await d.ideas.get(ideaId);
+    assert(idea && (!idea.deletedAt || existing?.ideaId === ideaId), 'ایده انتخاب‌شده وجود ندارد یا حذف شده است.');
+  }
   const est = input.estimateMinutes;
   assert(est == null || (Number.isInteger(est) && est >= 0 && est <= 100000), 'زمان تخمینی نامعتبر است.');
   return {
@@ -224,7 +229,7 @@ async function validateTask(input: TaskInput) {
     projectId,
     customerId,
     categoryId: input.categoryId || null,
-    ideaId: input.ideaId || null,
+    ideaId,
     dueDate: optDate(input.dueDate, 'تاریخ سررسید'),
     dueTime: optTime(input.dueTime),
     priority,
@@ -262,7 +267,7 @@ export async function updateTask(id: ID, input: TaskInput): Promise<void> {
   await d.transaction('rw', TASK_TABLES(), async () => {
     const before = await d.tasks.get(id);
     assert(before && !before.deletedAt, 'تسک پیدا نشد.');
-    const data = await validateTask(input);
+    const data = await validateTask(input, before);
     const completedAt = data.status === 'done' ? (before.completedAt ?? now()) : null;
     await d.tasks.update(id, { ...data, completedAt, updatedAt: now() });
     if (before.status !== 'done' && data.status === 'done' && data.projectId) {

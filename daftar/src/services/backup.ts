@@ -137,8 +137,13 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (!raw || typeof raw !== 'object') return { ok: false, errors: ['فایل انتخاب‌شده ساختار پشتیبان معتبر ندارد.'], warnings, counts };
   const f = raw as Partial<BackupFile>;
   if (f.app !== BACKUP_APP_ID) return { ok: false, errors: ['این فایل، پشتیبان «دفتر کار» نیست.'], warnings, counts };
-  if (typeof f.format !== 'number' || f.format > BACKUP_FORMAT)
-    return { ok: false, errors: ['نسخه فایل پشتیبان جدیدتر از این برنامه است. ابتدا برنامه را به‌روزرسانی کنید.'], warnings, counts };
+  if (typeof f.format !== 'number' || !Number.isSafeInteger(f.format) || f.format < 1 || f.format > BACKUP_FORMAT)
+    return { ok: false, errors: ['نسخه فایل پشتیبان معتبر نیست یا با این برنامه سازگار نیست.'], warnings, counts };
+  if (f.schemaVersion != null && (typeof f.schemaVersion !== 'number' || !Number.isSafeInteger(f.schemaVersion) || f.schemaVersion < 1))
+    return { ok: false, errors: ['نسخه ساختار پایگاه داده در فایل پشتیبان معتبر نیست.'], warnings, counts };
+  if (typeof f.schemaVersion === 'number' && f.schemaVersion > DB_SCHEMA_VERSION)
+    return { ok: false, errors: ['ساختار این فایل پشتیبان جدیدتر از این نسخه برنامه است. ابتدا برنامه را به‌روزرسانی کنید.'], warnings, counts };
+  if (f.schemaVersion == null) warnings.push('نسخه ساختار پایگاه داده در فایل مشخص نیست؛ سازگاری آن کامل قابل تضمین نیست.');
   if (!f.tables || typeof f.tables !== 'object') return { ok: false, errors: ['جدول‌های داده در فایل پیدا نشد.'], warnings, counts };
 
   const clean = {} as Record<DataTableName, Record<string, unknown>[]>;
@@ -195,30 +200,106 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (errors.length) return { ok: false, errors, warnings, counts };
 
   // relationships
-  const ids = Object.fromEntries(DATA_TABLES.map((t) => [t, new Set(clean[t].map((r) => r.id as string))])) as Record<DataTableName, Set<string>>;
   let nulled = 0;
   let dropped = 0;
-  for (const t of Object.keys(FK) as DataTableName[]) {
-    const required = REQUIRED_FK[t] ?? [];
-    clean[t] = clean[t].filter((r) => {
-      for (const [col, ref] of FK[t]!) {
-        const v = r[col] as string | null;
-        if (v && !ids[ref].has(v)) {
-          if (required.includes(col)) {
-            dropped++;
-            return false;
+  let relationshipsChanged = true;
+  // Iterate until stable: dropping a required child (e.g. an installment with a missing plan)
+  // can invalidate optional references to that child (e.g. a transaction's installmentId).
+  while (relationshipsChanged) {
+    relationshipsChanged = false;
+    const ids = Object.fromEntries(DATA_TABLES.map((tableName) => {
+      const keyField = tableName === 'notification_state' ? 'key' : 'id';
+      return [tableName, new Set(clean[tableName].map((r) => String(r[keyField])))] as const;
+    })) as Record<DataTableName, Set<string>>;
+    for (const t of Object.keys(FK) as DataTableName[]) {
+      const required = REQUIRED_FK[t] ?? [];
+      clean[t] = clean[t].filter((r) => {
+        for (const [col, ref] of FK[t]!) {
+          const v = r[col] as string | null;
+          if (v && !ids[ref].has(v)) {
+            if (required.includes(col)) {
+              dropped++;
+              relationshipsChanged = true;
+              return false;
+            }
+            r[col] = null;
+            nulled++;
+            relationshipsChanged = true;
           }
-          r[col] = null;
-          nulled++;
         }
-      }
-      return true;
-    });
-    counts[t] = clean[t].length;
+        return true;
+      });
+      counts[t] = clean[t].length;
+    }
   }
   if (nulled) warnings.push(`${nulled} ارتباط به رکوردهای ناموجود اشاره داشت و حذف شد.`);
   if (dropped) warnings.push(`${dropped} رکورد به دلیل وابستگی به داده ناموجود کنار گذاشته شد.`);
   if (!clean.app_settings.length) warnings.push('تنظیمات در فایل نیست؛ تنظیمات پیش‌فرض استفاده می‌شود.');
+
+  // Cross-field invariants: row schemas and foreign keys alone are not enough for a financial ledger.
+  const categoriesById = new Map(clean.categories.map((r) => [String(r.id), r] as const));
+  const obligationsById = new Map(clean.obligations.map((r) => [String(r.id), r] as const));
+  const plansById = new Map(clean.installment_plans.map((r) => [String(r.id), r] as const));
+  const installmentsById = new Map(clean.installments.map((r) => [String(r.id), r] as const));
+  const paidObligations = new Map<string, number>();
+  const paidInstallments = new Map<string, number>();
+
+  for (const tx of clean.transactions) {
+    const type = String(tx.type);
+    if (type === 'transfer') {
+      if (typeof tx.toAccountId !== 'string' || tx.toAccountId === tx.accountId)
+        errors.push('انتقال وجه باید حساب مقصد معتبر و متفاوت از حساب مبدأ داشته باشد.');
+      if (['categoryId', 'customerId', 'projectId', 'campaignId', 'obligationId', 'installmentId'].some((key) => tx[key] != null))
+        errors.push('انتقال وجه نمی‌تواند به دسته، مشتری، پروژه، کمپین، مطالبه یا قسط متصل باشد.');
+    } else if (tx.toAccountId != null) {
+      errors.push('تراکنش درآمد یا هزینه نباید حساب مقصد انتقال داشته باشد.');
+    }
+
+    if (tx.categoryId != null) {
+      const category = categoriesById.get(String(tx.categoryId));
+      if (category && category.kind !== type) errors.push('دسته‌بندی تراکنش با نوع درآمد یا هزینه آن سازگار نیست.');
+    }
+    if (tx.obligationId != null) {
+      const obligation = obligationsById.get(String(tx.obligationId));
+      if (obligation) {
+        const expected = obligation.direction === 'receivable' ? 'income' : 'expense';
+        if (type !== expected) errors.push('نوع تراکنش با جهت مطالبه یا بدهی مرتبط سازگار نیست.');
+        if (!tx.deletedAt) {
+          const key = String(obligation.id);
+          paidObligations.set(key, (paidObligations.get(key) ?? 0) + Number(tx.amount));
+        }
+      }
+    }
+    if (tx.installmentId != null) {
+      const installment = installmentsById.get(String(tx.installmentId));
+      const plan = installment ? plansById.get(String(installment.planId)) : undefined;
+      if (installment && plan) {
+        const expected = plan.direction === 'receivable' ? 'income' : 'expense';
+        if (type !== expected) errors.push('نوع تراکنش با جهت طرح اقساط مرتبط سازگار نیست.');
+        if (!tx.deletedAt) {
+          const key = String(installment.id);
+          paidInstallments.set(key, (paidInstallments.get(key) ?? 0) + Number(tx.amount));
+        }
+      }
+    }
+  }
+
+  for (const obligation of clean.obligations) {
+    const paid = paidObligations.get(String(obligation.id)) ?? 0;
+    if (paid > Number(obligation.amount)) errors.push('مجموع پرداخت‌های یک مطالبه یا بدهی از مبلغ کل آن بیشتر است.');
+  }
+  for (const installment of clean.installments) {
+    const paid = paidInstallments.get(String(installment.id)) ?? 0;
+    if (paid > Number(installment.amount)) errors.push('مجموع پرداخت‌های یک قسط از مبلغ همان قسط بیشتر است.');
+  }
+  for (const plan of clean.installment_plans) {
+    const rows = clean.installments.filter((r) => r.planId === plan.id);
+    const seqs = rows.map((r) => Number(r.seq)).sort((a, b) => a - b);
+    const sum = rows.reduce((total, r) => total + Number(r.amount), 0);
+    if (rows.length !== Number(plan.count) || seqs.some((seq, i) => seq !== i + 1) || sum !== Number(plan.totalAmount))
+      errors.push(`ساختار اقساط طرح «${String(plan.title)}» ناقص یا ناسازگار است.`);
+  }
+  if (errors.length) return { ok: false, errors, warnings, counts };
 
   return {
     ok: true,

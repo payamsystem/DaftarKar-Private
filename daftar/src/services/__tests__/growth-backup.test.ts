@@ -5,7 +5,8 @@ import { adSpend, campaignMetrics, channelMetrics } from '@/domain/advertising';
 import { accountBalances } from '@/domain/finance';
 import { createGrowthActivity, incrementGoal, createGrowthGoal, resolveGrowthActivity, setGrowthActivityActive, undoOccurrence } from '../growth';
 import { createCampaign } from '../marketing';
-import { createAccount, createTransaction } from '../finance';
+import { createAccount, createTransaction, deleteTransaction } from '../finance';
+import { createInstallmentPlan, createObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
 import { exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
@@ -69,6 +70,18 @@ describe('recurring growth activities', () => {
 });
 
 describe('advertising metrics', () => {
+  it('uses explicit transaction campaign attribution before the customer source campaign', async () => {
+    const channels = await db.advertising_channels.toArray();
+    const campaignA = await createCampaign({ name: 'کمپین صریح', channelId: channels[0].id });
+    const campaignB = await createCampaign({ name: 'کمپین جذب مشتری', channelId: channels[1].id });
+    const customer = await createCustomer({ fullName: 'مشتری کمپین دوم', campaignId: campaignB.id });
+    const account = await createAccount({ name: 'حساب کمپین', type: 'bank', openingBalance: 0 });
+    await createTransaction({ type: 'income', amount: 1_000, date: today, accountId: account.id, customerId: customer.id, campaignId: campaignA.id });
+    const txs = await db.transactions.toArray();
+    expect(campaignMetrics(campaignA, txs, [], [customer]).revenue).toBe(1_000);
+    expect(campaignMetrics(campaignB, txs, [], [customer]).revenue).toBe(0);
+  });
+
   it('connects ad expenses to campaigns and never invents missing metrics', async () => {
     const acc = await createAccount({ name: 'بانک', type: 'bank', openingBalance: 0 });
     const divar = (await db.advertising_channels.toArray()).find((c) => c.name === 'دیوار')!;
@@ -172,6 +185,69 @@ describe('backup', () => {
     expect(v.errors[0]).toContain('accounts');
     const future = { ...JSON.parse(JSON.stringify(b)), format: 99 };
     expect(validateBackup(future).ok).toBe(false);
+  });
+
+  it('rejects semantically invalid financial records and newer database schemas', async () => {
+    const from = await createAccount({ name: 'حساب مبدأ', type: 'bank', openingBalance: 0 });
+    const to = await createAccount({ name: 'حساب مقصد', type: 'cash', openingBalance: 0 });
+    await createTransaction({ type: 'transfer', amount: 20, date: today, accountId: from.id, toAccountId: to.id });
+
+    const obligation = await createObligation({ direction: 'receivable', counterpartyName: 'مشتری', amount: 100 });
+    const oldPayment = await createTransaction({ type: 'income', amount: 50, date: today, accountId: from.id, obligationId: obligation.id });
+    await deleteTransaction(oldPayment.id);
+    await createTransaction({ type: 'income', amount: 100, date: today, accountId: from.id, obligationId: obligation.id });
+
+    await createInstallmentPlan({
+      direction: 'payable',
+      title: 'قسط‌ها',
+      counterpartyName: 'فروشنده',
+      totalAmount: 200,
+      count: 2,
+      firstDueDate: today,
+      recurrence: 'monthly',
+    });
+
+    const base = JSON.parse(JSON.stringify(await exportBackup()));
+    expect(validateBackup(base).ok).toBe(true); // deleted payments must not count toward outstanding totals
+
+    const badTransfer = JSON.parse(JSON.stringify(base));
+    badTransfer.tables.transactions.find((t: { type: string }) => t.type === 'transfer').toAccountId = null;
+    expect(validateBackup(badTransfer).ok).toBe(false);
+
+    const badDirection = JSON.parse(JSON.stringify(base));
+    badDirection.tables.transactions.find((t: { obligationId: string | null; deletedAt: string | null }) => t.obligationId === obligation.id && !t.deletedAt).type = 'expense';
+    expect(validateBackup(badDirection).ok).toBe(false);
+
+    const incompletePlan = JSON.parse(JSON.stringify(base));
+    incompletePlan.tables.installments.pop();
+    expect(validateBackup(incompletePlan).ok).toBe(false);
+
+    const futureSchema = JSON.parse(JSON.stringify(base));
+    futureSchema.schemaVersion = 99;
+    expect(validateBackup(futureSchema).ok).toBe(false);
+  });
+
+  it('detaches children when a required parent row is dropped', async () => {
+    const account = await createAccount({ name: 'حساب اقساط', type: 'bank', openingBalance: 0 });
+    const plan = await createInstallmentPlan({
+      direction: 'payable',
+      title: 'طرح حذف‌شده',
+      counterpartyName: 'فروشنده',
+      totalAmount: 200,
+      count: 2,
+      firstDueDate: today,
+      recurrence: 'monthly',
+    });
+    const installment = (await db.installments.where('planId').equals(plan.id).first())!;
+    await createTransaction({ type: 'expense', amount: installment.amount, date: today, accountId: account.id, installmentId: installment.id });
+
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    backup.tables.installment_plans = [];
+    const result = validateBackup(backup);
+    expect(result.ok).toBe(true);
+    expect(result.data!.tables.installments).toHaveLength(0);
+    const tx = (result.data!.tables.transactions as { installmentId: string | null }[]).find((row) => row.installmentId === null);
+    expect(tx).toBeTruthy();
   });
 
   it('drops or detaches dangling references on import', async () => {
