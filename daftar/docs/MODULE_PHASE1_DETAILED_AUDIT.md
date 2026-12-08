@@ -166,7 +166,8 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 
 ## 8. گام‌های لازم پیش از پایان مرحله اول
 
-- [ ] اجرای AST کامل روی همه فایل‌های TS/TSX برای importهای runtime، type-only، dynamic، re-export و cycle detection.
+- [x] ابزار AST برای importهای runtime، type-only، dynamic، re-export و cycle detection ساخته شد: `scripts/audit-module-architecture.mjs`؛ فرمان `npm run audit:modules` به هر دو workflow CI افزوده شد.
+- [ ] بررسی خروجی اجرای ابزار در CI و اصلاح هر parse error، unresolved import یا cycle واقعی.
 - [ ] تولید گزارش reproducible از graph و اضافه‌کردن boundary test برای ممنوعیت import داخلی.
 - [ ] تکمیل جدول read/write ownership برای هر ۳۰ جدول، شامل page consumers و indirect calls.
 - [ ] مرور تمام توابع exportشده در سرویس‌ها برای delete/restore/purge و transaction scope.
@@ -175,6 +176,10 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 - [ ] ثبت تصمیمات نهایی در سند DECISIONS و تصویب Module Contract.
 - [ ] هیچ refactor runtime یا Module Registry تا عبور معیارهای فوق انجام نشود.
 
-## 9. نتیجه
+## 9. وضعیت ابزار تحلیل AST
+
+ابزار از TypeScript compiler API استفاده می‌کند، resolution مسیرهای `@/*` را از `tsconfig.app.json` می‌گیرد، importهای type-only/runtime/dynamic/re-export را تفکیک می‌کند و SCCهای گراف runtime را گزارش می‌دهد. ابزار در این شاخه اضافه شده است؛ تا زمانی که workflow PR اجرا و خروجی آن بررسی نشود، نتیجه AST کامل محسوب نمی‌شود.
+
+## 10. نتیجه
 
 در این دور، معماری فعلی و چند ریسک مهم write-path تأیید شد. هنوز برای ادعای «گراف کامل» یا «ماژولار مستقل» شواهد کافی نداریم. قدم درست بعدی، تکمیل استخراج AST و ماتریس کامل مسیرهای نوشتن/خواندن است؛ نه شروع refactor یا ساخت Registry.
