@@ -2,7 +2,7 @@
 
 - تاریخ بازبینی: 2026-12-08
 - شاخه بررسی‌شده: `development`
-- Commit مبنا: `8d3ab8277a3c4d9338b48839d9da75290b2e372b`
+- Commit مبنای سورس: `8d3ab8277a3c4d9338b48839d9da75290b2e372b`
 - نوع بررسی: تحلیل ایستای سورس، routeها، سرویس‌ها، schema و اسناد Sync؛ نه آزمون runtime
 - وضعیت: ممیزی اولیه؛ تکمیل dependency graph و write-path audit برای تصویب معماری باقی است.
 
@@ -10,9 +10,7 @@
 
 DaftarKar در وضعیت فعلی **Modular Monolith با تفکیک نسبی بر اساس حوزه** است. صفحات، domain logic و سرویس‌های داده تا حدی از هم جدا شده‌اند، اما هنوز معماری ماژول مستقل یا پلاگینی وجود ندارد.
 
-در سورس فعلی Module Registry، manifest استاندارد، lifecycle contract، dependency resolver یا سازوکار فعال/غیرفعال‌سازی ماژول‌ها مشاهده نشده است. بنابراین خاموش‌کردن یک بخش از طریق تنظیمات، بدون تغییر کد و کنترل وابستگی‌ها، در حال حاضر قابلیت پشتیبانی‌شده‌ای نیست.
-
-پیشنهاد معماری همچنان **Modular Monolith با Registry ایستای زمان build** است؛ نه microfrontend و نه اجرای افزونه ناشناس در runtime.
+در سورس فعلی Module Registry، manifest استاندارد، lifecycle contract، dependency resolver یا سازوکار فعال/غیرفعال‌سازی ماژول‌ها مشاهده نشده است. پیشنهاد معماری همچنان **Modular Monolith با Registry ایستای زمان build** است.
 
 ## شواهد ساختاری
 
@@ -42,7 +40,7 @@ DaftarKar در وضعیت فعلی **Modular Monolith با تفکیک نسبی �
 | نماهای تجمیعی | Calendar، Attention، Dashboard، Reports | read model چندحوزه‌ای؛ مالک داده دامنه‌ای نیستند |
 | خدمات مشترک | Settings، Categories، Backup، Trash، Notifications، Sync | نیازمند قراردادهای cross-cutting |
 
-نگاشت پیشنهادی تمام ۳۰ جدول در [MODULE_DATA_OWNERSHIP.md](MODULE_DATA_OWNERSHIP.md) آمده است.
+نگاشت پیشنهادی تمام ۳۰ جدول در [MODULE_DATA_OWNERSHIP.md](MODULE_DATA_OWNERSHIP.md) و وابستگی‌های مشاهده‌شده در [MODULE_DEPENDENCY_GRAPH.md](MODULE_DEPENDENCY_GRAPH.md) آمده است.
 
 ## یافته‌ها
 
@@ -50,14 +48,15 @@ DaftarKar در وضعیت فعلی **Modular Monolith با تفکیک نسبی �
 Routeها و منو در دو فایل جداگانه تعریف شده‌اند. هنوز منبع حقیقت واحدی برای metadata ماژول وجود ندارد. نتیجه: فعال/غیرفعال‌سازی قابل اتکا نیست.
 
 ### M2 — سرویس‌ها مرز مالکیت سخت‌گیرانه ندارند
-نمونه‌های مشاهده‌شده در ممیزی:
+نمونه‌های تأییدشده:
 - `content.ts` برای تبدیل ایده به پروژه یا تسک، `projects.ts` را صدا می‌زند.
 - `projects.ts` عملیات یادآوری تسک را با `reminders.ts` هماهنگ می‌کند.
-- `finance.ts` با منطق یادآوری و تعهدات در ارتباط است.
-- `obligations.ts` برای ثبت پرداخت از `finance.ts` استفاده می‌کند.
-- `trash.ts` عملیات مالی و روابط وابسته را می‌شناسد.
+- `finance.ts` با `reminders.ts` و domain obligations ارتباط دارد.
+- `obligations.ts` برای ثبت پرداخت از `finance.ts` و برای سررسید از `reminders.ts` استفاده می‌کند.
+- `trash.ts` بازیابی تراکنش را به `finance.ts` واگذار می‌کند و purge چند جدول را مستقیم مدیریت می‌کند.
+- `settings.ts` برای شمارش مصرف دسته‌بندی، هشت جدول متعلق به حوزه‌های مختلف را مستقیم می‌خواند.
 
-این وابستگی‌ها الزاماً باگ نیستند؛ اما باید جهت‌دار، صریح و قابل تست شوند. عملیات چندماژولی باید orchestration مشخص داشته باشد.
+این وابستگی‌ها الزاماً باگ نیستند؛ اما باید جهت‌دار، صریح و قابل تست شوند. گراف اولیه دستی است و هنوز چرخه import خودکار/کامل استخراج نشده است.
 
 ### M3 — فایل content.ts چند حوزه مستقل را تجمیع کرده است
 Ideas، AI Tools و Notes مدل داده و چرخه عمر متفاوت دارند. پیشنهاد اولیه، سرویس‌های مستقل و قراردادهای بین‌حوزه‌ای است؛ تصمیم نهایی پس از بررسی UI و write path گرفته می‌شود.
@@ -78,7 +77,7 @@ Dashboard، Calendar، Attention و Reports باید مصرف‌کننده read-
 - `wipeAllData()` همین فهرست را پاک می‌کند.
 - `backup_history` و `snapshots` خارج از `DATA_TABLES` هستند.
 
-پس وضعیت notification_state در backup قابل انتقال است، هرچند از نظر Sync باید device-local بماند. این الزاماً به معنی Sync کردن آن نیست؛ Backup و Sync دو سیاست متفاوت‌اند. باید تصمیم بگیریم backup قابل انتقال بین دستگاه‌ها باشد یا notification_state از آن مستثنا شود. تا آن زمان رفتار فعلی را تغییر نمی‌دهیم.
+پس وضعیت notification_state در backup قابل انتقال است، هرچند از نظر Sync باید device-local بماند. Backup و Sync دو سیاست متفاوت‌اند. باید تصمیم بگیریم backup قابل انتقال بین دستگاه‌ها باشد یا notification_state از آن مستثنا شود. تا آن زمان رفتار فعلی را تغییر نمی‌دهیم.
 
 همچنین `platform/notifications.ts` امضای برنامه‌ریزی اعلان‌ها را جداگانه در localStorage با کلید `daftar.notifications.scheduled` نگه می‌دارد؛ این storage را نباید با جدول `notification_state` یکی فرض کرد.
 
@@ -89,7 +88,7 @@ Dashboard، Calendar، Attention و Reports باید مصرف‌کننده read-
 جداول و صفحات advertising هستند، ولی service `marketing.ts` نام دارد. شناسه ماژول باید ثابت و مستقل از نام فایل انتخاب شود.
 
 ### M10 — جداول دیتابیس، داده پشتیبان و داده Sync سه مجموعه متفاوت‌اند
-۳۰ جدول در Dexie تعریف شده‌اند؛ ۲۵ جدول در `DATA_TABLES` هستند؛ چهار جدول `sync_*` و دو جدول `backup_history/snapshots` خارج از آن قرار دارند. مستندات باید این سه مفهوم را جدا نگه دارند و هیچ‌کدام را به‌طور خودکار معادل دیگری فرض نکنند.
+۳۰ جدول در Dexie تعریف شده‌اند؛ ۲۴ جدول در `DATA_TABLES` هستند؛ چهار جدول `sync_*` و دو جدول `backup_history/snapshots` خارج از آن قرار دارند. مستندات باید این سه مفهوم را جدا نگه دارند و هیچ‌کدام را به‌طور خودکار معادل دیگری فرض نکنند.
 
 ## اصول معماری پیشنهادی
 
@@ -105,7 +104,7 @@ Dashboard، Calendar، Attention و Reports باید مصرف‌کننده read-
 
 ## ترتیب ادامه ممیزی
 
-- [ ] dependency graph کامل importها بین services/domain/pages/components.
+- [ ] dependency graph کامل importها بین services/domain/pages/components؛ گراف اولیه در سند مستقل ثبت شده است.
 - [ ] تطبیق مالکیت پیشنهادی جدول‌ها با تمام write pathها و FKها.
 - [ ] ممیزی حذف، restore، purge، تبدیل‌ها و عملیات چندجدولی.
 - [ ] تصمیم درباره notification_state و backup قابل انتقال.
