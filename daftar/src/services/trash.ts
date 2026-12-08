@@ -159,9 +159,19 @@ export async function purge(name: TrashTable, id: string, opts: { ignoreMissing?
       for (const r of rows) await tbl.update(r.id as string, { [col]: null });
     }
     if (name === 'customers' || name === 'leads') {
-      // follow-ups / interactions that now belong to nobody
-      await d.follow_ups.filter((f) => !f.customerId && !f.leadId).delete();
-      await d.interactions.filter((i) => !i.customerId && !i.leadId).delete();
+      // Delete only history that became orphaned because of this specific purge.
+      // Pre-existing unlinked rows (the schema permits nullable customerId + leadId)
+      // must not be swept away as an unrelated side effect.
+      const orphanFollowUpIds =
+        name === 'customers'
+          ? await d.follow_ups.filter((f) => f.customerId === id && !f.leadId).primaryKeys()
+          : await d.follow_ups.filter((f) => f.leadId === id && !f.customerId).primaryKeys();
+      const orphanInteractionIds =
+        name === 'customers'
+          ? await d.interactions.filter((i) => i.customerId === id && !i.leadId).primaryKeys()
+          : await d.interactions.filter((i) => i.leadId === id && !i.customerId).primaryKeys();
+      if (orphanFollowUpIds.length) await d.follow_ups.bulkDelete(orphanFollowUpIds);
+      if (orphanInteractionIds.length) await d.interactions.bulkDelete(orphanInteractionIds);
     }
     if (name === 'installment_plans') {
       const insts = await d.installments.where('planId').equals(id).toArray();
