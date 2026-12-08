@@ -1,57 +1,43 @@
-# گراف اولیه وابستگی ماژول‌ها و سرویس‌ها
+# گراف وابستگی ماژول‌ها و سرویس‌ها
 
 - تاریخ بررسی: 2026-12-08
-- شاخه: `development`
-- Commit مبنای مشاهده سورس: `8d3ab8277a3c4d9338b48839d9da75290b2e372b`
-- روش: بررسی importهای ابتدای فایل‌ها و مسیرهای orchestration شناخته‌شده
-- وضعیت: گراف اولیه دستی؛ هنوز خروجی تحلیل AST کل مخزن نیست و کامل تلقی نمی‌شود.
+- Commit مبنای سورس: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
+- شاخه: `audit/module-phase1`
+- وضعیت: گراف شواهدیِ دور دوم؛ هنوز خروجی AST کامل تمام ۱۵۸ فایل TS/TSX نیست.
+- گزارش تکمیلی: [MODULE_PHASE1_DETAILED_AUDIT.md](MODULE_PHASE1_DETAILED_AUDIT.md)
 
-## وابستگی مستقیم سرویس‌ها
+## 1. Service-to-Service edges تأییدشده
 
-| مبدأ | مقصد | شاهد/دلیل | ارزیابی |
+| مبدأ | مقصد | شاهد در سورس | نکته معماری |
 |---|---|---|---|
-| `content.ts` | `projects.ts` | تبدیل ایده به پروژه یا تسک از طریق `createProject/createTask` | وابستگی دامنه‌ای؛ نیازمند application command یا contract |
-| `projects.ts` | `reminders.ts` | همگام‌سازی یادآوری‌های مرتبط با پروژه/تسک | قرارداد Reminder target لازم است |
-| `finance.ts` | `reminders.ts` | همگام‌سازی یادآوری سررسید طرح/پرداخت | قرارداد Reminder لازم است |
-| `obligations.ts` | `finance.ts` | ثبت پرداخت تعهد از طریق `createTransaction` | عملیات چنددامنه‌ای؛ باید command اتمیک و مرز تراکنش روشن داشته باشد |
-| `obligations.ts` | `reminders.ts` | ایجاد/به‌روزرسانی یادآوری سررسید | قرارداد Reminder لازم است |
-| `trash.ts` | `finance.ts` | بازیابی تراکنش با `restoreTransaction` | بازیابی مالی باید از مالک Finance عبور کند؛ جهت وابستگی باید بازبینی شود |
-| `settings.ts` | جداول چند حوزه | `categoryUsage` مستقیماً transactions/projects/customers/growth_activities/ai_tools/ideas/notes/tasks را می‌خواند | وابستگی cross-cutting؛ پیشنهاد: usage providerهای ثبت‌شده در registry |
-| `backup.ts` | همه جداول `DATA_TABLES` | export/import/wipe با تراکنش روی فهرست مرکزی جداول | سرویس زیرساختی؛ نیازمند مشارکت قرارداد backup ماژول‌ها |
+| content | projects | `convertIdeaToProject/Task`، `createProject/createTask` | عملیات چندحوزه‌ای و غیراتمیک در وضعیت فعلی |
+| projects | reminders | `syncRelativeReminders` | Reminder provider/contract لازم |
+| finance | reminders | `syncPlanReminder` و `syncInstallmentReminders` | side effect یادآوری باید قابل بازسازی باشد |
+| obligations | finance | `createTransaction` در ثبت پرداخت | command پرداخت چنددامنه‌ای |
+| obligations | reminders | `syncPlanReminder`, `syncRelativeReminders` | مرز transaction/commit روشن شود |
+| trash | finance | `restoreTransaction` | منطق restore مالی در مالک Finance باقی بماند |
 
-نکته: `finance.ts` توابع `domain/obligations.ts` را import می‌کند؛ این وابستگی به domain است، نه import مستقیم `services/obligations.ts`. در شواهد بررسی‌شده، چرخه مستقیم finance-service ↔ obligations-service تأیید نشده است.
+## 2. وابستگی‌های خدمات زیرساختی
 
-## وابستگی نماهای تجمیعی
-
-| مبدأ | حوزه‌های مصرف‌شده | نقش |
+| مبدأ | مقصد/محدوده | شاهد |
 |---|---|---|
-| `domain/calendar.ts` | tasks، crm/follow-ups، projects، obligations/installments، reminders، links | ساخت رویدادهای تقویم از چند حوزه |
-| `domain/attention.ts` | crm، growth، obligations، projects، reminders، tasks | محاسبه فهرست موارد نیازمند توجه |
-| `domain/reports.ts` | finance، projects | read model گزارش |
-| `pages/Dashboard.tsx` | store مرکزی، finance، obligations، projects، tasks، crm، growth، advertising، attention، reminders و settings | داشبورد تجمیعی با عملیات سریع چندحوزه‌ای |
-| `AppShell.tsx` | store/settings، derived hooks، navigation، فرم‌ها، overlayها و NativeBridge | پوسته سراسری و میزبان قابلیت‌های مشترک |
+| settings | Finance, Work, CRM, Growth, Knowledge | `categoryUsage` هشت جدول را می‌شمارد |
+| backup | تمام ۲۴ جدول `DATA_TABLES` | export/import/merge/wipe |
+| trash | چند حوزه | REFERENCES و child cleanup در purge |
+| base | DB و lib | دسترسی مشترک به Dexie، validation و logActivity |
 
-این نماها نباید مالک داده‌های دامنه‌ای شوند. در معماری هدف، هر حوزه باید provider/read model عمومی ارائه کند و نماهای تجمیعی فقط providerهای ماژول‌های فعال را مصرف کنند.
+## 3. Domain/read-model edges
 
-## نقاط تمرکز زیرساختی
+- `attention` → crm, growth, links, obligations, projects, reminders, tasks
+- `links` → crm, growth, obligations, projects, tasks
+- `calendar` → tasks, crm, projects, obligations, reminders, links؛ وابستگی `TablesState` به store فقط type-only است.
+- `notificationPlan` → attention, crm, growth, links, obligations, projects, reminders, tasks
+- `reports` → finance, projects
+- `search` → store/data (type-only), labels؛ query روی CRM/Work/Finance/Knowledge/Reminders اجرا می‌شود.
 
-- `src/db/db.ts`: همه ۳۰ جدول و نسخه‌های Dexie را در یک کلاس تعریف می‌کند.
-- `src/store/data.ts`: تمام `DATA_TABLES` و `backup_history` را با liveQuery به یک Zustand store مرکزی mirror می‌کند.
-- `src/app/routes.tsx`: routeهای تمام حوزه‌ها را در یک آرایه مرکزی ثبت می‌کند.
-- `src/components/layout/nav.tsx`: منوی تمام حوزه‌ها را در `NAV_GROUPS` ثابت نگه می‌دارد.
-- `src/services/trash.ts`: برای purge روابط بین CRM، Finance، Work، Knowledge، Growth و Reminders را در یک transaction هماهنگ می‌کند.
-- `src/services/backup.ts`: عملیات backup/restore روی تمام جدول‌های `DATA_TABLES` را متمرکز می‌کند.
+این لایه‌ها read model و policy helper هستند؛ نباید مالک mutation حوزه‌ها شوند.
 
-## ریسک‌ها و اقدام معماری پیشنهادی
-
-1. **Cross-domain write:** تبدیل ایده، پرداخت تعهد، حذف دائمی و restore می‌توانند چند جدول یا حوزه را تغییر دهند. این‌ها باید application commandهای نام‌دار با transaction scope صریح داشته باشند.
-2. **Category usage:** هسته تنظیمات برای جلوگیری از حذف دسته، به جدول‌های هشت حوزه وابسته است. ماژول جدید باید بدون تغییر دستی یک تابع مرکزی بتواند usage provider خود را ثبت کند.
-3. **Trash:** حذف دائمی چند نوع parent، foreign keyها و childها را تغییر می‌دهد. مالکیت FK و سیاست soft-delete/hard-delete باید در هر ماژول تعریف شود؛ orchestration مشترک فقط ترتیب و transaction را هماهنگ کند.
-4. **Backup:** export/import مرکزی لازم است، اما schema validation و سازگاری هر ماژول باید قرارداد versioned داشته باشد. داده device-local باید از backup قابل انتقال تفکیک شود.
-5. **Aggregation:** Calendar، Attention، Dashboard و Reports باید در غیاب یک provider همچنان قابل استفاده بمانند و خطای یک حوزه کل برنامه را متوقف نکند.
-6. **Static imports:** مسیرهای import بین صفحات و سرویس‌ها هنوز به registry یا public API محدود نشده‌اند؛ enforce کردن boundary tests پس از تکمیل graph لازم است.
-
-## گراف مفهومی فعلی
+## 4. گراف مفهومی فعلی
 
 ```mermaid
 flowchart LR
@@ -61,16 +47,15 @@ flowchart LR
   obligations --> finance
   obligations --> reminders
   trash --> finance
+  settings --> categories
   settings --> finance
   settings --> crm
   settings --> work
   settings --> growth
-  settings --> advertising
   settings --> knowledge
   calendar --> crm
   calendar --> work
   calendar --> finance
-  calendar --> growth
   calendar --> reminders
   attention --> crm
   attention --> work
@@ -79,27 +64,31 @@ flowchart LR
   attention --> reminders
   reports --> finance
   reports --> work
-  dashboard --> attention
-  dashboard --> finance
-  dashboard --> crm
-  dashboard --> work
-  dashboard --> growth
-  dashboard --> advertising
-  dashboard --> reminders
   backup --> allDataTables
 ```
 
-این شکل جهت وابستگی‌های مشاهده‌شده را خلاصه می‌کند؛ `allDataTables` یک مفهوم تجمیعی است، نه ماژول تجاری.
+این شکل وابستگی‌های دامنه‌ای را خلاصه می‌کند؛ تمام importهای utility، type-only و UI در آن نمایش داده نشده‌اند.
 
-## کارهای لازم برای تکمیل گراف
+## 5. چرخه‌ها و محدودیت استنتاج
 
-- [ ] استخراج خودکار import graph از تمام فایل‌های TypeScript/TSX با AST.
-- [ ] تفکیک importهای type-only، runtime و dynamic import.
-- [ ] کشف چرخه‌های import واقعی و وابستگی‌های غیرمستقیم.
-- [ ] افزودن write edges و read edges جداگانه.
-- [ ] اتصال هر edge به آزمون یا قرارداد معماری.
-- [ ] به‌روزرسانی گراف بعد از هر refactor ماژولی.
+- در importهای مستقیمِ فایل‌های Service و Domain که در این دور خوانده شدند، چرخه service↔service آشکاری مشاهده نشد.
+- این مشاهده اثبات نبود cycle در کل مخزن نیست؛ صفحات، components، hooks، platform، test و dynamic imports هنوز به‌صورت AST کامل تحلیل نشده‌اند.
+- import graph کامل باید type-only، runtime، dynamic import و re-export را جدا کند و resolution alias `@/*` را با `tsconfig.app.json` انجام دهد.
 
-## محدودیت
+## 6. تمرکزهای معماری
 
-این سند گراف اولیه‌ای است که از فایل‌های مشخص‌شده و خوانده‌شده در این مرحله استخراج شده است؛ نباید به‌عنوان ممیزی کامل کل مخزن یا اثبات نبود چرخه import تلقی شود.
+- Route: `src/app/routes.tsx` — تعریف مرکزی و ثابت.
+- Navigation: `src/components/layout/nav.tsx` — `NAV_GROUPS` ثابت.
+- Database: `src/db/db.ts` — تمام ۳۰ جدول در یک Dexie class.
+- Store: `src/store/data.ts` — mirror کردن ۲۴ جدول + `backup_history`.
+- Trash: orchestration چندحوزه‌ای و FK detach.
+- Backup: export/import سراسری و schema validation متمرکز.
+- Sync: `executeLocalCommand` وجود دارد اما Serviceهای تجاری بررسی‌شده هنوز به آن متصل نیستند.
+
+## 7. اقدامات باقی‌مانده
+
+- [ ] استخراج AST کامل روی ۱۵۸ فایل TS/TSX.
+- [ ] تفکیک runtime/type-only/dynamic/re-export edges.
+- [ ] SCC/cycle detection و تشخیص importهای ممنوع بین ماژول‌ها.
+- [ ] read/write edges برای page، service، domain و store.
+- [ ] boundary tests و نگهداری خودکار graph در CI.
