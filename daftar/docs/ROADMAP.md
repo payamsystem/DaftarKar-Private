@@ -49,6 +49,7 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 
 ### کارهای باقی‌مانده
 - [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد
+- [x] ابزار AST import graph با TypeScript compiler API ساخته و به Windows/Android CI متصل شد؛ نتیجه خروجی در PR جاری بررسی می‌شود
 - [ ] استخراج AST کامل importها بین تمام ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection
 - [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror
 - [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
