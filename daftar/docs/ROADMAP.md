@@ -28,7 +28,7 @@
 | Android CI / PR #3 | پاک‌سازی فضای runner و اجرای workflow اندروید روی PR | ادغام‌شده؛ `489934f` |
 | Android emulator / PR #4 | تغییر emulator به AOSP کم‌مصرف و تثبیت تست دستگاه | ادغام‌شده؛ `1e023f9`؛ ۱۴ تست device/emulator در گزارش همان مرحله موفق |
 | Sync command / PR #5 | helper اتمیک `executeLocalCommand` و تست rollback/validation | ادغام‌شده؛ `163db5f`؛ CI ویندوز و اندروید PR موفق |
-| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، ممیزی اولیه ماژولار و اصلاح workflowها | CI ویندوز و اندروید موفق؛ PR باز و Merge نشده |
+| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، نقشه راه، تاریخچه، مالکیت داده، گراف وابستگی و اصلاح workflowها | CI هر دو پلتفرم روی head اولیه موفق؛ نتیجه head نهایی باید پس از آخرین commit دوباره تأیید شود؛ PR باز و Merge نشده |
 
 SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ثبت شده است.
 
