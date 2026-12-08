@@ -48,10 +48,13 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - [x] PR #6 و CI موفق روی headهای قبلی؛ اعتبارسنجی head جاری پس از اصلاح Trash در حال اجراست
 
 ### کارهای باقی‌مانده
-- [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد\n- [ ] استخراج AST کامل importها بین تمام ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection
-- [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror\n- [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
+- [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد
+- [ ] استخراج AST کامل importها بین تمام ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection
+- [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror
+- [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
 - [x] ممیزی اولیه delete/restore/purge و عملیات چندجدولی؛ یک باگ حذف ناخواسته orphanهای مستقل در purge مشتری/سرنخ اصلاح و تست رگرسیون شد
-- [x] دور دوم مسیرهای حساس تبدیل Idea، پرداخت اقساط/تعهد، تغییر طرح اقساط، Category، Trash/Restore، Growth undo و حذف Channel بررسی شد\n- [ ] تکمیل مرور تمام توابع exportشده و edge caseهای باقی‌مانده
+- [x] دور دوم مسیرهای حساس تبدیل Idea، پرداخت اقساط/تعهد، تغییر طرح اقساط، Category، Trash/Restore، Growth undo و حذف Channel بررسی شد
+- [ ] تکمیل مرور تمام توابع exportشده و edge caseهای باقی‌مانده
 - [ ] تصمیم نهایی درباره قابل‌انتقال بودن notification_state در backup/reset (رفتار فعلی بدون تغییر باقی می‌ماند)
 - [ ] روشن‌کردن مرز DB schema version و backup compatibility version
 - [ ] تصویب پیشنهاد Essential/Optional؛ Dashboard و Calendar به‌عنوان surfaceهای Core، Reminder capability ضروری و providerهای حوزه‌ای اختیاری پیشنهاد شده‌اند
