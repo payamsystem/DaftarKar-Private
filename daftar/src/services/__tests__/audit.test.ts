@@ -303,6 +303,45 @@ describe('permanent delete (recycle bin)', () => {
     expect(txs[0]).toMatchObject({ amount: 900, customerId: null });
     await expect(purge('customers', c.id)).rejects.toThrow('پیدا نشد');
   });
+
+  it('purging a customer removes only its orphaned history and preserves unrelated unlinked rows', async () => {
+    const c = await createCustomer({ fullName: 'مشتری قابل حذف' });
+    await createFollowUp({ customerId: c.id, dueDate: today });
+    const ts = new Date().toISOString();
+    await db.follow_ups.add({
+      id: 'unrelated-orphan-follow-up',
+      createdAt: ts,
+      updatedAt: ts,
+      deletedAt: null,
+      customerId: null,
+      leadId: null,
+      dueDate: today,
+      dueTime: null,
+      reason: 'پیگیری مستقل',
+      notes: '',
+      status: 'pending',
+      completedAt: null,
+      result: '',
+    });
+    await db.interactions.add({
+      id: 'unrelated-orphan-interaction',
+      createdAt: ts,
+      updatedAt: ts,
+      deletedAt: null,
+      customerId: null,
+      leadId: null,
+      date: today,
+      channel: 'call',
+      summary: 'سابقه مستقل',
+    });
+
+    await softDelete('customers', c.id);
+    await purge('customers', c.id);
+
+    expect(await db.follow_ups.get('unrelated-orphan-follow-up')).toBeTruthy();
+    expect(await db.interactions.get('unrelated-orphan-interaction')).toBeTruthy();
+    expect(await db.follow_ups.where('customerId').equals(c.id).count()).toBe(0);
+  });
 });
 
 describe('dates: local vs UTC', () => {
