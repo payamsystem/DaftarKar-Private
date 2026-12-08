@@ -283,7 +283,7 @@ describe('permanent delete (recycle bin)', () => {
   it('purging removes dependents that only existed for the item and keeps money intact', async () => {
     const acc = (await db.accounts.toArray())[0];
     const c = await createCustomer({ fullName: 'حذفی' });
-    await createFollowUp({ customerId: c.id, dueDate: today });
+    const customerFollowUp = await createFollowUp({ customerId: c.id, dueDate: today });
     await setEntityReminder('customer', c.id, 'یادآوری', today, 0);
     await createTransaction({ type: 'income', amount: 900, date: today, accountId: acc.id, customerId: c.id });
     const act = await createGrowthActivity({ title: 'پست', frequency: 'daily', nextDueDate: today });
@@ -296,12 +296,51 @@ describe('permanent delete (recycle bin)', () => {
       { table: 'customers' as const, id: c.id, title: '', deletedAt: '' }, // already gone → ignored
     ];
     await emptyTrash(items);
-    expect(await db.follow_ups.count()).toBe(0);
+    expect(await db.follow_ups.get(customerFollowUp.id)).toBeUndefined();
     expect(await db.reminders.count()).toBe(0);
     expect(await db.growth_occurrences.count()).toBe(0);
     const txs = await db.transactions.toArray();
     expect(txs[0]).toMatchObject({ amount: 900, customerId: null });
     await expect(purge('customers', c.id)).rejects.toThrow('پیدا نشد');
+  });
+
+  it('purging a customer removes only its orphaned history and preserves unrelated unlinked rows', async () => {
+    const c = await createCustomer({ fullName: 'مشتری قابل حذف' });
+    await createFollowUp({ customerId: c.id, dueDate: today });
+    const ts = new Date().toISOString();
+    await db.follow_ups.add({
+      id: 'unrelated-orphan-follow-up',
+      createdAt: ts,
+      updatedAt: ts,
+      deletedAt: null,
+      customerId: null,
+      leadId: null,
+      dueDate: today,
+      dueTime: null,
+      reason: 'پیگیری مستقل',
+      notes: '',
+      status: 'pending',
+      completedAt: null,
+      result: '',
+    });
+    await db.interactions.add({
+      id: 'unrelated-orphan-interaction',
+      createdAt: ts,
+      updatedAt: ts,
+      deletedAt: null,
+      customerId: null,
+      leadId: null,
+      date: today,
+      channel: 'call',
+      summary: 'سابقه مستقل',
+    });
+
+    await softDelete('customers', c.id);
+    await purge('customers', c.id);
+
+    expect(await db.follow_ups.get('unrelated-orphan-follow-up')).toBeTruthy();
+    expect(await db.interactions.get('unrelated-orphan-interaction')).toBeTruthy();
+    expect(await db.follow_ups.where('customerId').equals(c.id).count()).toBe(0);
   });
 });
 

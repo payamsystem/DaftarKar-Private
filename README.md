@@ -301,7 +301,7 @@ Full Android documentation: **[`daftar/docs/ANDROID.md`](daftar/docs/ANDROID.md)
 | `npm run test:android` | Playwright on an Android emulator (requires `DAFTAR_ANDROID_E2E_ALLOW_PHYSICAL=1` for physical devices) |
 | `cargo test` | Rust unit tests (browser args, file name sanitization, mobile URL guard) |
 
-GitHub Actions workflows (`.github/workflows/`) run the full suite on every push.
+GitHub Actions workflows (`.github/workflows/`) run checks for configured branches and relevant application paths; see the workflow files for exact triggers.
 
 ---
 
@@ -363,55 +363,49 @@ See **[`daftar/docs/ANDROID.md`](daftar/docs/ANDROID.md)** for detailed Android 
 
 ---
 
-# 📂 Project Structure
+# 📚 Project Documentation
 
-```
+The current architecture and development plan are documented in **[Daftar documentation index](daftar/docs/README.md)**.
+
+Start here:
+- [Current project status and roadmap](daftar/docs/PROJECT_STATUS.md)
+- [Module architecture audit](daftar/docs/MODULE_ARCHITECTURE_AUDIT.md)
+- [Proposed module boundaries](daftar/docs/MODULE_BOUNDARIES.md)
+- [Module contract proposal](daftar/docs/MODULE_CONTRACT_PROPOSAL.md)
+- [Sync architecture](daftar/docs/ARCHITECTURE_SYNC.md)
+- [Sync entity matrix](daftar/docs/SYNC_ENTITY_MATRIX.md)
+- [Sync protocol](daftar/docs/SYNC_PROTOCOL.md)
+- [Sync write-path audit](daftar/docs/SYNC_WRITE_PATH_AUDIT.md)
+- [Six-platform readiness audit](daftar/docs/SYNC_SCOPE_AND_PLATFORM_AUDIT.md)
+- [Android build and release guide](daftar/docs/ANDROID.md)
+
+## Repository layout
+
+```text
 .
-├── README.md                  # This file (Persian + English)
-├── README_EN.md               # English-only version
-├── CONTRIBUTING.md            # Contribution guidelines
-├── SECURITY.md                # Security policy
-├── .gitignore                 # Root gitignore
-├── .github/
-│   └── workflows/
-│       ├── daftar.yml          # Windows desktop CI
-│       └── daftar-android.yml  # Android CI
+├── .github/workflows/       # Windows and Android CI
 ├── daftar/
-│   ├── package.json           # App dependencies & scripts
-│   ├── package-lock.json      # Lockfile
-│   ├── .gitignore             # App-level gitignore
-│   ├── .gitattributes         # Line ending rules
-│   ├── index.html             # Entry point
-│   ├── vite.config.ts         # Vite config
-│   ├── tsconfig.json          # TypeScript config
-│   ├── eslint.config.js       # ESLint config
-│   ├── playwright.config.ts   # E2E test config
-│   ├── docs/
-│   │   ├── ANDROID.md          # Android build/signing guide
-│   │   └── RELEASE_NOTES_ANDROID_1.1.0.md
 │   ├── src/
-│   │   ├── main.tsx            # React entry
-│   │   ├── App.tsx             # Root component
-│   │   ├── db/                 # Dexie database layer
-│   │   ├── domain/             # Business logic (pure)
-│   │   ├── services/           # Data services + tests
-│   │   ├── store/              # Zustand stores
-│   │   ├── pages/              # Route pages
-│   │   ├── components/         # UI components
-│   │   ├── lib/                # Utilities (Jalali, CSV, etc.)
-│   │   ├── hooks/              # Custom React hooks
-│   │   └── styles/             # CSS
-│   ├── e2e/                    # Playwright E2E tests
-│   ├── desktop-e2e/            # Desktop packaged-app tests
-│   ├── android-e2e/            # Android emulator tests
-│   ├── scripts/                # Build utility scripts
-│   ├── public/                 # Static assets
-│   └── src-tauri/
-│       ├── src/                # Rust source
-│       ├── capabilities/       # Tauri permissions
-│       └── gen/android/        # Generated Android project
-└── (top-level is intentionally flat — all app code lives in daftar/)
+│   │   ├── app/             # Bootstrap, routes, navigation helpers
+│   │   ├── components/      # Shared UI, forms and application shell
+│   │   ├── db/              # Dexie schema, types, defaults and seed data
+│   │   ├── domain/          # Domain calculations and read models
+│   │   ├── pages/           # Route-level screens
+│   │   ├── platform/        # Browser / native platform adapters
+│   │   ├── services/        # Domain mutations and persistence workflows
+│   │   ├── store/           # Zustand state and Dexie liveQuery mirrors
+│   │   └── sync/            # Local Sync contracts and Outbox foundation
+│   ├── docs/                # Architecture, platform and project documentation
+│   ├── e2e/                 # Browser end-to-end tests
+│   ├── desktop-e2e/         # Packaged Windows app tests
+│   ├── android-e2e/         # Android emulator/device tests
+│   └── src-tauri/           # Tauri and Rust native shell
+├── CONTRIBUTING.md
+├── SECURITY.md
+└── LICENSE
 ```
+
+The Android Gradle project under `daftar/src-tauri/gen/android/` is currently tracked because it contains the generated native project used by Tauri and CI. Do not remove it as disposable build output without first proving that it can be regenerated reproducibly in every supported workflow.
 
 ---
 
@@ -433,7 +427,7 @@ See **[`SECURITY.md`](SECURITY.md)**. Please report vulnerabilities privately �
 
 # 🤝 Contributing
 
-See **[`CONTRIBUTING.md`](CONTRIBUTING.md)** for how to fork, branch, and submit changes.
+See **[`CONTRIBUTING.md`](CONTRIBUTING.md)** for private-repository branch, review, and development rules. All development changes stay in this private repository.
 
 ---
 

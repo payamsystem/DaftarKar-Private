@@ -57,7 +57,9 @@ test('backup export writes a real file; wipe + restore brings the data back', as
   await page.getByLabel(/برای تأیید/).fill('پاک شود');
   await page.getByRole('button', { name: 'پاک کردن همه داده‌ها' }).click();
   await page.getByRole('button', { name: 'بله، همه چیز پاک شود' }).click();
-  await expect(page.getByText('همه داده‌ها پاک شد')).toBeVisible();
+  // The confirmation host closes only when the wipe + defaults workflow resolves successfully.
+  // Verify the resulting data state below instead of coupling this test to a transient toast.
+  await expect(page.getByRole('dialog')).toBeHidden();
   await nav(page, '/customers');
   await expect(page.getByText('هنوز مشتری‌ای ثبت نشده است.')).toBeVisible();
 

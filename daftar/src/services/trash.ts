@@ -153,16 +153,30 @@ export async function purge(name: TrashTable, id: string, opts: { ignoreMissing?
     if (!row && opts.ignoreMissing) return;
     assert(row, 'مورد پیدا نشد.');
     if (!row.deletedAt) throw new UserError('فقط موارد داخل سطل بازیافت را می‌توان برای همیشه حذف کرد.');
+    // Capture history that will become orphaned BEFORE detaching foreign keys below.
+    // Once customerId/leadId is nulled, querying by the deleted parent can no longer find it.
+    const orphanFollowUpIds =
+      name === 'customers'
+        ? await d.follow_ups.filter((f) => f.customerId === id && !f.leadId).primaryKeys()
+        : name === 'leads'
+          ? await d.follow_ups.filter((f) => f.leadId === id && !f.customerId).primaryKeys()
+          : [];
+    const orphanInteractionIds =
+      name === 'customers'
+        ? await d.interactions.filter((i) => i.customerId === id && !i.leadId).primaryKeys()
+        : name === 'leads'
+          ? await d.interactions.filter((i) => i.leadId === id && !i.customerId).primaryKeys()
+          : [];
+
     for (const [t, col] of refs) {
       const tbl = d[t] as Table<Record<string, unknown>, string>;
       const rows = await tbl.filter((r) => r[col] === id).toArray();
       for (const r of rows) await tbl.update(r.id as string, { [col]: null });
     }
-    if (name === 'customers' || name === 'leads') {
-      // follow-ups / interactions that now belong to nobody
-      await d.follow_ups.filter((f) => !f.customerId && !f.leadId).delete();
-      await d.interactions.filter((i) => !i.customerId && !i.leadId).delete();
-    }
+    // Only rows tied exclusively to this parent are deleted. Rows with another parent,
+    // and pre-existing unlinked rows, are preserved.
+    if (orphanFollowUpIds.length) await d.follow_ups.bulkDelete(orphanFollowUpIds);
+    if (orphanInteractionIds.length) await d.interactions.bulkDelete(orphanInteractionIds);
     if (name === 'installment_plans') {
       const insts = await d.installments.where('planId').equals(id).toArray();
       for (const i of insts) {
