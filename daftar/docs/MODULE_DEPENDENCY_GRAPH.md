@@ -24,6 +24,8 @@
 - `FormHost.tsx` → FinanceForms, CrmForms, WorkForms, MoreForms, ViewModals؛ `REGISTRY` فرم‌ها را با `FormType` ثابت نگاشت می‌کند.
 - FinanceForms → finance/obligations/reminders services؛ CrmForms → crm services؛ WorkForms → projects/reminders services؛ MoreForms → growth/marketing/content services.
 - Notes/Ideas/AiTools، Tasks، Reminders و Dashboard بخشی از عملیات را مستقیم از Serviceها اجرا می‌کنند.
+- `Overlays.tsx` برای علامت‌گذاری اعلان خوانده‌شده، مستقیماً در `notification_state` می‌نویسد؛ این Device Local write از Service layer عبور نمی‌کند.
+- `AppShell`، ReminderWatcher و NativeBridge را hard-code می‌کند؛ `boot.ts` نیز DB/defaults/seed/liveQuery را بدون Module Registry مقداردهی می‌کند.
 
 این Form Registry محلی، Module Registry کل برنامه نیست.
 
