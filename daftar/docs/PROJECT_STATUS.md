@@ -3,9 +3,9 @@
 - آخرین بازبینی: 2026-12-08
 - مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
 - شاخه مرجع توسعه: `development`
-- Commit مرجع بررسی کد: `8d3ab8277a3c4d9338b48839d9da75290b2e372b` (commitهای بعدی PR #6 فقط مستندات را تغییر داده‌اند؛ head جاری در صفحه PR قابل مشاهده است)
+- Commit مرجع بررسی کد: `08c1fea7b7c9282582e56d18841d3bd0e61eafab` (head جاری PR #6)
 - Commit فعلی main: `163db5fd29e59826c62046814055918e23dba53d`
-- اختلاف شاخه‌ها: development دو commit جلوتر، صفر commit عقب‌تر
+- اختلاف شاخه‌ها: development سیزده commit جلوتر، صفر commit عقب‌تر
 - PR جاری: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
 - وضعیت PR #6: باز، قابل Merge از نظر GitHub در آخرین بررسی، اما عمداً هنوز Merge نشده است.
 - وضعیت مرحله: **مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار؛ در حال انجام**
@@ -30,14 +30,15 @@
 |---|---|
 | PRهای ۱ تا ۵ | ادغام‌شده در main |
 | PR #6 | باز و Merge نشده |
-| Windows CI روی head قبلی PR #6 | موفق؛ Run ID: `48001592439` |
-| Android CI روی head قبلی PR #6 | موفق؛ Run ID: `48001592450` |
-| CI آخرین مستندات | پس از هر push دوباره اجرا می‌شود؛ پیش از Merge باید نتیجه head نهایی بررسی شود |
+| Windows CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592439` |
+| Android CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592450` |
+| Windows CI روی head `910ac75` | موفق؛ Run ID: `48015797249`؛ شامل تست اصلاح‌شده Backup/Wipe/Restore |
+| CI روی head جاری `08c1fea` | Windows Run `48018519866` در انتظار؛ Android Run `48018519862` در صف اجرا؛ نتیجه هنوز تأیید نشده |
 | main | بدون تغییر نسبت به merge commit شماره ۵ |
-| development | شامل دو commit مستندات و اصلاح concurrency پس از main |
+| development | شامل ۱۳ commit مستندات، اصلاح workflow، تست E2E و اصلاح/تست Trash پس از main |
 | upstream عمومی | هیچ push، PR یا sync انجام نشده است |
 
-موفقیت‌های ثبت‌شده مربوط به head قبلی PR #6 هستند؛ commitهای مستنداتی بعدی CI جدید ایجاد کرده‌اند. نتیجه head نهایی باید پیش از Merge دوباره تأیید شود. این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
+موفقیت Run `48015797249` مربوط به head `910ac75` است و فقط Windows را پوشش می‌دهد. پس از اصلاح purge در سرویس Trash، CI جدید روی head `08c1fea` ایجاد شده و هنوز نتیجه نهایی آن در دست نیست. Merge فقط پس از موفقیت هر دو workflow روی head نهایی انجام می‌شود. این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
 
 ## وضعیت قابلیت‌ها
 
@@ -79,6 +80,7 @@
 6. `notification_state` در ماتریس Sync، Device Local است اما در `DATA_TABLES` و مسیر backup/reset قرار دارد؛ سیاست آن باز است.
 7. `DB_SCHEMA_VERSION` در backup به‌کار می‌رود و نباید با نسخه Dexie اشتباه گرفته شود.
 8. نام حوزه advertising و فایل `marketing.ts` یکدست نیست.
+9. purge مشتری/سرنخ می‌توانست سوابق از قبل بدون والد را حذف کند؛ منطق آن اصلاح و تست رگرسیون اضافه شده است.
 
 ## نقشه راه کوتاه
 
