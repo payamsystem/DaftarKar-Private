@@ -4,6 +4,24 @@
 
 ## تغییرات مهندسی
 
+### PR #7 — ممیزی تفصیلی ماژولار و ابزار AST
+- وضعیت: باز در زمان این ثبت؛ هنوز Merge نشده است.
+- PR: [#7](https://github.com/payamsystem/DaftarKar-Private/pull/7).
+- head بررسی‌شده: `59715874a1c9060b816c1cd0a0aa0a0a7a0dbfdd`.
+- خروجی: ابزار `scripts/audit-module-architecture.mjs`، فرمان `npm run audit:modules` و اسناد دور دوم شامل `MODULE_PHASE1_DETAILED_AUDIT.md` و `DECISIONS.md`؛ همراه با به‌روزرسانی roadmap/status/changelog و workflowها.
+- AST: ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی؛ ۱۰۹۱ runtime، ۹۷ type-only، ۴۱ dynamic؛ گراف runtime تولید ۱۰۳۹ edge؛ بدون runtime cycle، parse error یا unresolved local import. هفت import asset/resource از گراف TS کنار گذاشته شدند.
+- Windows Run `48045938744`: completed/success؛ بررسی عمومی و Windows installer/packaged-app E2E موفق.
+- Android Run `48045938609`: completed/success؛ checks/APK و نصب/اجرای emulator موفق.
+- هیچ runtime code محصول، schema یا migration در این PR تغییر نکرده است.
+- [مشاهده PR #7](https://github.com/payamsystem/DaftarKar-Private/pull/7)
+
+### گزارش زمان CI و پیشنهاد بهینه‌سازی
+- Baseline مشاهده‌شده در PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه.
+- مراحل عمومی مشترک در دو workflow تکرار می‌شوند؛ Android علاوه بر آن APK universal، APK قابل اجرای emulator و device suite دارد.
+- برنامه: job مشترک بررسی‌های عمومی، cache بهتر npm/Gradle/Rust، تفکیک APK تست PR از artifact انتشار، حفظ تست واقعی Windows و path filtering محافظه‌کارانه.
+- وضعیت: فقط مستند و برنامه‌ریزی شده؛ هنوز workflowها بهینه نشده‌اند.
+- تصمیم اجرایی: بهینه‌سازی CI در PR مستقل بعدی انجام شود.
+
 ### PR #6 — مستندات پروژه و ممیزی معماری ماژولار
 - وضعیت: ادغام‌شده.
 - شاخه: `development` → `main`.
