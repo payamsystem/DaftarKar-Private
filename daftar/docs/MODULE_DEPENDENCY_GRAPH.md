@@ -17,7 +17,17 @@
 | obligations | reminders | `syncPlanReminder`, `syncRelativeReminders` | مرز transaction/commit روشن شود |
 | trash | finance | `restoreTransaction` | منطق restore مالی در مالک Finance باقی بماند |
 
-## 2. وابستگی UI و FormHost به Serviceها\n\n- `routes.tsx` → page components (lazy import)؛ Routeها هنوز Registry-driven نیستند.\n- page components → `store/data.ts` و `openForm`؛ بیشتر CRUD از طریق فرم‌ها انجام می‌شود.\n- `FormHost.tsx` → FinanceForms, CrmForms, WorkForms, MoreForms, ViewModals؛ `REGISTRY` فرم‌ها را با `FormType` ثابت نگاشت می‌کند.\n- FinanceForms → finance/obligations/reminders services؛ CrmForms → crm services؛ WorkForms → projects/reminders services؛ MoreForms → growth/marketing/content services.\n- Notes/Ideas/AiTools، Tasks، Reminders و Dashboard بخشی از عملیات را مستقیم از Serviceها اجرا می‌کنند.\n\nاین Form Registry محلی، Module Registry کل برنامه نیست.\n\n## 3. وابستگی‌های خدمات زیرساختی
+## 2. وابستگی UI و FormHost به Serviceها
+
+- `routes.tsx` → page components (lazy import)؛ Routeها هنوز Registry-driven نیستند.
+- page components → `store/data.ts` و `openForm`؛ بیشتر CRUD از طریق فرم‌ها انجام می‌شود.
+- `FormHost.tsx` → FinanceForms, CrmForms, WorkForms, MoreForms, ViewModals؛ `REGISTRY` فرم‌ها را با `FormType` ثابت نگاشت می‌کند.
+- FinanceForms → finance/obligations/reminders services؛ CrmForms → crm services؛ WorkForms → projects/reminders services؛ MoreForms → growth/marketing/content services.
+- Notes/Ideas/AiTools، Tasks، Reminders و Dashboard بخشی از عملیات را مستقیم از Serviceها اجرا می‌کنند.
+
+این Form Registry محلی، Module Registry کل برنامه نیست.
+
+## 3. وابستگی‌های خدمات زیرساختی
 
 | مبدأ | مقصد/محدوده | شاهد |
 |---|---|---|
