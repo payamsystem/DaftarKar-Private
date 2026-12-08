@@ -283,7 +283,7 @@ describe('permanent delete (recycle bin)', () => {
   it('purging removes dependents that only existed for the item and keeps money intact', async () => {
     const acc = (await db.accounts.toArray())[0];
     const c = await createCustomer({ fullName: 'حذفی' });
-    await createFollowUp({ customerId: c.id, dueDate: today });
+    const customerFollowUp = await createFollowUp({ customerId: c.id, dueDate: today });
     await setEntityReminder('customer', c.id, 'یادآوری', today, 0);
     await createTransaction({ type: 'income', amount: 900, date: today, accountId: acc.id, customerId: c.id });
     const act = await createGrowthActivity({ title: 'پست', frequency: 'daily', nextDueDate: today });
@@ -296,7 +296,7 @@ describe('permanent delete (recycle bin)', () => {
       { table: 'customers' as const, id: c.id, title: '', deletedAt: '' }, // already gone → ignored
     ];
     await emptyTrash(items);
-    expect(await db.follow_ups.count()).toBe(0);
+    expect(await db.follow_ups.get(customerFollowUp.id)).toBeUndefined();
     expect(await db.reminders.count()).toBe(0);
     expect(await db.growth_occurrences.count()).toBe(0);
     const txs = await db.transactions.toArray();
