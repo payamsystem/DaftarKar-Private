@@ -17,7 +17,7 @@
 | obligations | reminders | `syncPlanReminder`, `syncRelativeReminders` | مرز transaction/commit روشن شود |
 | trash | finance | `restoreTransaction` | منطق restore مالی در مالک Finance باقی بماند |
 
-## 2. وابستگی‌های خدمات زیرساختی
+## 2. وابستگی UI و FormHost به Serviceها\n\n- `routes.tsx` → page components (lazy import)؛ Routeها هنوز Registry-driven نیستند.\n- page components → `store/data.ts` و `openForm`؛ بیشتر CRUD از طریق فرم‌ها انجام می‌شود.\n- `FormHost.tsx` → FinanceForms, CrmForms, WorkForms, MoreForms, ViewModals؛ `REGISTRY` فرم‌ها را با `FormType` ثابت نگاشت می‌کند.\n- FinanceForms → finance/obligations/reminders services؛ CrmForms → crm services؛ WorkForms → projects/reminders services؛ MoreForms → growth/marketing/content services.\n- Notes/Ideas/AiTools، Tasks، Reminders و Dashboard بخشی از عملیات را مستقیم از Serviceها اجرا می‌کنند.\n\nاین Form Registry محلی، Module Registry کل برنامه نیست.\n\n## 3. وابستگی‌های خدمات زیرساختی
 
 | مبدأ | مقصد/محدوده | شاهد |
 |---|---|---|
@@ -26,7 +26,7 @@
 | trash | چند حوزه | REFERENCES و child cleanup در purge |
 | base | DB و lib | دسترسی مشترک به Dexie، validation و logActivity |
 
-## 3. Domain/read-model edges
+## 4. Domain/read-model edges
 
 - `attention` → crm, growth, links, obligations, projects, reminders, tasks
 - `links` → crm, growth, obligations, projects, tasks
@@ -37,7 +37,7 @@
 
 این لایه‌ها read model و policy helper هستند؛ نباید مالک mutation حوزه‌ها شوند.
 
-## 4. گراف مفهومی فعلی
+## 5. گراف مفهومی فعلی
 
 ```mermaid
 flowchart LR
@@ -69,13 +69,13 @@ flowchart LR
 
 این شکل وابستگی‌های دامنه‌ای را خلاصه می‌کند؛ تمام importهای utility، type-only و UI در آن نمایش داده نشده‌اند.
 
-## 5. چرخه‌ها و محدودیت استنتاج
+## 6. چرخه‌ها و محدودیت استنتاج
 
 - در importهای مستقیمِ فایل‌های Service و Domain که در این دور خوانده شدند، چرخه service↔service آشکاری مشاهده نشد.
 - این مشاهده اثبات نبود cycle در کل مخزن نیست؛ صفحات، components، hooks، platform، test و dynamic imports هنوز به‌صورت AST کامل تحلیل نشده‌اند.
 - import graph کامل باید type-only، runtime، dynamic import و re-export را جدا کند و resolution alias `@/*` را با `tsconfig.app.json` انجام دهد.
 
-## 6. تمرکزهای معماری
+## 7. تمرکزهای معماری
 
 - Route: `src/app/routes.tsx` — تعریف مرکزی و ثابت.
 - Navigation: `src/components/layout/nav.tsx` — `NAV_GROUPS` ثابت.
@@ -85,7 +85,7 @@ flowchart LR
 - Backup: export/import سراسری و schema validation متمرکز.
 - Sync: `executeLocalCommand` وجود دارد اما Serviceهای تجاری بررسی‌شده هنوز به آن متصل نیستند.
 
-## 7. استخراج خودکار و اقدامات باقی‌مانده
+## 8. استخراج خودکار و اقدامات باقی‌مانده
 
 - [x] ابزار AST در `scripts/audit-module-architecture.mjs` اضافه شد؛ از TypeScript compiler API و تنظیمات `tsconfig.app.json` برای resolution aliasها استفاده می‌کند.
 - [x] فرمان `npm run audit:modules` به package scripts اضافه شد.
