@@ -151,6 +151,10 @@ Dashboard، Calendar، Attention و Reports باید مصرف‌کننده read-
 ### M18 — تفکیک surface از domain module ضروری است
 Dashboard و Calendar read model/surface هستند، نه مالک داده مستقل. پیشنهاد دور دوم: Core، Reminder capability و surfaceهای Dashboard/Calendar همیشه حاضر باشند؛ providerهای حوزه‌ای اختیاری و قابل حذف از aggregation باشند. این پیشنهاد تا تأیید مالک محصول تصمیم نهایی نیست.
 
+
+### M19 — مسیر write صفحه‌ها از FormHost و Form Registry عبور می‌کند
+صفحه‌ها عموماً داده را از Zustand store می‌خوانند و با `openForm` درخواست فرم می‌دهند. `FormHost.tsx` دارای `REGISTRY` ثابت از `FormType` به componentهای فرم است؛ فرم‌های چهار فایل Finance/CRM/Work/More مستقیماً Serviceها را فراخوانی می‌کنند. این registry فقط برای فرم‌هاست و جایگزین Module Registry نیست. تحلیل page imports به‌تنهایی تمام write path را نشان نمی‌دهد؛ در طراحی آینده، form definitions و actions باید به manifest ماژول‌ها متصل شوند و FormHost نقش host مشترک را نگه دارد.
+
 ## وضعیت تکمیل ممیزی
 
 - [x] مرور مجدد route، nav، DB و store در سورس main پس از Merge PR #6.
