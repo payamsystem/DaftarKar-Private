@@ -45,7 +45,7 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - [x] ثبت وضعیت پروژه و نقشه راه اولیه
 - [x] ممیزی اولیه route، navigation، store، database و services
 - [x] پیشنهاد مرزبندی و Module Contract
-- [x] PR #6 و CI موفق روی headهای قبلی؛ اعتبارسنجی head جاری پس از اصلاح Trash در حال اجراست
+- [x] PR #6 ادغام شد؛ Windows و Android CI روی head نهایی هر دو موفق شدند؛ شاخه‌های main/development همگام شدند
 
 ### کارهای باقی‌مانده
 - [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد
