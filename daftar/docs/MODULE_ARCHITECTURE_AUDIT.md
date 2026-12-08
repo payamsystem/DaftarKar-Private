@@ -1,129 +1,117 @@
 # ممیزی معماری ماژولار DaftarKar
 
-- تاریخ: 2026-12-08
+- تاریخ بازبینی: 2026-12-08
 - شاخه بررسی‌شده: `development`
-- Commit: `163db5fd29e59826c62046814055918e23dba53d`
-- نوع بررسی: خواندن سورس و تحلیل ایستای importها، routeها، سرویس‌ها و schema؛ نه آزمون runtime
-- وضعیت: ممیزی اولیه؛ برای تصمیم اجرایی باید dependency graph و مالکیت داده‌ها کامل شود.
+- Commit مبنا: `8d3ab8277a3c4d9338b48839d9da75290b2e372b`
+- نوع بررسی: تحلیل ایستای سورس، routeها، سرویس‌ها، schema و اسناد Sync؛ نه آزمون runtime
+- وضعیت: ممیزی اولیه؛ تکمیل dependency graph و write-path audit برای تصویب معماری باقی است.
 
 ## خلاصه مدیریتی
 
 DaftarKar در وضعیت فعلی **Modular Monolith با تفکیک نسبی بر اساس حوزه** است. صفحات، domain logic و سرویس‌های داده تا حدی از هم جدا شده‌اند، اما هنوز معماری ماژول مستقل یا پلاگینی وجود ندارد.
 
-در سورس فعلی هیچ Module Registry، manifest استاندارد، قرارداد lifecycle، dependency resolver یا سازوکار فعال/غیرفعال‌سازی ماژول‌ها مشاهده نشد. بنابراین خاموش‌کردن یک بخش از طریق تنظیمات، بدون تغییر کد و کنترل وابستگی‌ها، در حال حاضر قابلیت پشتیبانی‌شده‌ای نیست.
+در سورس فعلی Module Registry، manifest استاندارد، lifecycle contract، dependency resolver یا سازوکار فعال/غیرفعال‌سازی ماژول‌ها مشاهده نشده است. بنابراین خاموش‌کردن یک بخش از طریق تنظیمات، بدون تغییر کد و کنترل وابستگی‌ها، در حال حاضر قابلیت پشتیبانی‌شده‌ای نیست.
 
-پیشنهاد معماری: **یک Modular Monolith با Registry ایستای زمان build**. فعلاً به microfrontend، بارگذاری افزونه دلخواه یا نصب پلاگین runtime نیاز نداریم.
+پیشنهاد معماری همچنان **Modular Monolith با Registry ایستای زمان build** است؛ نه microfrontend و نه اجرای افزونه ناشناس در runtime.
 
-## شواهد مستقیم در سورس
+## شواهد ساختاری
 
-| موضوع | مشاهده |
+| موضوع | مشاهده در سورس |
 |---|---|
 | Bootstrap | `src/App.tsx` برنامه را راه‌اندازی می‌کند و `boot()` را اجرا می‌کند. |
-| Routing | تمام routeها در `src/app/routes.tsx` ثبت شده‌اند؛ lazy loading وجود دارد اما registry ماژولی وجود ندارد. |
+| Routing | routeها در `src/app/routes.tsx` متمرکزند؛ Registry ماژولی وجود ندارد. |
 | Navigation | `src/components/layout/nav.tsx` دارای `NAV_GROUPS` ثابت است. |
-| Application shell | `AppShell.tsx` منوی سراسری، overlayها، اعلان‌ها، فرم میزبان و قابلیت‌های عمومی را کنار هم نگه می‌دارد. |
-| Database | همه جدول‌های کسب‌وکار و Sync در یک کلاس `DaftarDB` و فایل `src/db/db.ts` تعریف شده‌اند. |
-| State | `src/store/data.ts` تمام جدول‌های داده را با Dexie `liveQuery` در یک Zustand store مرکزی mirror می‌کند. |
-| Services | سرویس‌ها بر اساس حوزه جدا شده‌اند، اما برخی سرویس‌ها مستقیماً سرویس‌های حوزه‌های دیگر را فراخوانی می‌کنند. |
-| Domain | محاسبات حوزه‌ای جدا هستند، ولی view-modelهای Calendar، Attention، Dashboard و Reports چند حوزه را تجمیع می‌کنند. |
-| Platform | `src/platform/` لایه‌ای جدا برای محیط، فایل، lifecycle و notification دارد؛ این جداسازی باید حفظ و تقویت شود. |
-| Sync | `src/sync/` فقط قراردادهای محلی و helper اتمیک Outbox را دارد؛ adapter مستقل هر ماژول هنوز وجود ندارد. |
+| Application shell | `AppShell.tsx` پوسته، overlayها، اعلان‌ها و فرم host را ترکیب می‌کند. |
+| Database | همه جدول‌ها در کلاس مرکزی `DaftarDB` و `src/db/db.ts` تعریف شده‌اند. |
+| State | `src/store/data.ts` جدول‌ها را با Dexie liveQuery به Zustand store مرکزی mirror می‌کند. |
+| Platform | `src/platform/` adapterهای محیط، فایل، lifecycle و notification را دارد. |
+| Sync | `src/sync/` قراردادهای محلی و helper اتمیک Outbox را دارد؛ adapter تجاری هر ماژول هنوز موجود نیست. |
 
 ## نقشه مسئولیت فعلی
 
-| حوزه فعلی | فایل‌های اصلی | مسئولیت/ملاحظه |
+| حوزه | فایل‌ها/بخش‌های اصلی | نکته |
 |---|---|---|
-| هسته و پوسته برنامه | `app/`, `App.tsx`, `components/layout/` | boot، shell، route و navigation سراسری |
-| مالی | `services/finance.ts`, `services/obligations.ts`, `domain/finance.ts`, `domain/obligations.ts`, `pages/finance/` | حساب، تراکنش، مطالبات، بدهی، اقساط |
-| CRM | `services/crm.ts`, `domain/crm.ts`, `pages/crm/` | مشتری، سرنخ، تعامل، پیگیری |
-| کار و پروژه | `services/projects.ts`, `domain/projects.ts`, `domain/tasks.ts`, `pages/projects/`, `pages/Tasks.tsx` | پروژه و تسک |
-| یادآوری | `services/reminders.ts`, `domain/reminders.ts`, `platform/notifications.ts` | معنای یادآوری در کنار زمان‌بندی device-local |
-| رشد | `services/growth.ts`, `domain/growth.ts`, `pages/growth/` | فعالیت‌ها، رخدادها و اهداف |
-| تبلیغات | `services/marketing.ts`, `domain/advertising.ts`, `pages/advertising/` | کانال و کمپین تبلیغاتی |
-| دانش و محتوا | `services/content.ts`, `pages/Notes.tsx`, `pages/Ideas.tsx`, `pages/AiTools.tsx` | سه مفهوم متفاوت در یک فایل service |
-| تقویم و توجه | `domain/calendar.ts`, `domain/attention.ts`, `pages/Calendar.tsx` | نماهای تجمیعی و read-only از چند حوزه |
-| گزارش‌ها | `domain/reports.ts`, `pages/reports/` | read model چندحوزه‌ای |
-| تنظیمات و دسته‌ها | `services/settings.ts`, `pages/settings/` | تنظیمات و دسته‌های مشترک |
-| پشتیبان‌گیری و سطل | `services/backup.ts`, `services/trash.ts` | عملیات cross-cutting روی چند جدول |
-| Sync | `sync/` | زیرساخت مشترک، نه یک ماژول تجاری |
+| هسته و پوسته | `app/`, `App.tsx`, `components/layout/` | boot، shell، route و navigation |
+| مالی | `services/finance.ts`, `services/obligations.ts`, `domain/finance.ts`, `domain/obligations.ts` | حساب، تراکنش، مطالبات، بدهی، اقساط |
+| CRM | `services/crm.ts`, `domain/crm.ts` | مشتری، سرنخ، تعامل، پیگیری |
+| کار و پروژه | `services/projects.ts`, `domain/projects.ts`, `domain/tasks.ts` | پروژه و تسک |
+| یادآوری | `services/reminders.ts`, `domain/reminders.ts`, `platform/notifications.ts` | معنای یادآوری در کنار اعلان device-local |
+| رشد | `services/growth.ts`, `domain/growth.ts` | فعالیت‌ها، رخدادها و اهداف |
+| تبلیغات | `services/marketing.ts`, `domain/advertising.ts` | نام فایل با نام دامنه یکسان نیست |
+| دانش و محتوا | `services/content.ts`, صفحات Notes/Ideas/AiTools | سه مفهوم مستقل در یک service |
+| نماهای تجمیعی | Calendar، Attention، Dashboard، Reports | read model چندحوزه‌ای؛ مالک داده دامنه‌ای نیستند |
+| خدمات مشترک | Settings، Categories، Backup، Trash، Notifications، Sync | نیازمند قراردادهای cross-cutting |
 
-این جدول بیانگر ساختار فعلی است و هنوز مالکیت رسمی schema یا قراردادهای public API را ایجاد نمی‌کند.
+نگاشت پیشنهادی تمام ۳۰ جدول در [MODULE_DATA_OWNERSHIP.md](MODULE_DATA_OWNERSHIP.md) آمده است.
 
-## یافته‌های مهم و ریسک‌ها
+## یافته‌ها
 
 ### M1 — Route و navigation به‌صورت مرکزی و دستی نگهداری می‌شوند
-
-Routeها و منو در دو فایل مجزا تعریف شده‌اند. اضافه/حذف یک حوزه می‌تواند نیازمند تغییر چند نقطه باشد و هنوز منبع حقیقت واحدی برای metadata ماژول وجود ندارد.
-
-**اثر:** فعال/غیرفعال‌سازی و نصب‌پذیری مستقل قابل اتکا نیست.
+Routeها و منو در دو فایل جداگانه تعریف شده‌اند. هنوز منبع حقیقت واحدی برای metadata ماژول وجود ندارد. نتیجه: فعال/غیرفعال‌سازی قابل اتکا نیست.
 
 ### M2 — سرویس‌ها مرز مالکیت سخت‌گیرانه ندارند
-
-نمونه‌های مشاهده‌شده:
+نمونه‌های مشاهده‌شده در ممیزی:
 - `content.ts` برای تبدیل ایده به پروژه یا تسک، `projects.ts` را صدا می‌زند.
-- `projects.ts` عملیات یادآوری تسک را از `reminders.ts` هماهنگ می‌کند.
-- `finance.ts` با منطق یادآوری و محاسبات تعهدات در ارتباط است.
+- `projects.ts` عملیات یادآوری تسک را با `reminders.ts` هماهنگ می‌کند.
+- `finance.ts` با منطق یادآوری و تعهدات در ارتباط است.
 - `obligations.ts` برای ثبت پرداخت از `finance.ts` استفاده می‌کند.
 - `trash.ts` عملیات مالی و روابط وابسته را می‌شناسد.
 
-این وابستگی‌ها لزوماً باگ نیستند؛ اما باید به قراردادهای صریح و جهت‌دار تبدیل شوند. سرویس یک ماژول نباید جزئیات داخلی ماژول دیگر را مستقیماً مدیریت کند.
+این وابستگی‌ها الزاماً باگ نیستند؛ اما باید جهت‌دار، صریح و قابل تست شوند. عملیات چندماژولی باید orchestration مشخص داشته باشد.
 
-### M3 — فایل content.ts چند حوزه مستقل را مالک شده است
-
-ایده‌ها، ابزارهای AI و یادداشت‌ها در یک سرویس قرار دارند؛ درحالی‌که مدل داده، چرخه عمر و نیازهای Sync آن‌ها متفاوت است.
-
-**پیشنهاد:** در زمان refactor، به سه سرویس مستقل تقسیم شوند و از یک API عمومی برای ارجاع‌های بین‌حوزه‌ای استفاده کنند.
+### M3 — فایل content.ts چند حوزه مستقل را تجمیع کرده است
+Ideas، AI Tools و Notes مدل داده و چرخه عمر متفاوت دارند. پیشنهاد اولیه، سرویس‌های مستقل و قراردادهای بین‌حوزه‌ای است؛ تصمیم نهایی پس از بررسی UI و write path گرفته می‌شود.
 
 ### M4 — لایه داده مالکیت ماژولی ندارد
+تمام جدول‌ها و migrationهای Dexie در یک کلاس مرکزی تعریف شده‌اند. این ساختار می‌تواند حفظ شود، اما هر جدول و migration باید مالک منطقی مشخص داشته باشد.
 
-تمام جدول‌ها، schema versioning و migrationها در یک کلاس Dexie تعریف شده‌اند. این برای یک دیتابیس مشترک طبیعی است، اما مسئولیت تغییر هر جدول باید به یک ماژول مشخص واگذار شود.
-
-**پیشنهاد:** migration فیزیکی همچنان مرکزی بماند، ولی هر migration با مالک ماژول و نسخه قرارداد ثبت شود.
-
-### M5 — Store مرکزی همه جدول‌ها را در حافظه mirror می‌کند
-
-این الگو برای همگام ماندن UI مفید است، ولی مرز دسترسی و مالکیت ماژول را مخفی می‌کند. خاموش کردن یک ماژول در UI به‌تنهایی مانع بارگذاری داده یا اجرای سرویس‌های آن نمی‌شود.
-
-**پیشنهاد:** APIهای selector و read model عمومی و محدود برای هر ماژول تعریف شود؛ شکستن کامل store فعلی در گام اول لازم نیست.
+### M5 — Store مرکزی همه جدول‌ها را mirror می‌کند
+این الگو برای UI مفید است اما مرز دسترسی ماژول را مخفی می‌کند. در گام اول شکستن store لازم نیست؛ APIهای selector و read model عمومی و محدود لازم‌اند.
 
 ### M6 — نماهای تجمیعی به چند ماژول وابسته‌اند
+Dashboard، Calendar، Attention و Reports باید مصرف‌کننده read-only providerهای حوزه‌ها باشند. با غیرفعال‌شدن یک حوزه، باید بدون خطا و با کاهش محتوای قابل توضیح کار کنند.
 
-Dashboard، Calendar، Attention و Reports داده‌های چند حوزه را می‌خوانند. این‌ها نباید مالک داده‌های دامنه‌ای باشند؛ باید مصرف‌کننده read-only قراردادهای ماژول‌ها باشند و هنگام غیرفعال بودن یک حوزه، graceful degradation داشته باشند.
+### M7 — طبقه‌بندی Device Local با سیاست backup هم‌راستا نیست
+در `SYNC_ENTITY_MATRIX.md`، `notification_state`، Device Local طبقه‌بندی شده است. در عین حال:
+- `db.ts` آن را در `DATA_TABLES` قرار می‌دهد.
+- `backup.ts` تمام `DATA_TABLES` را export می‌کند و در import نیز آن‌ها را replace/merge می‌کند.
+- `wipeAllData()` همین فهرست را پاک می‌کند.
+- `backup_history` و `snapshots` خارج از `DATA_TABLES` هستند.
 
-### M7 — ناسازگاری در طبقه‌بندی داده‌های local و backup
+پس وضعیت notification_state در backup قابل انتقال است، هرچند از نظر Sync باید device-local بماند. این الزاماً به معنی Sync کردن آن نیست؛ Backup و Sync دو سیاست متفاوت‌اند. باید تصمیم بگیریم backup قابل انتقال بین دستگاه‌ها باشد یا notification_state از آن مستثنا شود. تا آن زمان رفتار فعلی را تغییر نمی‌دهیم.
 
-در `SYNC_ENTITY_MATRIX.md`، جدول `notification_state` به‌عنوان Device Local معرفی شده است؛ اما `DATA_TABLES` در `db.ts` آن را در مجموعه داده‌های backup/reset قرار می‌دهد. همچنین `backup_history` و `snapshots` خارج از این فهرست‌اند.
+همچنین `platform/notifications.ts` امضای برنامه‌ریزی اعلان‌ها را جداگانه در localStorage با کلید `daftar.notifications.scheduled` نگه می‌دارد؛ این storage را نباید با جدول `notification_state` یکی فرض کرد.
 
-**اثر:** سیاست Sync، backup و reset کاملاً هم‌راستا نیست. این مورد باید قبل از اتصال هر ماژول به Sync تعیین تکلیف شود؛ فعلاً رفتار backup تغییر داده نشود.
-
-### M8 — مفهوم schema version نیازمند نام‌گذاری روشن است
-
-Dexie در سورس دو نسخه schema دارد، درحالی‌که ثابت `DB_SCHEMA_VERSION` مقدار 1 دارد. این ثابت ممکن است نسخه قالب backup باشد، نه نسخه واقعی Dexie. محل مصرف آن باید بررسی و نام‌گذاری دقیق شود؛ نباید صرفاً عدد آن تغییر کند.
+### M8 — DB_SCHEMA_VERSION با نسخه Dexie یکی نیست
+`DaftarDB` دو schema version با `this.version(1)` و `this.version(2)` تعریف می‌کند. ثابت `DB_SCHEMA_VERSION` مقدار 1 دارد و در `backup.ts` به‌عنوان `schemaVersion` فایل backup نوشته و اعتبارسنجی می‌شود. بنابراین این ثابت در عمل نسخه سازگاری schema فایل backup است، نه نسخه جاری Dexie. نام فعلی مبهم است؛ تغییر نام یا مقدار باید با سازگاری فایل‌های backup قدیمی و تست migration انجام شود. عدد آن را نباید خودسرانه به 2 تغییر داد.
 
 ### M9 — نام‌گذاری حوزه تبلیغات یکدست نیست
+جداول و صفحات advertising هستند، ولی service `marketing.ts` نام دارد. شناسه ماژول باید ثابت و مستقل از نام فایل انتخاب شود.
 
-داده‌ها و صفحه‌ها advertising هستند، ولی سرویس `marketing.ts` نام دارد و گزارش‌ها نیز marketing نامیده می‌شوند. باید در قرارداد ماژول یک شناسه ثابت و مستقل از نام فایل انتخاب شود.
+### M10 — جداول دیتابیس، داده پشتیبان و داده Sync سه مجموعه متفاوت‌اند
+۳۰ جدول در Dexie تعریف شده‌اند؛ ۲۵ جدول در `DATA_TABLES` هستند؛ چهار جدول `sync_*` و دو جدول `backup_history/snapshots` خارج از آن قرار دارند. مستندات باید این سه مفهوم را جدا نگه دارند و هیچ‌کدام را به‌طور خودکار معادل دیگری فرض نکنند.
 
 ## اصول معماری پیشنهادی
 
-1. یک هسته مشترک کوچک برای DB، platform، settings، notification scheduling، Sync، logging و module registry.
-2. هر ماژول مالک منطق دامنه، سرویس‌های mutation، routeها، navigation metadata، تنظیمات و adapter Sync خود باشد.
-3. ماژول‌ها از public contract استفاده کنند؛ import مستقیم از implementation داخلی یکدیگر ممنوع شود.
-4. نماهای Dashboard/Calendar/Attention/Reports فقط از read modelهای عمومی استفاده کنند.
-5. خاموش‌کردن ماژول نباید جدول یا داده آن را حذف کند.
+1. یک هسته مشترک کوچک برای DB runtime، platform، settings، notification scheduling، Sync، logging و registry.
+2. هر ماژول مالک منطق دامنه، mutationها، route metadata، navigation، تنظیمات و adapter Sync خود باشد.
+3. ماژول‌ها از public contract استفاده کنند؛ import مستقیم implementation داخلی یکدیگر ممنوع شود.
+4. نماهای Dashboard/Calendar/Attention/Reports فقط read modelهای عمومی را مصرف کنند.
+5. خاموش‌کردن ماژول نباید داده یا schema آن را حذف کند.
 6. ماژول ضروری قابل خاموش‌کردن نباشد؛ ماژول اختیاری با dependency guard خاموش شود.
-7. migrationهای Dexie به‌صورت مرکزی و افزایشی باقی بمانند، با مالکیت ثبت‌شده برای هر تغییر.
-8. Sync commandها باید در همان ماژول دامنه تعریف شوند؛ موتور مرکزی فقط انتقال، retry، cursor و conflict envelope را مدیریت کند.
-9. ابتدا Registry ایستا و compile-time؛ نصب افزونه از فایل یا marketplace خارج از محدوده فعلی است.
+7. migrationهای Dexie مرکزی و افزایشی بمانند، با مالکیت ثبت‌شده.
+8. commandهای دامنه در مالک ماژول تعریف شوند؛ orchestration چندماژولی صریح باشد.
+9. ابتدا Registry ایستا و compile-time؛ نصب افزونه runtime خارج از محدوده فعلی است.
 
 ## ترتیب ادامه ممیزی
 
-- [ ] استخراج dependency graph کامل importها بین services/domain/pages/components.
-- [ ] تعیین مالک اصلی و مصرف‌کنندگان هر جدول و foreign key.
-- [ ] ممیزی تمام مسیرهای حذف، restore، تبدیل و عملیات چندجدولی.
-- [ ] تعیین ماژول‌های Essential و Optional با معیارهای محصولی.
-- [ ] نهایی‌کردن قرارداد و migration ownership پیش از refactor کد.
+- [ ] dependency graph کامل importها بین services/domain/pages/components.
+- [ ] تطبیق مالکیت پیشنهادی جدول‌ها با تمام write pathها و FKها.
+- [ ] ممیزی حذف، restore، purge، تبدیل‌ها و عملیات چندجدولی.
+- [ ] تصمیم درباره notification_state و backup قابل انتقال.
+- [ ] تعیین Essential/Optional با معیارهای محصولی.
+- [ ] نهایی‌سازی قرارداد Registry و migration ownership.
 
-## محدودیت بررسی
+## محدودیت
 
-این سند حاصل تحلیل ایستای فایل‌های خوانده‌شده در GitHub است. تست runtime، build جدید یا تحلیل خودکار کامل import graph در این مرحله اجرا نشده است. موارد پیشنهادشده هنوز پیاده‌سازی نشده‌اند.
+این بررسی ایستا و مبتنی بر فایل‌های خوانده‌شده در GitHub است. در این مرحله build یا تست runtime جدیدی برای ممیزی معماری اجرا نشده است. موارد پیشنهادی هنوز پیاده‌سازی نشده‌اند.

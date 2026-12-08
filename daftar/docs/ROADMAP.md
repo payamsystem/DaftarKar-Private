@@ -1,0 +1,162 @@
+# نقشه راه مرحله‌ای DaftarKar
+
+- نسخه سند: 1
+- آخرین بازبینی: 2026-12-08
+- مرجع: مخزن خصوصی `payamsystem/DaftarKar-Private`
+- وضعیت: نقشه راه زنده؛ هر تغییر مسیر باید در CHANGELOG و DECISIONS ثبت شود.
+
+## چشم‌انداز نهایی
+
+ساخت یک برنامه کسب‌وکار شخصی Offline-first با شش خروجی Web، Windows، Linux، macOS، Android و iOS؛ داده محلی قابل اعتماد؛ Sync دوطرفه و امن؛ backend سازگار با cPanel؛ و معماری Modular Monolith با قراردادهای روشن و امکان فعال/غیرفعال‌سازی امن ماژول‌ها.
+
+## قواعد عبور بین مراحل
+
+- مرحله فقط وقتی تکمیل است که معیارهای پذیرش آن ثبت و شواهد تست/بازبینی موجود باشد.
+- «طراحی شد»، «کد نوشته شد»، «Commit شد»، «CI موفق شد» و «در main ادغام شد» وضعیت‌های جدا هستند.
+- تغییرات روی `development` انجام می‌شوند؛ PR به `main` ساخته می‌شود.
+- هیچ PR بدون اجازه صریح مالک Merge نمی‌شود.
+- تا پیش از اتمام توسعه و بازبینی، تست دستی از کاربر درخواست نمی‌شود.
+- هیچ تغییری به upstream عمومی `Tigerir43/DaftarKar` ارسال نمی‌شود.
+
+## تاریخچه مراحل و نقاط عطف گذشته
+
+| نقطه عطف | خروجی | وضعیت |
+|---|---|---|
+| پایه پروژه | کدبیس React/TypeScript/Vite، Dexie/IndexedDB و Tauri 2 برای Web/Desktop/Android | موجود در سورس؛ ممیزی کامل همه پلتفرم‌ها ادامه دارد |
+| Sync-1 / PR #1 | افزودن جداول داخلی Sync با Dexie schema v2 و تست schema | ادغام‌شده؛ `b140d1b` |
+| Sync-2 / PR #2 | اصلاح تست Dexie query و خطای TypeScript مربوط به `.count()` | ادغام‌شده؛ `364d8cd` |
+| Android CI / PR #3 | پاک‌سازی فضای runner و اجرای workflow اندروید روی PR | ادغام‌شده؛ `489934f` |
+| Android emulator / PR #4 | تغییر emulator به AOSP کم‌مصرف و تثبیت تست دستگاه | ادغام‌شده؛ `1e023f9`؛ ۱۴ تست device/emulator در گزارش همان مرحله موفق |
+| Sync command / PR #5 | helper اتمیک `executeLocalCommand` و تست rollback/validation | ادغام‌شده؛ `163db5f`؛ CI ویندوز و اندروید PR موفق |
+| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، ممیزی اولیه ماژولار و اصلاح workflowها | CI ویندوز و اندروید موفق؛ PR باز و Merge نشده |
+
+SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ثبت شده است.
+
+## مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار
+
+**وضعیت: در حال انجام**
+
+### هدف
+قبل از refactor یا ساخت Registry، مرزهای واقعی کد، مالکیت داده‌ها و وابستگی‌ها را بفهمیم تا تغییر معماری باعث شکستن قابلیت‌های موجود نشود.
+
+### کارهای انجام‌شده
+- [x] فهرست مرکزی مستندات
+- [x] بازنویسی ساختار README و اصلاح triggerهای workflow
+- [x] ثبت وضعیت پروژه و نقشه راه اولیه
+- [x] ممیزی اولیه route، navigation، store، database و services
+- [x] پیشنهاد مرزبندی و Module Contract
+- [x] PR #6 و CI موفق ویندوز/اندروید
+
+### کارهای باقی‌مانده
+- [ ] استخراج dependency graph کامل importها بین services/domain/pages/components
+- [ ] تکمیل مالکیت تمام ۳۰ جدول و بررسی FKها و روابط چندحوزه‌ای
+- [ ] ممیزی delete/restore/purge و عملیات چندجدولی
+- [ ] تعیین تکلیف notification_state در backup/reset
+- [ ] روشن‌کردن مرز DB schema version و backup compatibility version
+- [ ] تصمیم محصولی درباره Essential و Optional؛ به‌ویژه Calendar، Reminders، Dashboard و حوزه‌های تجاری
+- [ ] تصویب شناسه ثابت ماژول‌ها و مرز Knowledge/Notes/Ideas/AI Tools
+- [ ] نهایی‌سازی قرارداد Module Registry، migration ownership و dependency rules
+
+### معیار پذیرش مرحله
+- تمام جدول‌ها مالک مشخص و مصرف‌کننده‌های شناخته‌شده داشته باشند.
+- dependency graph و چرخه‌های احتمالی مستند شوند.
+- رفتار Backup/Restore/Trash با مالکیت ماژول‌ها سازگار باشد.
+- Essential/Optional و رفتار degraded نماهای تجمیعی تصمیم‌گیری شده باشد.
+- قرارداد Registry با شواهد سورس و بدون فرض‌سازی تصویب شود.
+- هیچ refactor runtime قبل از این نقطه انجام نشود.
+
+## مرحله ۲ — تثبیت هسته ماژولار
+
+**وضعیت: آینده؛ شروع نشده**
+
+- [ ] طراحی نهایی Static Module Registry و Manifestهای type-safe
+- [ ] ثبت ماژول‌ها بدون تغییر رفتار فعلی (shadow registry)
+- [ ] اعتبارسنجی شناسه تکراری، dependency ناشناخته و چرخه وابستگی
+- [ ] تعریف APIهای عمومی برای query/read model و commandهای حوزه‌ای
+- [ ] انتقال تدریجی route و navigation به Registry
+- [ ] تعیین owner برای migrationها با زنجیره مرکزی Dexie
+- [ ] تست معماری برای جلوگیری از import داخلی غیرمجاز
+- [ ] پیاده‌سازی enable/disable امن بدون حذف داده و با dependency guard
+- [ ] حفظ قابلیت‌های عمومی Dashboard/Calendar با providerهای ماژول‌های فعال
+
+### معیار پذیرش
+Registry بدون تغییر رفتار قابل مشاهده برنامه کار کند؛ ماژول ضروری خاموش نشود؛ خاموش‌کردن ماژول اختیاری داده را پاک نکند؛ deep-link و jobهای پس‌زمینه نیز کنترل شوند.
+
+## مرحله ۳ — تکمیل زیرساخت محلی Sync و Notes pilot
+
+**وضعیت: آینده؛ شروع نشده**
+
+- [ ] device identity پایدار و تست پایداری آن پس از restart/reinstall
+- [ ] workspace context محلی و انتخاب workspace فعال
+- [ ] تفکیک روشن داده demo و real در تمام مسیرهای Sync
+- [ ] بررسی کامل Notes، Trash/Restore و Backup قبل از تغییر مسیرهای نوشتن
+- [ ] اتصال create/update/pin/soft-delete یادداشت به `executeLocalCommand`
+- [ ] پشتیبانی از categoryId/customerId/projectId/ideaId اختیاری
+- [ ] نگهداری attachment binary به‌صورت device-local در نسخه pilot
+- [ ] remote apply مستقل از local command و بدون تولید Outbox
+- [ ] تست atomicity، rollback، idempotency، optional references و delete/restore
+
+### معیار پذیرش
+Notes روی چند عملیات واقعی Outbox درست بسازد؛ شکست هر mutation، Outbox را هم rollback کند؛ remote apply صف جدید نسازد؛ پیوست‌ها ناخواسته Sync نشوند.
+
+## مرحله ۴ — Backend و API روی cPanel
+
+**وضعیت: آینده؛ شروع نشده**
+
+- [ ] ثبت نسخه واقعی PHP و MySQL/MariaDB و محدودیت‌های هاست
+- [ ] طراحی schema سرور با تفکیک user/workspace/membership/device
+- [ ] API نسخه‌بندی‌شده PHP REST
+- [ ] احراز هویت، session/token rotation و مجوز workspace
+- [ ] endpointهای Push/Pull با cursor، revision، idempotency و retry
+- [ ] ثبت audit سمت سرور و actor/device
+- [ ] rate limit، validation، CSRF/CORS و کنترل دسترسی
+- [ ] migration و backup پایگاه داده سرور
+- [ ] تست امنیت و بازیابی روی محیط staging
+
+### معیار پذیرش
+یک workspace آزمایشی با دستگاه ثبت‌شده بتواند Push/Pull امن و قابل تکرار انجام دهد؛ درخواست تکراری داده مضاعف نسازد و دسترسی خارج از workspace رد شود.
+
+## مرحله ۵ — گسترش Sync حوزه‌ای
+
+**وضعیت: آینده؛ شروع نشده**
+
+ترتیب پیشنهادی:
+1. Notes (pilot)
+2. Ideas و AI Tools
+3. Projects و Tasks
+4. CRM
+5. Reminders و Growth
+6. Advertising
+7. Finance و Obligations در آخر
+
+برای هر حوزه باید commandهای چندجدولی، tombstone، restore، revision و قواعد تعارض خودش تعریف و تست شود. داده مالی با last-write-wins عمومی حل نمی‌شود.
+
+### معیار پذیرش
+هر حوزه پیش از فعال‌شدن Sync، ماتریس داده، مالکیت، write-path audit، adapter، remote apply و تست تعارض داشته باشد.
+
+## مرحله ۶ — تکمیل شش پلتفرم و انتشار
+
+**وضعیت: آینده؛ شروع نشده**
+
+- [ ] Linux build/package و تست نصب/ارتقا
+- [ ] macOS build، signing و notarization
+- [ ] iOS build و signing روی macOS/Xcode
+- [ ] آزمون Web/PWA روی مرورگرهای هدف
+- [ ] آزمون Android روی دستگاه‌های واقعی متنوع
+- [ ] آزمون persistence، backup/restore و migration در همه پلتفرم‌ها
+- [ ] آزمون offline/reconnect و چنددستگاهی
+- [ ] مستندات نصب، به‌روزرسانی، بازیابی و انتشار
+- [ ] سیاست نسخه‌بندی و release channel
+
+### معیار پذیرش
+برای هر پلتفرم build قابل بازتولید، artifact معتبر، آزمون نصب/ارتقا و آزمون حفظ داده وجود داشته باشد.
+
+## کارهای پیوسته در تمام مراحل
+
+- امنیت و حریم خصوصی
+- دسترس‌پذیری و تجربه فارسی/RTL
+- کیفیت TypeScript و تست‌ها
+- نگهداری اسناد و تاریخچه تصمیمات
+- بررسی مجوزها و حفظ MIT License و copyright notices
+- کنترل حجم و زمان CI
+- حفظ امکان کار آفلاین
