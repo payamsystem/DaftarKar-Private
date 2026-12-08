@@ -104,3 +104,12 @@
 - تصمیم پذیرفته‌شده فقط با ADR جدید و ذکر دلیل تغییر می‌کند؛ متن تاریخی حذف نمی‌شود.
 - پیشنهادها تا تصویب صریح، مجوز پیاده‌سازی destructive یا migration نیستند.
 - هر تغییر تصمیم باید به `PROJECT_STATUS.md`, `ROADMAP.md` و اسناد دامنه‌ای مرتبط منعکس شود.
+
+
+### P-006 — بهینه‌سازی زمان و هزینه GitHub Actions
+- وضعیت: پیشنهاد فنی برای اجرا؛ هنوز پیاده‌سازی نشده است.
+- شواهد baseline: اجرای PR #7، Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه.
+- پیشنهاد: (۱) انتقال npm ci، typecheck، AST، lint، unit، browser E2E و web build به job مشترک؛ (۲) cache مطمئن npm/Gradle/Rust؛ (۳) ساخت APK مناسب تست در PR و انتقال universal/release APK به پس از merge یا release با حفظ smoke test و کنترل امضا؛ (۴) حفظ تست‌های Windows installer، install/run، persistence، backup/restore و upgrade؛ (۵) path filtering محافظه‌کارانه و required checks روشن برای PR و release.
+- محدودیت: زمان‌ها تقریبی و وابسته به runner/cache هستند؛ پیش از تغییر باید مدت jobها و artifact dependency دقیق‌تر baseline شود.
+- قاعده: پوشش تست صرفاً برای سبز یا سریع شدن workflow حذف نمی‌شود؛ تغییر در PR مستقل و با مقایسه قبل/بعد ثبت می‌شود.
+- مرجع: `ROADMAP.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
