@@ -43,7 +43,7 @@ function moduleTarget(specifier, containingFile) {
   if (!result) {
     if (specifier.startsWith('.') || specifier.startsWith('@/')) {
       const item = { from: relative(sourceRoot, containingFile).split(sep).join('/'), specifier };
-      if (/\\.(?:css|scss|sass|less|svg|png|jpe?g|webp|gif|ico|json|xml|toml|ya?ml|kts)(?:\\?.*)?$/i.test(specifier) || specifier.includes('?raw')) {
+      if (/\.(?:css|scss|sass|less|svg|png|jpe?g|webp|gif|ico|json|xml|toml|ya?ml|kts)(?:\?.*)?$/i.test(specifier) || specifier.includes('?raw')) {
         nonSourceLocalImports.push(item);
       } else {
         unresolvedLocal.push(item);
