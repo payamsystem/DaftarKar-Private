@@ -189,7 +189,7 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 
 ## 9. وضعیت ابزار تحلیل AST
 
-ابزار از TypeScript compiler API استفاده می‌کند، resolution مسیرهای `@/*` را از `tsconfig.app.json` می‌گیرد، importهای type-only/runtime/dynamic/re-export را تفکیک می‌کند و SCCهای گراف runtime را گزارش می‌دهد. ابزار در این شاخه اضافه شده است؛ تا زمانی که workflow PR اجرا و خروجی آن بررسی نشود، نتیجه AST کامل محسوب نمی‌شود.
+ابزار از TypeScript compiler API استفاده می‌کند، resolution مسیرهای `@/*` را از `tsconfig.app.json` می‌گیرد، importهای type-only/runtime/dynamic/re-export را تفکیک می‌کند و SCCهای گراف runtime را گزارش می‌دهد. همه فایل‌های TS/TSX در گزارش importها شمرده می‌شوند، اما فایل‌های تست از گراف چرخه‌های runtime محصول کنار گذاشته می‌شوند تا وابستگی تست‌ها با معماری برنامه اشتباه نشود. ابزار در این شاخه اضافه شده است؛ تا زمانی که workflow PR اجرا و خروجی آن بررسی نشود، نتیجه AST کامل محسوب نمی‌شود.
 
 ## 10. نتیجه
 
