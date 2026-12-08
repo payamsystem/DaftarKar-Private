@@ -182,7 +182,7 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 ## 8. گام‌های لازم پیش از پایان مرحله اول
 
 - [x] ابزار AST برای importهای runtime، type-only، dynamic، re-export و cycle detection ساخته شد: `scripts/audit-module-architecture.mjs`؛ فرمان `npm run audit:modules` به هر دو workflow CI افزوده شد.
-- [ ] بررسی خروجی اجرای ابزار در CI و اصلاح هر parse error، unresolved import یا cycle واقعی.
+- [x] بررسی خروجی اجرای ابزار در CI روی head PR #7؛ بدون parse error، unresolved local import، dynamic import غیر literal یا runtime cycle.
 - [ ] تولید گزارش reproducible از graph و اضافه‌کردن boundary test برای ممنوعیت import داخلی.
 - [ ] تکمیل جدول read/write ownership برای هر ۳۰ جدول، شامل page consumers و indirect calls.
 - [ ] مرور تمام توابع exportشده در سرویس‌ها برای delete/restore/purge و transaction scope.
@@ -193,8 +193,17 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 
 ## 9. وضعیت ابزار تحلیل AST
 
-ابزار از TypeScript compiler API استفاده می‌کند، resolution مسیرهای `@/*` را از `tsconfig.app.json` می‌گیرد، importهای type-only/runtime/dynamic/re-export را تفکیک می‌کند و SCCهای گراف runtime را گزارش می‌دهد. همه فایل‌های TS/TSX در گزارش importها شمرده می‌شوند، اما فایل‌های تست از گراف چرخه‌های runtime محصول کنار گذاشته می‌شوند تا وابستگی تست‌ها با معماری برنامه اشتباه نشود. ابزار در این شاخه اضافه شده است؛ تا زمانی که workflow PR اجرا و خروجی آن بررسی نشود، نتیجه AST کامل محسوب نمی‌شود.
+ابزار از TypeScript compiler API استفاده می‌کند، resolution مسیرهای `@/*` را از `tsconfig.app.json` می‌گیرد، importهای type-only/runtime/dynamic/re-export را تفکیک می‌کند و SCCهای گراف runtime را گزارش می‌دهد. همه فایل‌های TS/TSX در گزارش importها شمرده می‌شوند، اما فایل‌های تست از گراف چرخه‌های runtime محصول کنار گذاشته می‌شوند تا وابستگی تست‌ها با معماری برنامه اشتباه نشود. ابزار در PR #7 به هر دو workflow متصل و روی head بررسی‌شده اجرا شد. خروجی واقعی: ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی (۱۰۹۱ runtime، ۹۷ type-only و ۴۱ dynamic)، گراف runtime تولید با ۱۰۳۹ edge و بدون SCC/runtime cycle. هفت import asset/resource از گراف TS کنار گذاشته شدند. این نتیجه گراف importهای تحلیل‌پذیر را تأیید می‌کند، اما به‌تنهایی مالکیت کامل read/write یا استقلال runtime ماژول‌ها را اثبات نمی‌کند.
 
 ## 10. نتیجه
 
 در این دور، معماری فعلی و چند ریسک مهم write-path تأیید شد. هنوز برای ادعای «گراف کامل» یا «ماژولار مستقل» شواهد کافی نداریم. قدم درست بعدی، تکمیل استخراج AST و ماتریس کامل مسیرهای نوشتن/خواندن است؛ نه شروع refactor یا ساخت Registry.
+
+
+## 11. یافته CI در PR #7 و برنامه بهینه‌سازی
+
+روی head `59715874a1c9060b816c1cd0a0aa0a0a7a0dbfdd`، Windows run `48045938744` و Android run `48045938609` هر دو completed/success شدند؛ همه jobها موفق بودند. Windows شامل بررسی عمومی و installer/packaged-app E2E بود؛ Android شامل checks/APK و نصب/اجرای emulator بود.
+
+مدت کل مشاهده‌شده تقریبی: Windows حدود ۱۵ دقیقه؛ Android حدود ۴۲ دقیقه. عوامل هزینه عبارت‌اند از تکرار بررسی‌های عمومی در دو workflow، ساخت APK universal و APK جداگانه emulator، و اجرای device suite. تست Windows installer، launch، persistence، backup/restore، data location و upgrade پوشش باارزشی دارد و باید حفظ شود.
+
+پیشنهاد (هنوز اجرا نشده): job مشترک بررسی‌های عمومی، cache مطمئن npm/Gradle/Rust، جداسازی APK PR از APK release، حفظ تست‌های نصب/ارتقای Windows و smoke/device testهای ضروری Android، path filters محافظه‌کارانه و ثبت زمان قبل/بعد. این تغییرات در PR مستقل انجام می‌شوند؛ افزودن AST audit در PR #7 بهینه‌سازی زمان CI محسوب نمی‌شود.
