@@ -101,9 +101,14 @@ flowchart LR
 
 - [x] ابزار AST در `scripts/audit-module-architecture.mjs` اضافه شد؛ از TypeScript compiler API و تنظیمات `tsconfig.app.json` برای resolution aliasها استفاده می‌کند.
 - [x] فرمان `npm run audit:modules` به package scripts اضافه شد.
-- [x] اجرای فرمان به Windows و Android CI افزوده شد؛ نتیجه اجرای PR این شاخه باید پیش از ادعای graph کامل بررسی شود.
-- [ ] بازبینی خروجی CI و ثبت تعداد فایل‌ها، edgeها و چرخه‌های runtime واقعی.
-- [ ] تفکیک runtime/type-only/dynamic/re-export edges.
-- [ ] SCC/cycle detection و تشخیص importهای ممنوع بین ماژول‌ها.
+- [x] اجرای فرمان به Windows و Android CI افزوده شد؛ هر دو workflow روی head PR #7 موفق شدند.
+- [x] بازبینی خروجی CI: ۱۵۸ فایل، ۱۲۲۹ edge داخلی، ۱۰۳۹ runtime edge تولید و بدون runtime cycle یا خطای resolution.
+- [x] تفکیک edgeهای runtime، type-only، dynamic و re-export در ابزار و گزارش CI.
+- [x] SCC/cycle detection برای runtime graph؛ ممنوعیت import بین ماژول‌ها هنوز پیاده‌سازی نشده است.
 - [ ] read/write edges برای page، service، domain و store.
 - [ ] boundary tests و نگهداری خودکار graph در CI.
+
+
+## 9. نتیجه واقعی اجرای AST در PR #7
+
+روی head اولیه PR #7، ابزار ۱۵۸ فایل (۱۴۶ production و ۱۲ test) و ۱۲۲۹ edge داخلی را استخراج کرد: ۱۰۹۱ runtime، ۹۷ type-only و ۴۱ dynamic. گراف runtime تولید ۱۰۳۹ edge دارد. هیچ runtime SCC/cycle، parse error، unresolved local import یا dynamic import غیر literal گزارش نشد؛ هفت import asset/resource خارج از گراف TS نگه داشته شدند. این نتیجه با موفقیت هر دو workflow Windows و Android تأیید شد. هنوز تشخیص importهای ممنوع بر اساس مالکیت ماژول، read/write edgeها و boundary test خودکار ساخته نشده است.
