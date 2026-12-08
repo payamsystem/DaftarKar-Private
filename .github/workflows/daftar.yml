@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: daftar-${{ github.ref }}
+  group: daftar-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 defaults:
