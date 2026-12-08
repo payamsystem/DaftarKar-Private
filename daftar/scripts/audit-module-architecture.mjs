@@ -22,6 +22,7 @@ const sourceSet = new Set(sourcePaths);
 const resolutionCache = ts.createModuleResolutionCache(cwd, (name) => name, parsed.options);
 const edges = [];
 const unresolvedLocal = [];
+const nonSourceLocalImports = [];
 const parseErrors = [];
 const nonLiteralDynamicImports = [];
 
@@ -41,7 +42,12 @@ function moduleTarget(specifier, containingFile) {
 
   if (!result) {
     if (specifier.startsWith('.') || specifier.startsWith('@/')) {
-      unresolvedLocal.push({ from: relative(sourceRoot, containingFile), specifier });
+      const item = { from: relative(sourceRoot, containingFile).split(sep).join('/'), specifier };
+      if (/\\.(?:css|scss|sass|less|svg|png|jpe?g|webp|gif|ico|json|xml|toml|ya?ml|kts)(?:\\?.*)?$/i.test(specifier) || specifier.includes('?raw')) {
+        nonSourceLocalImports.push(item);
+      } else {
+        unresolvedLocal.push(item);
+      }
     }
     return null;
   }
@@ -226,6 +232,7 @@ const report = {
   runtimeCycleCount: cycles.length,
   runtimeCycles: cycles,
   unresolvedLocalImports: unresolvedLocal,
+  nonSourceLocalImports,
   nonLiteralDynamicImports,
   parseErrorCount: parseErrors.length,
   parseErrors,
@@ -250,6 +257,9 @@ if (process.argv.includes('--json')) {
   }
   if (nonLiteralDynamicImports.length) {
     console.log('Non-literal dynamic imports (cannot be statically resolved):', nonLiteralDynamicImports.join(', '));
+  }
+  if (nonSourceLocalImports.length) {
+    console.log('Local asset/resource imports excluded from the TS graph:', nonSourceLocalImports.length);
   }
   if (unresolvedLocal.length) {
     console.log('Unresolved local imports (review; non-TS assets may be expected):');
