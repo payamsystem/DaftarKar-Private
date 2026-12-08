@@ -3,11 +3,11 @@
 - آخرین بازبینی: 2026-12-08
 - مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
 - شاخه مرجع توسعه: `development`
-- Commit مرجع بررسی کد: `a0cba28718c37d9c3004c4f69c9ebdc76fa9ad1b` (head جاری PR #6)
+- Commit مرجع بررسی کد: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` (Merge PR #6)
 - Commit فعلی main: `163db5fd29e59826c62046814055918e23dba53d`
-- اختلاف شاخه‌ها: development پانزده commit جلوتر، صفر commit عقب‌تر
-- PR جاری: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
-- وضعیت PR #6: باز، قابل Merge از نظر GitHub در آخرین بررسی، اما عمداً هنوز Merge نشده است.
+- اختلاف شاخه‌ها: `main` و `development` کاملاً یکسان؛ ahead=0, behind=0
+- آخرین PR بسته‌شده: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
+- وضعیت PR #6: ادغام‌شده؛ Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`.
 - وضعیت مرحله: **مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار؛ در حال انجام**
 - این سند snapshot وضعیت در زمان آخرین بازبینی است؛ پیش از هر مرحله جدید باید refresh شود.
 
@@ -29,16 +29,16 @@
 | مورد | وضعیت تأییدشده |
 |---|---|
 | PRهای ۱ تا ۵ | ادغام‌شده در main |
-| PR #6 | باز و Merge نشده |
+| PR #6 | ادغام‌شده؛ Merge commit `c84a8af` |
 | Windows CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592439` |
 | Android CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592450` |
 | Windows CI روی head `910ac75` | موفق؛ Run ID: `48015797249`؛ شامل تست اصلاح‌شده Backup/Wipe/Restore |
-| CI روی head جاری `a0cba28` | workflowهای Windows و Android پس از آخرین commitها دوباره اجرا می‌شوند؛ نتیجه نهایی باید روی همین head تأیید شود |
-| main | بدون تغییر نسبت به merge commit شماره ۵ |
-| development | شامل ۱۳ commit مستندات، اصلاح workflow، تست E2E و اصلاح/تست Trash پس از main |
+| Windows CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475225` |\n| Android CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475331` |
+| main و development | هر دو روی `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`؛ compare=identical |
+| development | پس از Merge PR #6 با Fast-forward امن به main همگام شد؛ شاخه‌های اصلی یکسان‌اند |
 | upstream عمومی | هیچ push، PR یا sync انجام نشده است |
 
-موفقیت Run `48015797249` مربوط به head `910ac75` است و فقط Windows را پوشش می‌دهد. پس از اصلاح purge در سرویس Trash و به‌روزرسانی اسناد مرحله، workflowها برای head جاری `a0cba28` دوباره اجرا می‌شوند و نتیجه نهایی آن‌ها هنوز در دست نیست. Merge فقط پس از موفقیت هر دو workflow روی head نهایی انجام می‌شود. این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
+روی head نهایی PR #6 (`85d429e2e41f51a959f62675d4572a586fd200e7`)، Windows Run `48026475225` و Android Run `48026475331` هر دو با conclusion=success پایان یافتند. سپس PR #6 با Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` ادغام شد و development با fast-forward امن به main رسید. این CI اجرای تست دستی روی دستگاه واقعی کاربر محسوب نمی‌شود.
 
 ## وضعیت قابلیت‌ها
 
@@ -102,3 +102,12 @@
 4. workflow اجراشده و نتیجه هر job.
 5. تست‌های موفق، ناموفق و اجرا‌نشده.
 6. ریسک‌ها و کارهای باقی‌مانده.
+
+
+## آخرین ممیزی معماری (دور دوم)
+
+- گزارش تفصیلی: [MODULE_PHASE1_DETAILED_AUDIT.md](MODULE_PHASE1_DETAILED_AUDIT.md)
+- گراف وابستگی: [MODULE_DEPENDENCY_GRAPH.md](MODULE_DEPENDENCY_GRAPH.md)
+- PR #6 ادغام شده و CI هر دو پلتفرم روی head نهایی موفق بوده است.
+- یافته‌های جدید: تبدیل Idea به Project/Task اتمیک نیست؛ پرداخت‌ها و Reminderها چندمرحله‌ای‌اند؛ حذف Category بین بررسی usage و mutation تراکنشی نیست؛ Restore عمومی به handler مالک دامنه واگذار نشده؛ چند Hard Delete برای Sync آینده نیازمند tombstone هستند.
+- مرحله ۱ هنوز باز است؛ AST کامل و تصمیم‌های Essential/Optional و Backup portability باقی مانده‌اند.
