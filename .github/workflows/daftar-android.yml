@@ -79,6 +79,8 @@ jobs:
 
       - run: npm ci
       - run: npm run typecheck
+      - name: Audit TypeScript module imports
+        run: npm run audit:modules
       - run: npm run lint
       - run: npm test
       - run: npx playwright install --with-deps chromium

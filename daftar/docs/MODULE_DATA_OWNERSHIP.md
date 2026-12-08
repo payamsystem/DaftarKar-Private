@@ -2,9 +2,9 @@
 
 - تاریخ بررسی: 2026-12-08
 - شاخه بررسی‌شده: `development`
-- Commit مبنا: `8d3ab8277a3c4d9338b48839d9da75290b2e372b`
+- Commit مبنا: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
 - منبع schema: `daftar/src/db/db.ts`
-- وضعیت: پیش‌نویس ممیزی؛ مالکیت پیشنهادی است و تا پایان مرحله ۱ قرارداد اجرایی محسوب نمی‌شود.
+- وضعیت: تطبیق دور دوم با schema، FKهای Backup و مسیرهای Service انجام شد؛ مالکیت پیشنهادی است و تا تصویب مرحله ۱ قرارداد اجرایی محسوب نمی‌شود. گزارش مسیرهای حساس در `MODULE_PHASE1_DETAILED_AUDIT.md` است.
 
 ## قواعد
 
@@ -85,3 +85,14 @@
 ## محدودیت
 
 این سند از schema و ساختارهای موجود در سورس استخراج شده است. مالکیت پیشنهادی هنوز با تمام سرویس‌ها، عملیات حذف/restore و مسیرهای چندجدولی تطبیق داده نشده؛ بنابراین تا پایان ممیزی نباید مبنای refactor گسترده قرار گیرد.
+
+
+## نتیجه تطبیق دور دوم
+
+- ۳۰ property/table در کلاس `DaftarDB` تأیید شد.
+- `DATA_TABLES` دقیقاً ۲۴ جدول دارد؛ `backup_history` و `snapshots` بیرون از آن‌اند؛ چهار جدول `sync_*` نیز خارج از Backup تجاری فعلی‌اند.
+- `store/data.ts`، ۲۴ جدول `DATA_TABLES` به‌علاوه `backup_history` را با liveQuery mirror می‌کند؛ `snapshots` و جداول Sync در این mirror نیستند.
+- فهرست FKهای Backup با indexهای رابطه‌ای schema تطبیق داده شد؛ رابطه‌های polymorphic در `reminders` و `activity_log` باید با قرارداد Registry محافظت شوند، چون FK عادی Dexie ندارند.
+- مالکیت پیشنهادی همچنان: Finance=5، CRM=4، Work=2، Reminders=1، Growth=3، Advertising=2، Knowledge=3 و Core/Infrastructure=10 جدول.
+- این شمارش مالکیت، پیشنهاد منطقی است و به معنی جداسازی فیزیکی DB یا migration مستقل نیست.
+- ناسازگاری notification_state با backup قابل حمل همچنان باز است؛ رفتار کد عمداً در این مرحله تغییر نکرده است.

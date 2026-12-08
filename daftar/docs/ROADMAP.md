@@ -14,7 +14,7 @@
 - مرحله فقط وقتی تکمیل است که معیارهای پذیرش آن ثبت و شواهد تست/بازبینی موجود باشد.
 - «طراحی شد»، «کد نوشته شد»، «Commit شد»، «CI موفق شد» و «در main ادغام شد» وضعیت‌های جدا هستند.
 - تغییرات روی `development` انجام می‌شوند؛ PR به `main` ساخته می‌شود.
-- هیچ PR بدون اجازه صریح مالک Merge نمی‌شود.
+- طبق اجازه دائمی مالک پروژه، PR فقط پس از سبزشدن CI روی head دقیق، قابل Merge بودن و نبود ریسک حل‌نشده، بدون درخواست تأیید مجدد ادغام می‌شود؛ در صورت شکست تست/تعارض/ریسک داده، Merge متوقف می‌ماند.
 - تا پیش از اتمام توسعه و بازبینی، تست دستی از کاربر درخواست نمی‌شود.
 - هیچ تغییری به upstream عمومی `Tigerir43/DaftarKar` ارسال نمی‌شود.
 
@@ -28,7 +28,7 @@
 | Android CI / PR #3 | پاک‌سازی فضای runner و اجرای workflow اندروید روی PR | ادغام‌شده؛ `489934f` |
 | Android emulator / PR #4 | تغییر emulator به AOSP کم‌مصرف و تثبیت تست دستگاه | ادغام‌شده؛ `1e023f9`؛ ۱۴ تست device/emulator در گزارش همان مرحله موفق |
 | Sync command / PR #5 | helper اتمیک `executeLocalCommand` و تست rollback/validation | ادغام‌شده؛ `163db5f`؛ CI ویندوز و اندروید PR موفق |
-| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، نقشه راه، تاریخچه، مالکیت داده، گراف وابستگی و اصلاح workflowها | CI هر دو پلتفرم روی head اولیه موفق؛ نتیجه head نهایی باید پس از آخرین commit دوباره تأیید شود؛ PR باز و Merge نشده |
+| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، نقشه راه، تاریخچه، مالکیت داده، گراف وابستگی، اصلاح workflowها و رفع باگ Trash | ادغام‌شده؛ Merge commit `c84a8af`; Windows Run `48026475225` و Android Run `48026475331` روی head نهایی موفق |
 
 SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ثبت شده است.
 
@@ -45,18 +45,22 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - [x] ثبت وضعیت پروژه و نقشه راه اولیه
 - [x] ممیزی اولیه route، navigation، store، database و services
 - [x] پیشنهاد مرزبندی و Module Contract
-- [x] PR #6 و CI موفق روی headهای قبلی؛ اعتبارسنجی head جاری پس از اصلاح Trash در حال اجراست
+- [x] PR #6 ادغام شد؛ Windows و Android CI روی head نهایی هر دو موفق شدند؛ شاخه‌های main/development همگام شدند
 
 ### کارهای باقی‌مانده
-- [ ] استخراج dependency graph کامل importها بین services/domain/pages/components
-- [ ] تکمیل مالکیت تمام ۳۰ جدول و بررسی FKها و روابط چندحوزه‌ای
+- [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد
+- [x] ابزار AST import graph با TypeScript compiler API ساخته و به Windows/Android CI متصل شد؛ نتیجه خروجی در PR جاری بررسی می‌شود
+- [x] استخراج AST importها بین ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection؛ CI روی head PR #7 بدون parse error، unresolved import یا runtime cycle موفق شد
+- [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror
+- [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
 - [x] ممیزی اولیه delete/restore/purge و عملیات چندجدولی؛ یک باگ حذف ناخواسته orphanهای مستقل در purge مشتری/سرنخ اصلاح و تست رگرسیون شد
-- [ ] تکمیل ممیزی تمام مسیرهای delete/restore/purge و عملیات چندجدولی
-- [ ] تعیین تکلیف notification_state در backup/reset
+- [x] دور دوم مسیرهای حساس تبدیل Idea، پرداخت اقساط/تعهد، تغییر طرح اقساط، Category، Trash/Restore، Growth undo و حذف Channel بررسی شد
+- [ ] تکمیل مرور تمام توابع exportشده و edge caseهای باقی‌مانده
+- [ ] تصمیم نهایی درباره قابل‌انتقال بودن notification_state در backup/reset (رفتار فعلی بدون تغییر باقی می‌ماند)
 - [ ] روشن‌کردن مرز DB schema version و backup compatibility version
-- [ ] تصمیم محصولی درباره Essential و Optional؛ به‌ویژه Calendar، Reminders، Dashboard و حوزه‌های تجاری
-- [ ] تصویب شناسه ثابت ماژول‌ها و مرز Knowledge/Notes/Ideas/AI Tools
-- [ ] نهایی‌سازی قرارداد Module Registry، migration ownership و dependency rules
+- [ ] تصویب پیشنهاد Essential/Optional؛ Dashboard و Calendar به‌عنوان surfaceهای Core، Reminder capability ضروری و providerهای حوزه‌ای اختیاری پیشنهاد شده‌اند
+- [ ] تصویب شناسه ثابت ماژول‌ها و تصمیم درباره Knowledge در برابر زیرماژول‌های Notes/Ideas/AI Tools
+- [ ] نهایی‌سازی قرارداد Module Registry، migration ownership و dependency rules بر اساس یافته‌های دور دوم
 
 ### معیار پذیرش مرحله
 - تمام جدول‌ها مالک مشخص و مصرف‌کننده‌های شناخته‌شده داشته باشند.
@@ -64,7 +68,7 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - رفتار Backup/Restore/Trash با مالکیت ماژول‌ها سازگار باشد.
 - Essential/Optional و رفتار degraded نماهای تجمیعی تصمیم‌گیری شده باشد.
 - قرارداد Registry با شواهد سورس و بدون فرض‌سازی تصویب شود.
-- هیچ refactor runtime قبل از این نقطه انجام نشود.
+- هیچ refactor runtime قبل از این نقطه انجام نشود. گزارش دور دوم در `MODULE_PHASE1_DETAILED_AUDIT.md` مرجع تصمیم‌گیری است.
 
 ## مرحله ۲ — تثبیت هسته ماژولار
 
@@ -159,5 +163,22 @@ Notes روی چند عملیات واقعی Outbox درست بسازد؛ شکس�
 - کیفیت TypeScript و تست‌ها
 - نگهداری اسناد و تاریخچه تصمیمات
 - بررسی مجوزها و حفظ MIT License و copyright notices
-- کنترل حجم و زمان CI
+- کنترل حجم و زمان CI؛ baseline و برنامه بهینه‌سازی در PR مستقل
 - حفظ امکان کار آفلاین
+
+
+## بهینه‌سازی CI — برنامه ثبت‌شده پس از اندازه‌گیری PR #7
+
+**وضعیت: برنامه‌ریزی‌شده؛ هنوز هیچ workflowی برای کاهش زمان تغییر نکرده است.**
+
+Baseline مشاهده‌شده: Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه. زمان‌ها تقریبی‌اند و به صف runner و cache وابسته‌اند.
+
+ترتیب پیشنهادی:
+1. انتقال npm ci، typecheck، AST audit، lint، unit، browser E2E و web build به یک job مشترک؛ jobهای پلتفرمی artifactهای لازم را دریافت کنند.
+2. بازبینی cacheهای npm، Gradle و Rust با fallback سالم در cache miss.
+3. در PR فقط APK مناسب emulator/device ساخته شود؛ APK universal/release به پس از merge یا release منتقل شود، با حفظ smoke test و کنترل identity/signature.
+4. تست واقعی Windows installer، نصب، اجرا، persistence، backup/restore و upgrade حفظ شود.
+5. path filtering محافظه‌کارانه باشد؛ تغییرات مشترک، lockfile، config و workflow همه jobهای لازم را فعال کنند.
+6. required checks مربوط به PR و release جدا و روشن تعریف شوند.
+
+**گام بعد:** پس از baseline دقیق‌تر jobها و بررسی artifact dependencies، یک PR مستقل برای CI optimization ایجاد شود. هیچ پوشش تستی صرفاً برای سریع‌تر شدن حذف نشود.
