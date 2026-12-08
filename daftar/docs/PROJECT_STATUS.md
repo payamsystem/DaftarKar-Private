@@ -3,11 +3,11 @@
 - آخرین بازبینی: 2026-12-08
 - مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
 - شاخه مرجع توسعه: `development`
-- Commit فعلی development: `8d3ab8277a3c4d9338b48839d9da75290b2e372b`
+- Commit مرجع بررسی کد: `8d3ab8277a3c4d9338b48839d9da75290b2e372b` (commitهای بعدی PR #6 فقط مستندات را تغییر داده‌اند؛ head جاری در صفحه PR قابل مشاهده است)
 - Commit فعلی main: `163db5fd29e59826c62046814055918e23dba53d`
 - اختلاف شاخه‌ها: development دو commit جلوتر، صفر commit عقب‌تر
 - PR جاری: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
-- وضعیت PR #6: باز، قابل Merge از نظر GitHub، اما عمداً هنوز Merge نشده است.
+- وضعیت PR #6: باز، قابل Merge از نظر GitHub در آخرین بررسی، اما عمداً هنوز Merge نشده است.
 - وضعیت مرحله: **مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار؛ در حال انجام**
 - این سند snapshot وضعیت در زمان آخرین بازبینی است؛ پیش از هر مرحله جدید باید refresh شود.
 
@@ -30,15 +30,14 @@
 |---|---|
 | PRهای ۱ تا ۵ | ادغام‌شده در main |
 | PR #6 | باز و Merge نشده |
-| Windows CI برای PR #6 | موفق؛ Run ID: `48001592439` |
-| Android CI برای PR #6 | موفق؛ Run ID: `48001592450` |
-| Windows jobها | typecheck/lint/unit/browser E2E/build و installer/packaged-app E2E هر دو موفق |
-| Android jobها | checks/browser E2E/Rust/APK و نصب/اجرای emulator هر دو موفق |
+| Windows CI روی head قبلی PR #6 | موفق؛ Run ID: `48001592439` |
+| Android CI روی head قبلی PR #6 | موفق؛ Run ID: `48001592450` |
+| CI آخرین مستندات | پس از هر push دوباره اجرا می‌شود؛ پیش از Merge باید نتیجه head نهایی بررسی شود |
 | main | بدون تغییر نسبت به merge commit شماره ۵ |
 | development | شامل دو commit مستندات و اصلاح concurrency پس از main |
 | upstream عمومی | هیچ push، PR یا sync انجام نشده است |
 
-موفقیت‌های بالا مربوط به اجرای workflowهای PR #6 هستند؛ این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
+موفقیت‌های ثبت‌شده مربوط به head قبلی PR #6 هستند؛ commitهای مستنداتی بعدی CI جدید ایجاد کرده‌اند. نتیجه head نهایی باید پیش از Merge دوباره تأیید شود. این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
 
 ## وضعیت قابلیت‌ها
 
