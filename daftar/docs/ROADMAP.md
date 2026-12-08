@@ -50,7 +50,7 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 ### کارهای باقی‌مانده
 - [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد
 - [x] ابزار AST import graph با TypeScript compiler API ساخته و به Windows/Android CI متصل شد؛ نتیجه خروجی در PR جاری بررسی می‌شود
-- [ ] استخراج AST کامل importها بین تمام ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection
+- [x] استخراج AST importها بین ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection؛ CI روی head PR #7 بدون parse error، unresolved import یا runtime cycle موفق شد
 - [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror
 - [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
 - [x] ممیزی اولیه delete/restore/purge و عملیات چندجدولی؛ یک باگ حذف ناخواسته orphanهای مستقل در purge مشتری/سرنخ اصلاح و تست رگرسیون شد
@@ -163,5 +163,22 @@ Notes روی چند عملیات واقعی Outbox درست بسازد؛ شکس�
 - کیفیت TypeScript و تست‌ها
 - نگهداری اسناد و تاریخچه تصمیمات
 - بررسی مجوزها و حفظ MIT License و copyright notices
-- کنترل حجم و زمان CI
+- کنترل حجم و زمان CI؛ baseline و برنامه بهینه‌سازی در PR مستقل
 - حفظ امکان کار آفلاین
+
+
+## بهینه‌سازی CI — برنامه ثبت‌شده پس از اندازه‌گیری PR #7
+
+**وضعیت: برنامه‌ریزی‌شده؛ هنوز هیچ workflowی برای کاهش زمان تغییر نکرده است.**
+
+Baseline مشاهده‌شده: Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه. زمان‌ها تقریبی‌اند و به صف runner و cache وابسته‌اند.
+
+ترتیب پیشنهادی:
+1. انتقال npm ci، typecheck، AST audit، lint، unit، browser E2E و web build به یک job مشترک؛ jobهای پلتفرمی artifactهای لازم را دریافت کنند.
+2. بازبینی cacheهای npm، Gradle و Rust با fallback سالم در cache miss.
+3. در PR فقط APK مناسب emulator/device ساخته شود؛ APK universal/release به پس از merge یا release منتقل شود، با حفظ smoke test و کنترل identity/signature.
+4. تست واقعی Windows installer، نصب، اجرا، persistence، backup/restore و upgrade حفظ شود.
+5. path filtering محافظه‌کارانه باشد؛ تغییرات مشترک، lockfile، config و workflow همه jobهای لازم را فعال کنند.
+6. required checks مربوط به PR و release جدا و روشن تعریف شوند.
+
+**گام بعد:** پس از baseline دقیق‌تر jobها و بررسی artifact dependencies، یک PR مستقل برای CI optimization ایجاد شود. هیچ پوشش تستی صرفاً برای سریع‌تر شدن حذف نشود.
