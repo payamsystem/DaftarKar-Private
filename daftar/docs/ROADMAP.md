@@ -45,12 +45,13 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - [x] ثبت وضعیت پروژه و نقشه راه اولیه
 - [x] ممیزی اولیه route، navigation، store، database و services
 - [x] پیشنهاد مرزبندی و Module Contract
-- [x] PR #6 و CI موفق ویندوز/اندروید
+- [x] PR #6 و CI موفق روی headهای قبلی؛ اعتبارسنجی head جاری پس از اصلاح Trash در حال اجراست
 
 ### کارهای باقی‌مانده
 - [ ] استخراج dependency graph کامل importها بین services/domain/pages/components
 - [ ] تکمیل مالکیت تمام ۳۰ جدول و بررسی FKها و روابط چندحوزه‌ای
-- [ ] ممیزی delete/restore/purge و عملیات چندجدولی
+- [x] ممیزی اولیه delete/restore/purge و عملیات چندجدولی؛ یک باگ حذف ناخواسته orphanهای مستقل در purge مشتری/سرنخ اصلاح و تست رگرسیون شد
+- [ ] تکمیل ممیزی تمام مسیرهای delete/restore/purge و عملیات چندجدولی
 - [ ] تعیین تکلیف notification_state در backup/reset
 - [ ] روشن‌کردن مرز DB schema version و backup compatibility version
 - [ ] تصمیم محصولی درباره Essential و Optional؛ به‌ویژه Calendar، Reminders، Dashboard و حوزه‌های تجاری
