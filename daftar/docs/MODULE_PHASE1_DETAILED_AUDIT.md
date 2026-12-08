@@ -28,6 +28,9 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 - `DATA_TABLES` شامل ۲۴ جدول کسب‌وکار است.
 - Zustand store در `store/data.ts` با liveQuery، ۲۴ جدول به‌علاوه `backup_history` را mirror می‌کند؛ `snapshots` و چهار جدول `sync_*` در این store نیستند.
 - هیچ Module Registry، manifest اجرایی، resolver وابستگی یا enable/disable واقعی در سورس مشاهده نشد.
+- `app/boot.ts` دیتابیس را باز می‌کند، default/demo data را آماده می‌کند و `startDataSync` را اجرا می‌کند؛ bootstrap فعلی registry یا lifecycle ماژول ندارد.
+- `AppShell` میزبان ثابت `FormHost`، `ConfirmHost`، `NotificationsPanel`، `ReminderWatcher`، `SearchDialog`، `Shortcuts` و `NativeBridge` است؛ این contributionها هنوز قابل ثبت/حذف توسط manifest نیستند.
+- `hooks/useDerived.ts` read modelهای memoized مانند Attention، Reminder guard، balances و obligation totals را از چند حوزه می‌سازد.
 - helper اتمیک `executeLocalCommand` در لایه Sync وجود دارد، اما سرویس‌های تجاری بررسی‌شده هنوز از آن استفاده نمی‌کنند.
 
 ## 3. وابستگی‌های مستقیم تأییدشده
@@ -64,6 +67,7 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 - صفحه‌های Notes، Ideas و AI Tools مستقیماً بخشی از `content.ts` را import می‌کنند؛ Tasks مستقیماً `moveTask` را از Projects می‌گیرد؛ Reminders و Dashboard نیز عملیات Reminder را مستقیماً اجرا می‌کنند.
 - Dashboard همچنین `updateSettings` را صدا می‌زند؛ بنابراین Dashboard صرفاً read-only نیست و تعدادی action سریع دارد. در معماری هدف باید read model و command/action از هم جدا شوند.
 - `AppShell` میزبان FormHost است و فرم‌های باز را به شکل stack نگه می‌دارد؛ بازکردن فرم تو در تو باید در طراحی module activation و lifecycle حفظ شود.
+- در `Overlays.tsx` تابع `markRead` مستقیماً `getDb().notification_state.bulkPut` را از UI اجرا می‌کند؛ این مسیر از Service و command layer عبور نمی‌کند. چون این جدول Device Local است، Outbox لازم ندارد، اما مالکیت و validation آن باید در یک local notification-state repository/service متمرکز شود.
 
 **پیامد:** تحلیل وابستگی صرفاً از imports صفحات، write path واقعی را کامل نشان نمی‌دهد. برای Registry آینده، form typeها، form componentها و Service commandها باید از manifestهای ماژول‌ها جمع‌آوری شوند؛ FormHost باید فقط host مشترک باقی بماند.
 
@@ -124,7 +128,7 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 | backup.ts | 11 | 3 | import/merge/wipe سراسری |
 | base.ts | 1 | 0 | logActivity مشترک |
 
-این جدول با شمارش‌های قبلی `SYNC_WRITE_PATH_AUDIT.md` هم‌راستا است؛ شمارش‌ها معیار پوشش runtime نیستند.
+این جدول با شمارش‌های قبلی `SYNC_WRITE_PATH_AUDIT.md` هم‌راستا است؛ شمارش‌ها فقط فایل‌های Service را پوشش می‌دهند و writeهای مستقیم UI (از جمله `notification_state` در `Overlays.tsx`)، bootstrap/defaults، store و دسترسی‌های غیرمستقیم را شامل نمی‌شوند؛ بنابراین معیار پوشش کامل runtime نیستند.
 
 ## 6. بازبینی مالکیت ۳۰ جدول
 
