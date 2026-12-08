@@ -142,7 +142,7 @@ for (const file of sourcePaths) {
 const runtimeKinds = new Set(['runtime', 'runtime-re-export', 'dynamic-import', 'require']);
 const nodes = sourcePaths.map((file) => relative(sourceRoot, file).split(sep).join('/'));
 const isTestSource = (file) =>
-  /(?:^|\\/)(?:__tests__|test)(?:\\/|$)|\\.(?:test|spec)\\.(?:ts|tsx|mts|cts)$/i.test(file);
+  /(?:^|\/)(?:__tests__|test)(?:\/|$)|\.(?:test|spec)\.(?:ts|tsx|mts|cts)$/i.test(file);
 const productionNodes = nodes.filter((node) => !isTestSource(node));
 const testNodes = nodes.filter(isTestSource);
 const runtimeEdges = edges.filter(
