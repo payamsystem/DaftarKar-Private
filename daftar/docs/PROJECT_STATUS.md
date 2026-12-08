@@ -4,7 +4,7 @@
 - مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
 - شاخه مرجع توسعه: `development`
 - Commit مرجع بررسی کد: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` (Merge PR #6)
-- Commit فعلی main: `163db5fd29e59826c62046814055918e23dba53d`
+- Commit فعلی main: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
 - اختلاف شاخه‌ها: `main` و `development` کاملاً یکسان؛ ahead=0, behind=0
 - آخرین PR بسته‌شده: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
 - وضعیت PR #6: ادغام‌شده؛ Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`.
@@ -33,7 +33,8 @@
 | Windows CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592439` |
 | Android CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592450` |
 | Windows CI روی head `910ac75` | موفق؛ Run ID: `48015797249`؛ شامل تست اصلاح‌شده Backup/Wipe/Restore |
-| Windows CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475225` |\n| Android CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475331` |
+| Windows CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475225` |
+| Android CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475331` |
 | main و development | هر دو روی `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`؛ compare=identical |
 | development | پس از Merge PR #6 با Fast-forward امن به main همگام شد؛ شاخه‌های اصلی یکسان‌اند |
 | upstream عمومی | هیچ push، PR یا sync انجام نشده است |
