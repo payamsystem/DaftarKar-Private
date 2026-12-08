@@ -3,7 +3,7 @@
 - تاریخ بررسی: 2026-12-08
 - Commit مبنای سورس: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
 - شاخه: `audit/module-phase1`
-- وضعیت: گراف شواهدیِ دور دوم؛ هنوز خروجی AST کامل تمام ۱۵۸ فایل TS/TSX نیست.
+- وضعیت: گراف شواهدیِ دور دوم؛ ابزار AST برای تمام فایل‌های TS/TSX اضافه شده و اجرای CI/بازبینی خروجی آن در انتظار است.
 - گزارش تکمیلی: [MODULE_PHASE1_DETAILED_AUDIT.md](MODULE_PHASE1_DETAILED_AUDIT.md)
 
 ## 1. Service-to-Service edges تأییدشده
@@ -85,9 +85,12 @@ flowchart LR
 - Backup: export/import سراسری و schema validation متمرکز.
 - Sync: `executeLocalCommand` وجود دارد اما Serviceهای تجاری بررسی‌شده هنوز به آن متصل نیستند.
 
-## 7. اقدامات باقی‌مانده
+## 7. استخراج خودکار و اقدامات باقی‌مانده
 
-- [ ] استخراج AST کامل روی ۱۵۸ فایل TS/TSX.
+- [x] ابزار AST در `scripts/audit-module-architecture.mjs` اضافه شد؛ از TypeScript compiler API و تنظیمات `tsconfig.app.json` برای resolution aliasها استفاده می‌کند.
+- [x] فرمان `npm run audit:modules` به package scripts اضافه شد.
+- [x] اجرای فرمان به Windows و Android CI افزوده شد؛ نتیجه اجرای PR این شاخه باید پیش از ادعای graph کامل بررسی شود.
+- [ ] بازبینی خروجی CI و ثبت تعداد فایل‌ها، edgeها و چرخه‌های runtime واقعی.
 - [ ] تفکیک runtime/type-only/dynamic/re-export edges.
 - [ ] SCC/cycle detection و تشخیص importهای ممنوع بین ماژول‌ها.
 - [ ] read/write edges برای page، service، domain و store.
