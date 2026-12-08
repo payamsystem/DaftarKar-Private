@@ -140,9 +140,18 @@ for (const file of sourcePaths) {
 }
 
 const runtimeKinds = new Set(['runtime', 'runtime-re-export', 'dynamic-import', 'require']);
-const runtimeEdges = edges.filter((edge) => runtimeKinds.has(edge.kind));
 const nodes = sourcePaths.map((file) => relative(sourceRoot, file).split(sep).join('/'));
-const adjacency = new Map(nodes.map((node) => [node, []]));
+const isTestSource = (file) =>
+  /(?:^|\\/)(?:__tests__|test)(?:\\/|$)|\\.(?:test|spec)\\.(?:ts|tsx|mts|cts)$/i.test(file);
+const productionNodes = nodes.filter((node) => !isTestSource(node));
+const testNodes = nodes.filter(isTestSource);
+const runtimeEdges = edges.filter(
+  (edge) =>
+    runtimeKinds.has(edge.kind) &&
+    !isTestSource(edge.from) &&
+    !isTestSource(edge.to),
+);
+const adjacency = new Map(productionNodes.map((node) => [node, []]));
 
 for (const edge of runtimeEdges) adjacency.get(edge.from)?.push(edge.to);
 
@@ -184,7 +193,7 @@ function strongConnect(node) {
   }
 }
 
-for (const node of nodes) {
+for (const node of productionNodes) {
   if (!indexByNode.has(node)) strongConnect(node);
 }
 
@@ -194,6 +203,7 @@ function layer(file) {
 
 const crossLayerCounts = {};
 for (const edge of edges) {
+  if (isTestSource(edge.from) || isTestSource(edge.to)) continue;
   const from = layer(edge.from);
   const to = layer(edge.to);
   if (from === to) continue;
@@ -207,7 +217,10 @@ for (const edge of edges) kindCounts[edge.kind] = (kindCounts[edge.kind] ?? 0) +
 const report = {
   sourceRoot: 'src',
   sourceFileCount: sourcePaths.length,
+  productionSourceFileCount: productionNodes.length,
+  testSourceFileCount: testNodes.length,
   internalEdgeCount: edges.length,
+  testInternalEdgeCount: edges.filter((edge) => isTestSource(edge.from) || isTestSource(edge.to)).length,
   runtimeEdgeCount: runtimeEdges.length,
   edgeKindCounts: kindCounts,
   runtimeCycleCount: cycles.length,
@@ -225,7 +238,7 @@ const report = {
 if (process.argv.includes('--json')) {
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } else {
-  console.log(`Module import audit: ${report.sourceFileCount} source files, ${report.internalEdgeCount} internal edges.`);
+  console.log(`Module import audit: ${report.sourceFileCount} source files (${report.productionSourceFileCount} production, ${report.testSourceFileCount} tests), ${report.internalEdgeCount} internal edges.`);
   console.log(`Runtime graph: ${report.runtimeEdgeCount} edges, ${report.runtimeCycleCount} strongly connected component(s).`);
   console.log('Edge kinds:', JSON.stringify(report.edgeKindCounts));
   console.log('Cross-layer imports:', JSON.stringify(report.crossLayerCounts, null, 2));
