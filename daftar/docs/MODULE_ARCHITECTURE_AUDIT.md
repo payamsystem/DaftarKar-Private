@@ -163,10 +163,14 @@ Dashboard و Calendar read model/surface هستند، نه مالک داده م�
 - [x] مرور مجدد route، nav، DB و store در سورس main پس از Merge PR #6.
 - [x] مرور importهای مستقیم Service و Domainهای تجمیعیِ فهرست‌شده در گزارش تفصیلی.
 - [x] مرور مسیرهای حساس تبدیل Idea، پرداخت، طرح اقساط، Category، Trash/Restore، Growth undo و Campaign channel.
-- [ ] AST کامل ۱۵۸ فایل TS/TSX، شامل runtime/type-only/dynamic/re-export و cycle detection.
+- [x] AST روی ۱۵۸ فایل TS/TSX اجرا شد؛ تفکیک runtime/type-only/dynamic/re-export و SCC detection انجام شد. نتیجه CI: ۱۲۲۹ edge، ۱۰۳۹ runtime edge تولید، بدون parse error، unresolved local import یا runtime cycle. این ابزار هنوز boundary violation و read/write ownership را تحلیل نمی‌کند.
 - [ ] ماتریس جامع read/write و page consumers برای تمام ۳۰ جدول.
 - [ ] تصمیم محصولی نهایی Essential/Optional، Knowledge submodules و backup portability.
 
 
 ### M19 — مسیر write صفحه‌ها از FormHost و Form Registry عبور می‌کند
 صفحه‌ها عموماً داده را از Zustand store می‌خوانند و با `openForm` درخواست فرم می‌دهند. `FormHost.tsx` دارای `REGISTRY` ثابت از `FormType` به componentهای فرم است؛ فرم‌های چهار فایل Finance/CRM/Work/More مستقیماً Serviceها را فراخوانی می‌کنند. این registry فقط برای فرم‌هاست و جایگزین Module Registry نیست. تحلیل page imports به‌تنهایی تمام write path را نشان نمی‌دهد؛ در طراحی آینده، form definitions و actions باید به manifest ماژول‌ها متصل شوند و FormHost نقش host مشترک را نگه دارد.
+
+
+### M21 — نتیجه واقعی AST در CI
+ابزار روی head PR #7 با ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی (۱۰۹۱ runtime، ۹۷ type-only و ۴۱ dynamic) اجرا شد. گراف runtime تولید ۱۰۳۹ edge داشت و هیچ SCC/runtime cycle، parse error یا unresolved local import گزارش نشد. هفت import asset/resource به‌عنوان منبع غیر TypeScript از گراف TS کنار گذاشته شدند. این خروجی ممیزی import graph است؛ ماتریس read/write و مرزهای معماری هنوز کامل نیستند.
