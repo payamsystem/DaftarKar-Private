@@ -3,10 +3,11 @@
 - آخرین بازبینی: 2026-12-08
 - مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
 - شاخه مرجع توسعه: `development`
-- Commit مرجع بررسی کد: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` (Merge PR #6)
+- Commit مبنای کد برای دور دوم ممیزی: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` (Merge PR #6)؛ تغییرات ممیزی فعلی در PR #7 روی development هستند.
 - Commit فعلی main: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
-- اختلاف شاخه‌ها: `main` و `development` کاملاً یکسان؛ ahead=0, behind=0
+- اختلاف شاخه‌ها: پس از PR #6 دو شاخه یکسان بودند؛ اکنون development شامل تغییرات PR #7 و جلوتر از main است.
 - آخرین PR بسته‌شده: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
+- PR جاری: [#7 — Complete phase-one module audit and add AST dependency analyzer](https://github.com/payamsystem/DaftarKar-Private/pull/7)؛ باز و در انتظار CI نهایی.
 - وضعیت PR #6: ادغام‌شده؛ Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`.
 - وضعیت مرحله: **مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار؛ در حال انجام**
 - این سند snapshot وضعیت در زمان آخرین بازبینی است؛ پیش از هر مرحله جدید باید refresh شود.
@@ -30,16 +31,18 @@
 |---|---|
 | PRهای ۱ تا ۵ | ادغام‌شده در main |
 | PR #6 | ادغام‌شده؛ Merge commit `c84a8af` |
+| PR #7 | باز؛ ممیزی دور دوم، دفتر تصمیمات و ابزار AST؛ CI نهایی باید روی head جاری موفق شود |
 | Windows CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592439` |
 | Android CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592450` |
 | Windows CI روی head `910ac75` | موفق؛ Run ID: `48015797249`؛ شامل تست اصلاح‌شده Backup/Wipe/Restore |
 | Windows CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475225` |
 | Android CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475331` |
-| main و development | هر دو روی `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`؛ compare=identical |
-| development | پس از Merge PR #6 با Fast-forward امن به main همگام شد؛ شاخه‌های اصلی یکسان‌اند |
+| main | روی `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`؛ مبنای PR #7 |
+| development | شامل PR #7؛ ahead از main؛ merge فقط پس از موفقیت CI روی head نهایی |
+| همگام‌سازی پس از PR #6 | انجام شد؛ compare در آن زمان identical بود. PR #7 تغییرات جدیدی روی development دارد |
 | upstream عمومی | هیچ push، PR یا sync انجام نشده است |
 
-روی head نهایی PR #6 (`85d429e2e41f51a959f62675d4572a586fd200e7`)، Windows Run `48026475225` و Android Run `48026475331` هر دو با conclusion=success پایان یافتند. سپس PR #6 با Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` ادغام شد و development با fast-forward امن به main رسید. این CI اجرای تست دستی روی دستگاه واقعی کاربر محسوب نمی‌شود.
+روی head نهایی PR #6 (`85d429e2e41f51a959f62675d4572a586fd200e7`)، Windows Run `48026475225` و Android Run `48026475331` هر دو success شدند. PR #6 با Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` ادغام و development با fast-forward امن همگام شد. PR #7 اکنون روی development باز است؛ نتیجه CI آن باید روی آخرین head دوباره تأیید شود. CI به‌تنهایی تست دستی روی دستگاه واقعی کاربر محسوب نمی‌شود.
 
 ## وضعیت قابلیت‌ها
 
