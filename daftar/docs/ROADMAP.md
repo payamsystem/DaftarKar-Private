@@ -14,7 +14,7 @@
 - مرحله فقط وقتی تکمیل است که معیارهای پذیرش آن ثبت و شواهد تست/بازبینی موجود باشد.
 - «طراحی شد»، «کد نوشته شد»، «Commit شد»، «CI موفق شد» و «در main ادغام شد» وضعیت‌های جدا هستند.
 - تغییرات روی `development` انجام می‌شوند؛ PR به `main` ساخته می‌شود.
-- هیچ PR بدون اجازه صریح مالک Merge نمی‌شود.
+- طبق اجازه دائمی مالک پروژه، PR فقط پس از سبزشدن CI روی head دقیق، قابل Merge بودن و نبود ریسک حل‌نشده، بدون درخواست تأیید مجدد ادغام می‌شود؛ در صورت شکست تست/تعارض/ریسک داده، Merge متوقف می‌ماند.
 - تا پیش از اتمام توسعه و بازبینی، تست دستی از کاربر درخواست نمی‌شود.
 - هیچ تغییری به upstream عمومی `Tigerir43/DaftarKar` ارسال نمی‌شود.
 
@@ -28,7 +28,7 @@
 | Android CI / PR #3 | پاک‌سازی فضای runner و اجرای workflow اندروید روی PR | ادغام‌شده؛ `489934f` |
 | Android emulator / PR #4 | تغییر emulator به AOSP کم‌مصرف و تثبیت تست دستگاه | ادغام‌شده؛ `1e023f9`؛ ۱۴ تست device/emulator در گزارش همان مرحله موفق |
 | Sync command / PR #5 | helper اتمیک `executeLocalCommand` و تست rollback/validation | ادغام‌شده؛ `163db5f`؛ CI ویندوز و اندروید PR موفق |
-| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، نقشه راه، تاریخچه، مالکیت داده، گراف وابستگی و اصلاح workflowها | CI هر دو پلتفرم روی head اولیه موفق؛ نتیجه head نهایی باید پس از آخرین commit دوباره تأیید شود؛ PR باز و Merge نشده |
+| مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، نقشه راه، تاریخچه، مالکیت داده، گراف وابستگی، اصلاح workflowها و رفع باگ Trash | ادغام‌شده؛ Merge commit `c84a8af`; Windows Run `48026475225` و Android Run `48026475331` روی head نهایی موفق |
 
 SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ثبت شده است.
 
@@ -48,15 +48,15 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - [x] PR #6 و CI موفق روی headهای قبلی؛ اعتبارسنجی head جاری پس از اصلاح Trash در حال اجراست
 
 ### کارهای باقی‌مانده
-- [ ] استخراج dependency graph کامل importها بین services/domain/pages/components
-- [ ] تکمیل مالکیت تمام ۳۰ جدول و بررسی FKها و روابط چندحوزه‌ای
+- [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد\n- [ ] استخراج AST کامل importها بین تمام ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection
+- [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror\n- [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
 - [x] ممیزی اولیه delete/restore/purge و عملیات چندجدولی؛ یک باگ حذف ناخواسته orphanهای مستقل در purge مشتری/سرنخ اصلاح و تست رگرسیون شد
-- [ ] تکمیل ممیزی تمام مسیرهای delete/restore/purge و عملیات چندجدولی
-- [ ] تعیین تکلیف notification_state در backup/reset
+- [x] دور دوم مسیرهای حساس تبدیل Idea، پرداخت اقساط/تعهد، تغییر طرح اقساط، Category، Trash/Restore، Growth undo و حذف Channel بررسی شد\n- [ ] تکمیل مرور تمام توابع exportشده و edge caseهای باقی‌مانده
+- [ ] تصمیم نهایی درباره قابل‌انتقال بودن notification_state در backup/reset (رفتار فعلی بدون تغییر باقی می‌ماند)
 - [ ] روشن‌کردن مرز DB schema version و backup compatibility version
-- [ ] تصمیم محصولی درباره Essential و Optional؛ به‌ویژه Calendar، Reminders، Dashboard و حوزه‌های تجاری
-- [ ] تصویب شناسه ثابت ماژول‌ها و مرز Knowledge/Notes/Ideas/AI Tools
-- [ ] نهایی‌سازی قرارداد Module Registry، migration ownership و dependency rules
+- [ ] تصویب پیشنهاد Essential/Optional؛ Dashboard و Calendar به‌عنوان surfaceهای Core، Reminder capability ضروری و providerهای حوزه‌ای اختیاری پیشنهاد شده‌اند
+- [ ] تصویب شناسه ثابت ماژول‌ها و تصمیم درباره Knowledge در برابر زیرماژول‌های Notes/Ideas/AI Tools
+- [ ] نهایی‌سازی قرارداد Module Registry، migration ownership و dependency rules بر اساس یافته‌های دور دوم
 
 ### معیار پذیرش مرحله
 - تمام جدول‌ها مالک مشخص و مصرف‌کننده‌های شناخته‌شده داشته باشند.
@@ -64,7 +64,7 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 - رفتار Backup/Restore/Trash با مالکیت ماژول‌ها سازگار باشد.
 - Essential/Optional و رفتار degraded نماهای تجمیعی تصمیم‌گیری شده باشد.
 - قرارداد Registry با شواهد سورس و بدون فرض‌سازی تصویب شود.
-- هیچ refactor runtime قبل از این نقطه انجام نشود.
+- هیچ refactor runtime قبل از این نقطه انجام نشود. گزارش دور دوم در `MODULE_PHASE1_DETAILED_AUDIT.md` مرجع تصمیم‌گیری است.
 
 ## مرحله ۲ — تثبیت هسته ماژولار
 
