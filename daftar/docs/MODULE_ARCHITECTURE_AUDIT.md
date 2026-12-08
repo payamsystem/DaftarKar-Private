@@ -2,9 +2,9 @@
 
 - تاریخ بازبینی: 2026-12-08
 - شاخه بررسی‌شده: `development`
-- Commit مبنای سورس: `1ab15aea36ea21ef85e8bca9999fd884ed3808e9`
+- Commit مبنای سورس: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
 - نوع بررسی: تحلیل ایستای سورس، routeها، سرویس‌ها، schema و اسناد Sync؛ نه آزمون runtime
-- وضعیت: ممیزی اولیه؛ تکمیل dependency graph و write-path audit برای تصویب معماری باقی است.
+- وضعیت: ممیزی دور دوم انجام شده؛ ریسک‌های transaction/write-path و مرزبندی پیشنهادی در `MODULE_PHASE1_DETAILED_AUDIT.md` ثبت شده‌اند. AST کامل کل مخزن و تصمیم‌های نهایی محصول هنوز باز هستند.
 
 ## خلاصه مدیریتی
 
@@ -124,3 +124,38 @@ Dashboard، Calendar، Attention و Reports باید مصرف‌کننده read-
 ## محدودیت
 
 این بررسی ایستا و مبتنی بر فایل‌های خوانده‌شده در GitHub است. در این مرحله build یا تست runtime جدیدی برای ممیزی معماری اجرا نشده است. موارد پیشنهادی هنوز پیاده‌سازی نشده‌اند.
+
+
+## یافته‌های تکمیلی دور دوم (2026-12-08)
+
+گزارش تفصیلی و شواهد هر مورد در [MODULE_PHASE1_DETAILED_AUDIT.md](MODULE_PHASE1_DETAILED_AUDIT.md) ثبت شده است.
+
+### M12 — تبدیل ایده به پروژه/تسک اتمیک نیست
+در `content.ts`، ایجاد پروژه/تسک از مسیر `projects.ts` و سپس به‌روزرسانی `ideas` در دو مرحله انجام می‌شود. شکست مرحله دوم می‌تواند موجودیت یتیم یا تکرار در retry ایجاد کند. نیازمند application command اتمیک و idempotent است.
+
+### M13 — عملیات پرداخت و یادآوری چندمرحله‌ای است
+ثبت پرداخت تعهد/قسط از `obligations.ts` به `createTransaction` در Finance می‌رود؛ به‌روزرسانی Reminder نیز در بعضی مسیرها بعد از commit انجام می‌شود. باید مشخص شود Reminder projection قابل بازسازی است یا بخشی از command اتمیک.
+
+### M14 — حذف دسته‌بندی دارای race و مرز تراکنش ناقص است
+`categoryUsage` هشت جدول را می‌شمارد؛ `deleteCategory` سپس Category و defaultهای تنظیمات را جداگانه تغییر می‌دهد. بررسی نهایی usage و حذف باید transaction واحد باشد و providerهای usage از Registry دریافت شوند.
+
+### M15 — Restore عمومی از handler مالک دامنه عبور نمی‌کند
+فقط Transaction از `restoreTransaction` عبور می‌کند؛ restore بقیه موجودیت‌ها در Trash مستقیماً `deletedAt` را null می‌کند. هر ماژول باید restore handler و قواعد FK/side-effect داشته باشد.
+
+### M16 — چند مسیر Hard Delete برای Sync آینده نیازمند tombstone هستند
+`growth.undoOccurrence`، `marketing.deleteChannel` و حذف Category در صورت عدم استفاده، حذف فیزیکی دارند. این رفتارها باید قبل از اتصال ماژول مربوط به Sync به command/tombstone معنایی تبدیل شوند.
+
+### M17 — شمارش writeهای مستقیم با ممیزی قبلی هم‌راستا شد
+شمارش static در سرویس‌های اصلی: content 11، CRM 22، Finance 10، Obligations 10، Projects 12، Reminders 13، Growth 11، Marketing 5، Settings 7، Trash 10، Backup 11 و Base 1. این تعدادها call-siteهای قابل مشاهده‌اند، نه trace کامل runtime.
+
+### M18 — تفکیک surface از domain module ضروری است
+Dashboard و Calendar read model/surface هستند، نه مالک داده مستقل. پیشنهاد دور دوم: Core، Reminder capability و surfaceهای Dashboard/Calendar همیشه حاضر باشند؛ providerهای حوزه‌ای اختیاری و قابل حذف از aggregation باشند. این پیشنهاد تا تأیید مالک محصول تصمیم نهایی نیست.
+
+## وضعیت تکمیل ممیزی
+
+- [x] مرور مجدد route، nav، DB و store در سورس main پس از Merge PR #6.
+- [x] مرور importهای مستقیم Service و Domainهای تجمیعیِ فهرست‌شده در گزارش تفصیلی.
+- [x] مرور مسیرهای حساس تبدیل Idea، پرداخت، طرح اقساط، Category، Trash/Restore، Growth undo و Campaign channel.
+- [ ] AST کامل ۱۵۸ فایل TS/TSX، شامل runtime/type-only/dynamic/re-export و cycle detection.
+- [ ] ماتریس جامع read/write و page consumers برای تمام ۳۰ جدول.
+- [ ] تصمیم محصولی نهایی Essential/Optional، Knowledge submodules و backup portability.
