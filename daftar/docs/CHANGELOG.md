@@ -5,20 +5,18 @@
 ## تغییرات مهندسی
 
 ### PR #6 — مستندات پروژه و ممیزی معماری ماژولار
-- وضعیت: باز؛ هنوز Merge نشده.
+- وضعیت: ادغام‌شده.
 - شاخه: `development` → `main`.
-- Commitهای شاخص ثبت‌شده در این PR (فهرست منتخب):
-  - `155aa8513b666e997507e8ee980997cc839f828b` — مستندات پروژه و اصلاحات اولیه workflow.
-  - `8d3ab8277a3c4d9338b48839d9da75290b2e372b` — جلوگیری از اجرای تکراری workflowهای push/PR.
-  - `3c714f266aa525f4daad365308ebeb4db518bfb1` — نقشه راه، تاریخچه تغییرات و ماتریس مالکیت داده.
-  - `48933da9d203125c2c6f9c73bc42d211b78431f8` — گراف اولیه وابستگی سرویس‌ها و نماهای تجمیعی.
+- Merge commit: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`.
 - خروجی: README به‌روز، فهرست مستندات، وضعیت پروژه، نقشه راه، تاریخچه تغییرات، ممیزی ماژولار، مالکیت ۳۰ جدول، گراف وابستگی، مرزبندی پیشنهادی و طرح قرارداد ماژول.
-- CI روی head اولیه `8d3ab8277a3c4d9338b48839d9da75290b2e372b`: Windows Run `48001592439` و Android Run `48001592450` موفق بود.
-- اعتبارسنجی head `2363b75e59896dea56184b16ca182d8566f2cabb`: Android Run `48010196945` با تمام jobها از جمله emulator موفق شد؛ Windows Run `48010196891` در typecheck/lint/unit/browser E2E/web build و ساخت/نصب installer موفق بود، اما تست سوم packaged desktop به‌علت انتظار برای toast موفقیت شکست خورد؛ دو تست دسکتاپ دیگر موفق بودند.
-- برای مقاوم‌کردن تست دسکتاپ، assertion از toast گذرا به بسته‌شدن dialog تأیید (که فقط پس از resolve موفق callback رخ می‌دهد) تغییر کرد؛ سپس تست، نبودن داده پس از پاک‌سازی و بازیابی آن از Backup را مستقیماً بررسی می‌کند. Commit اصلاح تست: `589321f806e07a81bbf2d049f22daf1d80729f94`. نتیجه CI این head جدید هنوز باید بررسی شود.
-- علاوه بر مستندات و workflowها، ممیزی Trash یک باگ واقعی در purge مشتری/سرنخ پیدا کرد: orphanهای مستقل و از قبل موجود ممکن بود همراه حذف والد پاک شوند. منطق purge اصلاح شد تا فقط follow-up/interactions متعلق به همان والد و بدون والد جایگزین حذف شوند؛ تست رگرسیون نیز اضافه شد. schema و migration تغییر نکرده‌اند.
-- commitهای اصلاح: `589321f806e07a81bbf2d049f22daf1d80729f94` (تست E2E دسکتاپ)، `cd6f2f059a14f37a8d97aeeef0d3f264791116b1` (اصلاح purge)، `1ab15aea36ea21ef85e8bca9999fd884ed3808e9` (تست رگرسیون) و `38074648dde4cb4a6d6dbb1bf5f3c51e80670f7c` (مستندسازی یافته). CI برای headهای جدید باید دوباره بررسی شود.
+- اصلاحات workflow: حذف trigger شاخه قدیمی، افزودن push trigger برای development و یکسان‌سازی concurrency groupها.
+- اصلاح تست E2E دسکتاپ: assertion از toast گذرا به بسته‌شدن dialog تأیید تغییر کرد؛ تست پاک‌سازی و بازیابی Backup را بررسی می‌کند.
+- اصلاح Trash: purge مشتری/سرنخ فقط follow-up و interaction متعلق به همان والد و بدون والد جایگزین را حذف می‌کند؛ orphanهای مستقل حفظ می‌شوند.
+- CI روی head نهایی `85d429e2e41f51a959f62675d4572a586fd200e7`: Windows Run `48026475225` و Android Run `48026475331` هر دو success.
+- پس از Merge، شاخه development با Fast-forward امن به main همگام شد؛ compare نهایی `main...development` برابر `identical` با ahead=0 و behind=0 بود.
+- هیچ تغییری به upstream عمومی `Tigerir43/DaftarKar` ارسال نشد.
 - [مشاهده PR #6](https://github.com/payamsystem/DaftarKar-Private/pull/6)
+- [مشاهده Merge commit](https://github.com/payamsystem/DaftarKar-Private/commit/c84a8af53faa7de3e0eb71a6c187e9f37b703b17)
 
 ### PR #5 — زیرساخت فرمان محلی اتمیک Sync
 - وضعیت: ادغام‌شده.
