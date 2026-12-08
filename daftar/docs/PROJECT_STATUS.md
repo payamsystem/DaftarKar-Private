@@ -3,9 +3,9 @@
 - آخرین بازبینی: 2026-12-08
 - مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
 - شاخه مرجع توسعه: `development`
-- Commit مرجع بررسی کد: `08c1fea7b7c9282582e56d18841d3bd0e61eafab` (head جاری PR #6)
+- Commit مرجع بررسی کد: `a0cba28718c37d9c3004c4f69c9ebdc76fa9ad1b` (head جاری PR #6)
 - Commit فعلی main: `163db5fd29e59826c62046814055918e23dba53d`
-- اختلاف شاخه‌ها: development سیزده commit جلوتر، صفر commit عقب‌تر
+- اختلاف شاخه‌ها: development پانزده commit جلوتر، صفر commit عقب‌تر
 - PR جاری: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
 - وضعیت PR #6: باز، قابل Merge از نظر GitHub در آخرین بررسی، اما عمداً هنوز Merge نشده است.
 - وضعیت مرحله: **مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار؛ در حال انجام**
@@ -33,12 +33,12 @@
 | Windows CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592439` |
 | Android CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592450` |
 | Windows CI روی head `910ac75` | موفق؛ Run ID: `48015797249`؛ شامل تست اصلاح‌شده Backup/Wipe/Restore |
-| CI روی head جاری `08c1fea` | Windows Run `48018519866` در انتظار؛ Android Run `48018519862` در صف اجرا؛ نتیجه هنوز تأیید نشده |
+| CI روی head جاری `a0cba28` | workflowهای Windows و Android پس از آخرین commitها دوباره اجرا می‌شوند؛ نتیجه نهایی باید روی همین head تأیید شود |
 | main | بدون تغییر نسبت به merge commit شماره ۵ |
 | development | شامل ۱۳ commit مستندات، اصلاح workflow، تست E2E و اصلاح/تست Trash پس از main |
 | upstream عمومی | هیچ push، PR یا sync انجام نشده است |
 
-موفقیت Run `48015797249` مربوط به head `910ac75` است و فقط Windows را پوشش می‌دهد. پس از اصلاح purge در سرویس Trash، CI جدید روی head `08c1fea` ایجاد شده و هنوز نتیجه نهایی آن در دست نیست. Merge فقط پس از موفقیت هر دو workflow روی head نهایی انجام می‌شود. این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
+موفقیت Run `48015797249` مربوط به head `910ac75` است و فقط Windows را پوشش می‌دهد. پس از اصلاح purge در سرویس Trash و به‌روزرسانی اسناد مرحله، workflowها برای head جاری `a0cba28` دوباره اجرا می‌شوند و نتیجه نهایی آن‌ها هنوز در دست نیست. Merge فقط پس از موفقیت هر دو workflow روی head نهایی انجام می‌شود. این گزارش به معنی Merge شدن PR یا اجرای تست دستی روی دستگاه کاربر نیست.
 
 ## وضعیت قابلیت‌ها
 
