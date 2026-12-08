@@ -23,6 +23,7 @@ const resolutionCache = ts.createModuleResolutionCache(cwd, (name) => name, pars
 const edges = [];
 const unresolvedLocal = [];
 const parseErrors = [];
+const nonLiteralDynamicImports = [];
 
 function insideSource(file) {
   const rel = relative(sourceRoot, resolve(file));
@@ -102,11 +103,13 @@ for (const file of sourcePaths) {
       addEdge(file, node.moduleSpecifier.text, exportKind(node));
     } else if (
       ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteralLike(node.arguments[0])
+      node.expression.kind === ts.SyntaxKind.ImportKeyword
     ) {
-      addEdge(file, node.arguments[0].text, 'dynamic-import');
+      if (node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0])) {
+        addEdge(file, node.arguments[0].text, 'dynamic-import');
+      } else {
+        nonLiteralDynamicImports.push(relative(sourceRoot, file).split(sep).join('/'));
+      }
     } else if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -127,7 +130,7 @@ for (const file of sourcePaths) {
       node.moduleReference.expression &&
       ts.isStringLiteral(node.moduleReference.expression)
     ) {
-      addEdge(file, node.moduleReference.expression.text, 'require');
+      addEdge(file, node.moduleReference.expression.text, node.isTypeOnly ? 'type-only' : 'require');
     }
 
     ts.forEachChild(node, visit);
@@ -210,6 +213,7 @@ const report = {
   runtimeCycleCount: cycles.length,
   runtimeCycles: cycles,
   unresolvedLocalImports: unresolvedLocal,
+  nonLiteralDynamicImports,
   parseErrorCount: parseErrors.length,
   parseErrors,
   crossLayerCounts: Object.fromEntries(
@@ -230,6 +234,9 @@ if (process.argv.includes('--json')) {
     for (const cycle of cycles) console.log(`- ${cycle.join(' <-> ')}`);
   } else {
     console.log('Runtime import cycles: none detected.');
+  }
+  if (nonLiteralDynamicImports.length) {
+    console.log('Non-literal dynamic imports (cannot be statically resolved):', nonLiteralDynamicImports.join(', '));
   }
   if (unresolvedLocal.length) {
     console.log('Unresolved local imports (review; non-TS assets may be expected):');
