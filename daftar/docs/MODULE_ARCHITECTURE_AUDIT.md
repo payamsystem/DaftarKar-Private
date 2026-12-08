@@ -155,6 +155,9 @@ Dashboard و Calendar read model/surface هستند، نه مالک داده م�
 ### M19 — مسیر write صفحه‌ها از FormHost و Form Registry عبور می‌کند
 صفحه‌ها عموماً داده را از Zustand store می‌خوانند و با `openForm` درخواست فرم می‌دهند. `FormHost.tsx` دارای `REGISTRY` ثابت از `FormType` به componentهای فرم است؛ فرم‌های چهار فایل Finance/CRM/Work/More مستقیماً Serviceها را فراخوانی می‌کنند. این registry فقط برای فرم‌هاست و جایگزین Module Registry نیست. تحلیل page imports به‌تنهایی تمام write path را نشان نمی‌دهد؛ در طراحی آینده، form definitions و actions باید به manifest ماژول‌ها متصل شوند و FormHost نقش host مشترک را نگه دارد.
 
+### M20 — UI یک مسیر write مستقیم خارج از Service دارد
+در `components/layout/Overlays.tsx`، تابع `markRead` مستقیماً `getDb().notification_state.bulkPut` را اجرا می‌کند. این جدول Device Local است و Outbox لازم ندارد، اما write path باید از repository/service محلی مشخص عبور کند. بنابراین شمارش writeهای Service در M17 کل writeهای برنامه نیست. همچنین boot و AppShell چند provider سراسری را به‌صورت ثابت راه‌اندازی می‌کنند و `useDerived` read modelهای چندحوزه‌ای را مرکزی نگه می‌دارد.
+
 ## وضعیت تکمیل ممیزی
 
 - [x] مرور مجدد route، nav، DB و store در سورس main پس از Merge PR #6.
