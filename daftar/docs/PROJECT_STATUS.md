@@ -115,3 +115,19 @@
 - PR #6 ادغام شده و CI هر دو پلتفرم روی head نهایی موفق بوده است.
 - یافته‌های جدید: تبدیل Idea به Project/Task اتمیک نیست؛ پرداخت‌ها و Reminderها چندمرحله‌ای‌اند؛ حذف Category بین بررسی usage و mutation تراکنشی نیست؛ Restore عمومی به handler مالک دامنه واگذار نشده؛ چند Hard Delete برای Sync آینده نیازمند tombstone هستند.
 - مرحله ۱ هنوز باز است؛ AST کامل و تصمیم‌های Essential/Optional و Backup portability باقی مانده‌اند.
+
+
+## آخرین وضعیت CI و ممیزی AST — PR #7
+
+- PR #7: [Expand phase-one module audit and add AST dependency analyzer](https://github.com/payamsystem/DaftarKar-Private/pull/7)، در زمان ثبت این گزارش باز است.
+- head بررسی‌شده: `59715874a1c9060b816c1cd0a0aa0a0a7a0dbfdd`.
+- Windows run `48045938744`: completed/success؛ job بررسی‌های عمومی و job installer/packaged-app E2E هر دو موفق.
+- Android run `48045938609`: completed/success؛ job checks/APK و job نصب و اجرای emulator هر دو موفق.
+- AST: ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی؛ ۱۰۹۱ runtime، ۹۷ type-only و ۴۱ dynamic؛ گراف runtime تولید ۱۰۳۹ edge؛ بدون parse error، unresolved local import یا runtime cycle. هفت import asset/resource از گراف TS کنار گذاشته شدند.
+- CI موفق، معادل تست روی دستگاه واقعی کاربر یا انتشار نهایی نیست.
+
+## زمان CI و برنامه بهینه‌سازی
+
+Baseline مشاهده‌شده برای PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه. بخشی از بررسی‌های عمومی در دو workflow تکرار می‌شوند؛ Android علاوه بر آن APK universal، APK قابل اجرای emulator و device suite دارد. زمان‌ها تقریبی‌اند.
+
+هیچ بهینه‌سازی CI هنوز اعمال نشده است. برنامه شامل job مشترک بررسی‌های عمومی، cache مقاوم npm/Gradle/Rust، تفکیک APK تست PR از خروجی release، حفظ کامل تست نصب/ارتقا Windows و path filtering محافظه‌کارانه است. این کار در PR جداگانه انجام می‌شود.
