@@ -56,7 +56,18 @@ Importها و دسترسی‌های جدول با خواندن فایل‌ها �
 
 این‌ها read modelهای تجمیعی‌اند؛ مالکیت mutation هیچ‌یک از جدول‌های حوزه‌ای نباید به این فایل‌ها منتقل شود.
 
-## 4. مسیرهای چندجدولی و یافته‌های مهم
+## 4. مسیر UI، فرم‌ها و محل واقعی فراخوانی Serviceها
+
+- `routes.tsx` صفحه‌ها را به‌صورت lazy route ثبت می‌کند؛ صفحه‌ها عمدتاً state را از `store/data.ts` می‌خوانند و برای فرم‌ها از `openForm` استفاده می‌کنند.
+- `components/forms/FormHost.tsx` یک `REGISTRY: Record<FormType, ComponentType<...>>` ثابت دارد و ۲۴ نوع فرم/نمایش را به componentها متصل می‌کند. این یک registry محدود برای فرم‌هاست، نه Module Registry برنامه.
+- فرم‌های `CrmForms.tsx`, `FinanceForms.tsx`, `WorkForms.tsx` و `MoreForms.tsx` مستقیماً Serviceهای دامنه را فراخوانی می‌کنند؛ در نتیجه بسیاری از صفحه‌ها Service را مستقیم import نمی‌کنند، اما مسیر write از طریق FormHost و form registry به Service می‌رسد.
+- صفحه‌های Notes، Ideas و AI Tools مستقیماً بخشی از `content.ts` را import می‌کنند؛ Tasks مستقیماً `moveTask` را از Projects می‌گیرد؛ Reminders و Dashboard نیز عملیات Reminder را مستقیماً اجرا می‌کنند.
+- Dashboard همچنین `updateSettings` را صدا می‌زند؛ بنابراین Dashboard صرفاً read-only نیست و تعدادی action سریع دارد. در معماری هدف باید read model و command/action از هم جدا شوند.
+- `AppShell` میزبان FormHost است و فرم‌های باز را به شکل stack نگه می‌دارد؛ بازکردن فرم تو در تو باید در طراحی module activation و lifecycle حفظ شود.
+
+**پیامد:** تحلیل وابستگی صرفاً از imports صفحات، write path واقعی را کامل نشان نمی‌دهد. برای Registry آینده، form typeها، form componentها و Service commandها باید از manifestهای ماژول‌ها جمع‌آوری شوند؛ FormHost باید فقط host مشترک باقی بماند.
+
+## 5. مسیرهای چندجدولی و یافته‌های مهم
 
 ### MA-01 — تبدیل Idea به Project/Task اتمیک نیست
 در `content.ts`، `convertIdeaToProject` ابتدا `createProject` را اجرا می‌کند و سپس جداگانه `ideas.update` را انجام می‌دهد. `convertIdeaToTask` نیز همین الگو را دارد. شکست مرحله دوم می‌تواند Project/Task ایجادشده اما Idea تبدیل‌نشده باقی بگذارد؛ retry نیز امکان ساخت مورد تکراری دارد.
