@@ -16,20 +16,26 @@
 - [مشاهده Merge commit](https://github.com/payamsystem/DaftarKar-Private/commit/85fb3ed490255b52a1b19e140c8672aabb726af0)
 
 ### PR #8 — بهینه‌سازی CI با job مشترک
-- وضعیت: باز؛ CI روی ساختار جدید در حال اجراست.
+- وضعیت: ادغام‌شده.
 - PR: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
-- تغییر: دو workflow مستقل در یک orchestrator ادغام شدند؛ job مشترک `verify` بررسی‌های TypeScript/AST/lint/unit/browser E2E/web build را یک بار اجرا می‌کند و jobهای Windows و Android به آن وابسته‌اند.
-- تست‌های Windows installer و upgrade، Android universal/debug APK، کنترل امضا و emulator suite حفظ شده‌اند.
-- Gradle cache برای Android فعال شده؛ Rust cache در Android به دلیل ریسک فضای دیسک اضافه نشده است.
-- مستندات طراحی و معیار پذیرش: `CI_OPTIMIZATION.md`.
-- آخرین SHA ثبت‌شده هنگام این به‌روزرسانی: `be98acf6585d68777eac0e1aac140bbe903aff4d`. CI باید روی آخرین head نهایی دوباره بررسی شود.
+- head نهایی: `a1fcedb264dc7b03cf92d66d47f642cf70ca077f`.
+- Merge commit: `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5`.
+- تغییر: workflow مشترک `.github/workflows/daftar.yml`، یک job برای typecheck/AST/lint/unit/browser E2E/web build، دو مسیر platform موازی و Android device job پس از build/artifact.
+- Gradle cache فعال شد؛ Rust cache اندروید به‌دلیل ریسک فضای دیسک فعال نشد.
+- تمام چهار job در Run `48331939874` موفق شدند؛ Windows installer و upgrade، Android universal/debug APK، identity/signature و emulator suite حفظ و سبز ماندند.
+- شاخه development با fast-forward امن به Merge commit منتقل شد؛ compare برابر `identical`, ahead=0, behind=0.
 
-### گزارش زمان CI و پیشنهاد بهینه‌سازی
-- Baseline مشاهده‌شده در PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه.
-- مراحل عمومی مشترک در دو workflow تکرار می‌شوند؛ Android علاوه بر آن APK universal، APK قابل اجرای emulator و device suite دارد.
-- برنامه: job مشترک بررسی‌های عمومی، cache بهتر npm/Gradle/Rust، تفکیک APK تست PR از artifact انتشار، حفظ تست واقعی Windows و path filtering محافظه‌کارانه.
-- وضعیت: فقط مستند و برنامه‌ریزی شده؛ هنوز workflowها بهینه نشده‌اند.
-- تصمیم اجرایی: بهینه‌سازی CI در PR مستقل بعدی انجام شود.
+### اندازه‌گیری زمان اجرای CI پس از PR #8
+- Baseline تقریبی PR #7: Windows≈15m و Android≈42m.
+- Run `48331939874`: verify=5m19s؛ Windows=8m08s؛ Android build=17m17s؛ emulator=7m42s.
+- کل elapsed از آغاز verify تا پایان آخرین job=30m24s؛ در این اجرای مشخص از baseline تقریبی کوتاه‌تر بود.
+- این مقایسه به صف runner و cache وابسته است؛ cache hit/miss از داده خلاصه قابل اثبات نبود و برای نتیجه پایدار چند run دیگر لازم است.
+- هیچ suite تستی برای کاهش زمان حذف نشد.
+
+### پیگیری‌های باز CI
+- ارزیابی انتقال universal APK به post-merge/release با حفظ smoke test و کنترل امضا.
+- بررسی required checks مربوط به PR و release با توجه به دسترسی مدیریتی.
+- اندازه‌گیری cache hit/miss و فضای دیسک در چند run دیگر پیش از هر تغییر در Rust cache Android.
 
 ### PR #6 — مستندات پروژه و ممیزی معماری ماژولار
 - وضعیت: ادغام‌شده.
