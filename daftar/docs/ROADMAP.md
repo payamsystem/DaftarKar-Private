@@ -170,7 +170,9 @@ Notes روی چند عملیات واقعی Outbox درست بسازد؛ شکس�
 
 ## بهینه‌سازی CI — برنامه ثبت‌شده پس از اندازه‌گیری PR #7
 
-**وضعیت: در حال اجرا روی شاخه `ci/shared-verification`؛ هنوز Merge نشده است.**
+**وضعیت: PR #8 باز است؛ CI روی ساختار مشترک در حال اجراست.**
+
+PR: [Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
 
 Baseline مشاهده‌شده: Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه. زمان‌ها تقریبی‌اند و به صف runner و cache وابسته‌اند.
 
