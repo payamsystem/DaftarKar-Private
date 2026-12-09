@@ -6,7 +6,7 @@
 - آخرین Merge: PR #7، commit `85fb3ed490255b52a1b19e140c8672aabb726af0`
 - وضعیت شاخه‌ها پس از Merge PR #7: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
 - PRهای باز در لحظه شروع این مرحله: صفر.
-- PR جاری بعدی: بهینه‌سازی GitHub Actions روی شاخه `ci/shared-verification`؛ هنوز PR ساخته نشده است.
+- PR جاری: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8)، باز و در انتظار CI.
 - مرحله جاری محصول: مرحله ۱، ممیزی ماژولار؛ هنوز چند تصمیم و ماتریس read/write باز است.
 - مرحله جاری مهندسی: بهینه‌سازی CI در PR مستقل، بدون کاهش پوشش تست.
 
@@ -85,7 +85,7 @@ PR #7 ادغام‌شده:
 
 جزئیات طراحی و معیارهای پذیرش: [CI_OPTIMIZATION.md](CI_OPTIMIZATION.md).
 
-**وضعیت فعلی:** تغییرات workflow و مستندات روی شاخه PR در حال تکمیل‌اند؛ هنوز PR ساخته نشده و CI روی ساختار جدید اجرا نشده است. بنابراین کاهش زمان یا سلامت workflow جدید هنوز ادعا نمی‌شود.
+**وضعیت فعلی:** PR #8 ساخته شده است. روی head `cf65ba3b369b46242041ad0099967d9772b4cb8a`، job مشترک verify با Run `48331750938` شروع شده و در آخرین بررسی، setup-node در حال اجرا و مراحل بعدی pending بودند. Windows/Android هنوز به‌دلیل وابستگی به verify آغاز نشده‌اند. کاهش زمان یا سلامت نهایی workflow جدید هنوز ادعا نمی‌شود.
 
 ## قواعد گزارش پیشرفت
 
