@@ -168,20 +168,25 @@ Notes روی چند عملیات واقعی Outbox درست بسازد؛ شکس�
 - حفظ امکان کار آفلاین
 
 
-## بهینه‌سازی CI — برنامه ثبت‌شده پس از اندازه‌گیری PR #7
+## بهینه‌سازی CI — مرحلهٔ اجراشده در PR #8
 
-**وضعیت: PR #8 باز است؛ CI روی ساختار مشترک در حال اجراست.**
+**وضعیت: انجام‌شده و ادغام‌شده.**
 
-PR: [Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
+PR [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8) با موفقیت ادغام شد.
 
-Baseline مشاهده‌شده: Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه. زمان‌ها تقریبی‌اند و به صف runner و cache وابسته‌اند.
+- Merge commit: `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5`.
+- Workflow مشترک `.github/workflows/daftar.yml` اکنون jobهای `verify`، `windows`، `build` و `device` را مدیریت می‌کند.
+- بررسی‌های TypeScript، AST، lint، unit، browser E2E و web build فقط یک بار در هر run اجرا می‌شوند.
+- Windows و Android پس از verify موازی اجرا می‌شوند؛ emulator پس از APK build اجرا می‌شود.
+- Gradle cache فعال شد؛ Rust cache در Android به‌دلیل ریسک فضای دیسک عمداً فعال نشد.
+- هیچ suite تستی حذف نشد؛ Windows installer/upgrade و Android APK/emulator حفظ و در CI واقعی موفق شدند.
+- زمان Run `48331939874`: verify=5m19s، Windows=8m08s، Android build=17m17s، emulator=7m42s؛ کل elapsed=30m24s.
+- baseline تقریبی PR #7: Windows≈15m، Android≈42m. اجرای جدید در این run سریع‌تر تمام شد، اما این مقایسه به صف و cache وابسته است و هنوز اندازه‌گیری چند-run برای نتیجه پایدار لازم است.
+- شاخه `development` پس از Merge با fast-forward امن همگام شد؛ `main...development` برابر `identical`، ahead=0، behind=0.
 
-ترتیب پیشنهادی:
-1. انتقال npm ci، typecheck، AST audit، lint، unit، browser E2E و web build به یک job مشترک؛ jobهای پلتفرمی artifactهای لازم را دریافت کنند.
-2. بازبینی cacheهای npm، Gradle و Rust با fallback سالم در cache miss.
-3. در PR فقط APK مناسب emulator/device ساخته شود؛ APK universal/release به پس از merge یا release منتقل شود، با حفظ smoke test و کنترل identity/signature.
-4. تست واقعی Windows installer، نصب، اجرا، persistence، backup/restore و upgrade حفظ شود.
-5. path filtering محافظه‌کارانه باشد؛ تغییرات مشترک، lockfile، config و workflow همه jobهای لازم را فعال کنند.
-6. required checks مربوط به PR و release جدا و روشن تعریف شوند.
+### پیگیری‌های باز پس از PR #8
 
-**گام بعد:** پس از baseline دقیق‌تر jobها و بررسی artifact dependencies، یک PR مستقل برای CI optimization ایجاد شود. هیچ پوشش تستی صرفاً برای سریع‌تر شدن حذف نشود.
+1. پس از چند run دیگر، cache hit/miss، فضای دیسک و زمان واقعی را مقایسه کن؛ پیش از آن Rust cache اندروید را تغییر نده.
+2. انتقال universal APK به post-merge/release را فقط با حفظ کنترل identity/signature و smoke test بررسی کن.
+3. required checks مربوط به PR و release را جداگانه بررسی کن؛ تغییر تنظیمات branch protection بدون بررسی مجوز و اثر جانبی انجام نشود.
+4. هیچ تستی صرفاً برای کاهش زمان CI حذف نشود.
