@@ -18,14 +18,17 @@ DaftarKar یک برنامه Offline-first با React/TypeScript/Vite، Dexie/Ind
 
 | مورد | وضعیت |
 |---|---|
-| PRهای #1 تا #7 | ادغام‌شده |
+| PRهای #1 تا #8 | ادغام‌شده |
 | PR #7 | ادغام‌شده؛ ممیزی تفصیلی ماژولار و AST dependency analyzer |
 | Merge commit PR #7 | `85fb3ed490255b52a1b19e140c8672aabb726af0` |
+| PR #8 | ادغام‌شده؛ CI مشترک برای verify، Windows و Android |
+| Merge commit PR #8 | `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5` |
 | PR #7 head | `51b2d98c94f24dde289900f9c01570e5e413be18` |
 | CI ویندوز و اندروید PR #7 | هر دو در تصویر GitHub ارسالی مالک، تمام checkهای نمایش‌داده‌شده سبز بودند؛ PR سپس Merge شد |
-| همگام‌سازی development | fast-forward امن از `51b2d98c...` به `85fb3ed4...` انجام شد |
+| همگام‌سازی پس از PR #7 | fast-forward امن از `51b2d98c...` به `85fb3ed4...` انجام شد |
+| همگام‌سازی پس از PR #8 | fast-forward امن از `85fb3ed4...` به `ca6c306b...` انجام شد |
 | مقایسه شاخه‌ها | `main...development`: `identical`, ahead=0, behind=0 |
-| PRهای باز پس از Merge #7 | صفر |
+| PRهای باز پس از Merge #8 | صفر |
 | شاخه بهینه‌سازی CI | `ci/shared-verification`، بر پایه development همگام‌شده |
 | upstream عمومی | هیچ تغییری به `Tigerir43/DaftarKar` ارسال نمی‌شود |
 
@@ -70,22 +73,20 @@ PR #7 ادغام‌شده:
 - remote apply و conflict resolution در محصول.
 - Sync داده مالی.
 
-## بهینه‌سازی CI — کار جاری
+## بهینه‌سازی CI — نتیجهٔ PR #8
 
-دو workflow مستقل قبلی، بررسی‌های عمومی TypeScript/AST/lint/unit/browser E2E/web build را دوبار اجرا می‌کردند. Baseline تقریبی PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه.
+PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge commit `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5` ادغام شده است.
 
-روی شاخه `ci/shared-verification`:
-- workflowها در یک orchestrator ادغام شده‌اند.
-- job مشترک `verify` یک بار بررسی‌های عمومی را اجرا می‌کند.
-- jobهای Windows و Android به موفقیت `verify` وابسته‌اند.
-- Android device job پس از APK build اجرا می‌شود.
-- Gradle cache برای Android فعال شده؛ Rust cache در Android به دلیل سابقه فشار فضای دیسک اضافه نشده است.
-- تست‌های قبلی عمداً حذف نشده‌اند؛ تست واقعی installer/upgrade Windows و APK/emulator Android حفظ شده‌اند.
-- فایل مستقل `daftar-android.yml` حذف شده و تنظیمات آن در workflow مشترک منتقل شده است.
+- Workflow مشترک در `.github/workflows/daftar.yml` اجرا می‌شود.
+- `verify` شامل typecheck، AST audit، lint، unit، browser E2E و web build است و فقط یک بار اجرا می‌شود.
+- Windows و Android پس از verify موازی اجرا می‌شوند؛ Android emulator پس از APK build و artifact upload اجرا می‌شود.
+- Gradle cache فعال است؛ Rust cache در Android به‌دلیل سابقه فشار فضای runner عمداً فعال نشده است.
+- تست‌های واقعی Windows installer/install/launch/persistence/backup/restore/upgrade و Android universal/debug APK, identity/signature و emulator suite حفظ شده‌اند.
+- CI روی head `a1fcedb264dc7b03cf92d66d47f642cf70ca077f` در Run `48331939874` با هر چهار job موفق شد.
 
-جزئیات طراحی و معیارهای پذیرش: [CI_OPTIMIZATION.md](CI_OPTIMIZATION.md).
+زمان واقعی همان run: verify=5m19s؛ Windows=8m08s؛ Android build=17m17s؛ emulator=7m42s. کل elapsed=30m24s. در قیاس با baseline تقریبی PR #7 (Windows≈15m، Android≈42m) نتیجهٔ این run سریع‌تر است، اما برای ادعای بهبود پایدار باید چند اجرای دیگر و cache hit/miss بررسی شوند.
 
-**وضعیت فعلی:** PR #8 ساخته شده است. روی head `cf65ba3b369b46242041ad0099967d9772b4cb8a`، job مشترک verify با Run `48331750938` شروع شده و در آخرین بررسی، setup-node در حال اجرا و مراحل بعدی pending بودند. Windows/Android هنوز به‌دلیل وابستگی به verify آغاز نشده‌اند. کاهش زمان یا سلامت نهایی workflow جدید هنوز ادعا نمی‌شود.
+کارهای بعدی: پایش چند run، بررسی سنجیدهٔ انتقال universal APK به release، و ارزیابی required checks؛ بدون حذف تست‌ها. جزئیات در [CI_OPTIMIZATION.md](CI_OPTIMIZATION.md) و نقشه راه آمده است.
 
 ## قواعد گزارش پیشرفت
 
