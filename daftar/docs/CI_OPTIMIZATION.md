@@ -12,7 +12,7 @@
 
 ## معماری جدید در این PR
 
-دو workflow مستقل قبلی در یک workflow ارکستراتور `.github/workflows/daftar.yml` ادغام می‌شوند و فایل `.github/workflows/daftar-android.yml` حذف می‌شود.
+دو workflow مستقل قبلی در یک workflow ارکستراتور `.github/workflows/daftar.yml` ادغام شدند و فایل `.github/workflows/daftar-android.yml` حذف شد.
 
 ترتیب jobها:
 
@@ -66,14 +66,34 @@
 - هیچ path trigger یا مسیر دستی اجرای workflow از دست نرود.
 - زمان واقعی قبل/بعد، صف runner، cache hit/miss و زمان هر job در CHANGELOG ثبت شود.
 
-## وضعیت
+## نتیجهٔ پیاده‌سازی و اعتبارسنجی
 
 - [x] baseline و workflowهای موجود بررسی شدند.
-- [x] workflow مشترک طراحی و روی شاخه PR پیاده‌سازی شد.
+- [x] workflow مشترک در `.github/workflows/daftar.yml` پیاده‌سازی و workflow تکراری Android حذف شد.
 - [x] job مشترک verify و وابستگی Windows/Android به آن اضافه شد.
-- [x] cache Gradle برای Android فعال شد.
-- [x] بازبینی اولیه YAML و diff؛ PR #8 ساخته شد.
-- [x] اجرای CI روی PR آغاز شد؛ job مشترک verify در Run `48331750938` شروع شد و در آخرین poll در حال اجرا بود.
-- [ ] تکمیل همه jobها روی آخرین head و رفع هر خطا.
-- [ ] مقایسه زمان واقعی و ثبت نتیجه نهایی.
-- [ ] Merge و همگام‌سازی development با main پس از سبزشدن همه jobها.
+- [x] Gradle dependency cache برای Android فعال شد؛ Rust cache اندروید عمداً به‌دلیل سابقه فشار فضای دیسک اضافه نشد.
+- [x] تمام چهار job روی head نهایی `a1fcedb264dc7b03cf92d66d47f642cf70ca077f` موفق شدند؛ Run `48331939874`.
+- [x] Windows installer، نصب، shortcut، اجرای برنامه، persistence، backup/restore و upgrade موفق شدند.
+- [x] Android universal/debug APK، کنترل هویت/نسخه/مجوز/امضا و emulator suite موفق شدند.
+- [x] PR #8 در Merge commit `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5` ادغام شد.
+- [x] `development` با fast-forward امن همگام شد؛ compare با `main` برابر `identical`، ahead=0 و behind=0.
+
+## زمان واقعی اجرای PR #8
+
+Run `48331939874`، روی head نهایی فوق:
+
+| Job | شروع تا پایان | مدت |
+|---|---|---:|
+| `verify` | 15:05:48–15:11:07 UTC | 5m 19s |
+| Windows installer + packaged E2E | 15:11:10–15:19:18 UTC | 8m 08s |
+| Android Rust + APK build | 15:11:10–15:28:27 UTC | 17m 17s |
+| Android emulator/device | 15:28:30–15:36:12 UTC | 7m 42s |
+
+کل زمان سپری‌شده از شروع verify تا پایان آخرین job: **30m 24s**. در مقایسه با baseline تقریبی PR #7 (Windows حدود 15 دقیقه، Android حدود 42 دقیقه)، مسیر جدید در این اجرای مشخص سریع‌تر تمام شد؛ مقایسه تقریبی است و به صف runner، cache و اجرای موازی وابسته است. زمان cache hit/miss از خلاصه jobها قابل اثبات نبود و ادعای صرفه‌جویی مشخص ناشی از cache نمی‌شود.
+
+## کارهای بعدی، خارج از PR #8
+
+- ارزیابی انتقال universal APK به post-merge/release با حفظ smoke test و کنترل امضا.
+- بررسی جداکردن required checks مربوط به PR و release؛ نیازمند بررسی تنظیمات branch protection و مجوز مدیریتی.
+- اندازه‌گیری cache hit/miss و فضای runner در چند اجرای بعدی پیش از هر تغییر در Rust cache اندروید.
+- حفظ path filtering محافظه‌کارانه و تمام suiteهای تست؛ هیچ تستی برای سریع‌ترشدن حذف نشود.
