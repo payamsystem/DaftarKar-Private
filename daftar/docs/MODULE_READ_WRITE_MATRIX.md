@@ -215,3 +215,12 @@
 **اثر:** شکست پس از ساخت Project/Task و پیش از ثبت `projectId/taskId` در Idea می‌تواند موجودیت مقصدِ بدون لینک باقی بگذارد؛ retry نیز ممکن است موجودیت تکراری بسازد. در Note نیز ممکن است Note ذخیره شود ولی Activity Log ثبت نشود.  
 **شدت:** متوسط؛ در تبدیل Idea احتمال orphan/duplicate بیشتر از یک log گم‌شده است.  
 **پیشنهاد:** command اتمیک `convertIdeaToProject` و `convertIdeaToTask` تعریف شود که تمام mutationها را با یک transaction و جدول‌های لازم اجرا کند؛ createNote و activity log نیز یک transaction مشترک داشته باشند. تست rollback در هر نقطه از عملیات اضافه شود.
+
+
+### F2-07 — Domain read model به نوع Store وابسته است
+
+در `domain/calendar.ts` و `domain/search.ts`، نوع `TablesState` به‌صورت type-only از `store/data.ts` import شده است.
+
+**اثر:** این وابستگی در runtime bundle ایجاد نمی‌کند، اما جهت مرز معماری را برعکس می‌کند: Domain برای تعریف ورودی read model به جزئیات Zustand/Store متصل شده است. این موضوع باعث سخت‌تر شدن تست مستقل domain و تعویض لایه persistence/read adapter می‌شود.  
+**شدت:** پایین تا متوسط؛ type-only است و چرخه runtime ایجاد نمی‌کند.  
+**پیشنهاد:** قرارداد داده لازم برای هر read model در خود domain یا یک لایه application contract تعریف شود؛ Store فقط adapter آن قرارداد باشد. این refactor باید پس از مشخص‌شدن تمام consumerها و با تست type/runtime انجام شود.
