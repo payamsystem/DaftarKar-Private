@@ -137,3 +137,52 @@
 ## ۷. معیار خروج
 
 ممیزی زمانی کامل تلقی می‌شود که برای هر جدول، مالک write، تمام read consumerهای production، مسیرهای غیرمستقیم، transaction scope، foreign-key/deletion semantics، Backup behavior و Sync classification با شواهد کد مشخص شده باشد. این سند در وضعیت فعلی **پیش‌نویس مرحله‌ای** است و ادعای تکمیل نهایی ندارد.
+
+
+## ۸. نگاشت مصرف‌کننده‌های UI که در این دور بررسی شدند
+
+این فهرست بر اساس importها و selectorهای صریح `useData/useSettings` در صفحات production استخراج شده است. این نگاشت، وابستگی‌های غیرمستقیم domain functionها و تمام componentهای مشترک را هنوز پوشش نمی‌دهد.
+
+| صفحه / گروه صفحه | جداول خوانده‌شده به‌صورت صریح از Store | مسیرهای domain/service مهم |
+|---|---|---|
+| Calendar | از `useData` به‌عنوان ورودی مدل تقویم استفاده می‌کند؛ selector دقیق همه فیلدها باید در مرحله AST نهایی شود | `domain/calendar` |
+| Dashboard | `useData` و `useSettings`؛ صفحه تجمیعی چندحوزه‌ای | Finance، Obligations، Projects، Tasks، CRM، Growth، Advertising، Attention و Reminders |
+| Tasks | tasks، projects، customers | `domain/tasks`؛ mutation از `services/projects` |
+| Reminders | reminders، app_settings | `domain/reminders`؛ `services/reminders` |
+| Ideas | ideas، categories | `services/content` و Trash |
+| Notes | notes، categories، customers، projects | `services/content` و Trash |
+| AI Tools | ai_tools، categories | `services/content` و Trash |
+| Advertising Overview / Campaigns / Channels | advertising_campaigns، advertising_channels، transactions، leads، customers؛ Overview همچنین app_settings | `domain/advertising`، `services/marketing` |
+| CRM Customers | customers، transactions، projects، follow_ups، categories، advertising_channels | `domain/crm` |
+| CRM Customer Detail | useData تجمیعی؛ شامل داده مشتری و ارتباط‌های مالی/پروژه‌ای/پیگیری | CRM، Obligations، Projects، Trash |
+| CRM Leads | leads، follow_ups، advertising_channels | `domain/crm` و `services/crm` |
+| CRM Lead Detail | leads، follow_ups، interactions، activity_log، advertising_channels، advertising_campaigns | CRM، Trash |
+| CRM Follow-ups | follow_ups، customers، leads، app_settings | `domain/crm` |
+| Finance Accounts | accounts، transactions، app_settings | `services/finance` و `services/settings` |
+| Finance Transactions | transactions، accounts، categories، customers، projects، advertising_campaigns | Finance domain/service |
+| Finance Obligations | obligations، customers، projects، installment_plans، installments | `domain/obligations` |
+| Finance Installments | installment_plans، installments | `domain/obligations` |
+| Finance Overview | accounts، transactions، categories، obligations، installment_plans، installments | Finance، Reports، Obligations |
+| Projects list | projects، customers، tasks، transactions | Projects و Tasks domain |
+| Project Detail | useData تجمیعی؛ project/task/finance/obligation/note dependencies | Projects، Obligations، Tasks، Trash |
+| Growth Activities | growth_activities، growth_occurrences، categories | `domain/growth` |
+| Growth Dashboard | growth_activities، growth_occurrences، growth_goals، categories | Growth domain/service و Trash |
+| Growth History | growth_occurrences، growth_activities | Growth domain/service |
+| Customers Report | customers، leads، projects، transactions، advertising_channels | `domain/reports` |
+| Financial Report | transactions، accounts، categories، obligations، installment_plans، installments | Finance، Reports، Obligations |
+| Growth Report | growth_occurrences، growth_activities | Growth و Reports |
+| Marketing Report | transactions، leads، customers، advertising_campaigns، advertising_channels، app_settings | Advertising domain |
+| Projects Report | projects، transactions | Projects/Reports domain |
+| Backup | backup_history؛ در نمای جزئیات Store کامل برای preview/validation | `services/backup` |
+| Categories Settings | categories، advertising_channels | `services/settings` و `services/marketing` |
+| General Settings | app_settings، categories، accounts | settings، defaults و Backup |
+| Trash | Store تجمیعی برای ساخت فهرست موارد حذف‌شده | `services/trash` |
+
+### برداشت معماری از UI
+
+- Dashboard و Calendar به چند حوزه وابسته‌اند و باید به‌عنوان read modelهای تجمیعی دیده شوند، نه مالک write داده.
+- صفحه‌های Finance، CRM، Projects، Growth، Advertising و Knowledge عمدتاً داده را از Store می‌خوانند و mutation را از serviceهای حوزه‌ای می‌فرستند؛ این جداسازی جهت درستی دارد.
+- Reports نیز read-only و تجمیعی هستند، اما مصرف چند حوزه را در سطح صفحه تثبیت می‌کنند.
+- `store/data.ts` تمام `DATA_TABLES` به‌علاوه `backup_history` را به liveQuery وصل می‌کند؛ بنابراین خاموش‌کردن یک ماژول اختیاری فعلاً باعث توقف subscription/بارگذاری جدول‌های آن نمی‌شود.
+- صفحات Dashboard/Calendar/Trash و بعضی Detailها باید در AST follow-up با دقت بررسی شوند؛ selectorهای تجمیعی ممکن است وابستگی‌هایی فراتر از importهای مستقیم نشان دهند.
+
