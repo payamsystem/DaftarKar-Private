@@ -15,6 +15,15 @@
 - پس از Merge، شاخه `development` با Fast-forward امن به Merge commit منتقل شد؛ compare نهایی `main...development` برابر `identical` با ahead=0 و behind=0 بود.
 - [مشاهده Merge commit](https://github.com/payamsystem/DaftarKar-Private/commit/85fb3ed490255b52a1b19e140c8672aabb726af0)
 
+### PR #8 — بهینه‌سازی CI با job مشترک
+- وضعیت: باز؛ CI روی ساختار جدید در حال اجراست.
+- PR: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
+- تغییر: دو workflow مستقل در یک orchestrator ادغام شدند؛ job مشترک `verify` بررسی‌های TypeScript/AST/lint/unit/browser E2E/web build را یک بار اجرا می‌کند و jobهای Windows و Android به آن وابسته‌اند.
+- تست‌های Windows installer و upgrade، Android universal/debug APK، کنترل امضا و emulator suite حفظ شده‌اند.
+- Gradle cache برای Android فعال شده؛ Rust cache در Android به دلیل ریسک فضای دیسک اضافه نشده است.
+- مستندات طراحی و معیار پذیرش: `CI_OPTIMIZATION.md`.
+- آخرین SHA ثبت‌شده هنگام این به‌روزرسانی: `be98acf6585d68777eac0e1aac140bbe903aff4d`. CI باید روی آخرین head نهایی دوباره بررسی شود.
+
 ### گزارش زمان CI و پیشنهاد بهینه‌سازی
 - Baseline مشاهده‌شده در PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه.
 - مراحل عمومی مشترک در دو workflow تکرار می‌شوند؛ Android علاوه بر آن APK universal، APK قابل اجرای emulator و device suite دارد.
