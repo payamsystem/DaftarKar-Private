@@ -203,3 +203,15 @@
 ### نتیجه موقت لایه UI
 
 در صفحات و فرم‌های بررسی‌شده، الگوی غالب «Store برای read، service برای write» است. موارد استثنا و مسیرهای bootstrap باید با AST روی تمام TS/TSX تأیید شوند؛ این مشاهده هنوز اثبات نبود direct DB access در کل برنامه نیست.
+
+
+### F2-06 — تبدیل Idea به Project/Task و ایجاد Note دارای side effect چندجدولی غیراتمیک است
+
+شواهد در `services/content.ts`:
+- `convertIdeaToProject`: ابتدا Idea خوانده می‌شود؛ `createProject` در transaction مستقل Project/Customer/Category/ActivityLog/Reminder می‌سازد؛ سپس `ideas.update` و ثبت Activity جداگانه انجام می‌شود.
+- `convertIdeaToTask`: ابتدا Idea خوانده می‌شود؛ `createTask` در transaction مستقل Task/Project/Customer/Category/Idea/ActivityLog/Reminder اجرا می‌شود؛ سپس `ideas.update` جداگانه انجام می‌شود.
+- `createNote`: Note اضافه می‌شود و در صورت اتصال به Project، `logActivity` جداگانه اجرا می‌شود؛ transaction مشترکی بین Note و Activity Log وجود ندارد.
+
+**اثر:** شکست پس از ساخت Project/Task و پیش از ثبت `projectId/taskId` در Idea می‌تواند موجودیت مقصدِ بدون لینک باقی بگذارد؛ retry نیز ممکن است موجودیت تکراری بسازد. در Note نیز ممکن است Note ذخیره شود ولی Activity Log ثبت نشود.  
+**شدت:** متوسط؛ در تبدیل Idea احتمال orphan/duplicate بیشتر از یک log گم‌شده است.  
+**پیشنهاد:** command اتمیک `convertIdeaToProject` و `convertIdeaToTask` تعریف شود که تمام mutationها را با یک transaction و جدول‌های لازم اجرا کند؛ createNote و activity log نیز یک transaction مشترک داشته باشند. تست rollback در هر نقطه از عملیات اضافه شود.
