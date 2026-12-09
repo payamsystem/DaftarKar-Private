@@ -126,3 +126,12 @@
 - قاعده: پوشش تست صرفاً برای سبز یا سریع شدن workflow حذف نمی‌شود.
 - مرجع: `CI_OPTIMIZATION.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
 
+
+
+### P-007 — ممیزی Read/Write و مرز مالکیت جدول‌ها پیش از Module Registry
+- وضعیت: تصمیم اجرایی برای ادامه ممیزی؛ قرارداد مالکیت نهایی هنوز تصویب نشده است.
+- هر ۳۰ جدول Dexie باید مالک write، read consumerهای production، transaction scope، foreign-key/delete semantics، Backup و Sync classification مستند داشته باشند.
+- صرف داشتن type/schema یا قرار گرفتن در DATA_TABLES به معنی Sync عملیاتی نیست.
+- پیش از تکمیل ماتریس و تست rollback، refactor گسترده، Module Registry runtime یا اتصال سرویس‌ها به Outbox انجام نمی‌شود.
+- یافته‌های اولیه و شواهد در `MODULE_READ_WRITE_MATRIX.md` نگهداری می‌شوند.
+- اصلاحات runtime در PRهای مستقل و با تست‌های regression/rollback انجام خواهند شد.
