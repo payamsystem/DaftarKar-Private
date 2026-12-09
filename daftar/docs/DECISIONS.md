@@ -107,7 +107,7 @@
 
 
 ### D-011 — اجرای بررسی‌های مشترک CI فقط یک بار
-- وضعیت: پذیرفته‌شده و در حال پیاده‌سازی در PR مستقل CI.
+- وضعیت: پذیرفته‌شده، پیاده‌سازی‌شده و ادغام‌شده در PR #8.
 - تصمیم: بررسی‌های مشترک TypeScript شامل typecheck، AST audit، lint، unit، browser E2E و web build در یک job واحد اجرا شوند؛ jobهای Windows و Android پس از موفقیت آن به‌صورت موازی اجرا شوند.
 - دلیل: این مراحل در دو workflow جداگانه تکرار می‌شدند و baseline تقریبی PR #7 برابر Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه بود.
 - پیامد: یک workflow ارکستراتور مسئول verify و دو مسیر پلتفرمی است؛ Android emulator فقط پس از build و upload artifact اجرا می‌شود.
@@ -115,12 +115,14 @@
 - مرجع: `CI_OPTIMIZATION.md`, `PROJECT_STATUS.md`.
 
 ### P-006 — بهینه‌سازی زمان و هزینه GitHub Actions
-- وضعیت: بخشی از پیشنهاد به تصمیم اجرایی D-011 تبدیل شده؛ بقیه موارد برای ارزیابی مرحله‌ای باز هستند.
+- وضعیت: بخش اصلی پیشنهاد در PR #8 اجرا و Merge شد؛ موارد باقیمانده برای ارزیابی مرحله‌ای باز هستند.
 - شواهد baseline: اجرای PR #7، Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه.
-- اجرا در PR مستقل جاری: ادغام دو workflow در یک orchestrator، اجرای job مشترک verify فقط یک بار، وابستگی jobهای Windows/Android به verify و فعال‌سازی Gradle cache در Android.
+- اجرای تکمیل‌شده در PR #8: ادغام دو workflow در یک orchestrator، اجرای job مشترک verify فقط یک بار، وابستگی jobهای Windows/Android به verify و فعال‌سازی Gradle cache در Android. Merge commit: `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5`.
 - حفظ پوشش: Windows installer/install/run/persistence/backup/restore/upgrade و Android universal/debug APK، identity/signature، release smoke و emulator suite حذف نمی‌شوند.
 - Rust cache در Android فعلاً اضافه نمی‌شود؛ سابقه فشار فضای دیسک و شکست post-job cache finalization باید قبل از هر تغییر مجدد با داده بررسی شود.
 - تفکیک APK تست PR از universal/release و تغییر required status checks به مرحله بعد موکول شده؛ این PR ابتدا خط لوله مشترک را تثبیت می‌کند.
-- قاعده: پوشش تست صرفاً برای سبز یا سریع شدن workflow حذف نمی‌شود؛ زمان واقعی قبل/بعد و cache hit/miss پس از CI ثبت می‌شود.
+- اندازه‌گیری Run `48331939874`: verify=5m19s، Windows=8m08s، Android build=17m17s، emulator=7m42s؛ کل elapsed=30m24s. این یک اجرای منفرد است و نتیجه پایدار نیازمند چند run دیگر است؛ cache hit/miss از داده فعلی اثبات نشده است.
+- کارهای باقیمانده: ارزیابی انتقال universal APK به release، بررسی required checks و سنجش cache/disk در چند run دیگر.
+- قاعده: پوشش تست صرفاً برای سبز یا سریع شدن workflow حذف نمی‌شود.
 - مرجع: `CI_OPTIMIZATION.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
 
