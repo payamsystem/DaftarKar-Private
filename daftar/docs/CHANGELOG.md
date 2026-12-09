@@ -5,15 +5,24 @@
 ## تغییرات مهندسی
 
 ### PR #7 — ممیزی تفصیلی ماژولار و ابزار AST
-- وضعیت: باز در زمان این ثبت؛ هنوز Merge نشده است.
+- وضعیت: ادغام‌شده.
 - PR: [#7](https://github.com/payamsystem/DaftarKar-Private/pull/7).
-- head بررسی‌شده: `59715874a1c9060b816c1cd0a0aa0a0a7a0dbfdd`.
-- خروجی: ابزار `scripts/audit-module-architecture.mjs`، فرمان `npm run audit:modules` و اسناد دور دوم شامل `MODULE_PHASE1_DETAILED_AUDIT.md` و `DECISIONS.md`؛ همراه با به‌روزرسانی roadmap/status/changelog و workflowها.
+- head نهایی: `51b2d98c94f24dde289900f9c01570e5e413be18`.
+- Merge commit: `85fb3ed490255b52a1b19e140c8672aabb726af0`.
+- خروجی: ابزار `scripts/audit-module-architecture.mjs`، فرمان `npm run audit:modules` و گزارش تفصیلی ممیزی ماژولار؛ بدون تغییر runtime محصول، DB schema یا migration.
 - AST: ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی؛ ۱۰۹۱ runtime، ۹۷ type-only، ۴۱ dynamic؛ گراف runtime تولید ۱۰۳۹ edge؛ بدون runtime cycle، parse error یا unresolved local import. هفت import asset/resource از گراف TS کنار گذاشته شدند.
-- Windows Run `48045938744`: completed/success؛ بررسی عمومی و Windows installer/packaged-app E2E موفق.
-- Android Run `48045938609`: completed/success؛ checks/APK و نصب/اجرای emulator موفق.
-- هیچ runtime code محصول، schema یا migration در این PR تغییر نکرده است.
-- [مشاهده PR #7](https://github.com/payamsystem/DaftarKar-Private/pull/7)
+- CI نهایی: تصویر GitHub ارسالی مالک، checkهای Windows و Android را سبز نشان می‌داد؛ PR پس از آن با موفقیت Merge شد.
+- پس از Merge، شاخه `development` با Fast-forward امن به Merge commit منتقل شد؛ compare نهایی `main...development` برابر `identical` با ahead=0 و behind=0 بود.
+- [مشاهده Merge commit](https://github.com/payamsystem/DaftarKar-Private/commit/85fb3ed490255b52a1b19e140c8672aabb726af0)
+
+### PR #8 — بهینه‌سازی CI با job مشترک
+- وضعیت: باز؛ CI روی ساختار جدید در حال اجراست.
+- PR: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
+- تغییر: دو workflow مستقل در یک orchestrator ادغام شدند؛ job مشترک `verify` بررسی‌های TypeScript/AST/lint/unit/browser E2E/web build را یک بار اجرا می‌کند و jobهای Windows و Android به آن وابسته‌اند.
+- تست‌های Windows installer و upgrade، Android universal/debug APK، کنترل امضا و emulator suite حفظ شده‌اند.
+- Gradle cache برای Android فعال شده؛ Rust cache در Android به دلیل ریسک فضای دیسک اضافه نشده است.
+- مستندات طراحی و معیار پذیرش: `CI_OPTIMIZATION.md`.
+- آخرین SHA ثبت‌شده هنگام این به‌روزرسانی: `be98acf6585d68777eac0e1aac140bbe903aff4d`. CI باید روی آخرین head نهایی دوباره بررسی شود.
 
 ### گزارش زمان CI و پیشنهاد بهینه‌سازی
 - Baseline مشاهده‌شده در PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه.

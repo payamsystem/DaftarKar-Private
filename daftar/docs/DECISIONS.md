@@ -106,10 +106,21 @@
 - هر تغییر تصمیم باید به `PROJECT_STATUS.md`, `ROADMAP.md` و اسناد دامنه‌ای مرتبط منعکس شود.
 
 
+### D-011 — اجرای بررسی‌های مشترک CI فقط یک بار
+- وضعیت: پذیرفته‌شده و در حال پیاده‌سازی در PR مستقل CI.
+- تصمیم: بررسی‌های مشترک TypeScript شامل typecheck، AST audit، lint، unit، browser E2E و web build در یک job واحد اجرا شوند؛ jobهای Windows و Android پس از موفقیت آن به‌صورت موازی اجرا شوند.
+- دلیل: این مراحل در دو workflow جداگانه تکرار می‌شدند و baseline تقریبی PR #7 برابر Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه بود.
+- پیامد: یک workflow ارکستراتور مسئول verify و دو مسیر پلتفرمی است؛ Android emulator فقط پس از build و upload artifact اجرا می‌شود.
+- محدودیت: npm install همچنان در jobهای platform که به Tauri/Playwright نیاز دارند باقی می‌ماند؛ انتقال node_modules به‌صورت artifact بدون اندازه‌گیری توجیه نشده است.
+- مرجع: `CI_OPTIMIZATION.md`, `PROJECT_STATUS.md`.
+
 ### P-006 — بهینه‌سازی زمان و هزینه GitHub Actions
-- وضعیت: پیشنهاد فنی برای اجرا؛ هنوز پیاده‌سازی نشده است.
+- وضعیت: بخشی از پیشنهاد به تصمیم اجرایی D-011 تبدیل شده؛ بقیه موارد برای ارزیابی مرحله‌ای باز هستند.
 - شواهد baseline: اجرای PR #7، Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه.
-- پیشنهاد: (۱) انتقال npm ci، typecheck، AST، lint، unit، browser E2E و web build به job مشترک؛ (۲) cache مطمئن npm/Gradle/Rust؛ (۳) ساخت APK مناسب تست در PR و انتقال universal/release APK به پس از merge یا release با حفظ smoke test و کنترل امضا؛ (۴) حفظ تست‌های Windows installer، install/run، persistence، backup/restore و upgrade؛ (۵) path filtering محافظه‌کارانه و required checks روشن برای PR و release.
-- محدودیت: زمان‌ها تقریبی و وابسته به runner/cache هستند؛ پیش از تغییر باید مدت jobها و artifact dependency دقیق‌تر baseline شود.
-- قاعده: پوشش تست صرفاً برای سبز یا سریع شدن workflow حذف نمی‌شود؛ تغییر در PR مستقل و با مقایسه قبل/بعد ثبت می‌شود.
-- مرجع: `ROADMAP.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
+- اجرا در PR مستقل جاری: ادغام دو workflow در یک orchestrator، اجرای job مشترک verify فقط یک بار، وابستگی jobهای Windows/Android به verify و فعال‌سازی Gradle cache در Android.
+- حفظ پوشش: Windows installer/install/run/persistence/backup/restore/upgrade و Android universal/debug APK، identity/signature، release smoke و emulator suite حذف نمی‌شوند.
+- Rust cache در Android فعلاً اضافه نمی‌شود؛ سابقه فشار فضای دیسک و شکست post-job cache finalization باید قبل از هر تغییر مجدد با داده بررسی شود.
+- تفکیک APK تست PR از universal/release و تغییر required status checks به مرحله بعد موکول شده؛ این PR ابتدا خط لوله مشترک را تثبیت می‌کند.
+- قاعده: پوشش تست صرفاً برای سبز یا سریع شدن workflow حذف نمی‌شود؛ زمان واقعی قبل/بعد و cache hit/miss پس از CI ثبت می‌شود.
+- مرجع: `CI_OPTIMIZATION.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `CHANGELOG.md`.
+

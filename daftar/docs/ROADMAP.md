@@ -1,7 +1,7 @@
 # نقشه راه مرحله‌ای DaftarKar
 
 - نسخه سند: 1
-- آخرین بازبینی: 2026-12-08
+- آخرین بازبینی: 2026-12-09
 - مرجع: مخزن خصوصی `payamsystem/DaftarKar-Private`
 - وضعیت: نقشه راه زنده؛ هر تغییر مسیر باید در CHANGELOG و DECISIONS ثبت شود.
 
@@ -29,6 +29,7 @@
 | Android emulator / PR #4 | تغییر emulator به AOSP کم‌مصرف و تثبیت تست دستگاه | ادغام‌شده؛ `1e023f9`؛ ۱۴ تست device/emulator در گزارش همان مرحله موفق |
 | Sync command / PR #5 | helper اتمیک `executeLocalCommand` و تست rollback/validation | ادغام‌شده؛ `163db5f`؛ CI ویندوز و اندروید PR موفق |
 | مستندات و ممیزی / PR #6 | README، فهرست مستندات، وضعیت، نقشه راه، تاریخچه، مالکیت داده، گراف وابستگی، اصلاح workflowها و رفع باگ Trash | ادغام‌شده؛ Merge commit `c84a8af`; Windows Run `48026475225` و Android Run `48026475331` روی head نهایی موفق |
+| ممیزی AST / PR #7 | ممیزی تفصیلی ماژولار، ابزار AST و اصلاح مستندات بر اساس خروجی واقعی | ادغام‌شده؛ Merge commit `85fb3ed490255b52a1b19e140c8672aabb726af0`; Windows و Android checks روی head نهایی سبز |
 
 SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ثبت شده است.
 
@@ -49,7 +50,7 @@ SHA کامل و شرح هر نقطه عطف در [CHANGELOG.md](CHANGELOG.md) ث
 
 ### کارهای باقی‌مانده
 - [x] مرور دور دوم importهای مستقیم Serviceها و Domainهای تجمیعی؛ گراف شواهدی به‌روز شد
-- [x] ابزار AST import graph با TypeScript compiler API ساخته و به Windows/Android CI متصل شد؛ نتیجه خروجی در PR جاری بررسی می‌شود
+- [x] ابزار AST import graph با TypeScript compiler API ساخته و به Windows/Android CI متصل شد؛ نتیجه خروجی در PR #7 ادغام‌شده ثبت شده است
 - [x] استخراج AST importها بین ۱۵۸ فایل TS/TSX، شامل type-only/dynamic/re-export و cycle detection؛ CI روی head PR #7 بدون parse error، unresolved import یا runtime cycle موفق شد
 - [x] تطبیق اولیه ۳۰ جدول با schema، FKها، DATA_TABLES و store mirror
 - [ ] تکمیل ماتریس read/write و page consumers برای تمام جدول‌ها
@@ -169,7 +170,9 @@ Notes روی چند عملیات واقعی Outbox درست بسازد؛ شکس�
 
 ## بهینه‌سازی CI — برنامه ثبت‌شده پس از اندازه‌گیری PR #7
 
-**وضعیت: برنامه‌ریزی‌شده؛ هنوز هیچ workflowی برای کاهش زمان تغییر نکرده است.**
+**وضعیت: PR #8 باز است؛ CI روی ساختار مشترک در حال اجراست.**
+
+PR: [Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
 
 Baseline مشاهده‌شده: Windows run `48045938744` حدود ۱۵ دقیقه و Android run `48045938609` حدود ۴۲ دقیقه. زمان‌ها تقریبی‌اند و به صف runner و cache وابسته‌اند.
 
