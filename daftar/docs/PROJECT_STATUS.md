@@ -1,133 +1,100 @@
 # وضعیت فعلی پروژه DaftarKar
 
-- آخرین بازبینی: 2026-12-08
-- مخزن: `payamsystem/DaftarKar-Private` (خصوصی)
-- شاخه مرجع توسعه: `development`
-- Commit مبنای کد برای دور دوم ممیزی: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` (Merge PR #6)؛ تغییرات ممیزی فعلی در PR #7 روی development هستند.
-- Commit فعلی main: `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`
-- اختلاف شاخه‌ها: پس از PR #6 دو شاخه یکسان بودند؛ اکنون development شامل تغییرات PR #7 و جلوتر از main است.
-- آخرین PR بسته‌شده: [#6 — Document project status and audit modular architecture](https://github.com/payamsystem/DaftarKar-Private/pull/6)
-- PR جاری: [#7 — Complete phase-one module audit and add AST dependency analyzer](https://github.com/payamsystem/DaftarKar-Private/pull/7)؛ باز و در انتظار CI نهایی.
-- وضعیت PR #6: ادغام‌شده؛ Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`.
-- وضعیت مرحله: **مرحله ۱ — پاک‌سازی مستندات و ممیزی معماری ماژولار؛ در حال انجام**
-- این سند snapshot وضعیت در زمان آخرین بازبینی است؛ پیش از هر مرحله جدید باید refresh شود.
+- آخرین بازبینی: 2026-12-09
+- مخزن مرجع: `payamsystem/DaftarKar-Private`
+- شاخه توسعه: `development`
+- آخرین Merge: PR #7، commit `85fb3ed490255b52a1b19e140c8672aabb726af0`
+- وضعیت شاخه‌ها پس از Merge PR #7: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
+- PRهای باز در لحظه شروع این مرحله: صفر.
+- PR جاری بعدی: بهینه‌سازی GitHub Actions روی شاخه `ci/shared-verification`؛ هنوز PR ساخته نشده است.
+- مرحله جاری محصول: مرحله ۱، ممیزی ماژولار؛ هنوز چند تصمیم و ماتریس read/write باز است.
+- مرحله جاری مهندسی: بهینه‌سازی CI در PR مستقل، بدون کاهش پوشش تست.
 
 ## خلاصه اجرایی
 
-پروژه در حال حرکت از یک Modular Monolith با جداسازی نسبی حوزه‌ها به یک Modular Monolith با قراردادها و مرزهای روشن است. زیرساخت محلی اولیه Sync ایجاد شده، اما Sync شبکه‌ای، backend و Module Registry هنوز عملیاتی نیستند.
+DaftarKar یک برنامه Offline-first با React/TypeScript/Vite، Dexie/IndexedDB و Tauri 2 است. هدف شش خروجی Web/PWA، Windows، Linux، macOS، Android و iOS است. زیرساخت اولیه Sync محلی شامل schema و helper اتمیک Outbox وجود دارد، اما Sync شبکه‌ای، Backend و Module Registry هنوز پیاده‌سازی نشده‌اند.
 
-## هدف محصول
+## Git و نقاط عطف
 
-- یک کدبیس مشترک برای Web/PWA، Windows، Linux، macOS، Android و iOS.
-- کارکرد اصلی بدون اینترنت و نگهداری محلی داده‌ها (Offline-first).
-- Sync دوطرفه و امن پس از اتصال، با حفظ امکان کار آفلاین.
-- ماژول‌های مستقل از نظر مسئولیت، قرارداد و چرخه عمر.
-- حفظ داده در ارتقا، نصب مجدد، backup/restore و تعویض دستگاه.
-- Backend مبتنی بر PHP REST و MySQL/MariaDB متناسب با میزبانی cPanel؛ بدون نیاز به Node daemon دائمی.
-
-## وضعیت Git و CI
-
-| مورد | وضعیت تأییدشده |
+| مورد | وضعیت |
 |---|---|
-| PRهای ۱ تا ۵ | ادغام‌شده در main |
-| PR #6 | ادغام‌شده؛ Merge commit `c84a8af` |
-| PR #7 | باز؛ ممیزی دور دوم، دفتر تصمیمات و ابزار AST؛ CI نهایی باید روی head جاری موفق شود |
-| Windows CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592439` |
-| Android CI روی head اولیه PR #6 | موفق؛ Run ID: `48001592450` |
-| Windows CI روی head `910ac75` | موفق؛ Run ID: `48015797249`؛ شامل تست اصلاح‌شده Backup/Wipe/Restore |
-| Windows CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475225` |
-| Android CI روی head نهایی PR #6 | موفق؛ Run ID: `48026475331` |
-| main | روی `c84a8af53faa7de3e0eb71a6c187e9f37b703b17`؛ مبنای PR #7 |
-| development | شامل PR #7؛ ahead از main؛ merge فقط پس از موفقیت CI روی head نهایی |
-| همگام‌سازی پس از PR #6 | انجام شد؛ compare در آن زمان identical بود. PR #7 تغییرات جدیدی روی development دارد |
-| upstream عمومی | هیچ push، PR یا sync انجام نشده است |
+| PRهای #1 تا #7 | ادغام‌شده |
+| PR #7 | ادغام‌شده؛ ممیزی تفصیلی ماژولار و AST dependency analyzer |
+| Merge commit PR #7 | `85fb3ed490255b52a1b19e140c8672aabb726af0` |
+| PR #7 head | `51b2d98c94f24dde289900f9c01570e5e413be18` |
+| CI ویندوز و اندروید PR #7 | هر دو در تصویر GitHub ارسالی مالک، تمام checkهای نمایش‌داده‌شده سبز بودند؛ PR سپس Merge شد |
+| همگام‌سازی development | fast-forward امن از `51b2d98c...` به `85fb3ed4...` انجام شد |
+| مقایسه شاخه‌ها | `main...development`: `identical`, ahead=0, behind=0 |
+| PRهای باز پس از Merge #7 | صفر |
+| شاخه بهینه‌سازی CI | `ci/shared-verification`، بر پایه development همگام‌شده |
+| upstream عمومی | هیچ تغییری به `Tigerir43/DaftarKar` ارسال نمی‌شود |
 
-روی head نهایی PR #6 (`85d429e2e41f51a959f62675d4572a586fd200e7`)، Windows Run `48026475225` و Android Run `48026475331` هر دو success شدند. PR #6 با Merge commit `c84a8af53faa7de3e0eb71a6c187e9f37b703b17` ادغام و development با fast-forward امن همگام شد. PR #7 اکنون روی development باز است؛ نتیجه CI آن باید روی آخرین head دوباره تأیید شود. CI به‌تنهایی تست دستی روی دستگاه واقعی کاربر محسوب نمی‌شود.
+## معماری و قابلیت‌ها
 
-## وضعیت قابلیت‌ها
+| حوزه | وضعیت |
+|---|---|
+| Web/PWA | Vite PWA و Service Worker در سورس وجود دارد؛ استقرار واقعی و آزمون جامع مرورگرهای هدف باقی است |
+| Windows | Tauri 2؛ CI شامل installer، نصب، shortcut، اجرای برنامه بسته‌بندی‌شده، persistence، backup/restore و upgrade |
+| Android | Tauri 2؛ CI شامل APK universal چهار ABI، APK debug برای emulator، کنترل identity/signature و device suite |
+| Linux | build/package و تست نصب/ارتقا تأیید نشده |
+| macOS | build، signing و notarization تأیید نشده |
+| iOS | build/signing روی macOS/Xcode تأیید نشده |
+| Local-first | Dexie/IndexedDB و داده محلی موجود؛ آزمون جامع بازیابی در همه پلتفرم‌ها باقی است |
+| Sync محلی | Dexie schema version 2 و `executeLocalCommand` اتمیک موجود |
+| Sync شبکه‌ای | پیاده‌سازی نشده؛ Serviceهای تجاری هنوز به Outbox متصل نیستند |
+| Backend | PHP REST و MySQL/MariaDB هدف معماری؛ API و استقرار cPanel ساخته نشده |
+| Module Registry | هنوز وجود ندارد؛ قرارداد و مرزهای آن در حال طراحی‌اند |
 
-| حوزه | وضعیت سورس/CI | آنچه هنوز اثبات نشده |
-|---|---|---|
-| Web/PWA | Vite PWA و Service Worker در سورس وجود دارد | استقرار واقعی و آزمون جامع مرورگرهای هدف |
-| Windows | Tauri 2 و workflow ساخت installer؛ CI نصب و E2E بسته‌بندی‌شده موفق | انتشار عمومی و آزمون روی محیط واقعی کاربر |
-| Android | Tauri 2، workflow APK و تست emulator؛ PR #6 موفق | انتشار/امضای نهایی و سازگاری تمام دستگاه‌های واقعی |
-| Linux | workflow و بسته‌بندی تأییدشده ندارد | build، نصب، ارتقا، فایل و اعلان |
-| macOS | هدف آینده Tauri است | build، signing/notarization و آزمون واقعی |
-| iOS | پیکربندی و CI تأییدشده ندارد | build/signing روی macOS و آزمون قابلیت‌ها |
-| Local-first | Dexie/IndexedDB و داده محلی موجود است | آزمون جامع بازیابی در همه پلتفرم‌ها |
-| Sync محلی | Dexie schema version 2 و helper اتمیک Outbox موجودند | device identity، workspace context، remote apply و اتصال سرویس‌های دامنه |
-| Backend | طراحی PHP REST/MySQL مستند شده | API، schema سرور، احراز هویت، مجوزها و استقرار cPanel |
-| ماژولار بودن | جداسازی نسبی صفحات، سرویس‌ها و domainها | Registry، قرارداد، مالکیت schema و فعال/غیرفعال‌سازی مستقل |
+## ممیزی ماژولار و AST
+
+PR #7 ادغام‌شده:
+- ابزار: `daftar/scripts/audit-module-architecture.mjs` و فرمان `npm run audit:modules`.
+- ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی.
+- ۱۰۹۱ runtime، ۹۷ type-only و ۴۱ dynamic؛ گراف runtime تولید ۱۰۳۹ edge.
+- بدون runtime cycle، parse error یا unresolved local import در خروجی گزارش‌شده؛ ۷ import asset/resource از گراف TS کنار گذاشته شدند.
+- این نتیجه به معنای استقلال رفتاری کامل ماژول‌ها نیست؛ ماتریس کامل read/write و boundary enforcement هنوز باز است.
+- یافته‌های حساس شامل وابستگی seed به singleton، بارگذاری liveQuery برای همه DATA_TABLES، تبدیل چندمرحله‌ای Idea، پرداخت/Reminder، Category و Trash restore عمومی است. شرح کامل در `MODULE_PHASE1_DETAILED_AUDIT.md`.
 
 ## وضعیت Sync
 
 ### پیاده‌سازی‌شده
 - اسناد معماری، پروتکل، ماتریس داده و ممیزی مسیرهای نوشتن.
-- Dexie schema version 2 شامل چهار جدول داخلی `sync_state`, `sync_outbox`, `sync_conflicts`, `sync_tombstones`.
-- تابع `executeLocalCommand` برای اجرای mutation محلی و درج Outbox در یک تراکنش Dexie.
-- تست‌های helper برای موفقیت، rollback، شناسه تکراری و اعتبارسنجی payload/revision/dependency.
+- Dexie schema version 2 شامل `sync_state`, `sync_outbox`, `sync_conflicts`, `sync_tombstones`.
+- `executeLocalCommand` برای mutation محلی و درج Outbox در یک transaction.
+- تست‌های helper برای success، rollback، duplicate operation و اعتبارسنجی payload/revision/dependency.
 
 ### هنوز پیاده‌سازی‌نشده
-- هیچ Service تجاری به `executeLocalCommand` متصل نیست.
-- device identity و workspace واقعی مدیریت نمی‌شوند.
-- Sync engine شبکه‌ای، API، حساب کاربری یا backend عملیاتی وجود ندارد.
-- remote apply و حل تعارض در محصول پیاده‌سازی نشده‌اند.
-- داده مالی هنوز نباید وارد صف Sync شود.
+- اتصال Serviceهای تجاری به `executeLocalCommand`.
+- device identity و workspace context واقعی.
+- Sync engine شبکه‌ای، API، حساب کاربری یا backend عملیاتی.
+- remote apply و conflict resolution در محصول.
+- Sync داده مالی.
 
-## یافته‌های فعلی ممیزی ماژولار
+## بهینه‌سازی CI — کار جاری
 
-1. Routeها و navigation در نقاط مرکزی و ثابت تعریف شده‌اند؛ Registry وجود ندارد.
-2. سرویس‌ها چند وابستگی مستقیم بین حوزه‌ای دارند.
-3. `content.ts` سه مفهوم Notes، Ideas و AI Tools را تجمیع می‌کند.
-4. مالکیت رسمی ۳۰ جدول هنوز تعریف نشده؛ سند اولیه مالکیت اکنون اضافه شده است.
-5. Dashboard، Calendar، Attention و Reports نماهای چندحوزه‌ای هستند و باید مصرف‌کننده قراردادهای read-only باشند.
-6. `notification_state` در ماتریس Sync، Device Local است اما در `DATA_TABLES` و مسیر backup/reset قرار دارد؛ سیاست آن باز است.
-7. `DB_SCHEMA_VERSION` در backup به‌کار می‌رود و نباید با نسخه Dexie اشتباه گرفته شود.
-8. نام حوزه advertising و فایل `marketing.ts` یکدست نیست.
-9. purge مشتری/سرنخ می‌توانست سوابق از قبل بدون والد را حذف کند؛ منطق آن اصلاح و تست رگرسیون اضافه شده است.
+دو workflow مستقل قبلی، بررسی‌های عمومی TypeScript/AST/lint/unit/browser E2E/web build را دوبار اجرا می‌کردند. Baseline تقریبی PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه.
 
-## نقشه راه کوتاه
+روی شاخه `ci/shared-verification`:
+- workflowها در یک orchestrator ادغام شده‌اند.
+- job مشترک `verify` یک بار بررسی‌های عمومی را اجرا می‌کند.
+- jobهای Windows و Android به موفقیت `verify` وابسته‌اند.
+- Android device job پس از APK build اجرا می‌شود.
+- Gradle cache برای Android فعال شده؛ Rust cache در Android به دلیل سابقه فشار فضای دیسک اضافه نشده است.
+- تست‌های قبلی عمداً حذف نشده‌اند؛ تست واقعی installer/upgrade Windows و APK/emulator Android حفظ شده‌اند.
+- فایل مستقل `daftar-android.yml` حذف شده و تنظیمات آن در workflow مشترک منتقل شده است.
 
-- **مرحله ۱ — جاری:** ممیزی کامل dependencyها، مالکیت جدول‌ها، روابط، عملیات چندجدولی، Essential/Optional و قرارداد Registry.
-- **مرحله ۲ — آینده:** تثبیت هسته ماژولار و Static Module Registry با حفظ رفتار فعلی.
-- **مرحله ۳ — آینده:** تکمیل device identity/workspace و اجرای Notes به‌عنوان pilot محلی Sync.
-- **مرحله ۴ — آینده:** طراحی و ساخت PHP REST/MySQL روی cPanel.
-- **مرحله ۵ — آینده:** گسترش Sync به حوزه‌ها با مالی در آخر.
-- **مرحله ۶ — آینده:** تکمیل CI و انتشار شش پلتفرم.
+جزئیات طراحی و معیارهای پذیرش: [CI_OPTIMIZATION.md](CI_OPTIMIZATION.md).
 
-جزئیات، وابستگی‌ها و معیار عبور در [ROADMAP.md](ROADMAP.md) است.
+**وضعیت فعلی:** تغییرات workflow و مستندات روی شاخه PR در حال تکمیل‌اند؛ هنوز PR ساخته نشده و CI روی ساختار جدید اجرا نشده است. بنابراین کاهش زمان یا سلامت workflow جدید هنوز ادعا نمی‌شود.
 
 ## قواعد گزارش پیشرفت
 
-در هر گزارش باید این موارد جدا باشند:
+در هر مرحله باید این موارد جدا ثبت شوند:
 1. تغییر فایل در برابر طراحی صرف.
 2. Commit و Push.
 3. PR باز یا Merge شده.
-4. workflow اجراشده و نتیجه هر job.
+4. workflow اجراشده و نتیجه هر job روی SHA دقیق.
 5. تست‌های موفق، ناموفق و اجرا‌نشده.
 6. ریسک‌ها و کارهای باقی‌مانده.
 
-
-## آخرین ممیزی معماری (دور دوم)
-
-- گزارش تفصیلی: [MODULE_PHASE1_DETAILED_AUDIT.md](MODULE_PHASE1_DETAILED_AUDIT.md)
-- گراف وابستگی: [MODULE_DEPENDENCY_GRAPH.md](MODULE_DEPENDENCY_GRAPH.md)
-- PR #6 ادغام شده و CI هر دو پلتفرم روی head نهایی موفق بوده است.
-- یافته‌های جدید: تبدیل Idea به Project/Task اتمیک نیست؛ پرداخت‌ها و Reminderها چندمرحله‌ای‌اند؛ حذف Category بین بررسی usage و mutation تراکنشی نیست؛ Restore عمومی به handler مالک دامنه واگذار نشده؛ چند Hard Delete برای Sync آینده نیازمند tombstone هستند.
-- مرحله ۱ هنوز باز است؛ AST کامل و تصمیم‌های Essential/Optional و Backup portability باقی مانده‌اند.
-
-
-## آخرین وضعیت CI و ممیزی AST — PR #7
-
-- PR #7: [Expand phase-one module audit and add AST dependency analyzer](https://github.com/payamsystem/DaftarKar-Private/pull/7)، در زمان ثبت این گزارش باز است.
-- head بررسی‌شده: `59715874a1c9060b816c1cd0a0aa0a0a7a0dbfdd`.
-- Windows run `48045938744`: completed/success؛ job بررسی‌های عمومی و job installer/packaged-app E2E هر دو موفق.
-- Android run `48045938609`: completed/success؛ job checks/APK و job نصب و اجرای emulator هر دو موفق.
-- AST: ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی؛ ۱۰۹۱ runtime، ۹۷ type-only و ۴۱ dynamic؛ گراف runtime تولید ۱۰۳۹ edge؛ بدون parse error، unresolved local import یا runtime cycle. هفت import asset/resource از گراف TS کنار گذاشته شدند.
-- CI موفق، معادل تست روی دستگاه واقعی کاربر یا انتشار نهایی نیست.
-
-## زمان CI و برنامه بهینه‌سازی
-
-Baseline مشاهده‌شده برای PR #7: Windows حدود ۱۵ دقیقه و Android حدود ۴۲ دقیقه. بخشی از بررسی‌های عمومی در دو workflow تکرار می‌شوند؛ Android علاوه بر آن APK universal، APK قابل اجرای emulator و device suite دارد. زمان‌ها تقریبی‌اند.
-
-هیچ بهینه‌سازی CI هنوز اعمال نشده است. برنامه شامل job مشترک بررسی‌های عمومی، cache مقاوم npm/Gradle/Rust، تفکیک APK تست PR از خروجی release، حفظ کامل تست نصب/ارتقا Windows و path filtering محافظه‌کارانه است. این کار در PR جداگانه انجام می‌شود.
+برای نقشه راه کامل به [ROADMAP.md](ROADMAP.md) و برای تاریخچه به [CHANGELOG.md](CHANGELOG.md) مراجعه کنید.
