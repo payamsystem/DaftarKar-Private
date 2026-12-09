@@ -190,3 +190,13 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 2. انتقال universal APK به post-merge/release را فقط با حفظ کنترل identity/signature و smoke test بررسی کن.
 3. required checks مربوط به PR و release را جداگانه بررسی کن؛ تغییر تنظیمات branch protection بدون بررسی مجوز و اثر جانبی انجام نشود.
 4. هیچ تستی صرفاً برای کاهش زمان CI حذف نشود.
+
+
+## فاز دوم ممیزی مالکیت داده و Read/Write — در حال انجام
+
+- وضعیت: پیش‌نویس اولیه ماتریس ۳۰ جدول در شاخه `audit/table-read-write-phase2` ثبت شده؛ هنوز PR و CI نهایی نشده است.
+- سند: [MODULE_READ_WRITE_MATRIX.md](MODULE_READ_WRITE_MATRIX.md).
+- دامنه بررسی‌شده: schema واقعی Dexie، سرویس‌های اصلی، Backup، Store و Sync command helper.
+- یافته‌های اولیه: حذف Category با اصلاح app_settings اتمیک نیست؛ برخی تغییرات قسط/پرداخت و Reminder بین چند commit جدا انجام می‌شوند؛ چند validation مرجع و write در transaction مشترک نیست؛ جداول Sync به مسیر end-to-end وصل نشده‌اند؛ notification_state نیازمند بررسی callsite نهایی است.
+- موارد تکمیلی: استخراج تمام read consumerهای UI و direct DB access با AST؛ بررسی همه delete/restore/purge؛ ماتریس FK و semantics حذف؛ تست rollback قبل از اصلاح runtime.
+- تا تکمیل evidence و قرارداد ownership، Module Registry و Sync API شبکه‌ای ساخته نمی‌شود.
