@@ -2,7 +2,7 @@
 
 - آخرین بازبینی: 2026-12-09
 - مخزن مرجع: `payamsystem/DaftarKar-Private`
-- PR پیاده‌سازی: در حال آماده‌سازی روی شاخه `ci/shared-verification`
+- PR پیاده‌سازی: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8)
 
 ## هدف و خط مبنا
 
@@ -72,7 +72,8 @@
 - [x] workflow مشترک طراحی و روی شاخه PR پیاده‌سازی شد.
 - [x] job مشترک verify و وابستگی Windows/Android به آن اضافه شد.
 - [x] cache Gradle برای Android فعال شد.
-- [ ] بازبینی نهایی YAML و diff.
-- [ ] اجرای CI روی PR و رفع هر خطا.
+- [x] بازبینی اولیه YAML و diff؛ PR #8 ساخته شد.
+- [x] اجرای CI روی PR آغاز شد؛ job مشترک verify در Run `48331750938` شروع شد و در آخرین poll در حال اجرا بود.
+- [ ] تکمیل همه jobها روی آخرین head و رفع هر خطا.
 - [ ] مقایسه زمان واقعی و ثبت نتیجه نهایی.
 - [ ] Merge و همگام‌سازی development با main پس از سبزشدن همه jobها.
