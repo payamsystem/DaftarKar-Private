@@ -186,3 +186,20 @@
 - `store/data.ts` تمام `DATA_TABLES` به‌علاوه `backup_history` را به liveQuery وصل می‌کند؛ بنابراین خاموش‌کردن یک ماژول اختیاری فعلاً باعث توقف subscription/بارگذاری جدول‌های آن نمی‌شود.
 - صفحات Dashboard/Calendar/Trash و بعضی Detailها باید در AST follow-up با دقت بررسی شوند؛ selectorهای تجمیعی ممکن است وابستگی‌هایی فراتر از importهای مستقیم نشان دهند.
 
+
+
+## ۹. مصرف‌کننده‌های فرم و دسترسی مستقیم به DB
+
+بررسی فرم‌های مشترک نشان داد mutationها عمدتاً از سرویس‌های دامنه عبور می‌کنند و فرم‌ها داده موجود را از Store می‌خوانند:
+
+- `FinanceForms.tsx`: تراکنش، حساب، تعهد، قسط و طرح اقساط را از Store می‌خواند؛ mutation از `finance`، `obligations` و `reminders`.
+- `CrmForms.tsx`: مشتری، سرنخ و پیگیری را از Store می‌خواند؛ mutation از `services/crm`.
+- `WorkForms.tsx`: پروژه، تسک و Reminder را از Store می‌خواند؛ mutation از `services/projects` و `services/reminders`.
+- `MoreForms.tsx`: فعالیت/هدف رشد، کانال/کمپین، ایده، AI tool و Note را از Store می‌خواند؛ mutation از سرویس‌های Growth، Marketing و Content.
+- `FormHost.tsx` نقش host را دارد و در اسکن import/selector مستقیم جدول مشاهده نشد.
+
+**دسترسی مستقیم خارج از service:** در `pages/settings/Settings.tsx`، پس از اجرای `wipeAllData()`، تابع `ensureDefaults(getDb())` مستقیم فراخوانی می‌شود. این مسیر برای بازسازی تنظیمات و seed اولیه است، نه mutation عادی فرم؛ با این حال orchestration پاک‌سازی و بازسازی در دو مرحله و دو مرز commit است. اگر بازسازی defaults شکست بخورد، دیتابیس پاک شده ولی بدون defaults باقی می‌ماند؛ snapshot پیش از پاک‌سازی امکان بازیابی را فراهم می‌کند. این مورد در بررسی UX/rollback پاک‌سازی باید تست شود.
+
+### نتیجه موقت لایه UI
+
+در صفحات و فرم‌های بررسی‌شده، الگوی غالب «Store برای read، service برای write» است. موارد استثنا و مسیرهای bootstrap باید با AST روی تمام TS/TSX تأیید شوند؛ این مشاهده هنوز اثبات نبود direct DB access در کل برنامه نیست.
