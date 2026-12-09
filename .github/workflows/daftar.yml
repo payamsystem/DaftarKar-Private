@@ -155,7 +155,8 @@ jobs:
           if-no-files-found: ignore
 
   build:
-    name: Checks · browser E2E · Rust tests · APK
+    name: Rust tests · Android APK
+    needs: verify
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     outputs:
