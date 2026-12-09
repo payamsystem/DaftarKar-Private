@@ -3,12 +3,12 @@
 - آخرین بازبینی: 2026-12-09
 - مخزن مرجع: `payamsystem/DaftarKar-Private`
 - شاخه توسعه: `development`
-- آخرین Merge: PR #7، commit `85fb3ed490255b52a1b19e140c8672aabb726af0`
-- وضعیت شاخه‌ها پس از Merge PR #7: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
+- آخرین Merge: PR #8، commit `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5`.
+- وضعیت شاخه‌ها پس از Merge PR #8: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
 - PRهای باز در لحظه شروع این مرحله: صفر.
-- PR جاری: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8)، باز و در انتظار CI.
+- PRهای #1 تا #8 ادغام شده‌اند؛ در آخرین بررسی هیچ PR بازی وجود نداشت.
 - مرحله جاری محصول: مرحله ۱، ممیزی ماژولار؛ هنوز چند تصمیم و ماتریس read/write باز است.
-- مرحله جاری مهندسی: بهینه‌سازی CI در PR مستقل، بدون کاهش پوشش تست.
+- مرحله جاری مهندسی: پایش چند اجرای بعدی CI و ادامه ممیزی مرزهای ماژولار؛ هیچ تستی برای کاهش زمان حذف نشده است.
 
 ## خلاصه اجرایی
 
@@ -29,7 +29,7 @@ DaftarKar یک برنامه Offline-first با React/TypeScript/Vite، Dexie/Ind
 | همگام‌سازی پس از PR #8 | fast-forward امن از `85fb3ed4...` به `ca6c306b...` انجام شد |
 | مقایسه شاخه‌ها | `main...development`: `identical`, ahead=0, behind=0 |
 | PRهای باز پس از Merge #8 | صفر |
-| شاخه بهینه‌سازی CI | `ci/shared-verification`، بر پایه development همگام‌شده |
+| شاخه پیاده‌سازی CI | `ci/shared-verification` در PR #8 ادغام شد؛ تغییرات اکنون در main و development هستند |
 | upstream عمومی | هیچ تغییری به `Tigerir43/DaftarKar` ارسال نمی‌شود |
 
 ## معماری و قابلیت‌ها
