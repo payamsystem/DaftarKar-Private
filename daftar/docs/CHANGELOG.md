@@ -94,3 +94,11 @@
 - لینک PR و SHA کامل merge commit
 - تصمیمات و ریسک‌های باز
 - اثر تغییر بر مرحله و نقشه راه
+
+
+### فاز دوم ممیزی — ماتریس Read/Write جداول
+- وضعیت: مستندات اولیه در شاخه `audit/table-read-write-phase2`؛ PR/CI در انتظار تکمیل بازبینی.
+- افزوده‌شده: `MODULE_READ_WRITE_MATRIX.md` با فهرست ۳۰ جدول Dexie، مالک write شناسایی‌شده، وابستگی‌های بین‌جدولی، transaction scope و موارد باز.
+- یافته‌های اولیه: F2-01 حذف Category و app_settings غیراتمیک؛ F2-02 چند مسیر همگام‌سازی Reminder پس از commit؛ F2-03 چند مسیر validation-reference/write بدون مرز transaction مشترک؛ F2-04 نبود Sync end-to-end؛ F2-05 ابهام در استفاده از notification_state.
+- هیچ فایل runtime، schema، migration یا تستی تغییر نکرده است.
+- اصلاح دقت گزارش: backup_history و snapshots در schema واقعی ثبت شده‌اند؛ ادعای اولیه نبود آن‌ها ناشی از خروجی ناقص بود و پس گرفته شد.

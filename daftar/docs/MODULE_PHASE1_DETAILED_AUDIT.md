@@ -218,3 +218,12 @@
 مدت کل مشاهده‌شده تقریبی: Windows حدود ۱۵ دقیقه؛ Android حدود ۴۲ دقیقه. عوامل هزینه عبارت‌اند از تکرار بررسی‌های عمومی در دو workflow، ساخت APK universal و APK جداگانه emulator، و اجرای device suite. تست Windows installer، launch، persistence، backup/restore، data location و upgrade پوشش باارزشی دارد و باید حفظ شود.
 
 پیشنهاد (هنوز اجرا نشده): job مشترک بررسی‌های عمومی، cache مطمئن npm/Gradle/Rust، جداسازی APK PR از APK release، حفظ تست‌های نصب/ارتقای Windows و smoke/device testهای ضروری Android، path filters محافظه‌کارانه و ثبت زمان قبل/بعد. این تغییرات در PR مستقل انجام می‌شوند؛ افزودن AST audit در PR #7 بهینه‌سازی زمان CI محسوب نمی‌شود.
+
+
+## 12. ادامه ممیزی — ماتریس Read/Write فاز دوم
+
+پس از ادغام PR #9، ممیزی مسیرهای واقعی خواندن و نوشتن آغاز شد. گزارش تفصیلی ۳۰ جدول در [MODULE_READ_WRITE_MATRIX.md](MODULE_READ_WRITE_MATRIX.md) ثبت شده است. این سند وضعیت پیش‌نویس دارد و تا تکمیل consumerهای UI و بررسی AST، ممیزی نهایی تلقی نمی‌شود.
+
+یافته‌های تأییدشده این دور: حذف Category و اصلاح تنظیمات وابسته اتمیک نیست؛ در چند مسیر اقساط/پرداخت، sync کردن Reminder پس از commit انجام می‌شود؛ بعضی createها validation مرجع و insert را در مرز واحد قرار نمی‌دهند؛ جداول Sync داخلی هنوز مسیر end-to-end عملیاتی ندارند؛ و جدول notification_state در برابر localStorage scheduler نیازمند تعیین تکلیف است.
+
+نکته اصلاحی: بررسی کامل schema در db.ts تأیید کرد backup_history و snapshots در Dexie ثبت شده‌اند؛ گزارش اولیه ناقص بود و ادعای نبود این دو جدول پس گرفته شد.
