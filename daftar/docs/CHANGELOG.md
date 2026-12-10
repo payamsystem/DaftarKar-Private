@@ -112,3 +112,9 @@
 - دامنه: ۶ فایل مستنداتی، ۲۷۲ خط اضافه؛ هیچ runtime/schema/migration/test تغییر نکرد.
 - پس از Merge، `development` با fast-forward امن به main منتقل شد؛ compare نهایی identical و تعداد PRهای باز صفر بود.
 - ادامه: تکمیل AST read-consumer/direct-DB audit و شواهد FK/delete/restore/Backup پیش از هر refactor اجرایی.
+
+### پیگیری CI مبتنی بر مسیر — در حال پیاده‌سازی
+- شاخه: `ci/path-aware-validation`.
+- تغییر طراحی: تشخیص نوع تغییر از diff واقعی Git؛ docs-only، Android-only و Desktop-E2E-only از تغییرات مشترک تفکیک می‌شوند.
+- سیاست اجرا: development push فقط verify مشترک؛ PR/main مسیرهای پلتفرمی لازم را حفظ می‌کنند؛ manual dispatch اجرای کامل را تضمین می‌کند.
+- هیچ تستی حذف نشده است. نتیجه نهایی و زمان‌های واقعی فقط پس از تکمیل CI و Merge ثبت خواهند شد.

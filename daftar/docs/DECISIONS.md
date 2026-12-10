@@ -143,3 +143,13 @@
 - `development` فقط با fast-forward امن و expected SHA قبلی به merge commit منتقل شد؛ force push/update انجام نشد.
 - compare نهایی main و development برابر identical با ahead=0 و behind=0 است.
 - تا پایان ممیزی Read/Write، ساخت Module Registry و Sync API شبکه‌ای متوقف می‌ماند.
+
+### D-012 — طبقه‌بندی محافظه‌کارانه CI بر اساس فایل‌های تغییرکرده
+
+- وضعیت: تصمیم اجرایی پذیرفته‌شده؛ پیاده‌سازی در انتظار CI و Merge.
+- تصمیم: jobهای CI بر اساس diff واقعی دسته‌بندی شوند؛ docs-only فقط بررسی مستندات، Android-only بدون Windows، و Desktop-E2E-only بدون Android اجرا شود.
+- تصمیم تکمیلی: push روی development فقط verify مشترک را اجرا کند؛ PR به main اعتبارسنجی پلتفرم‌ها را انجام دهد. push روی main همچنان artifactهای انتشار از جمله Android signed build را حفظ می‌کند.
+- ایمنی: تغییرات مشترک، dependencyها، تنظیمات عمومی، Workflowها، diff نامعتبر و workflow_dispatch به اجرای کامل fail-closed منتهی می‌شوند.
+- دلیل: جلوگیری از مصرف runner برای jobهای بی‌ارتباط، بدون حذف تست یا تضعیف بررسی کد مشترک.
+- پیامد: jobهای اصلی نام قبلی خود را حفظ می‌کنند؛ skipped jobها باید در CI واقعی و با توجه به required checks بررسی شوند.
+- مرجع: `CI_OPTIMIZATION.md`.

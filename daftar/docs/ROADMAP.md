@@ -208,3 +208,18 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 - شاخه‌های `main` و `development` با fast-forward امن همگام شدند؛ compare نهایی `identical`، ahead=0، behind=0.
 - PR باز باقی‌مانده در بررسی پس از Merge وجود نداشت.
 - گام بعد: استخراج کامل read consumerها و دسترسی مستقیم DB با AST، تکمیل FK/delete/restore/Backup matrix و بررسی تمام service exports؛ سپس اولویت‌بندی اصلاحات کوچک با تست rollback.
+
+## بهینه‌سازی CI مبتنی بر مسیر و وابستگی
+
+**وضعیت: در حال پیاده‌سازی در شاخه `ci/path-aware-validation`.**
+
+- [ ] افزودن تشخیص diff واقعی با fail-closed برای موارد مبهم و اجرای دستی
+- [ ] اجرای اعتبارسنجی لینک مستندات برای تغییرات Markdown-only
+- [ ] skip مسیر Windows فقط برای تغییرات انحصاری Android
+- [ ] skip مسیر Android فقط برای تغییرات انحصاری Desktop E2E
+- [ ] اجرای verify مشترک روی push به development و سپردن تست‌های پلتفرم به PR
+- [ ] حفظ build امضاشده Android و مسیرهای انتشار روی main
+- [ ] اعتبارسنجی سناریوهای docs-only، Android-only، desktop-only، shared، workflow-change و manual dispatch در CI واقعی
+- [ ] ثبت زمان و نتیجه jobها قبل و بعد از تغییر، بدون ادعای صرفه‌جویی پیش از اندازه‌گیری
+
+**قاعده ایمنی:** تغییر در کد مشترک، Rust مشترک، تنظیمات عمومی، dependencyها یا Workflow باید مسیر کامل پلتفرم‌های متأثر را فعال کند. هر طبقه‌بندی ناشناخته باید به اجرای کامل منجر شود.
