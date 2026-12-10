@@ -208,3 +208,17 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 - شاخه‌های `main` و `development` با fast-forward امن همگام شدند؛ compare نهایی `identical`، ahead=0، behind=0.
 - PR باز باقی‌مانده در بررسی پس از Merge وجود نداشت.
 - گام بعد: استخراج کامل read consumerها و دسترسی مستقیم DB با AST، تکمیل FK/delete/restore/Backup matrix و بررسی تمام service exports؛ سپس اولویت‌بندی اصلاحات کوچک با تست rollback.
+
+
+## بهینه‌سازی CI مبتنی بر مسیر — نسخه دوم
+
+- [x] ساخت شاخه تازه از main فعلی و کنارگذاشتن شاخه آزمایشی واگرا
+- [x] حذف path filter در سطح Workflow برای جلوگیری از Pending ماندن Checkها
+- [x] افزودن classifier مبتنی بر diff واقعی با رفتار fail-closed
+- [x] افزودن unit test برای سناریوهای اصلی طبقه‌بندی
+- [x] حفظ verify مشترک و شرطی‌کردن ساخت Windows/Android بر اساس مسیر تغییر
+- [ ] اجرای PR و تأیید YAML و همه jobها در GitHub Actions
+- [ ] اجرای/تأیید سناریوهای docs-only، Android-only، Desktop-only و shared
+- [ ] ثبت زمان واقعی و میزان jobهای Skip شده در مقایسه با اجرای کامل
+
+قاعده: تا قبل از سبز شدن CI و تأیید سناریوها، این بهینه‌سازی عملیاتی/نهایی محسوب نمی‌شود.
