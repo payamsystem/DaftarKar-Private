@@ -97,3 +97,22 @@ Run `48331939874`، روی head نهایی فوق:
 - بررسی جداکردن required checks مربوط به PR و release؛ نیازمند بررسی تنظیمات branch protection و مجوز مدیریتی.
 - اندازه‌گیری cache hit/miss و فضای runner در چند اجرای بعدی پیش از هر تغییر در Rust cache اندروید.
 - حفظ path filtering محافظه‌کارانه و تمام suiteهای تست؛ هیچ تستی برای سریع‌ترشدن حذف نشود.
+
+
+## بهینه‌سازی اجرای CI بر اساس دامنه تغییر — نسخه دوم
+
+این پیاده‌سازی روی آخرین main ساخته شده و جایگزین شاخه آزمایشی قبلی است.
+
+- Triggerهای سطح Workflow دیگر paths ندارند؛ بنابراین تغییر فایل‌های خارج از فیلتر باعث Pending ماندن Checkهای اجباری نمی‌شود.
+- Job سبک changes diff واقعی را طبقه‌بندی می‌کند و تست‌های مستقل classifier را اجرا می‌کند.
+- Markdown-only: فقط بررسی لینک‌های محلی مستندات؛ نصب npm، تست‌های برنامه، web build و ساخت پلتفرم‌ها اجرا نمی‌شوند.
+- Android-only (src-tauri/gen/android/**، تنظیم Android و android-e2e/**): verify مشترک + Android APK/device؛ Windows skip.
+- Desktop E2E-only: verify مشترک + Windows installer/E2E؛ Android skip.
+- کد مشترک، Rust مشترک، dependency/lockfile، Tauri عمومی، Workflow یا مسیر ناشناخته: تمام مسیرهای پلتفرمی مربوط اجرا می‌شوند.
+- Push روی development: verify مشترک اجرا می‌شود و buildهای پلتفرمی به PR مربوط به main واگذار می‌شوند؛ push روی main، feature branch و PRها مسیر پلتفرمی لازم را حفظ می‌کنند.
+- SHA پایه نامعتبر، diff خالی یا اجرای دستی: fail-closed و اجرای کامل.
+- نام jobهای اصلی verify، windows، build و device حفظ شده است؛ job جدید changes فقط طبقه‌بندی و آزمون‌های classifier را انجام می‌دهد.
+
+### وضعیت پذیرش
+
+کد و سناریوهای unit-test ثبت شده‌اند؛ تا پیش از موفقیت Actions روی PR و مشاهده jobهای واقعاً skipped/run شده، این نسخه هنوز تأیید نهایی عملیاتی ندارد. پس از CI باید دست‌کم سناریوهای docs-only، Android-only، Desktop-only و shared بررسی و زمان واقعی ثبت شود. هیچ suite تستی حذف نشده است.
