@@ -53,9 +53,13 @@ jobs:
   verify:
     name: Typecheck · lint · unit · browser E2E · web build
     needs: changes
+    if: always()
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
+      - name: Require successful change classification
+        if: needs.changes.result != 'success'
+        run: exit 1
       - uses: actions/checkout@v4
       - name: Validate documentation links (documentation-only change)
         if: needs.changes.outputs.docs_only == 'true'
