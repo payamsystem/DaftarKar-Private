@@ -120,3 +120,12 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - تعداد PRهای باز در بررسی پس از Merge: صفر.
 - PR #10 فقط مستندات ممیزی را تغییر داد؛ runtime، schema، migration و تست‌ها تغییر نکردند.
 - مرحله جاری: تکمیل ممیزی Read/Write فاز دوم؛ ماتریس ۳۰ جدول همچنان پیش‌نویس مرحله‌ای است. کار بعدی، تکمیل AST read-consumer/direct-DB scan و تطبیق FK/delete/restore/Backup است.
+
+
+## وضعیت بهینه‌سازی CI مبتنی بر مسیر — نسخه دوم
+
+- شاخه: ci/path-aware-validation-v2، منشعب از main فعلی.
+- Workflow-level path filters حذف شدند تا checkها به‌علت مسیرهای خارج از فیلتر معلق نمانند.
+- طبقه‌بندی diff واقعی و fail-closed با unit test اضافه شده است.
+- تست مشترک برای تغییرات برنامه حفظ می‌شود؛ تنها ساخت پلتفرم نامرتبط Skip می‌شود.
+- وضعیت: پیاده‌سازی اولیه انجام شده؛ تأیید نهایی منوط به اجرای موفق PR و بررسی سناریوهای واقعی GitHub Actions است.

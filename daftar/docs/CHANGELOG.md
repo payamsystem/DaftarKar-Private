@@ -112,3 +112,10 @@
 - دامنه: ۶ فایل مستنداتی، ۲۷۲ خط اضافه؛ هیچ runtime/schema/migration/test تغییر نکرد.
 - پس از Merge، `development` با fast-forward امن به main منتقل شد؛ compare نهایی identical و تعداد PRهای باز صفر بود.
 - ادامه: تکمیل AST read-consumer/direct-DB audit و شواهد FK/delete/restore/Backup پیش از هر refactor اجرایی.
+
+
+### بهینه‌سازی CI مبتنی بر مسیر — نسخه دوم
+- شاخه جدید ci/path-aware-validation-v2 از main فعلی ساخته شد تا تاریخچه واگرا و Workflow معیوب نسخه قبلی وارد نشود.
+- Triggerهای سطح Workflow بدون paths هستند؛ تصمیم Skip در job طبقه‌بندی fail-closed انجام می‌شود.
+- سناریوهای classifier برای docs-only، Android-only، Desktop-only، shared، dependency/workflow، development push، feature/main push، manual/empty diff و مسیر ناشناخته اضافه شدند.
+- وضعیت: در انتظار اجرای PR و تأیید واقعی GitHub Actions؛ صرفه‌جویی زمانی هنوز اندازه‌گیری نشده است.
