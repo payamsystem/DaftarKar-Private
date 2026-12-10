@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, resolve, sep } from 'node:path';
 
-const root = resolve(process.cwd());
-const docs = resolve(root, 'docs');
-if (!existsSync(docs)) throw new Error(`Documentation directory not found: ${docs}`);
+const root = resolve(process.cwd(), '..');
+const docs = root;
+if (!existsSync(resolve(root, 'README.md'))) throw new Error(`Repository root not found: ${root}`);
 
 function markdownFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    if (entry.isDirectory() && ['.git', 'node_modules', 'dist', 'target'].includes(entry.name)) return [];
     const fullPath = resolve(directory, entry.name);
     if (entry.isDirectory()) return markdownFiles(fullPath);
     return entry.isFile() && /\.(md|mdx|markdown)$/i.test(extname(entry.name)) ? [fullPath] : [];
