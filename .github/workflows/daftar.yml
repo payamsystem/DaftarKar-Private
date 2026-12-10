@@ -39,6 +39,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - name: Test change classification rules
+        run: node --test ../.github/scripts/classify-ci-changes.test.mjs
       - name: Classify changed paths (fail closed to full validation)
         id: classify
         env:
