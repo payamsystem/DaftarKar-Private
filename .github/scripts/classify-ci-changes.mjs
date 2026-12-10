@@ -24,7 +24,7 @@ export function classifyChanges({ files, event, ref }) {
 
   return {
     docs_only: docsOnly,
-    run_windows: !docsOnly && !androidOnly && !desktopOnly && platformPushAllowed ? true : !docsOnly && !androidOnly && platformPushAllowed,
+    run_windows: !docsOnly && !androidOnly && platformPushAllowed,
     run_android: !docsOnly && !desktopOnly && platformPushAllowed,
   };
 }
