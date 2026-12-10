@@ -14,6 +14,19 @@ export function classifyChanges({ files, event, ref }) {
     path === 'daftar/src-tauri/tauri.android.conf.json' ||
     path.startsWith('daftar/android-e2e/');
   const isDesktop = path => path.startsWith('daftar/desktop-e2e/');
+  const isShared = path =>
+    path.startsWith('daftar/src/') ||
+    path.startsWith('daftar/src-tauri/src/') ||
+    path.startsWith('daftar/src-tauri/capabilities/') ||
+    path.startsWith('daftar/public/') ||
+    path === 'daftar/index.html' ||
+    /^daftar\/(package\.json|package-lock\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|playwright\.config\.[^/]+|eslint\.config\.[^/]+|postcss\.config\.[^/]+|tailwind\.config\.[^/]+|src-tauri\/(Cargo\.toml|Cargo\.lock|build\.rs|tauri\.conf\.json))$/.test(path);
+
+  // Workflow changes and unrecognized paths always force full validation,
+  // including on development pushes. Never silently skip an unknown surface.
+  if (files.some(path => path.startsWith('.github/')) || !files.every(path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isShared(path))) {
+    return { docs_only: false, run_windows: true, run_android: true };
+  }
 
   const docsOnly = files.every(isMarkdown);
   const androidOnly = files.every(isAndroid);
