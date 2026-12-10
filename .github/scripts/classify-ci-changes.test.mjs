@@ -73,8 +73,10 @@ test('Manual dispatch and empty diff fail closed to full validation', () => {
   assert.equal(manual.run_android, true);
 });
 
-test('Unknown paths fail closed to both platform suites', () => {
-  const result = classify(['unexpected/root/path.txt']);
-  assert.equal(result.run_windows, true);
-  assert.equal(result.run_android, true);
+test('Unknown paths and workflow changes fail closed, even on development pushes', () => {
+  for (const path of ['unexpected/root/path.txt', '.github/workflows/daftar.yml']) {
+    const result = classify([path], 'push', 'refs/heads/development');
+    assert.equal(result.run_windows, true, path);
+    assert.equal(result.run_android, true, path);
+  }
 });
