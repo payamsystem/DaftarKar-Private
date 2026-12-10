@@ -66,26 +66,26 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: daftar/package-lock.json
+      - run: npm ci
         if: needs.changes.outputs.docs_only != 'true'
-              - run: npm ci
+      - run: npm run typecheck
         if: needs.changes.outputs.docs_only != 'true'
-              - run: npm run typecheck
-              - name: Audit TypeScript module imports
+      - name: Audit TypeScript module imports
         if: needs.changes.outputs.docs_only != 'true'
-                run: npm run audit:modules
+        run: npm run audit:modules
+      - run: npm run lint
         if: needs.changes.outputs.docs_only != 'true'
-              - run: npm run lint
+      - run: npm test
         if: needs.changes.outputs.docs_only != 'true'
-              - run: npm test
+      - run: npx playwright install --with-deps chromium
         if: needs.changes.outputs.docs_only != 'true'
-              - run: npx playwright install --with-deps chromium
-              - name: Browser E2E (desktop and phone-sized)
+      - name: Browser E2E (desktop and phone-sized)
         if: needs.changes.outputs.docs_only != 'true'
-                run: npm run test:e2e
+        run: npm run test:e2e
         env:
           CI: '1'
+      - run: npm run build
         if: needs.changes.outputs.docs_only != 'true'
-              - run: npm run build
 
   windows:
     needs: [changes, verify]
