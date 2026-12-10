@@ -57,17 +57,22 @@ if (import.meta.url === invokedPath) {
 
   if (event === 'workflow_dispatch') {
     result = fullRun('manual workflow dispatch');
-  } else if (!base || !head || /^0+$/.test(base)) {
-    result = fullRun('missing/initial base SHA; fail closed');
+  } else if (!base || !head || /^0+$/.test(base) || /^0+$/.test(head)) {
+    result = fullRun('missing/initial base or head SHA; fail closed');
   } else {
-    const range = event === 'pull_request' ? `${base}...${head}` : `${base} ${head}`;
-    const raw = execFileSync('git', ['diff', '--name-only', '--no-renames', '--diff-filter=ACDMRT', range], { encoding: 'utf8' });
-    const files = raw.split(/\r?\n/).map(path => path.trim()).filter(Boolean);
-    if (!files.length) {
-      result = fullRun('empty diff; fail closed');
-    } else {
-      console.log(`Changed files (${files.length}):\n${files.join('\n')}\nClassification:`);
-      result = classifyChanges({ files, event, ref });
+    try {
+      const range = event === 'pull_request' ? `${base}...${head}` : `${base} ${head}`;
+      const raw = execFileSync('git', ['diff', '--name-only', '--no-renames', '--diff-filter=ACDMRT', range], { encoding: 'utf8' });
+      const files = raw.split(/\r?\n/).map(path => path.trim()).filter(Boolean);
+      if (!files.length) {
+        result = fullRun('empty diff; fail closed');
+      } else {
+        console.log(`Changed files (${files.length}):\n${files.join('\n')}\nClassification:`);
+        result = classifyChanges({ files, event, ref });
+      }
+    } catch (error) {
+      console.error('Unable to calculate changed paths; selecting full validation.', error);
+      result = fullRun('git diff failed; fail closed');
     }
   }
 
