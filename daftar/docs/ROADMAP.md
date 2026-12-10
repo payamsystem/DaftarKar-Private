@@ -194,9 +194,17 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 
 ## فاز دوم ممیزی مالکیت داده و Read/Write — در حال انجام
 
-- وضعیت: پیش‌نویس اولیه ماتریس ۳۰ جدول در شاخه `audit/table-read-write-phase2` ثبت شده؛ هنوز PR و CI نهایی نشده است.
+- وضعیت: PR #10 ادغام شده و CI کامل روی head دقیق موفق بوده است؛ ماتریس ۳۰ جدول همچنان پیش‌نویس مرحله‌ای است و ممیزی کامل نشده است.
 - سند: [MODULE_READ_WRITE_MATRIX.md](MODULE_READ_WRITE_MATRIX.md).
 - دامنه بررسی‌شده: schema واقعی Dexie، سرویس‌های اصلی، Backup، Store و Sync command helper.
 - یافته‌های اولیه: حذف Category با اصلاح app_settings اتمیک نیست؛ برخی تغییرات قسط/پرداخت و Reminder بین چند commit جدا انجام می‌شوند؛ چند validation مرجع و write در transaction مشترک نیست؛ جداول Sync به مسیر end-to-end وصل نشده‌اند؛ notification_state نیازمند بررسی callsite نهایی است.
 - موارد تکمیلی: استخراج تمام read consumerهای UI و direct DB access با AST؛ بررسی همه delete/restore/purge؛ ماتریس FK و semantics حذف؛ تست rollback قبل از اصلاح runtime.
 - تا تکمیل evidence و قرارداد ownership، Module Registry و Sync API شبکه‌ای ساخته نمی‌شود.
+
+
+### به‌روزرسانی پس از PR #10 — 2026-12-10
+- PR #10 با merge commit `9669fed981602ba0da9239f6cc6c090db8085405` ادغام شد.
+- Run #113 / `48415900891` روی head نهایی PR با هر چهار job موفق شد.
+- شاخه‌های `main` و `development` با fast-forward امن همگام شدند؛ compare نهایی `identical`، ahead=0، behind=0.
+- PR باز باقی‌مانده در بررسی پس از Merge وجود نداشت.
+- گام بعد: استخراج کامل read consumerها و دسترسی مستقیم DB با AST، تکمیل FK/delete/restore/Backup matrix و بررسی تمام service exports؛ سپس اولویت‌بندی اصلاحات کوچک با تست rollback.
