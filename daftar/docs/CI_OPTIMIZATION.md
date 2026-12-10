@@ -105,7 +105,7 @@ Run `48331939874`، روی head نهایی فوق:
 
 - Triggerهای سطح Workflow دیگر paths ندارند؛ بنابراین تغییر فایل‌های خارج از فیلتر باعث Pending ماندن Checkهای اجباری نمی‌شود.
 - Job سبک changes diff واقعی را طبقه‌بندی می‌کند و تست‌های مستقل classifier را اجرا می‌کند.
-- Markdown-only: فقط بررسی لینک‌های محلی مستندات؛ نصب npm، تست‌های برنامه، web build و ساخت پلتفرم‌ها اجرا نمی‌شوند.
+- Markdown-only: فقط بررسی whitespace تغییرات مستندات با git diff --check؛ نصب npm، تست‌های برنامه، web build و ساخت پلتفرم‌ها اجرا نمی‌شوند.
 - Android-only (src-tauri/gen/android/**، تنظیم Android و android-e2e/**): verify مشترک + Android APK/device؛ Windows skip.
 - Desktop E2E-only: verify مشترک + Windows installer/E2E؛ Android skip.
 - کد مشترک، Rust مشترک، dependency/lockfile، Tauri عمومی، Workflow یا مسیر ناشناخته: تمام مسیرهای پلتفرمی مربوط اجرا می‌شوند.
