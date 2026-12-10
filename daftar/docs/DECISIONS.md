@@ -135,3 +135,11 @@
 - پیش از تکمیل ماتریس و تست rollback، refactor گسترده، Module Registry runtime یا اتصال سرویس‌ها به Outbox انجام نمی‌شود.
 - یافته‌های اولیه و شواهد در `MODULE_READ_WRITE_MATRIX.md` نگهداری می‌شوند.
 - اصلاحات runtime در PRهای مستقل و با تست‌های regression/rollback انجام خواهند شد.
+
+
+### P-008 — ثبت PR #10 و همگام‌سازی شاخه‌ها
+- PR #10 با موفقیت ادغام شد؛ merge commit `9669fed981602ba0da9239f6cc6c090db8085405`.
+- چهار job از CI روی head دقیق PR موفق شدند؛ Run #113 / `48415900891`.
+- `development` فقط با fast-forward امن و expected SHA قبلی به merge commit منتقل شد؛ force push/update انجام نشد.
+- compare نهایی main و development برابر identical با ahead=0 و behind=0 است.
+- تا پایان ممیزی Read/Write، ساخت Module Registry و Sync API شبکه‌ای متوقف می‌ماند.
