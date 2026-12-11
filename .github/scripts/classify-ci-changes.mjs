@@ -17,7 +17,11 @@ export function classifyChanges({ files, event, ref, platform }) {
   if (event === 'workflow_dispatch') {
     if (!['web', 'windows', 'linux', 'android'].includes(platform)) return full();
     return {
-      docs_only: false, run_web: true, run_web_e2e: true, run_web_build: true,
+      // Every explicit platform sync gets shared typecheck/lint/unit verification.
+      // Only a Web sync runs browser E2E and produces a Web/PWA artifact.
+      docs_only: false, run_web: true,
+      run_web_e2e: platform === 'web',
+      run_web_build: platform === 'web',
       run_windows: platform === 'windows',
       run_android: platform === 'android',
       run_linux: platform === 'linux',
