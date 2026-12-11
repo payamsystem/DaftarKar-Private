@@ -1,14 +1,14 @@
 # وضعیت فعلی پروژه DaftarKar
 
-- آخرین بازبینی: 2026-12-09
+- آخرین بازبینی: 2026-12-11
 - مخزن مرجع: `payamsystem/DaftarKar-Private`
 - شاخه توسعه: `development`
-- آخرین Merge: PR #8، commit `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5`.
-- وضعیت شاخه‌ها پس از Merge PR #8: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
+- آخرین Merge: PR #14، commit `2c7a3fac8dbed87a9b54c59f08864f48cf4bf38a`.
+- وضعیت شاخه‌ها پس از Merge PR #14: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
 - PRهای باز در لحظه شروع این مرحله: صفر.
-- PRهای #1 تا #8 ادغام شده‌اند؛ در آخرین بررسی هیچ PR بازی وجود نداشت.
+- PRهای #1 تا #14 ادغام شده‌اند؛ PR #14 صرفاً همگام‌سازی تاریخچه بود.
 - مرحله جاری محصول: مرحله ۱، ممیزی ماژولار؛ هنوز چند تصمیم و ماتریس read/write باز است.
-- مرحله جاری مهندسی: پایش چند اجرای بعدی CI و ادامه ممیزی مرزهای ماژولار؛ هیچ تستی برای کاهش زمان حذف نشده است.
+- مرحله جاری مهندسی: ممیزی نهایی مسیرهای Sync و پلتفرم‌ها؛ Run #129 روی پنج Job موفق شد و هیچ suite تستی برای کاهش زمان حذف نشده است.
 
 ## خلاصه اجرایی
 
@@ -129,3 +129,16 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - طبقه‌بندی diff واقعی و fail-closed با unit test اضافه شده است.
 - تست مشترک برای تغییرات برنامه حفظ می‌شود؛ تنها ساخت پلتفرم نامرتبط Skip می‌شود.
 - وضعیت: پیاده‌سازی اولیه انجام شده؛ تأیید نهایی منوط به اجرای موفق PR و بررسی سناریوهای واقعی GitHub Actions است.
+
+---
+
+## وضعیت قطعی پس از PR #14 و ممیزی کلی — 2026-12-11
+
+- PR #14 ادغام شد؛ Merge commit: `2c7a3fac8dbed87a9b54c59f08864f48cf4bf38a`.
+- `development` با fast-forward امن به همان SHA منتقل شد؛ `main...development` برابر `identical`، ahead=0 و behind=0 است.
+- Run `48751704843` / Run #129 پنج Job را با موفقیت گذراند؛ شامل classifier، verify، Windows، Android APK/Rust و Android emulator.
+- هر ۱۰ سناریوی classifier موفق شدند؛ در verify، typecheck، AST audit، lint، unit، browser E2E و web build موفق بودند.
+- Sync هنوز end-to-end نیست: helper اتمیک Outbox وجود دارد، اما Serviceهای کسب‌وکار به آن متصل نیستند و Backend/Push/Pull/remote apply/conflict resolution عملیاتی وجود ندارد.
+- Dexie schema نسخه 2 است؛ `DB_SCHEMA_VERSION` فعلی در واقع نسخهٔ فرمت Backup است و با Dexie migration version یکی نیست. نام‌گذاری آن نیازمند شفاف‌سازی است.
+- CI فعلی فقط Web، Windows و Android را پوشش می‌دهد؛ Linux/macOS/iOS و Backend cPanel هنوز تأیید عملیاتی نشده‌اند.
+- جزئیات شواهد و اولویت‌های اصلاح در `DEEP_AUDIT_2026-12-11.md` ثبت شده است.
