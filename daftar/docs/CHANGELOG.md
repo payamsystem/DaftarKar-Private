@@ -97,8 +97,25 @@
 
 
 ### فاز دوم ممیزی — ماتریس Read/Write جداول
-- وضعیت: مستندات اولیه در شاخه `audit/table-read-write-phase2`؛ PR/CI در انتظار تکمیل بازبینی.
+- وضعیت: PR #10 ادغام‌شده؛ CI روی head دقیق موفق؛ ماتریس همچنان پیش‌نویس ممیزی است.
 - افزوده‌شده: `MODULE_READ_WRITE_MATRIX.md` با فهرست ۳۰ جدول Dexie، مالک write شناسایی‌شده، وابستگی‌های بین‌جدولی، transaction scope و موارد باز.
 - یافته‌های اولیه: F2-01 حذف Category و app_settings غیراتمیک؛ F2-02 چند مسیر همگام‌سازی Reminder پس از commit؛ F2-03 چند مسیر validation-reference/write بدون مرز transaction مشترک؛ F2-04 نبود Sync end-to-end؛ F2-05 ابهام در استفاده از notification_state.
 - هیچ فایل runtime، schema، migration یا تستی تغییر نکرده است.
 - اصلاح دقت گزارش: backup_history و snapshots در schema واقعی ثبت شده‌اند؛ ادعای اولیه نبود آن‌ها ناشی از خروجی ناقص بود و پس گرفته شد.
+
+
+### 2026-12-10 — PR #10: ماتریس اولیه Read/Write فاز دوم
+- PR: [#10](https://github.com/payamsystem/DaftarKar-Private/pull/10)
+- Merge commit: `9669fed981602ba0da9239f6cc6c090db8085405`.
+- Head بررسی‌شده: `1d307f3cd37d240c07e5285910a572365e4b2465`.
+- CI: Run #113 / `48415900891`؛ چهار job verify، Windows، Android APK/Rust و Android emulator همگی success.
+- دامنه: ۶ فایل مستنداتی، ۲۷۲ خط اضافه؛ هیچ runtime/schema/migration/test تغییر نکرد.
+- پس از Merge، `development` با fast-forward امن به main منتقل شد؛ compare نهایی identical و تعداد PRهای باز صفر بود.
+- ادامه: تکمیل AST read-consumer/direct-DB audit و شواهد FK/delete/restore/Backup پیش از هر refactor اجرایی.
+
+
+### بهینه‌سازی CI مبتنی بر مسیر — نسخه دوم
+- شاخه جدید ci/path-aware-validation-v2 از main فعلی ساخته شد تا تاریخچه واگرا و Workflow معیوب نسخه قبلی وارد نشود.
+- Triggerهای سطح Workflow بدون paths هستند؛ تصمیم Skip در job طبقه‌بندی fail-closed انجام می‌شود.
+- سناریوهای classifier برای docs-only، Android-only، Desktop-only، shared، dependency/workflow، development push، feature/main push، manual/empty diff و مسیر ناشناخته اضافه شدند.
+- وضعیت: در انتظار اجرای PR و تأیید واقعی GitHub Actions؛ صرفه‌جویی زمانی هنوز اندازه‌گیری نشده است.

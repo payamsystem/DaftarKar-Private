@@ -109,3 +109,23 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - هنوز استخراج کامل page/component consumers و AST direct DB access انجام نشده؛ این فاز تکمیل نهایی محسوب نمی‌شود.
 - هیچ runtime code در این فاز تغییر نکرده است؛ فقط مستندات ممیزی افزوده شده‌اند.
 - یافته‌های اولیه و پیشنهادهای اصلاحی در `MODULE_READ_WRITE_MATRIX.md` ثبت شده‌اند. هیچ اصلاح runtime تا تکمیل تست‌های rollback و دامنه اثر merge نشده است.
+
+
+## وضعیت قطعی پس از PR #10 — 2026-12-10
+
+- PR [#10](https://github.com/payamsystem/DaftarKar-Private/pull/10) با موفقیت Merge شد؛ merge commit: `9669fed981602ba0da9239f6cc6c090db8085405`.
+- CI روی head دقیق PR یعنی `1d307f3cd37d240c07e5285910a572365e4b2465` در Run `48415900891` (Run #113، event= pull_request) با نتیجه success پایان یافت؛ هر چهار job موفق شدند: verify، Windows packaged-app، Android APK/Rust و Android emulator.
+- شاخه `development` با fast-forward امن از `f42a049366bac4fbe4d3d4af451a3472db63269f` به merge commit بالا منتقل شد؛ force update انجام نشد.
+- مقایسه نهایی `main...development`: `identical`، ahead=0، behind=0؛ هر دو شاخه روی `9669fed981602ba0da9239f6cc6c090db8085405` هستند.
+- تعداد PRهای باز در بررسی پس از Merge: صفر.
+- PR #10 فقط مستندات ممیزی را تغییر داد؛ runtime، schema، migration و تست‌ها تغییر نکردند.
+- مرحله جاری: تکمیل ممیزی Read/Write فاز دوم؛ ماتریس ۳۰ جدول همچنان پیش‌نویس مرحله‌ای است. کار بعدی، تکمیل AST read-consumer/direct-DB scan و تطبیق FK/delete/restore/Backup است.
+
+
+## وضعیت بهینه‌سازی CI مبتنی بر مسیر — نسخه دوم
+
+- شاخه: ci/path-aware-validation-v2، منشعب از main فعلی.
+- Workflow-level path filters حذف شدند تا checkها به‌علت مسیرهای خارج از فیلتر معلق نمانند.
+- طبقه‌بندی diff واقعی و fail-closed با unit test اضافه شده است.
+- تست مشترک برای تغییرات برنامه حفظ می‌شود؛ تنها ساخت پلتفرم نامرتبط Skip می‌شود.
+- وضعیت: پیاده‌سازی اولیه انجام شده؛ تأیید نهایی منوط به اجرای موفق PR و بررسی سناریوهای واقعی GitHub Actions است.
