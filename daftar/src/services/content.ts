@@ -52,14 +52,20 @@ async function validateIdea(input: IdeaInput) {
 }
 
 export async function createIdea(input: IdeaInput): Promise<Idea> {
-  const ts = now();
-  const idea: Idea = { id: newId(), ...(await validateIdea(input)), projectId: null, taskId: null, createdAt: ts, updatedAt: ts, deletedAt: null };
-  await db().ideas.add(idea);
-  return idea;
+  const d = db();
+  return d.transaction('rw', [d.ideas, d.categories], async () => {
+    const ts = now();
+    const idea: Idea = { id: newId(), ...(await validateIdea(input)), projectId: null, taskId: null, createdAt: ts, updatedAt: ts, deletedAt: null };
+    await d.ideas.add(idea);
+    return idea;
+  });
 }
 
 export async function updateIdea(id: ID, input: IdeaInput) {
-  await db().ideas.update(id, { ...(await validateIdea(input)), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', [d.ideas, d.categories], async () => {
+    await d.ideas.update(id, { ...(await validateIdea(input)), updatedAt: now() });
+  });
 }
 
 export async function setIdeaStatus(id: ID, status: IdeaStatus) {
@@ -158,14 +164,20 @@ async function validateTool(input: AiToolInput, exceptId?: ID) {
 }
 
 export async function createAiTool(input: AiToolInput): Promise<AiTool> {
-  const ts = now();
-  const t: AiTool = { id: newId(), ...(await validateTool(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
-  await db().ai_tools.add(t);
-  return t;
+  const d = db();
+  return d.transaction('rw', [d.ai_tools, d.categories], async () => {
+    const ts = now();
+    const t: AiTool = { id: newId(), ...(await validateTool(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
+    await d.ai_tools.add(t);
+    return t;
+  });
 }
 
 export async function updateAiTool(id: ID, input: AiToolInput) {
-  await db().ai_tools.update(id, { ...(await validateTool(input, id)), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', [d.ai_tools, d.categories], async () => {
+    await d.ai_tools.update(id, { ...(await validateTool(input, id)), updatedAt: now() });
+  });
 }
 
 export async function toggleAiToolFavorite(id: ID) {
