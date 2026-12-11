@@ -105,6 +105,7 @@ jobs:
         with:
           name: daftar-web-dist
           path: daftar/dist/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
 
