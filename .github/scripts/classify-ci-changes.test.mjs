@@ -5,52 +5,79 @@ import { classifyChanges } from './classify-ci-changes.mjs';
 const classify = (files, event = 'pull_request', ref = 'refs/pull/12/merge') =>
   classifyChanges({ files, event, ref });
 
-test('Markdown-only changes run docs validation and skip both platform builds', () => {
+test('Markdown-only changes run whitespace validation and skip builds/tests', () => {
   assert.deepEqual(classify(['daftar/docs/ROADMAP.md', 'README.md']), {
-    docs_only: true, run_windows: false, run_android: false,
+    docs_only: true, run_web: false, run_web_e2e: false, run_web_build: false,
+    run_windows: false, run_android: false,
   });
 });
 
-test('Android-only changes skip Windows and keep Android build plus emulator', () => {
+test('Web-only pull requests run web checks and build, while native packaging is deferred to main', () => {
+  const result = classify(['daftar/src/pages/Dashboard.tsx']);
+  assert.equal(result.run_web, true);
+  assert.equal(result.run_web_e2e, true);
+  assert.equal(result.run_web_build, true);
+  assert.equal(result.run_windows, false);
+  assert.equal(result.run_android, false);
+  const mainPush = classify(['daftar/src/pages/Dashboard.tsx'], 'push', 'refs/heads/main');
+  assert.equal(mainPush.run_windows, true);
+  assert.equal(mainPush.run_android, true);
+});
+
+test('Android-only changes skip web and Windows work', () => {
   const result = classify(['daftar/android-e2e/app.android.ts', 'daftar/src-tauri/gen/android/app/build.gradle.kts']);
+  assert.equal(result.run_web, false);
+  assert.equal(result.run_web_e2e, false);
+  assert.equal(result.run_web_build, false);
   assert.equal(result.run_windows, false);
   assert.equal(result.run_android, true);
 });
 
-test('Desktop E2E-only changes keep Windows and skip Android', () => {
+test('Desktop E2E-only changes skip web and Android work', () => {
   const result = classify(['daftar/desktop-e2e/app.desktop.ts']);
+  assert.equal(result.run_web, false);
+  assert.equal(result.run_web_build, false);
   assert.equal(result.run_windows, true);
   assert.equal(result.run_android, false);
 });
 
-test('Shared TypeScript and Rust changes run both platform suites', () => {
-  const result = classify(['daftar/src/pages/Dashboard.tsx', 'daftar/src-tauri/src/lib.rs']);
+test('Rust-only changes skip web artifact but validate native platforms', () => {
+  const result = classify(['daftar/src-tauri/src/lib.rs']);
+  assert.equal(result.run_web, false);
+  assert.equal(result.run_web_build, false);
   assert.equal(result.run_windows, true);
   assert.equal(result.run_android, true);
 });
 
-test('Mixed docs and application changes run full validation', () => {
+test('Mixed documentation and application changes retain relevant checks', () => {
   const result = classify(['daftar/docs/ROADMAP.md', 'daftar/src/App.tsx']);
   assert.equal(result.docs_only, false);
-  assert.equal(result.run_windows, true);
-  assert.equal(result.run_android, true);
+  assert.equal(result.run_web, true);
+  assert.equal(result.run_web_build, true);
+  assert.equal(result.run_windows, false);
+  assert.equal(result.run_android, false);
 });
 
-test('Workflow and dependency changes run full validation', () => {
+test('Dependency, configuration and CI changes fail closed to full validation', () => {
   for (const path of ['.github/workflows/daftar.yml', 'daftar/package-lock.json', 'daftar/src-tauri/tauri.conf.json']) {
     const result = classify([path]);
+    assert.equal(result.run_web, true, path);
+    assert.equal(result.run_web_e2e, true, path);
+    assert.equal(result.run_web_build, true, path);
     assert.equal(result.run_windows, true, path);
     assert.equal(result.run_android, true, path);
   }
 });
 
-test('Ordinary development pushes run shared checks only; PRs validate platforms', () => {
+test('Ordinary development pushes run shared web checks but skip platform packages', () => {
   const push = classify(['daftar/src/App.tsx'], 'push', 'refs/heads/development');
+  assert.equal(push.run_web, true);
+  assert.equal(push.run_web_build, true);
   assert.equal(push.run_windows, false);
   assert.equal(push.run_android, false);
   const pr = classify(['daftar/src/App.tsx'], 'pull_request', 'refs/pull/12/merge');
-  assert.equal(pr.run_windows, true);
-  assert.equal(pr.run_android, true);
+  assert.equal(pr.run_windows, false);
+  assert.equal(pr.run_android, false);
 });
 
 test('Feature and main pushes retain platform validation', () => {
@@ -61,21 +88,16 @@ test('Feature and main pushes retain platform validation', () => {
   }
 });
 
-test('Manual dispatch and empty diff fail closed to full validation', () => {
+test('Manual dispatch, empty diff, unknown paths and workflow changes fail closed', () => {
   for (const event of ['workflow_dispatch', 'pull_request']) {
     const result = classify([], event, 'refs/heads/development');
+    assert.equal(result.run_web, true);
     assert.equal(result.run_windows, true);
     assert.equal(result.run_android, true);
   }
-  const manual = classify(['daftar/docs/ROADMAP.md'], 'workflow_dispatch', 'refs/heads/development');
-  assert.equal(manual.docs_only, false);
-  assert.equal(manual.run_windows, true);
-  assert.equal(manual.run_android, true);
-});
-
-test('Unknown paths and workflow changes fail closed, even on development pushes', () => {
   for (const path of ['unexpected/root/path.txt', '.github/workflows/daftar.yml']) {
     const result = classify([path], 'push', 'refs/heads/development');
+    assert.equal(result.run_web, true, path);
     assert.equal(result.run_windows, true, path);
     assert.equal(result.run_android, true, path);
   }

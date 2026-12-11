@@ -3,10 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
+const full = () => ({
+  docs_only: false, run_web: true, run_web_e2e: true, run_web_build: true,
+  run_windows: true, run_android: true,
+});
+
 export function classifyChanges({ files, event, ref }) {
-  if (event === 'workflow_dispatch' || files.length === 0) {
-    return { docs_only: false, run_windows: true, run_android: true };
-  }
+  if (event === 'workflow_dispatch' || files.length === 0) return full();
 
   const isMarkdown = path => /\.(md|mdx|markdown)$/i.test(path) && !path.startsWith('.github/');
   const isAndroid = path =>
@@ -14,37 +17,45 @@ export function classifyChanges({ files, event, ref }) {
     path === 'daftar/src-tauri/tauri.android.conf.json' ||
     path.startsWith('daftar/android-e2e/');
   const isDesktop = path => path.startsWith('daftar/desktop-e2e/');
-  const isShared = path =>
-    path.startsWith('daftar/src/') ||
+  const isRust = path =>
     path.startsWith('daftar/src-tauri/src/') ||
     path.startsWith('daftar/src-tauri/capabilities/') ||
+    path === 'daftar/src-tauri/Cargo.toml' ||
+    path === 'daftar/src-tauri/Cargo.lock' ||
+    path === 'daftar/src-tauri/build.rs';
+  const isWeb = path =>
+    path.startsWith('daftar/src/') ||
     path.startsWith('daftar/public/') ||
     path === 'daftar/index.html' ||
-    /^daftar\/(package\.json|package-lock\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|playwright\.config\.[^/]+|eslint\.config\.[^/]+|postcss\.config\.[^/]+|tailwind\.config\.[^/]+|src-tauri\/(Cargo\.toml|Cargo\.lock|build\.rs|tauri\.conf\.json))$/.test(path);
+    /^daftar\/(package\.json|package-lock\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|playwright\.config\.[^/]+|eslint\.config\.[^/]+|postcss\.config\.[^/]+|tailwind\.config\.[^/]+)$/.test(path);
+  const known = path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isRust(path) || isWeb(path);
 
-  // Workflow changes and unrecognized paths always force full validation,
-  // including on development pushes. Never silently skip an unknown surface.
-  if (files.some(path => path.startsWith('.github/')) || !files.every(path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isShared(path))) {
-    return { docs_only: false, run_windows: true, run_android: true };
-  }
+  // CI/workflow scripts and unknown paths always fail closed to full validation.
+  if (files.some(path => path.startsWith('.github/')) || !files.every(known)) return full();
 
   const docsOnly = files.every(isMarkdown);
-  const androidOnly = files.every(isAndroid);
-  const desktopOnly = files.every(isDesktop);
-  // A development push gets shared verification; the PR to main runs platform suites.
-  // All other pushes, pull requests and manual runs retain platform validation.
+  const androidOnly = files.every(path => isAndroid(path) || isMarkdown(path));
+  const desktopOnly = files.every(path => isDesktop(path) || isMarkdown(path));
+  const webOnly = files.every(path => path.startsWith('daftar/src/') || path.startsWith('daftar/public/') || path === 'daftar/index.html' || isMarkdown(path));
+  const rustOnly = files.every(path => isRust(path) || isMarkdown(path));
+  const webTouched = files.some(isWeb);
+  const webE2E = webTouched || files.some(path => path.startsWith('daftar/e2e/') || path.startsWith('daftar/tests/'));
   const platformPushAllowed = event !== 'push' || ref !== 'refs/heads/development';
+  const skipNativeForWebPullRequest = event === 'pull_request' && webOnly;
 
   return {
     docs_only: docsOnly,
-    run_windows: !docsOnly && !androidOnly && platformPushAllowed,
-    run_android: !docsOnly && !desktopOnly && platformPushAllowed,
+    run_web: !docsOnly && webTouched,
+    run_web_e2e: !docsOnly && webE2E,
+    run_web_build: !docsOnly && webTouched,
+    run_windows: !docsOnly && !androidOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_android: !docsOnly && !desktopOnly && platformPushAllowed && !skipNativeForWebPullRequest,
   };
 }
 
 function fullRun(reason) {
   console.log(`Full validation selected: ${reason}`);
-  return { docs_only: false, run_windows: true, run_android: true };
+  return full();
 }
 
 const invokedPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : '';
