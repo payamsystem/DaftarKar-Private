@@ -5,17 +5,17 @@ import { resolve } from 'node:path';
 
 const full = () => ({
   docs_only: false, run_web: true, run_web_e2e: true, run_web_build: true,
-  run_windows: true, run_android: true, run_linux: true,
+  run_windows: true, run_android: true, run_linux: true, run_macos: true, run_ios: true,
 });
 
 const noProductBuilds = () => ({
   docs_only: false, run_web: false, run_web_e2e: false, run_web_build: false,
-  run_windows: false, run_android: false, run_linux: false,
+  run_windows: false, run_android: false, run_linux: false, run_macos: false, run_ios: false,
 });
 
 export function classifyChanges({ files, event, ref, platform }) {
   if (event === 'workflow_dispatch') {
-    if (!['web', 'windows', 'linux', 'android'].includes(platform)) return full();
+    if (!['web', 'windows', 'linux', 'android', 'macos', 'ios'].includes(platform)) return full();
     return {
       // Every explicit platform sync gets shared typecheck/lint/unit verification.
       // Only a Web sync runs browser E2E and produces a Web/PWA artifact.
@@ -25,6 +25,8 @@ export function classifyChanges({ files, event, ref, platform }) {
       run_windows: platform === 'windows',
       run_android: platform === 'android',
       run_linux: platform === 'linux',
+      run_macos: platform === 'macos',
+      run_ios: platform === 'ios',
     };
   }
 
@@ -46,6 +48,8 @@ export function classifyChanges({ files, event, ref, platform }) {
     path.startsWith('daftar/android-e2e/');
   const isDesktop = path => path.startsWith('daftar/desktop-e2e/');
   const isLinux = path => path === 'daftar/src-tauri/tauri.linux.conf.json' || path.startsWith('daftar/linux-e2e/');
+  const isMacos = path => path === 'daftar/src-tauri/tauri.macos.conf.json' || path.startsWith('daftar/macos-e2e/');
+  const isIos = path => path === 'daftar/src-tauri/tauri.ios.conf.json' || path.startsWith('daftar/ios-e2e/');
   const isRust = path =>
     path.startsWith('daftar/src-tauri/src/') ||
     path.startsWith('daftar/src-tauri/capabilities/') ||
@@ -57,7 +61,7 @@ export function classifyChanges({ files, event, ref, platform }) {
     path.startsWith('daftar/public/') ||
     path === 'daftar/index.html' ||
     /^daftar\/(package\.json|package-lock\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|playwright\.config\.[^/]+|eslint\.config\.[^/]+|postcss\.config\.[^/]+|tailwind\.config\.[^/]+)$/.test(path);
-  const known = path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isLinux(path) || isRust(path) || isWeb(path);
+  const known = path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isLinux(path) || isMacos(path) || isIos(path) || isRust(path) || isWeb(path);
 
   // Unknown paths fail closed to full validation.
   if (!files.every(known)) return full();
@@ -66,20 +70,26 @@ export function classifyChanges({ files, event, ref, platform }) {
   const androidOnly = files.every(path => isAndroid(path) || isMarkdown(path));
   const desktopOnly = files.every(path => isDesktop(path) || isMarkdown(path));
   const linuxOnly = files.every(path => isLinux(path) || isMarkdown(path));
+  const macosOnly = files.every(path => isMacos(path) || isMarkdown(path));
+  const iosOnly = files.every(path => isIos(path) || isMarkdown(path));
   const webOnly = files.every(path => path.startsWith('daftar/src/') || path.startsWith('daftar/public/') || path === 'daftar/index.html' || isMarkdown(path));
   const webTouched = files.some(isWeb);
   const webE2E = webTouched || files.some(path => path.startsWith('daftar/e2e/') || path.startsWith('daftar/tests/'));
   const platformPushAllowed = event !== 'push' || ref !== 'refs/heads/main';
   const skipNativeForWebPullRequest = event === 'pull_request' && webOnly;
+  const targetedMacosPush = event === 'push' && ref === 'refs/heads/main' && files.some(isMacos);
+  const targetedIosPush = event === 'push' && ref === 'refs/heads/main' && files.some(isIos);
 
   return {
     docs_only: docsOnly,
     run_web: !docsOnly && webTouched,
     run_web_e2e: !docsOnly && webE2E,
     run_web_build: !docsOnly && webTouched,
-    run_windows: !docsOnly && !androidOnly && !linuxOnly && platformPushAllowed && !skipNativeForWebPullRequest,
-    run_android: !docsOnly && !desktopOnly && !linuxOnly && platformPushAllowed && !skipNativeForWebPullRequest,
-    run_linux: !docsOnly && !androidOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_windows: !docsOnly && !androidOnly && !linuxOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_android: !docsOnly && !desktopOnly && !linuxOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_linux: !docsOnly && !androidOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_macos: !docsOnly && !iosOnly && (targetedMacosPush || (platformPushAllowed && !androidOnly && !linuxOnly && !desktopOnly && !skipNativeForWebPullRequest)),
+    run_ios: !docsOnly && !macosOnly && (targetedIosPush || (platformPushAllowed && !androidOnly && !linuxOnly && !desktopOnly && !skipNativeForWebPullRequest)),
   };
 }
 
@@ -99,7 +109,7 @@ if (import.meta.url === invokedPath) {
 
   if (event === 'workflow_dispatch') {
     result = classifyChanges({ files: [], event, ref, platform });
-    if (result.run_web || result.run_windows || result.run_linux || result.run_android) {
+    if (result.run_web || result.run_windows || result.run_linux || result.run_android || result.run_macos || result.run_ios) {
       console.log(`Manual platform build selected: ${platform}`);
     } else {
       result = fullRun('missing or unsupported manual platform input; fail closed');
