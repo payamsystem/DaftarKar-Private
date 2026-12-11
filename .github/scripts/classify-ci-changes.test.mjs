@@ -94,6 +94,14 @@ test('CI control-plane changes test the classifier without triggering product bu
   });
 });
 
+test('CI control-plane plus documentation changes skip product builds and retain whitespace validation', () => {
+  const result = classify(['.github/workflows/daftar.yml', 'daftar/docs/PROJECT_STATUS.md']);
+  assert.deepEqual(result, {
+    docs_only: true, run_web: false, run_web_e2e: false, run_web_build: false,
+    run_windows: false, run_android: false, run_linux: false,
+  });
+});
+
 test('Manual dispatch builds only the explicitly selected supported platform', () => {
   for (const platform of ['web', 'windows', 'linux', 'android']) {
     const result = classify([], 'workflow_dispatch', 'refs/heads/main', platform);

@@ -30,14 +30,16 @@ export function classifyChanges({ files, event, ref, platform }) {
 
   if (files.length === 0) return full();
 
-  // Changes to the CI control plane execute this file's own tests in the
-  // classifier job. They must not trigger every product build by default.
-  const ciControlOnly = files.every(path =>
-    path.startsWith('.github/workflows/') || path.startsWith('.github/scripts/')
-  );
-  if (ciControlOnly) return noProductBuilds();
-
   const isMarkdown = path => /\.(md|mdx|markdown)$/i.test(path) && !path.startsWith('.github/');
+  const isCiControl = path =>
+    path.startsWith('.github/workflows/') || path.startsWith('.github/scripts/');
+
+  // CI control-plane changes and documentation can be reviewed without building
+  // product artifacts. Keep whitespace validation enabled when docs are included.
+  const ciControlAndDocs = files.every(path => isCiControl(path) || isMarkdown(path));
+  if (ciControlAndDocs) {
+    return { ...noProductBuilds(), docs_only: files.some(isMarkdown) };
+  }
   const isAndroid = path =>
     path.startsWith('daftar/src-tauri/gen/android/') ||
     path === 'daftar/src-tauri/tauri.android.conf.json' ||
