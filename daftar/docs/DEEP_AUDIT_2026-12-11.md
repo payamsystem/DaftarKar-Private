@@ -147,4 +147,3 @@
 4. اصلاح Category deletion با check usage داخل transaction.
 5. طراحی uniqueness ابزار AI پس از بررسی دادهٔ موجود.
 6. تنها پس از تثبیت این مسیرها، Notes به‌عنوان pilot محدود Sync انتخاب شود؛ Finance همچنان آخرین حوزه برای اتصال خواهد بود.
-
