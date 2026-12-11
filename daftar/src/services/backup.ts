@@ -120,6 +120,11 @@ const FK: Partial<Record<DataTableName, [string, DataTableName][]>> = {
     ['projectId', 'projects'],
     ['ideaId', 'ideas'],
   ],
+  activity_log: [
+    ['customerId', 'customers'],
+    ['projectId', 'projects'],
+    ['leadId', 'leads'],
+  ],
 };
 
 /** Columns whose dangling reference makes a row unusable (row is dropped instead of nulled). */
