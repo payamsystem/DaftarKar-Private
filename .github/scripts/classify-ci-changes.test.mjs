@@ -81,7 +81,6 @@ test('Dependency, configuration and CI changes fail closed to full validation', 
     assert.equal(result.run_windows, true, path);
     assert.equal(result.run_android, true, path);
     assert.equal(result.run_linux, true, path);
-    assert.equal(result.run_linux, true, path);
   }
 });
 
@@ -120,5 +119,6 @@ test('Manual dispatch, empty diff, unknown paths and workflow changes fail close
     assert.equal(result.run_web, true, path);
     assert.equal(result.run_windows, true, path);
     assert.equal(result.run_android, true, path);
+    assert.equal(result.run_linux, true, path);
   }
 });
