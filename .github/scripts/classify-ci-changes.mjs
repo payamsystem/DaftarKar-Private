@@ -42,7 +42,7 @@ export function classifyChanges({ files, event, ref }) {
   const rustOnly = files.every(path => isRust(path) || isMarkdown(path));
   const webTouched = files.some(isWeb);
   const webE2E = webTouched || files.some(path => path.startsWith('daftar/e2e/') || path.startsWith('daftar/tests/'));
-  const platformPushAllowed = event !== 'push' || ref !== 'refs/heads/development';
+  const platformPushAllowed = event !== 'push' || ref !== 'refs/heads/main';
   const skipNativeForWebPullRequest = event === 'pull_request' && webOnly;
 
   return {
@@ -70,7 +70,7 @@ if (import.meta.url === invokedPath) {
   let result;
 
   if (event === 'workflow_dispatch') {
-    result = fullRun('manual workflow dispatch');
+    result = classifyChanges({ files: [], event, ref, platform });\n    if (result.run_windows || result.run_linux || result.run_android || platform === 'web') console.log(`Manual platform build selected: ${platform}`);\n    else result = fullRun('missing or unsupported manual platform input; fail closed');
   } else if (!base || !head || /^0+$/.test(base) || /^0+$/.test(head)) {
     result = fullRun('missing/initial base or head SHA; fail closed');
   } else {
