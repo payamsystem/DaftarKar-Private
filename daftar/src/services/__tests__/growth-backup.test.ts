@@ -178,6 +178,37 @@ describe('backup', () => {
     expect(await fresh.customers.filter((c) => c.fullName === 'باید پاک شود').count()).toBe(1);
   });
 
+  it('remaps polymorphic activity entity ids when merge deduplicates unique rows', async () => {
+    const existing = await createAccount({ name: 'حساب مشترک ادغام', type: 'bank', openingBalance: 0 });
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    const incoming = backup.tables.accounts.find((row: { id: string }) => row.id === existing.id);
+    expect(incoming).toBeTruthy();
+    const incomingId = 'backup-account-id';
+    incoming.id = incomingId;
+    for (const tx of backup.tables.transactions) {
+      if (tx.accountId === existing.id) tx.accountId = incomingId;
+      if (tx.toAccountId === existing.id) tx.toAccountId = incomingId;
+    }
+    const logId = 'backup-account-activity';
+    backup.tables.activity_log.push({
+      id: logId,
+      at: new Date().toISOString(),
+      entityType: 'account',
+      entityId: incomingId,
+      action: 'created',
+      message: 'حساب واردشده',
+      customerId: null,
+      projectId: null,
+      leadId: null,
+    });
+
+    const validated = validateBackup(backup);
+    expect(validated.ok).toBe(true);
+    await importBackup(validated, 'merge');
+    expect(await db.accounts.where('name').equals(existing.name).count()).toBe(1);
+    expect((await db.activity_log.get(logId))?.entityId).toBe(existing.id);
+  });
+
   it('merge keeps existing data and upserts backup rows', async () => {
     await createCustomer({ fullName: 'اول' });
     const b = await exportBackup();
