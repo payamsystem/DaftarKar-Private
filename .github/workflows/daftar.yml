@@ -1,4 +1,4 @@
-name: daftar — shared verification, Windows desktop and Android
+name: daftar — shared verification and all platform builds
 
 on:
   push:
@@ -16,6 +16,8 @@ on:
           - windows
           - linux
           - android
+          - macos
+          - ios
       source_ref:
         description: Full 40-character commit SHA already merged into main (immutable pin)
         required: true
@@ -57,6 +59,8 @@ jobs:
       run_windows: ${{ steps.classify.outputs.run_windows }}
       run_android: ${{ steps.classify.outputs.run_android }}
       run_linux: ${{ steps.classify.outputs.run_linux }}
+      run_macos: ${{ steps.classify.outputs.run_macos }}
+      run_ios: ${{ steps.classify.outputs.run_ios }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -627,9 +631,113 @@ jobs:
           name: daftar-android-device-results
           path: daftar/android-e2e/results/
           if-no-files-found: ignore
+
+  macos:
+    name: macOS universal app + DMG
+    needs: [changes, verify]
+    if: needs.changes.outputs.run_macos == 'true'
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: npm ci
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --release
+      - name: Build universal macOS app and DMG
+        run: npm run desktop:build -- --bundles dmg --target universal-apple-darwin
+      - name: Verify and collect macOS DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          find src-tauri/target -type f -path '*/bundle/dmg/*.dmg' -print0 | while IFS= read -r -d '' f; do cp "$f" out/; done
+          shopt -s nullglob
+          files=(out/*.dmg)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::Tauri did not produce a macOS DMG"
+            find src-tauri/target -maxdepth 8 -type f | sort | tail -100
+            exit 1
+          fi
+          (cd out && shasum -a 256 *.dmg > SHA256SUMS.txt)
+          ls -lh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daftar-macos-desktop
+          path: daftar/out/
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS Simulator build + launch smoke test
+    needs: [changes, verify]
+    if: needs.changes.outputs.run_ios == 'true'
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - run: npm ci
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --release
+      - name: Generate the native iOS project
+        run: npm run tauri -- ios init --ci
+      - name: Build for Apple Silicon iOS Simulator
+        run: npm run tauri -- ios build --target aarch64-sim --ci
+      - name: Install and launch on an iOS Simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=$(find src-tauri/gen/apple -type d -name '*.app' -path '*iphonesimulator*' -print -quit)
+          if [ -z "$app" ]; then
+            app=$(find src-tauri/gen/apple -type d -name '*.app' -print -quit)
+          fi
+          if [ -z "$app" ]; then
+            echo "::error::Tauri did not produce an iOS Simulator .app bundle"
+            find src-tauri/gen/apple -maxdepth 8 -print | tail -150
+            exit 1
+          fi
+          device=$(xcrun simctl list devices available | sed -nE 's/.*iPhone.*\(([A-F0-9-]{36})\).*/\1/p' | head -n1)
+          if [ -z "$device" ]; then
+            echo "::error::No available iPhone Simulator was found on this runner"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcrun simctl boot "$device" 2>/dev/null || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" ir.daftar.mobile
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent "$app" out/Daftar-iOS-Simulator.app.zip
+          (cd out && shasum -a 256 *.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daftar-ios-simulator
+          path: daftar/out/
+          if-no-files-found: error
+          retention-days: 14
+
   release:
     name: Publish immutable platform release
-    needs: [changes, verify, windows, linux, build, device]
+    needs: [changes, verify, windows, linux, build, device, macos, ios]
     if: >-
       always() &&
       github.event_name == 'workflow_dispatch' &&
@@ -640,7 +748,8 @@ jobs:
         (inputs.platform == 'web' && needs.verify.result == 'success') ||
         (inputs.platform == 'windows' && needs.windows.result == 'success') ||
         (inputs.platform == 'linux' && needs.linux.result == 'success') ||
-        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success')
+        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success') ||
+        (inputs.platform == 'macos' && needs.macos.result == 'success')
       )
     runs-on: ubuntu-22.04
     permissions:
@@ -664,7 +773,7 @@ jobs:
       - name: Download the selected platform artifact
         uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.platform == 'web' && 'daftar-web-dist' || inputs.platform == 'windows' && 'daftar-windows-installer' || inputs.platform == 'linux' && 'daftar-linux-desktop' || 'daftar-android-apk' }}
+          name: ${{ inputs.platform == 'web' && 'daftar-web-dist' || inputs.platform == 'windows' && 'daftar-windows-installer' || inputs.platform == 'linux' && 'daftar-linux-desktop' || inputs.platform == 'macos' && 'daftar-macos-desktop' || 'daftar-android-apk' }}
           path: daftar/release-assets
 
       - name: Validate version, freeze assets and prepare release metadata
