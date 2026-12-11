@@ -1,10 +1,10 @@
 # وضعیت فعلی پروژه DaftarKar
 
-- آخرین بازبینی: 2026-12-11
+- آخرین بازبینی: 2026-12-12
 - مخزن مرجع: `payamsystem/DaftarKar-Private`
-- شاخه توسعه: `development`
-- آخرین Merge: PR #14، commit `2c7a3fac8dbed87a9b54c59f08864f48cf4bf38a`.
-- وضعیت شاخه‌ها پس از Merge PR #14: `main` و `development` یکسان؛ compare برابر `identical`، ahead=0 و behind=0.
+- شاخه مرجع توسعه: `main` (تنها شاخه دائمی موردنظر؛ پاک‌سازی شاخه‌های قدیمی هنوز انجام نشده است)
+- آخرین Merge: PR #24، commit `c04170ac28e5581f163c73f4e21fb7efa453e146` (Linux AppImage/DEB).
+- وضعیت شاخه‌ها: PR #24 در `main` ادغام شد؛ شاخه‌های قدیمی هنوز وجود دارند و حذف نشده‌اند.
 - PRهای باز در لحظه شروع این مرحله: صفر.
 - PRهای #1 تا #14 ادغام شده‌اند؛ PR #14 صرفاً همگام‌سازی تاریخچه بود.
 - مرحله جاری محصول: مرحله ۱، ممیزی ماژولار؛ هنوز چند تصمیم و ماتریس read/write باز است.
@@ -39,7 +39,7 @@ DaftarKar یک برنامه Offline-first با React/TypeScript/Vite، Dexie/Ind
 | Web/PWA | Vite PWA و Service Worker در سورس وجود دارد؛ استقرار واقعی و آزمون جامع مرورگرهای هدف باقی است |
 | Windows | Tauri 2؛ CI شامل installer، نصب، shortcut، اجرای برنامه بسته‌بندی‌شده، persistence، backup/restore و upgrade |
 | Android | Tauri 2؛ CI شامل APK universal چهار ABI، APK debug برای emulator، کنترل identity/signature و device suite |
-| Linux | build/package و تست نصب/ارتقا تأیید نشده |
+| Linux | Run #167 روی head `57c0a6ce1d16baf1a61304691c92544b5195c600` موفق؛ AppImage و DEB ساخته و smoke-test شدند؛ Release رسمی هنوز ثبت نشده |
 | macOS | build، signing و notarization تأیید نشده |
 | iOS | build/signing روی macOS/Xcode تأیید نشده |
 | Local-first | Dexie/IndexedDB و داده محلی موجود؛ آزمون جامع بازیابی در همه پلتفرم‌ها باقی است |
@@ -152,3 +152,14 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - CI: طبقه‌بندی تغییرات برای Job مستقل Linux گسترش می‌یابد؛ تغییرات Rust و Linux بسته‌بندی Linux را اجرا می‌کنند و تغییرات صرفاً Web/Android/مستندات از ساخت غیرضروری Linux عبور می‌کنند.
 - وضعیت: پیاده‌سازی اولیه در شاخه کاری؛ هنوز CI روی SHA این شاخه و اجرای نصب روی توزیع Linux واقعی تأیید نشده است.
 - محدودیت مدیریت پروژه: ساخت پروژه جدید در Atlassian Projects با پاسخ Access Denied مواجه شد؛ پروژه‌های Jira موجود نیز مرتبط با DaftarKar نبودند و برای جلوگیری از آمیختن کارها استفاده نشدند.
+
+
+## وضعیت پس از ادغام Linux و تصمیم مستقل‌سازی نسخه‌ها — 2026-12-12
+
+- PR [#24](https://github.com/payamsystem/DaftarKar-Private/pull/24) با موفقیت در `main` ادغام شد؛ merge commit: `c04170ac28e5581f163c73f4e21fb7efa453e146`.
+- CI Run [#167](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48873297583) روی head دقیق `57c0a6ce1d16baf1a61304691c92544b5195c600` با نتیجه `success` پایان یافت. این run شامل مسیرهای مشترک و ساخت‌های Windows/Android/Linux بود؛ برای Linux، AppImage و DEB ساخته و smoke-test شدند.
+- سیاست جدید در `PLATFORM_RELEASE_POLICY.md` ثبت شد: یک شاخه دائمی توسعه (`main`)، شش track انتشار مستقل و Sync فقط با دستور صریح مالک.
+- Releaseهای قبلی Web/Windows/Android به‌صورت حدسی pin نشده‌اند؛ commit دقیق استقرار Web و آخرین artifactهای Windows/Android باید از شواهد انتشار استخراج شوند.
+- Linux فعلاً build تأییدشده دارد، نه Release دائمی؛ artifact مربوط به Actions موقتی است و tag/release مستقل هنوز ساخته نشده.
+- شاخه‌های قدیمی هنوز حذف نشده‌اند. پیش از حذف باید commitهای منحصربه‌فرد هر شاخه با `main` مقایسه و حفظ شوند. ابزار فعلی اتصال GitHub عملیات حذف branch/ref و ساخت Release/tag را ارائه نمی‌کند؛ بنابراین این دو عملیات هنوز انجام‌شده محسوب نمی‌شوند.
+- Workflow فعلی هنوز triggerهای قدیمی و رفتار ساخت پلتفرم‌ها را دارد؛ تبدیل آن به CI مشترک بدون build خودکار همه پلتفرم‌ها و workflow انتشار دستیِ تک‌پلتفرمی، مرحله اجرایی بعدی است.
