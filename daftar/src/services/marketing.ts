@@ -87,12 +87,18 @@ async function validateCampaign(input: CampaignInput) {
 }
 
 export async function createCampaign(input: CampaignInput): Promise<Campaign> {
-  const ts = now();
-  const c: Campaign = { id: newId(), ...(await validateCampaign(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
-  await db().advertising_campaigns.add(c);
-  return c;
+  const d = db();
+  return d.transaction('rw', [d.advertising_channels, d.advertising_campaigns], async () => {
+    const ts = now();
+    const c: Campaign = { id: newId(), ...(await validateCampaign(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
+    await d.advertising_campaigns.add(c);
+    return c;
+  });
 }
 
 export async function updateCampaign(id: ID, input: CampaignInput) {
-  await db().advertising_campaigns.update(id, { ...(await validateCampaign(input)), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', [d.advertising_channels, d.advertising_campaigns], async () => {
+    await d.advertising_campaigns.update(id, { ...(await validateCampaign(input)), updatedAt: now() });
+  });
 }

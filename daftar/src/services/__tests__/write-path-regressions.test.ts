@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { addDays, todayISO } from '@/lib/dates';
 import { freshDb } from '@/test/helpers';
-import { convertIdeaToProject, convertIdeaToTask, createIdea, createNote } from '../content';
+import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote, updateAiTool, updateIdea } from '../content';
 import { createInstallmentPlan, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
 import { createProject } from '../projects';
 import { createTransaction } from '../finance';
 import { createCategory, deleteCategory } from '../settings';
+import { createGrowthActivity, updateGrowthActivity } from '../growth';
+import { createCampaign, createChannel, deleteChannel, updateCampaign } from '../marketing';
 import { setPlanReminder } from '../reminders';
 
 let db: DaftarDB;
@@ -135,5 +137,158 @@ describe('installment schedule and payment transactions', () => {
     await expect(payInstallment(installment.id, { amount: installment.amount, date: today, accountId: account.id }))
       .rejects.toThrow('injected reminder failure');
     expect(await db.transactions.where('installmentId').equals(installment.id).count()).toBe(0);
+  });
+});
+
+
+describe('reference validation write transactions', () => {
+  it('serializes Idea creation against category deletion', async () => {
+    const category = await createCategory('idea', 'دسته ایده هم‌زمان');
+    const [created, deleted] = await Promise.allSettled([
+      createIdea({ title: 'ایده هم‌زمان', categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.ideas.get(created.value.id))?.categoryId).toBe(category.id);
+      expect((await db.categories.get(category.id))?.archived).toBe(true);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect(await db.ideas.where('title').equals('ایده هم‌زمان').count()).toBe(0);
+      expect(await db.categories.get(category.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Idea category updates against category deletion', async () => {
+    const idea = await createIdea({ title: 'ایده برای تغییر دسته' });
+    const category = await createCategory('idea', 'دسته تغییر ایده');
+    const [updated, deleted] = await Promise.allSettled([
+      updateIdea(idea.id, { title: idea.title, categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.ideas.get(idea.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect((await db.ideas.get(idea.id))?.categoryId).toBeNull();
+    }
+  });
+
+  it('serializes AI tool creation and category deletion', async () => {
+    const category = await createCategory('aiTool', 'دسته ابزار هم‌زمان');
+    const [created, deleted] = await Promise.allSettled([
+      createAiTool({ name: 'ابزار هم‌زمان', url: 'https://atomic-tool.example', categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.ai_tools.get(created.value.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect((await db.ai_tools.toArray()).filter((tool) => tool.url === 'https://atomic-tool.example')).toHaveLength(0);
+    }
+  });
+
+  it('serializes AI tool updates and category deletion', async () => {
+    const tool = await createAiTool({ name: 'ابزار برای تغییر دسته', url: 'https://update-tool.example' });
+    const category = await createCategory('aiTool', 'دسته تغییر ابزار');
+    const [updated, deleted] = await Promise.allSettled([
+      updateAiTool(tool.id, { name: tool.name, url: tool.url, categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.ai_tools.get(tool.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect((await db.ai_tools.get(tool.id))?.categoryId).toBeNull();
+    }
+  });
+
+  it('prevents concurrent duplicate AI tool URLs after URL normalization', async () => {
+    const results = await Promise.allSettled([
+      createAiTool({ name: 'ابزار اول', url: 'example-ai-tool.com' }),
+      createAiTool({ name: 'ابزار دوم', url: 'https://example-ai-tool.com/' }),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    const tools = await db.ai_tools.toArray();
+    expect(tools).toHaveLength(1);
+    expect(tools[0].url).toBe('https://example-ai-tool.com/');
+  });
+
+  it('serializes Growth activity creation and category deletion', async () => {
+    const category = await createCategory('growth', 'دسته رشد هم‌زمان');
+    const [created, deleted] = await Promise.allSettled([
+      createGrowthActivity({ title: 'فعالیت هم‌زمان', categoryId: category.id, frequency: 'weekly', nextDueDate: date(2) }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.growth_activities.get(created.value.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect(await db.growth_activities.where('title').equals('فعالیت هم‌زمان').count()).toBe(0);
+    }
+  });
+
+  it('serializes Growth activity updates and category deletion', async () => {
+    const activity = await createGrowthActivity({ title: 'فعالیت برای تغییر دسته', frequency: 'weekly', nextDueDate: date(2) });
+    const category = await createCategory('growth', 'دسته تغییر رشد');
+    const [updated, deleted] = await Promise.allSettled([
+      updateGrowthActivity(activity.id, { title: activity.title, categoryId: category.id, frequency: 'weekly', nextDueDate: activity.nextDueDate }),
+      deleteCategory(category.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.growth_activities.get(activity.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect((await db.growth_activities.get(activity.id))?.categoryId).toBeNull();
+    }
+  });
+
+  it('serializes Campaign creation against channel deletion', async () => {
+    const channel = await createChannel({ name: 'کانال هم‌زمان' });
+    const [created, deleted] = await Promise.allSettled([
+      createCampaign({ name: 'کمپین هم‌زمان', channelId: channel.id }),
+      deleteChannel(channel.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted.status).toBe('rejected');
+      expect((await db.advertising_campaigns.get(created.value.id))?.channelId).toBe(channel.id);
+      expect(await db.advertising_channels.get(channel.id)).toBeTruthy();
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: undefined });
+      expect(await db.advertising_campaigns.where('name').equals('کمپین هم‌زمان').count()).toBe(0);
+      expect(await db.advertising_channels.get(channel.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Campaign updates against channel deletion', async () => {
+    const campaign = await createCampaign({ name: 'کمپین برای تغییر کانال' });
+    const channel = await createChannel({ name: 'کانال تغییر کمپین' });
+    const [updated, deleted] = await Promise.allSettled([
+      updateCampaign(campaign.id, { name: campaign.name, channelId: channel.id }),
+      deleteChannel(channel.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(deleted.status).toBe('rejected');
+      expect((await db.advertising_campaigns.get(campaign.id))?.channelId).toBe(channel.id);
+      expect(await db.advertising_channels.get(channel.id)).toBeTruthy();
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: undefined });
+      expect((await db.advertising_campaigns.get(campaign.id))?.channelId).toBeNull();
+      expect(await db.advertising_channels.get(channel.id)).toBeUndefined();
+    }
   });
 });
