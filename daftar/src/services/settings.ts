@@ -64,22 +64,31 @@ export async function categoryUsage(id: ID): Promise<number> {
 
 /** Deletes an unused category; used categories are archived instead so historical records keep their label. */
 export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
-  const used = await categoryUsage(id);
-  if (used > 0) {
-    await updateCategory(id, { archived: true });
-    return 'archived';
-  }
   const d = db();
-  await d.categories.delete(id);
-  const s = await d.app_settings.get('app');
-  if (s) {
-    const patch: Partial<AppSettings> = {};
-    if (s.defaultIncomeCategoryId === id) patch.defaultIncomeCategoryId = null;
-    if (s.defaultExpenseCategoryId === id) patch.defaultExpenseCategoryId = null;
-    if (s.advertisingCategoryId === id) patch.advertisingCategoryId = null;
-    if (Object.keys(patch).length) await d.app_settings.update('app', patch);
-  }
-  return 'deleted';
+  // Usage checks, archive/delete, and settings cleanup must share one read-write
+  // transaction to prevent a concurrent reference from appearing between them.
+  return d.transaction('rw', [
+    d.categories, d.app_settings, d.transactions, d.projects, d.customers,
+    d.growth_activities, d.ai_tools, d.ideas, d.notes, d.tasks,
+  ], async () => {
+    const category = await d.categories.get(id);
+    assert(category, 'دسته پیدا نشد.');
+    const used = await categoryUsage(id);
+    if (used > 0) {
+      await d.categories.update(id, { archived: true, updatedAt: now() });
+      return 'archived';
+    }
+    await d.categories.delete(id);
+    const settings = await d.app_settings.get('app');
+    if (settings) {
+      const patch: Partial<AppSettings> = {};
+      if (settings.defaultIncomeCategoryId === id) patch.defaultIncomeCategoryId = null;
+      if (settings.defaultExpenseCategoryId === id) patch.defaultExpenseCategoryId = null;
+      if (settings.advertisingCategoryId === id) patch.advertisingCategoryId = null;
+      if (Object.keys(patch).length) await d.app_settings.update('app', patch);
+    }
+    return 'deleted';
+  });
 }
 
 export async function reorderCategories(ids: ID[]) {
