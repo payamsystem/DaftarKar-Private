@@ -79,10 +79,11 @@ export function classifyChanges({ files, event, ref, platform }) {
   const skipNativeForWebPullRequest = event === 'pull_request' && webOnly;
   const targetedMacosPush = event === 'push' && ref === 'refs/heads/main' && files.some(isMacos);
   const targetedIosPush = event === 'push' && ref === 'refs/heads/main' && files.some(isIos);
+  const applePlatformChange = files.some(isMacos) || files.some(isIos);
 
   return {
     docs_only: docsOnly,
-    run_web: !docsOnly && webTouched,
+    run_web: !docsOnly && (webTouched || applePlatformChange),
     run_web_e2e: !docsOnly && webE2E,
     run_web_build: !docsOnly && webTouched,
     run_windows: !docsOnly && !androidOnly && !linuxOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
