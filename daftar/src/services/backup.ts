@@ -403,16 +403,30 @@ async function prepareMerge(tables: Record<DataTableName, Row[]>): Promise<Recor
     }
   }
   const out = {} as Record<DataTableName, Row[]>;
+  const activityEntityTable: Partial<Record<string, DataTableName>> = {
+    account: 'accounts',
+    category: 'categories',
+    channel: 'advertising_channels',
+    installment: 'installments',
+  };
   for (const t of DATA_TABLES) {
     const fks = FK[t] ?? [];
     out[t] = (tables[t] ?? [])
       .filter((r) => !dropped.has(`${t}:${r.id}`))
       .map((r) => {
-        if (!fks.length) return r;
         const copy = { ...r };
         for (const [col] of fks) {
           const v = copy[col];
           if (typeof v === 'string' && remap.has(v)) copy[col] = remap.get(v);
+        }
+        // activity_log.entityId is polymorphic rather than a normal FK.
+        // Keep it aligned when a unique-key collision remaps its referenced row.
+        if (t === 'activity_log') {
+          const target = activityEntityTable[String(copy.entityType)];
+          const entityId = copy.entityId;
+          if (target && typeof entityId === 'string' && remap.has(entityId)) {
+            copy.entityId = remap.get(entityId);
+          }
         }
         return copy;
       });
