@@ -189,7 +189,7 @@ describe('reference validation write transactions', () => {
       expect((await db.ai_tools.get(created.value.id))?.categoryId).toBe(category.id);
     } else {
       expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
-      expect(await db.ai_tools.where('url').equals('https://atomic-tool.example').count()).toBe(0);
+      expect((await db.ai_tools.toArray()).filter((tool) => tool.url === 'https://atomic-tool.example')).toHaveLength(0);
     }
   });
 
@@ -210,12 +210,15 @@ describe('reference validation write transactions', () => {
     }
   });
 
-  it('prevents concurrent duplicate AI tool URLs', async () => {
-    const input = { name: 'ابزار تکراری', url: 'https://duplicate-tool.example' };
-    const results = await Promise.allSettled([createAiTool(input), createAiTool(input)]);
+  it('prevents concurrent duplicate AI tool URLs after URL normalization', async () => {
+    const results = await Promise.allSettled([
+      createAiTool({ name: 'ابزار اول', url: 'example-ai-tool.com' }),
+      createAiTool({ name: 'ابزار دوم', url: 'https://example-ai-tool.com/' }),
+    ]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
-    expect(await db.ai_tools.where('url').equals(input.url).count()).toBe(1);
+    const tools = await db.ai_tools.toArray();
+    expect(tools.filter((tool) => tool.url === 'https://example-ai-tool.com')).toHaveLength(1);
   });
 
   it('serializes Growth activity creation and category deletion', async () => {
