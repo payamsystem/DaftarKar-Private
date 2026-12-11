@@ -21,9 +21,12 @@ serde = { version = "1", features = ["derive"] }
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
 
-# Android only: local notifications scheduled by the system, and writing to the document the user picks
+# Android only: local notifications scheduled by the system.
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-notification = "2"
+
+# Mobile platforms: writing to the document selected by the native file picker.
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-fs = "2"
 
 [profile.release]
