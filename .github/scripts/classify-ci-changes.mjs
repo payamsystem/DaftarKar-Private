@@ -80,6 +80,7 @@ export function classifyChanges({ files, event, ref, platform }) {
   const targetedMacosPush = event === 'push' && ref === 'refs/heads/main' && files.some(isMacos);
   const targetedIosPush = event === 'push' && ref === 'refs/heads/main' && files.some(isIos);
   const applePlatformChange = files.some(isMacos) || files.some(isIos);
+  const sharedAppleChange = files.some(path => path.startsWith('daftar/apple-e2e/'));
 
   return {
     docs_only: docsOnly,
@@ -89,8 +90,8 @@ export function classifyChanges({ files, event, ref, platform }) {
     run_windows: !docsOnly && !androidOnly && !linuxOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
     run_android: !docsOnly && !desktopOnly && !linuxOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
     run_linux: !docsOnly && !androidOnly && !macosOnly && !iosOnly && platformPushAllowed && !skipNativeForWebPullRequest,
-    run_macos: !docsOnly && !iosOnly && (targetedMacosPush || (platformPushAllowed && !androidOnly && !linuxOnly && !desktopOnly && !skipNativeForWebPullRequest)),
-    run_ios: !docsOnly && !macosOnly && (targetedIosPush || (platformPushAllowed && !androidOnly && !linuxOnly && !desktopOnly && !skipNativeForWebPullRequest)),
+    run_macos: !docsOnly && (targetedMacosPush || sharedAppleChange || (!iosOnly && platformPushAllowed && !androidOnly && !linuxOnly && !desktopOnly && !skipNativeForWebPullRequest)),
+    run_ios: !docsOnly && (targetedIosPush || sharedAppleChange || (!macosOnly && platformPushAllowed && !androidOnly && !linuxOnly && !desktopOnly && !skipNativeForWebPullRequest)),
   };
 }
 
