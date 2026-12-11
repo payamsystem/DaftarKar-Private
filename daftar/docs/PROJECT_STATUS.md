@@ -4,7 +4,7 @@
 - مخزن مرجع: `payamsystem/DaftarKar-Private`
 - شاخه مرجع توسعه: `main` (تنها شاخه دائمی موردنظر؛ پاک‌سازی شاخه‌های قدیمی هنوز انجام نشده است)
 - آخرین Merge: PR #24، commit `c04170ac28e5581f163c73f4e21fb7efa453e146` (Linux AppImage/DEB).
-- وضعیت شاخه‌ها: PR #24 در `main` ادغام شد؛ شاخه‌های قدیمی هنوز وجود دارند و حذف نشده‌اند.
+- وضعیت شاخه‌ها: ۱۸ شاخه ممیزی شدند؛ ۹ شاخه فقط عقب‌تر از main هستند و ۹ شاخه commitهای تاریخی منحصربه‌فرد اما تغییرات محتوایی منسوخ/جایگزین‌شده دارند. حذف فیزیکی هنوز انجام نشده است؛ جزئیات در `BRANCH_AUDIT_2026-12-12.md`.
 - PRهای باز در لحظه شروع این مرحله: صفر.
 - PRهای #1 تا #14 ادغام شده‌اند؛ PR #14 صرفاً همگام‌سازی تاریخچه بود.
 - مرحله جاری محصول: مرحله ۱، ممیزی ماژولار؛ هنوز چند تصمیم و ماتریس read/write باز است.
@@ -162,4 +162,5 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - Releaseهای قبلی Web/Windows/Android به‌صورت حدسی pin نشده‌اند؛ commit دقیق استقرار Web و آخرین artifactهای Windows/Android باید از شواهد انتشار استخراج شوند.
 - Linux فعلاً build تأییدشده دارد، نه Release دائمی؛ artifact مربوط به Actions موقتی است و tag/release مستقل هنوز ساخته نشده.
 - شاخه‌های قدیمی هنوز حذف نشده‌اند. پیش از حذف باید commitهای منحصربه‌فرد هر شاخه با `main` مقایسه و حفظ شوند. ابزار فعلی اتصال GitHub عملیات حذف branch/ref و ساخت Release/tag را ارائه نمی‌کند؛ بنابراین این دو عملیات هنوز انجام‌شده محسوب نمی‌شوند.
-- Workflow به‌روزرسانی شد: push فقط روی `main` trigger می‌شود؛ push روی `main` بسته‌های native را نمی‌سازد؛ `workflow_dispatch` برای Web/Windows/Linux/Android ورودی اجباری `platform` و `source_ref` دارد و فقط همان پلتفرم را انتخاب می‌کند. macOS/iOS هنوز job ساخت ندارند. اعتبارسنجی این تغییر در Run #176 در حال اجراست؛ تا پایان آن، تغییر workflow تأییدشده نهایی محسوب نمی‌شود.
+- Workflow به‌روزرسانی شد: push فقط روی `main` trigger می‌شود و بسته‌های native را نمی‌سازد. در `workflow_dispatch` فقط پلتفرم انتخاب‌شده artifact می‌سازد؛ بررسی‌های مشترک حفظ شده‌اند و Web E2E/build فقط برای انتخاب Web اجرا می‌شود. `source_ref` باید SHA کامل ۴۰ کاراکتری از commit موجود در `main` باشد. macOS/iOS هنوز job ساخت ندارند.
+- CI Run [#185](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48881554038) روی commit `f3d355b5d368b22e2bfda03accb04ecc0c293389` با نتیجه `success` پایان یافت: classifier و shared checks موفق؛ ساخت Web و تمام بسته‌های native به‌درستی skip شدند.
