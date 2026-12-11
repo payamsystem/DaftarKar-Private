@@ -231,7 +231,12 @@ export async function createNote(input: NoteInput): Promise<Note> {
 }
 
 export async function updateNote(id: ID, input: NoteInput) {
-  await db().notes.update(id, { ...(await validateNote(input)), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', [d.notes, d.categories, d.customers, d.projects, d.ideas], async () => {
+    const current = await d.notes.get(id);
+    assert(current && !current.deletedAt, 'یادداشت پیدا نشد.');
+    await d.notes.update(id, { ...(await validateNote(input)), updatedAt: now() });
+  });
 }
 
 export async function toggleNotePinned(id: ID) {
