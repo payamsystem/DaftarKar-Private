@@ -150,9 +150,11 @@ test('Missing manual selection, empty diffs and unknown paths fail closed', () =
 
 test('Platform-specific main pushes trigger only their selected Apple build', () => {
   const mac = classify(['daftar/src-tauri/tauri.macos.conf.json'], 'push', 'refs/heads/main');
+  assert.equal(mac.run_web, true);
   assert.equal(mac.run_macos, true);
   assert.equal(mac.run_ios, false);
   const ios = classify(['daftar/src-tauri/tauri.ios.conf.json'], 'push', 'refs/heads/main');
+  assert.equal(ios.run_web, true);
   assert.equal(ios.run_ios, true);
   assert.equal(ios.run_macos, false);
 });
