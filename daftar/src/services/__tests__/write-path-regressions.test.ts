@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { addDays, todayISO } from '@/lib/dates';
 import { freshDb } from '@/test/helpers';
-import { convertIdeaToProject, convertIdeaToTask, createIdea, createNote } from '../content';
+import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote } from '../content';
 import { createInstallmentPlan, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
 import { createProject } from '../projects';
 import { createTransaction } from '../finance';
@@ -15,6 +15,40 @@ const date = (days: number) => addDays(today, days);
 
 beforeEach(async () => {
   db = await freshDb();
+});
+
+
+describe('idea category transaction', () => {
+  it('serializes idea creation with category deletion to prevent dangling references', async () => {
+    const category = await createCategory('idea', 'دسته ایده هم‌زمان');
+    const [ideaResult, deleteResult] = await Promise.allSettled([
+      createIdea({ title: 'ایده هم‌زمان', categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    expect(deleteResult.status).toBe('fulfilled');
+    if (ideaResult.status === 'fulfilled') {
+      expect(deleteResult.value).toBe('archived');
+      expect((await db.categories.get(category.id))?.archived).toBe(true);
+      expect((await db.ideas.get(ideaResult.value.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleteResult.value).toBe('deleted');
+      expect(await db.ideas.count()).toBe(0);
+    }
+  });
+});
+
+describe('AI tool uniqueness transaction', () => {
+  it('allows only one concurrent create for the same normalized URL', async () => {
+    const results = await Promise.allSettled([
+      createAiTool({ name: 'ابزار اول', url: 'example-ai-tool.com' }),
+      createAiTool({ name: 'ابزار دوم', url: 'https://example-ai-tool.com/' }),
+    ]);
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect(await db.ai_tools.count()).toBe(1);
+  });
 });
 
 describe('category deletion transaction', () => {
