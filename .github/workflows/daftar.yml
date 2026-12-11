@@ -20,6 +20,15 @@ on:
         description: Full 40-character commit SHA already merged into main (immutable pin)
         required: true
         type: string
+      publish_release:
+        description: Publish an immutable GitHub Release after the selected platform passes all checks
+        required: true
+        type: boolean
+        default: false
+      release_version:
+        description: Exact package version (Web/Windows/Linux) or Android versionName; required when publish_release is true
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -599,3 +608,119 @@ jobs:
           name: daftar-android-device-results
           path: daftar/android-e2e/results/
           if-no-files-found: ignore
+  release:
+    name: Publish immutable platform release
+    needs: [changes, verify, windows, linux, build, device]
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.publish_release == true &&
+      needs.changes.result == 'success' &&
+      needs.verify.result == 'success' &&
+      (
+        (inputs.platform == 'web' && needs.verify.result == 'success') ||
+        (inputs.platform == 'windows' && needs.windows.result == 'success') ||
+        (inputs.platform == 'linux' && needs.linux.result == 'success') ||
+        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success')
+      )
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 0
+
+      - name: Require a production-signed Android APK
+        if: inputs.platform == 'android'
+        env:
+          SIGNING_STATUS: ${{ needs.build.outputs.signing }}
+        run: |
+          if [ "$SIGNING_STATUS" != "release" ]; then
+            echo "::error::Android publishing requires the configured production signing key. The build was only a testing artifact."
+            exit 1
+          fi
+
+      - name: Download the selected platform artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.platform == 'web' && 'daftar-web-dist' || inputs.platform == 'windows' && 'daftar-windows-installer' || inputs.platform == 'linux' && 'daftar-linux-desktop' || 'daftar-android-apk' }}
+          path: release-assets
+
+      - name: Validate version, freeze assets and prepare release metadata
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          VERSION: ${{ inputs.release_version }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          SIGNING_STATUS: ${{ needs.build.outputs.signing }}
+          ANDROID_VERSION_NAME: ${{ env.ANDROID_VERSION_NAME }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::release_version must be an exact MAJOR.MINOR.PATCH version."
+            exit 1
+          fi
+          if [ "$PLATFORM" = "android" ]; then
+            expected="$ANDROID_VERSION_NAME"
+          else
+            expected="$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")"
+          fi
+          if [ "$VERSION" != "$expected" ]; then
+            echo "::error::Requested release version $VERSION does not match the built app version $expected."
+            exit 1
+          fi
+
+          if [ "$PLATFORM" = "android" ]; then
+            find release-assets -type f \( -name '*-debug.apk' -o -name '*test-signed*' \) -delete
+          fi
+          find release-assets -type f \( -name 'SHA256SUMS.txt' -o -name '*.sha256' \) -delete
+          if ! find release-assets -type f -print -quit | grep -q .; then
+            echo "::error::No release files were downloaded."
+            exit 1
+          fi
+
+          TAG="$PLATFORM/v$VERSION"
+          existing="$RUNNER_TEMP/existing-tag.txt"
+          set +e
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" > "$existing"
+          tag_status=$?
+          set -e
+          if [ "$tag_status" -eq 0 ]; then
+            echo "::error::Tag $TAG already exists. Published versions are immutable; choose a new version."
+            exit 1
+          elif [ "$tag_status" -ne 2 ]; then
+            echo "::error::Could not verify whether tag $TAG exists (git ls-remote exit $tag_status)."
+            exit 1
+          fi
+
+          {
+            echo "Platform: $PLATFORM"
+            echo "Version: $VERSION"
+            echo "Tag: $TAG"
+            echo "Source commit: $SOURCE_REF"
+            echo "Workflow run: $GITHUB_RUN_ID"
+            echo "Android signing: ${SIGNING_STATUS:-not-applicable}"
+            echo "Built from the selected immutable source commit."
+          } > release-assets/RELEASE-METADATA.txt
+          (
+            cd release-assets
+            find . -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          )
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$PLATFORM v$VERSION" >> "$GITHUB_ENV"
+
+      - name: Publish immutable GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ inputs.source_ref }}
+          name: ${{ env.RELEASE_TITLE }}
+          body_path: release-assets/RELEASE-METADATA.txt
+          files: release-assets/**
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+          make_latest: false
+          token: ${{ secrets.GITHUB_TOKEN }}
+
