@@ -267,6 +267,24 @@ jobs:
             echo "::error::Tauri did not produce a Debian package"
             exit 1
           fi
+
+          # Keep the Debian package identifier machine-safe while preserving the Persian launcher name.
+          package_name=$(dpkg-deb -f "${debs[0]}" Package)
+          if [ "$package_name" != "daftar-kar" ]; then
+            echo "::error::Unexpected Debian package name: $package_name"
+            exit 1
+          fi
+          deb_root=$(mktemp -d)
+          dpkg-deb -x "${debs[0]}" "$deb_root"
+          desktop_file=$(find "$deb_root" -type f -name '*.desktop' -print -quit)
+          if [ -z "$desktop_file" ] || ! grep -Fxq 'Name=دفتر کار' "$desktop_file" || ! grep -Fxq 'Name[fa]=دفتر کار' "$desktop_file"; then
+            echo "::error::The Debian launcher does not preserve the Persian display name"
+            find "$deb_root" -type f -name '*.desktop' -print -exec cat {} \;
+            exit 1
+          fi
+          rm -rf "$deb_root"
+          echo "Verified Debian package identity ($package_name) and Persian desktop display name."
+
           mkdir -p out
           cp "${appimages[@]}" "${debs[@]}" out/
           chmod +x out/*.AppImage
