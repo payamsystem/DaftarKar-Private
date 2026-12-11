@@ -92,6 +92,15 @@ jobs:
       - run: npm run build
         if: needs.changes.outputs.docs_only != 'true'
 
+      - name: Upload deployable Web/PWA artifact
+        if: needs.changes.outputs.docs_only != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftar-web-dist
+          path: daftar/dist/
+          if-no-files-found: error
+          retention-days: 14
+
   windows:
     needs: [changes, verify]
     if: needs.changes.outputs.run_windows == 'true'
