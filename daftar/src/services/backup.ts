@@ -415,7 +415,7 @@ const UNIQUE_KEYS: Partial<Record<DataTableName, (r: Row) => string>> = {
  */
 async function prepareMerge(tables: Record<DataTableName, Row[]>): Promise<Record<DataTableName, Row[]>> {
   const d = db();
-  const remap = new Map<string, string>();
+  const remap = new Map<string, string>(); // keyed by referenced table + source id
   const dropped = new Set<string>();
   for (const [t, keyOf] of Object.entries(UNIQUE_KEYS) as [DataTableName, (r: Row) => string][]) {
     const existing = (await (d[t] as Table).toArray()) as Row[];
@@ -423,7 +423,7 @@ async function prepareMerge(tables: Record<DataTableName, Row[]>): Promise<Recor
     for (const r of tables[t] ?? []) {
       const o = owner.get(keyOf(r));
       if (o && o !== r.id) {
-        remap.set(r.id as string, o);
+        remap.set(`${t}:${r.id}`, o);
         dropped.add(`${t}:${r.id}`);
       }
     }
@@ -441,18 +441,18 @@ async function prepareMerge(tables: Record<DataTableName, Row[]>): Promise<Recor
       .filter((r) => !dropped.has(`${t}:${r.id}`))
       .map((r) => {
         const copy = { ...r };
-        for (const [col] of fks) {
+        for (const [col, ref] of fks) {
           const v = copy[col];
-          if (typeof v === 'string' && remap.has(v)) copy[col] = remap.get(v);
+          const mapped = typeof v === 'string' ? remap.get(`${ref}:${v}`) : undefined;
+          if (mapped) copy[col] = mapped;
         }
         // activity_log.entityId is polymorphic rather than a normal FK.
         // Keep it aligned when a unique-key collision remaps its referenced row.
         if (t === 'activity_log') {
           const target = activityEntityTable[String(copy.entityType)];
           const entityId = copy.entityId;
-          if (target && typeof entityId === 'string' && remap.has(entityId)) {
-            copy.entityId = remap.get(entityId);
-          }
+          const mapped = target && typeof entityId === 'string' ? remap.get(`${target}:${entityId}`) : undefined;
+          if (mapped) copy.entityId = mapped;
         }
         return copy;
       });
