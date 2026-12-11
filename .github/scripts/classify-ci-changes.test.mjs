@@ -12,13 +12,16 @@ test('Markdown-only changes run whitespace validation and skip builds/tests', ()
   });
 });
 
-test('Web source changes run web checks, browser E2E and web build, not platform builds', () => {
+test('Web-only pull requests run web checks and build, while native packaging is deferred to main', () => {
   const result = classify(['daftar/src/pages/Dashboard.tsx']);
   assert.equal(result.run_web, true);
   assert.equal(result.run_web_e2e, true);
   assert.equal(result.run_web_build, true);
-  assert.equal(result.run_windows, true);
-  assert.equal(result.run_android, true);
+  assert.equal(result.run_windows, false);
+  assert.equal(result.run_android, false);
+  const mainPush = classify(['daftar/src/pages/Dashboard.tsx'], 'push', 'refs/heads/main');
+  assert.equal(mainPush.run_windows, true);
+  assert.equal(mainPush.run_android, true);
 });
 
 test('Android-only changes skip web and Windows work', () => {
