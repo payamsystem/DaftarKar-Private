@@ -5,6 +5,25 @@
 - دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
 - محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
 
+## وضعیت پس از بازبینی سورس جاری — 2026-12-12
+
+این بازبینی، یافته‌های قدیمی را با فایل‌های فعلی `main` تطبیق داد. صرف وجود تست یا transaction به‌تنهایی به معنی فعال بودن Sync نیست.
+
+| یافته | وضعیت فعلی در سورس | شواهد فعلی | نتیجه |
+|---|---|---|---|
+| F2-01 حذف Category | اصلاح شده | `settings.ts::deleteCategory` اکنون usage check، حذف/آرشیو و پاک‌سازی `app_settings` را در یک Dexie read-write transaction شامل تمام جدول‌های مرجع اجرا می‌کند. | متن قدیمی F2-01 دیگر توصیف کد فعلی نیست. تست rollback و رقابت create/update در `write-path-regressions.test.ts` موجود است. |
+| F2-02 همگام‌سازی Reminder اقساط | اصلاح شده در مسیرهای بررسی‌شده | `obligations.ts`: `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` هرکدام `reminders` را در scope تراکنش قرار می‌دهند و `syncPlanReminder` را داخل همان تراکنش اجرا می‌کنند. | تست‌های rollback برای شکست reminder در فایل regression موجودند. همه callsiteهای غیرمستقیم هنوز نیازمند AST audit هستند. |
+| F2-03 validation و write مرجع | نمونه‌های ثبت‌شده اصلاح شده‌اند؛ بررسی کامل باقی است | `growth.ts` create/update با `categories` و `growth_activities` transaction دارند؛ `marketing.ts` create/update کمپین با channel و campaign در transaction است؛ `content.ts` create/update Idea و AI tool نیز category و مقصد را در transaction بررسی می‌کنند. | ادعای رفع کامل تمام reference raceها نمی‌شود؛ direct DB access و مسیرهای update/delete باید در AST audit پوشش داده شوند. |
+| F2-04 Sync end-to-end | باز و مسدودکننده ادعای Sync | `executeLocalCommand` تنها helper محلی transactional است؛ سرویس‌های تجاری به آن متصل نیستند و transport/pull/conflict flow در محصول حاضر نیست. | Sync عملیاتی وجود ندارد؛ نباید روی دستگاه دوم یا سرور به‌عنوان قابلیت موجود معرفی شود. |
+| F2-05 notification_state | تعیین تکلیف نشده | جدول در schema و backup هست، اما scheduler از localStorage استفاده می‌کند و مصرف‌کننده مستقیم شناخته‌شده نیست. | حذف یا مهاجرت ممنوع تا بررسی callsite و سازگاری backup تمام شود. |
+| F2-06 تبدیل Idea و Note | اصلاح شده | `content.ts` اکنون تبدیل Idea به Project/Task را در transaction بیرونی شامل جدول‌های nested service انجام می‌دهد؛ `createNote` نیز Note و Activity Log را در یک transaction می‌نویسد. | تست rollback برای شکست log/back-reference در `write-path-regressions.test.ts` موجود است. |
+| F2-07 وابستگی Domain به Store | باز، کم‌اولویت | `domain/calendar.ts` و `domain/search.ts` هنوز type-only از `store/data.ts` نوع می‌گیرند. | refactor قرارداد read model پس از تکمیل AST و consumer inventory انجام شود. |
+
+### محدودیت اعتبار این بازبینی
+- این تطبیق، بررسی هدفمند فایل‌های مرتبط با F2-01 تا F2-07 است، نه اجرای کامل تست‌ها روی همین commit.
+- تست‌های regression در repository موجودند؛ اجرای آن‌ها باید در یک CI مربوط به تغییر کد انجام شود، نه با اجرای docs-only.
+- وضعیت F2-03 فقط درباره نمونه‌های نام‌برده‌شده در جدول است و جایگزین اسکن AST تمام مسیرهای write نیست.
+
 ## ۱. روش و قواعد تفسیر
 
 1. schema واقعی از `src/db/db.ts` استخراج شد؛ نوع TypeScript به‌تنهایی وجود جدول را اثبات نمی‌کند.
@@ -18,7 +37,7 @@
 | جدول | مالک نوشتن اصلی / مسیرهای write شناسایی‌شده | خواندن و وابستگی‌های مهم | وضعیت / نکته |
 |---|---|---|---|
 | `app_settings` | `services/settings.ts`، `db/defaults.ts`؛ حذف حساب در `services/finance.ts` مقدار پیش‌فرض را اصلاح می‌کند؛ Backup import/replace | `store/data.ts` و `useSettings`؛ تنظیمات فرم‌ها، اعلان و ظاهر | جدول ترکیبی workspace/device؛ تفکیک فیلدها در Sync matrix پیشنهاد شده است. |
-| `categories` | `services/settings.ts`، `db/defaults.ts`، seed غیرمستقیم از defaults؛ Backup | اعتبارسنجی Finance، Projects/Tasks، Growth، Ideas/Notes/AI tools؛ گزارش‌ها و برچسب‌ها | حذف فیزیکی دارد؛ check استفاده و حذف/اصلاح تنظیمات در تراکنش واحد نیست (یافته F2-01). |
+| `categories` | `services/settings.ts`، `db/defaults.ts`، seed غیرمستقیم از defaults؛ Backup | اعتبارسنجی Finance، Projects/Tasks، Growth، Ideas/Notes/AI tools؛ گزارش‌ها و برچسب‌ها | `deleteCategory` در سورس جاری check استفاده، حذف/آرشیو و پاک‌سازی تنظیمات را در transaction واحد انجام می‌دهد؛ تست regression دارد. |
 | `accounts` | `services/finance.ts`، `db/defaults.ts`؛ seed حساب‌های نمایشی را update/create می‌کند؛ Backup | مانده و تراکنش‌ها، گزارش مالی، فرم‌های پرداخت | حذف حساب دارای تراکنش در تراکنش چندجدولی محافظت شده است. |
 | `transactions` | `services/finance.ts`؛ پرداخت تعهد و قسط از مسیر `obligations.ts` با فراخوانی finance؛ Backup | مانده حساب، تعهد/اقساط، پروژه/مشتری، کمپین و گزارش‌ها | soft-delete و restore از سرویس finance؛ تغییرات مرتبط با اقساط در بعضی مسیرها reminder را نیز sync می‌کند. |
 | `obligations` | `services/obligations.ts`؛ seed | `domain/obligations.ts`، پرداخت‌ها از `transactions`، مشتری/پروژه، Reminder و گزارش مالی | create/update چندجدولی؛ تغییر cancel فعلاً تک‌جدولی است. |
