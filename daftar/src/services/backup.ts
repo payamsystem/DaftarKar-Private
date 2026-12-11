@@ -57,6 +57,12 @@ export interface ValidationResult {
 
 /** foreign keys checked during import: table → [column, referenced table] */
 const FK: Partial<Record<DataTableName, [string, DataTableName][]>> = {
+  app_settings: [
+    ['defaultIncomeCategoryId', 'categories'],
+    ['defaultExpenseCategoryId', 'categories'],
+    ['defaultAccountId', 'accounts'],
+    ['advertisingCategoryId', 'categories'],
+  ],
   transactions: [
     ['accountId', 'accounts'],
     ['toAccountId', 'accounts'],
