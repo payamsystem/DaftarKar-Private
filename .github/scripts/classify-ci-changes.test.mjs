@@ -8,7 +8,7 @@ const classify = (files, event = 'pull_request', ref = 'refs/pull/12/merge', pla
 test('Markdown-only changes run whitespace validation and skip builds/tests', () => {
   assert.deepEqual(classify(['daftar/docs/ROADMAP.md', 'README.md']), {
     docs_only: true, run_web: false, run_web_e2e: false, run_web_build: false,
-    run_windows: false, run_android: false, run_linux: false,
+    run_windows: false, run_android: false, run_linux: false, run_macos: false, run_ios: false,
   });
 });
 
@@ -63,6 +63,8 @@ test('Mixed documentation and application changes retain relevant checks', () =>
   assert.equal(result.run_windows, false);
   assert.equal(result.run_android, false);
   assert.equal(result.run_linux, false);
+  assert.equal(result.run_macos, false);
+  assert.equal(result.run_ios, false);
 });
 
 test('Dependency and shared Tauri configuration changes fail closed to full validation', () => {
@@ -74,6 +76,8 @@ test('Dependency and shared Tauri configuration changes fail closed to full vali
     assert.equal(result.run_windows, true, path);
     assert.equal(result.run_android, true, path);
     assert.equal(result.run_linux, true, path);
+    assert.equal(result.run_macos, true, path);
+    assert.equal(result.run_ios, true, path);
   }
 });
 
@@ -103,7 +107,7 @@ test('CI control-plane plus documentation changes skip product builds and retain
 });
 
 test('Manual dispatch builds only the explicitly selected supported platform', () => {
-  for (const platform of ['web', 'windows', 'linux', 'android']) {
+  for (const platform of ['web', 'windows', 'linux', 'android', 'macos', 'ios']) {
     const result = classify([], 'workflow_dispatch', 'refs/heads/main', platform);
     assert.equal(result.run_web, true);
     assert.equal(result.run_web_e2e, platform === 'web');
@@ -111,6 +115,8 @@ test('Manual dispatch builds only the explicitly selected supported platform', (
     assert.equal(result.run_windows, platform === 'windows');
     assert.equal(result.run_linux, platform === 'linux');
     assert.equal(result.run_android, platform === 'android');
+    assert.equal(result.run_macos, platform === 'macos');
+    assert.equal(result.run_ios, platform === 'ios');
   }
 });
 
@@ -121,10 +127,14 @@ test('Missing manual selection, empty diffs and unknown paths fail closed', () =
     assert.equal(result.run_windows, true);
     assert.equal(result.run_android, true);
     assert.equal(result.run_linux, true);
+    assert.equal(result.run_macos, true);
+    assert.equal(result.run_ios, true);
   }
   const unknown = classify(['unexpected/root/path.txt']);
   assert.equal(unknown.run_web, true);
   assert.equal(unknown.run_windows, true);
   assert.equal(unknown.run_android, true);
   assert.equal(unknown.run_linux, true);
+  assert.equal(unknown.run_macos, true);
+  assert.equal(unknown.run_ios, true);
 });
