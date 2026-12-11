@@ -28,6 +28,9 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
+      run_web: ${{ steps.classify.outputs.run_web }}
+      run_web_e2e: ${{ steps.classify.outputs.run_web_e2e }}
+      run_web_build: ${{ steps.classify.outputs.run_web_build }}
       run_windows: ${{ steps.classify.outputs.run_windows }}
       run_android: ${{ steps.classify.outputs.run_android }}
     steps:
@@ -66,41 +69,41 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: git diff --check "$BASE_SHA" "$HEAD_SHA"
       - uses: actions/setup-node@v4
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: daftar/package-lock.json
       - run: npm ci
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web == 'true'
       - run: npm run typecheck
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web == 'true'
       - name: Audit TypeScript module imports
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web == 'true'
         run: npm run audit:modules
       - run: npm run lint
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web == 'true'
       - run: npm test
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web == 'true'
       - run: npx playwright install --with-deps chromium
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web_e2e == 'true'
       - name: Browser E2E (desktop and phone-sized)
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web_e2e == 'true'
         run: npm run test:e2e
         env:
           CI: '1'
       - run: npm run build
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web_build == 'true'
 
       - name: Include and verify cPanel rewrite rules
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web_build == 'true'
         run: |
           cp public/.htaccess dist/.htaccess
           test -s dist/.htaccess
           echo 'Verified dist/.htaccess is present in the deployable output.'
 
       - name: Upload deployable Web/PWA artifact
-        if: needs.changes.outputs.docs_only != 'true'
+        if: needs.changes.outputs.run_web_build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: daftar-web-dist
