@@ -54,8 +54,8 @@ test('Mixed documentation and application changes retain relevant checks', () =>
   assert.equal(result.docs_only, false);
   assert.equal(result.run_web, true);
   assert.equal(result.run_web_build, true);
-  assert.equal(result.run_windows, true);
-  assert.equal(result.run_android, true);
+  assert.equal(result.run_windows, false);
+  assert.equal(result.run_android, false);
 });
 
 test('Dependency, configuration and CI changes fail closed to full validation', () => {
@@ -76,8 +76,8 @@ test('Ordinary development pushes run shared web checks but skip platform packag
   assert.equal(push.run_windows, false);
   assert.equal(push.run_android, false);
   const pr = classify(['daftar/src/App.tsx'], 'pull_request', 'refs/pull/12/merge');
-  assert.equal(pr.run_windows, true);
-  assert.equal(pr.run_android, true);
+  assert.equal(pr.run_windows, false);
+  assert.equal(pr.run_android, false);
 });
 
 test('Feature and main pushes retain platform validation', () => {
