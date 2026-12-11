@@ -142,3 +142,13 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - Dexie schema نسخه 2 است؛ `DB_SCHEMA_VERSION` فعلی در واقع نسخهٔ فرمت Backup است و با Dexie migration version یکی نیست. نام‌گذاری آن نیازمند شفاف‌سازی است.
 - CI فعلی فقط Web، Windows و Android را پوشش می‌دهد؛ Linux/macOS/iOS و Backend cPanel هنوز تأیید عملیاتی نشده‌اند.
 - جزئیات شواهد و اولویت‌های اصلاح در `DEEP_AUDIT_2026-12-11.md` ثبت شده است.
+
+
+## شروع فاز Linux — 2026-12-11
+
+- شاخه کاری: `feature/linux-desktop-build`، منشعب از `main`.
+- ممیزی سورس: پروژه از Tauri 2 استفاده می‌کند؛ `tauri.conf.json` فعلی فقط `nsis` را هدف گرفته و dependencyهای Rust موجود برای Linux قابل ارزیابی هستند.
+- تصمیم فنی: از فایل پلتفرمی `tauri.linux.conf.json` استفاده می‌شود تا هدف‌های AppImage و DEB فقط برای Linux فعال شوند و تنظیمات NSIS ویندوز تغییر نکند.
+- CI: طبقه‌بندی تغییرات برای Job مستقل Linux گسترش می‌یابد؛ تغییرات Rust و Linux بسته‌بندی Linux را اجرا می‌کنند و تغییرات صرفاً Web/Android/مستندات از ساخت غیرضروری Linux عبور می‌کنند.
+- وضعیت: پیاده‌سازی اولیه در شاخه کاری؛ هنوز CI روی SHA این شاخه و اجرای نصب روی توزیع Linux واقعی تأیید نشده است.
+- محدودیت مدیریت پروژه: ساخت پروژه جدید در Atlassian Projects با پاسخ Access Denied مواجه شد؛ پروژه‌های Jira موجود نیز مرتبط با DaftarKar نبودند و برای جلوگیری از آمیختن کارها استفاده نشدند.

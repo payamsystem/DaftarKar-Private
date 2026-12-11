@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 
 const full = () => ({
   docs_only: false, run_web: true, run_web_e2e: true, run_web_build: true,
-  run_windows: true, run_android: true,
+  run_windows: true, run_android: true, run_linux: true,
 });
 
 export function classifyChanges({ files, event, ref }) {
@@ -17,6 +17,7 @@ export function classifyChanges({ files, event, ref }) {
     path === 'daftar/src-tauri/tauri.android.conf.json' ||
     path.startsWith('daftar/android-e2e/');
   const isDesktop = path => path.startsWith('daftar/desktop-e2e/');
+  const isLinux = path => path === 'daftar/src-tauri/tauri.linux.conf.json' || path.startsWith('daftar/linux-e2e/');
   const isRust = path =>
     path.startsWith('daftar/src-tauri/src/') ||
     path.startsWith('daftar/src-tauri/capabilities/') ||
@@ -28,7 +29,7 @@ export function classifyChanges({ files, event, ref }) {
     path.startsWith('daftar/public/') ||
     path === 'daftar/index.html' ||
     /^daftar\/(package\.json|package-lock\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|playwright\.config\.[^/]+|eslint\.config\.[^/]+|postcss\.config\.[^/]+|tailwind\.config\.[^/]+)$/.test(path);
-  const known = path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isRust(path) || isWeb(path);
+  const known = path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isLinux(path) || isRust(path) || isWeb(path);
 
   // CI/workflow scripts and unknown paths always fail closed to full validation.
   if (files.some(path => path.startsWith('.github/')) || !files.every(known)) return full();
@@ -36,6 +37,7 @@ export function classifyChanges({ files, event, ref }) {
   const docsOnly = files.every(isMarkdown);
   const androidOnly = files.every(path => isAndroid(path) || isMarkdown(path));
   const desktopOnly = files.every(path => isDesktop(path) || isMarkdown(path));
+  const linuxOnly = files.every(path => isLinux(path) || isMarkdown(path));
   const webOnly = files.every(path => path.startsWith('daftar/src/') || path.startsWith('daftar/public/') || path === 'daftar/index.html' || isMarkdown(path));
   const rustOnly = files.every(path => isRust(path) || isMarkdown(path));
   const webTouched = files.some(isWeb);
@@ -48,8 +50,9 @@ export function classifyChanges({ files, event, ref }) {
     run_web: !docsOnly && webTouched,
     run_web_e2e: !docsOnly && webE2E,
     run_web_build: !docsOnly && webTouched,
-    run_windows: !docsOnly && !androidOnly && platformPushAllowed && !skipNativeForWebPullRequest,
-    run_android: !docsOnly && !desktopOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_windows: !docsOnly && !androidOnly && !linuxOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_android: !docsOnly && !desktopOnly && !linuxOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_linux: !docsOnly && !androidOnly && platformPushAllowed && !skipNativeForWebPullRequest,
   };
 }
 

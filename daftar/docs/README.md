@@ -21,6 +21,7 @@
 | [پروتکل Sync](SYNC_PROTOCOL.md) | قرارداد Push/Pull و تعارض | طراحی؛ API هنوز ساخته نشده |
 | [ممیزی مسیرهای نوشتن](SYNC_WRITE_PATH_AUDIT.md) | مسیرهای mutation و اتصال Outbox | ممیزی ایستا |
 | [ممیزی شش پلتفرم](SYNC_SCOPE_AND_PLATFORM_AUDIT.md) | موانع Web/Desktop/Mobile | ممیزی سورس |
+| [راهنمای Linux](LINUX.md) | ساخت AppImage و Debian و آزمون انتشار | در حال پیاده‌سازی؛ CI و آزمون واقعی Linux لازم است |
 | [راهنمای Android](ANDROID.md) | ساخت، نصب، امضا و محدودیت‌های Android | راهنمای پلتفرم |
 | [یادداشت انتشار Android 1.1.0](RELEASE_NOTES_ANDROID_1.1.0.md) | سابقه انتشار | تاریخی |
 
