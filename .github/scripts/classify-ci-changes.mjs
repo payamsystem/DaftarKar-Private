@@ -36,18 +36,20 @@ export function classifyChanges({ files, event, ref }) {
   const docsOnly = files.every(isMarkdown);
   const androidOnly = files.every(path => isAndroid(path) || isMarkdown(path));
   const desktopOnly = files.every(path => isDesktop(path) || isMarkdown(path));
+  const webOnly = files.every(path => path.startsWith('daftar/src/') || path.startsWith('daftar/public/') || path === 'daftar/index.html' || isMarkdown(path));
   const rustOnly = files.every(path => isRust(path) || isMarkdown(path));
   const webTouched = files.some(isWeb);
   const webE2E = webTouched || files.some(path => path.startsWith('daftar/e2e/') || path.startsWith('daftar/tests/'));
   const platformPushAllowed = event !== 'push' || ref !== 'refs/heads/development';
+  const skipNativeForWebPullRequest = event === 'pull_request' && webOnly;
 
   return {
     docs_only: docsOnly,
     run_web: !docsOnly && webTouched,
     run_web_e2e: !docsOnly && webE2E,
     run_web_build: !docsOnly && webTouched,
-    run_windows: !docsOnly && !androidOnly && platformPushAllowed,
-    run_android: !docsOnly && !desktopOnly && platformPushAllowed,
+    run_windows: !docsOnly && !androidOnly && platformPushAllowed && !skipNativeForWebPullRequest,
+    run_android: !docsOnly && !desktopOnly && platformPushAllowed && !skipNativeForWebPullRequest,
   };
 }
 
