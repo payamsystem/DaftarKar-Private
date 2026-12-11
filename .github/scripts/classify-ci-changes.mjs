@@ -102,8 +102,8 @@ if (import.meta.url === invokedPath) {
     result = fullRun('missing/initial base or head SHA; fail closed');
   } else {
     try {
-      const range = event === 'pull_request' ? `${base}...${head}` : `${base} ${head}`;
-      const raw = execFileSync('git', ['diff', '--name-only', '--no-renames', '--diff-filter=ACDMRT', range], { encoding: 'utf8' });
+      const diffRefs = event === 'pull_request' ? [`${base}...${head}`] : [base, head];
+      const raw = execFileSync('git', ['diff', '--name-only', '--no-renames', '--diff-filter=ACDMRT', ...diffRefs], { encoding: 'utf8' });
       const files = raw.split(/\r?\n/).map(path => path.trim()).filter(Boolean);
       if (!files.length) {
         result = fullRun('empty diff; fail closed');
