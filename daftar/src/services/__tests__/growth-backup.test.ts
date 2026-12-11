@@ -134,9 +134,21 @@ describe('recycle bin', () => {
     expect((await db.customers.get(c.id))!.deletedAt).toBeNull();
     await expect(purge('customers', c.id)).rejects.toThrow('سطل');
     await softDelete('customers', c.id);
+    const deletionLog = await db.activity_log.where('[entityType+entityId]').equals(['customer', c.id]).first();
+    expect(deletionLog?.customerId).toBe(c.id);
     await purge('customers', c.id);
     expect(await db.customers.get(c.id)).toBeUndefined();
     expect((await db.projects.get(p.id))!.customerId).toBeNull();
+    const retainedLog = await db.activity_log.get(deletionLog!.id);
+    expect(retainedLog).toMatchObject({ entityType: 'customer', entityId: c.id, customerId: null });
+
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    const backupLog = backup.tables.activity_log.find((entry: { id: string }) => entry.id === deletionLog!.id);
+    backupLog.customerId = 'missing-customer';
+    const validated = validateBackup(backup);
+    expect(validated.ok).toBe(true);
+    const cleanedLog = validated.data!.tables.activity_log.find((entry) => entry.id === deletionLog!.id);
+    expect(cleanedLog?.customerId).toBeNull();
   });
 });
 
