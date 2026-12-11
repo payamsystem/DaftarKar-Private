@@ -277,7 +277,7 @@ jobs:
         run: |
           set -euo pipefail
           deb=(out/*.deb)
-          sudo apt-get install -y "${deb[0]}"
+          sudo apt-get install -y "./${deb[0]}"
           set +e
           timeout 20s xvfb-run -a daftar
           status=$?
