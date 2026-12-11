@@ -211,7 +211,9 @@ describe('backup', () => {
 
   it('scopes merge id remapping by table when two entity types share a source id', async () => {
     const account = await createAccount({ name: 'حساب هم‌ شناسه', type: 'bank', openingBalance: 0 });
-    const categoryId = await cat(db, 'income', 'دسته هم‌ شناسه');
+    const category = await db.categories.where('kind').equals('income').first();
+    expect(category).toBeTruthy();
+    const categoryId = category!.id;
     const transaction = await createTransaction({
       type: 'income',
       amount: 25,
