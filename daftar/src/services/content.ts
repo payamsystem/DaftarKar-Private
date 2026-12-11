@@ -68,39 +68,47 @@ export async function setIdeaStatus(id: ID, status: IdeaStatus) {
 
 export async function convertIdeaToProject(id: ID) {
   const d = db();
-  const idea = await d.ideas.get(id);
-  assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
-  assert(!idea.projectId, 'این ایده قبلاً به پروژه تبدیل شده است.');
-  const project = await createProject({
-    name: idea.title,
-    description: idea.description,
-    status: 'idea',
-    priority: idea.priority,
-    budget: idea.potentialCost,
-    startDate: idea.plannedDate,
-    notes: [idea.notes, ...idea.links].filter(Boolean).join('\n'),
-    progressMode: 'tasks',
+  // Include every table touched by createProject so its nested transaction joins
+  // this transaction and the project, idea link, and conversion log commit together.
+  return d.transaction('rw', [d.ideas, d.projects, d.customers, d.categories, d.activity_log, d.reminders], async () => {
+    const idea = await d.ideas.get(id);
+    assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
+    assert(!idea.projectId, 'این ایده قبلاً به پروژه تبدیل شده است.');
+    const project = await createProject({
+      name: idea.title,
+      description: idea.description,
+      status: 'idea',
+      priority: idea.priority,
+      budget: idea.potentialCost,
+      startDate: idea.plannedDate,
+      notes: [idea.notes, ...idea.links].filter(Boolean).join('\n'),
+      progressMode: 'tasks',
+    });
+    await d.ideas.update(id, { projectId: project.id, status: idea.status === 'idea' || idea.status === 'researching' ? 'planned' : idea.status, updatedAt: now() });
+    await logActivity({ entityType: 'project', entityId: project.id, action: 'converted', message: `پروژه از ایده «${idea.title}» ایجاد شد`, projectId: project.id });
+    return project;
   });
-  await d.ideas.update(id, { projectId: project.id, status: idea.status === 'idea' || idea.status === 'researching' ? 'planned' : idea.status, updatedAt: now() });
-  await logActivity({ entityType: 'project', entityId: project.id, action: 'converted', message: `پروژه از ایده «${idea.title}» ایجاد شد`, projectId: project.id });
-  return project;
 }
 
 export async function convertIdeaToTask(id: ID) {
   const d = db();
-  const idea = await d.ideas.get(id);
-  assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
-  assert(!idea.taskId, 'این ایده قبلاً به تسک تبدیل شده است.');
-  const task = await createTask({
-    title: idea.title,
-    description: idea.description,
-    priority: idea.priority,
-    dueDate: idea.plannedDate,
-    ideaId: idea.id,
-    notes: idea.notes,
+  // createTask uses a nested transaction; include its full table scope so the
+  // task and the back-reference on the idea are one atomic operation.
+  return d.transaction('rw', [d.ideas, d.tasks, d.projects, d.customers, d.categories, d.activity_log, d.reminders], async () => {
+    const idea = await d.ideas.get(id);
+    assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
+    assert(!idea.taskId, 'این ایده قبلاً به تسک تبدیل شده است.');
+    const task = await createTask({
+      title: idea.title,
+      description: idea.description,
+      priority: idea.priority,
+      dueDate: idea.plannedDate,
+      ideaId: idea.id,
+      notes: idea.notes,
+    });
+    await d.ideas.update(id, { taskId: task.id, status: idea.status === 'idea' ? 'planned' : idea.status, updatedAt: now() });
+    return task;
   });
-  await d.ideas.update(id, { taskId: task.id, status: idea.status === 'idea' ? 'planned' : idea.status, updatedAt: now() });
-  return task;
 }
 
 // ------------------------------------------------------------------ AI tools
@@ -200,11 +208,14 @@ async function validateNote(input: NoteInput) {
 }
 
 export async function createNote(input: NoteInput): Promise<Note> {
-  const ts = now();
-  const n: Note = { id: newId(), ...(await validateNote(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
-  await db().notes.add(n);
-  if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
-  return n;
+  const d = db();
+  return d.transaction('rw', [d.notes, d.categories, d.customers, d.projects, d.ideas, d.activity_log], async () => {
+    const ts = now();
+    const n: Note = { id: newId(), ...(await validateNote(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
+    await d.notes.add(n);
+    if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
+    return n;
+  });
 }
 
 export async function updateNote(id: ID, input: NoteInput) {
