@@ -2,10 +2,24 @@ name: daftar — shared verification, Windows desktop and Android
 
 on:
   push:
-    branches: [development, feature/android-app, main]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Build exactly one platform
+        required: true
+        type: choice
+        options:
+          - web
+          - windows
+          - linux
+          - android
+      source_ref:
+        description: Exact branch, tag, or commit to build
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -37,7 +51,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ inputs.source_ref || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Test change classification rules
         run: node --test ../.github/scripts/classify-ci-changes.test.mjs
@@ -45,6 +59,7 @@ jobs:
         id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
+          INPUT_PLATFORM: ${{ inputs.platform }}
           GITHUB_REF: ${{ github.ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -62,6 +77,7 @@ jobs:
         run: exit 1
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.source_ref || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - name: Validate documentation diff whitespace (documentation-only change)
         if: needs.changes.outputs.docs_only == 'true'
@@ -121,6 +137,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -332,6 +350,8 @@ jobs:
       signing: ${{ steps.verify.outputs.signing }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
 
       # This job builds APKs but does not boot an emulator. Remove large runner-image
       # components that are not needed here, while keeping the Android SDK, build-tools,
