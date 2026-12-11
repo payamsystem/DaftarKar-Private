@@ -147,7 +147,7 @@ describe('recycle bin', () => {
     backupLog.customerId = 'missing-customer';
     const validated = validateBackup(backup);
     expect(validated.ok).toBe(true);
-    const cleanedLog = validated.data!.tables.activity_log.find((entry) => entry.id === deletionLog!.id);
+    const cleanedLog = validated.data!.tables.activity_log.find((entry) => (entry as { id: string }).id === deletionLog!.id) as { customerId: string | null } | undefined;
     expect(cleanedLog?.customerId).toBeNull();
   });
 });
