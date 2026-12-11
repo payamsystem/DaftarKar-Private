@@ -1,7 +1,7 @@
 # نقشه راه مرحله‌ای DaftarKar
 
 - نسخه سند: 1
-- آخرین بازبینی: 2026-12-09
+- آخرین بازبینی: 2026-12-11
 - مرجع: مخزن خصوصی `payamsystem/DaftarKar-Private`
 - وضعیت: نقشه راه زنده؛ هر تغییر مسیر باید در CHANGELOG و DECISIONS ثبت شود.
 
@@ -222,3 +222,19 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 - [ ] ثبت زمان واقعی و میزان jobهای Skip شده در مقایسه با اجرای کامل
 
 قاعده: تا قبل از سبز شدن CI و تأیید سناریوها، این بهینه‌سازی عملیاتی/نهایی محسوب نمی‌شود.
+
+---
+
+## بازبینی مسیر پس از PR #14 — 2026-12-11
+
+- [x] PR #14 برای همگام‌سازی تاریخچه ادغام شد؛ commit `2c7a3fac8dbed87a9b54c59f08864f48cf4bf38a`.
+- [x] شاخه `development` با fast-forward امن همگام شد؛ main و development برابر هستند.
+- [x] Run #129 روی classifier، verify، Windows، Android build و Android emulator موفق شد.
+- [ ] ممیزی read/write و transaction scope تمام Serviceها و UI consumerها تکمیل شود.
+- [ ] قرارداد command و Outbox با Notes pilot به‌صورت محدود و تست‌شده پیاده شود؛ اتصال Finance تا تکمیل قرارداد و تست‌های مالی ممنوع بماند.
+- [ ] remote apply، cursor، retry، idempotency سمت سرور و conflict handling طراحی و سپس پیاده‌سازی شوند.
+- [ ] Backend PHP REST/MySQL روی cPanel ساخته و با مجوز workspace/device آزموده شود.
+- [ ] Linux، macOS و iOS دارای build، signing، نصب و آزمون واقعی شوند؛ صرفاً build مشترک کافی نیست.
+- [ ] نام‌گذاری Backup schema version از Dexie migration version روشن و با تست سازگاری فایل‌های قدیمی تثبیت شود.
+
+**مرحله جاری همچنان ممیزی و تثبیت معماری است؛ Sync شبکه‌ای و Module Registry نباید پیش از بسته‌شدن معیارهای ممیزی به‌عنوان قابلیت آماده اعلام شوند.**
