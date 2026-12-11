@@ -646,7 +646,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.platform == 'web' && 'daftar-web-dist' || inputs.platform == 'windows' && 'daftar-windows-installer' || inputs.platform == 'linux' && 'daftar-linux-desktop' || 'daftar-android-apk' }}
-          path: release-assets
+          path: daftar/release-assets
 
       - name: Validate version, freeze assets and prepare release metadata
         env:
@@ -716,8 +716,8 @@ jobs:
           tag_name: ${{ env.TAG }}
           target_commitish: ${{ inputs.source_ref }}
           name: ${{ env.RELEASE_TITLE }}
-          body_path: release-assets/RELEASE-METADATA.txt
-          files: release-assets/**
+          body_path: daftar/release-assets/RELEASE-METADATA.txt
+          files: daftar/release-assets/**
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
