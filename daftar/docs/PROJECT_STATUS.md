@@ -162,4 +162,4 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - Releaseهای قبلی Web/Windows/Android به‌صورت حدسی pin نشده‌اند؛ commit دقیق استقرار Web و آخرین artifactهای Windows/Android باید از شواهد انتشار استخراج شوند.
 - Linux فعلاً build تأییدشده دارد، نه Release دائمی؛ artifact مربوط به Actions موقتی است و tag/release مستقل هنوز ساخته نشده.
 - شاخه‌های قدیمی هنوز حذف نشده‌اند. پیش از حذف باید commitهای منحصربه‌فرد هر شاخه با `main` مقایسه و حفظ شوند. ابزار فعلی اتصال GitHub عملیات حذف branch/ref و ساخت Release/tag را ارائه نمی‌کند؛ بنابراین این دو عملیات هنوز انجام‌شده محسوب نمی‌شوند.
-- Workflow فعلی هنوز triggerهای قدیمی و رفتار ساخت پلتفرم‌ها را دارد؛ تبدیل آن به CI مشترک بدون build خودکار همه پلتفرم‌ها و workflow انتشار دستیِ تک‌پلتفرمی، مرحله اجرایی بعدی است.
+- Workflow به‌روزرسانی شد: push فقط روی `main` trigger می‌شود؛ push روی `main` بسته‌های native را نمی‌سازد؛ `workflow_dispatch` برای Web/Windows/Linux/Android ورودی اجباری `platform` و `source_ref` دارد و فقط همان پلتفرم را انتخاب می‌کند. macOS/iOS هنوز job ساخت ندارند. اعتبارسنجی این تغییر در Run #176 در حال اجراست؛ تا پایان آن، تغییر workflow تأییدشده نهایی محسوب نمی‌شود.
