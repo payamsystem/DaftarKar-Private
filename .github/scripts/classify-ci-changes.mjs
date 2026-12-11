@@ -67,10 +67,16 @@ if (import.meta.url === invokedPath) {
   const ref = process.env.GITHUB_REF ?? '';
   const base = process.env.BASE_SHA ?? '';
   const head = process.env.HEAD_SHA ?? '';
+  const platform = process.env.INPUT_PLATFORM ?? '';
   let result;
 
   if (event === 'workflow_dispatch') {
-    result = classifyChanges({ files: [], event, ref, platform });\n    if (result.run_windows || result.run_linux || result.run_android || platform === 'web') console.log(`Manual platform build selected: ${platform}`);\n    else result = fullRun('missing or unsupported manual platform input; fail closed');
+    result = classifyChanges({ files: [], event, ref, platform });
+    if (result.run_windows || result.run_linux || result.run_android || platform === 'web') {
+      console.log(`Manual platform build selected: ${platform}`);
+    } else {
+      result = fullRun('missing or unsupported manual platform input; fail closed');
+    }
   } else if (!base || !head || /^0+$/.test(base) || /^0+$/.test(head)) {
     result = fullRun('missing/initial base or head SHA; fail closed');
   } else {
