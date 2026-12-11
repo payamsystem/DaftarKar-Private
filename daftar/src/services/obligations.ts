@@ -198,17 +198,19 @@ export async function updateInstallmentPlan(id: ID, input: InstallmentPlanInput)
       await d.installments.where('planId').equals(id).delete();
       await d.installments.bulkAdd(buildInstallments({ id, ...data }, newId, now()));
     }
+    await syncPlanReminder(id);
   });
-  await syncPlanReminder(id);
 }
 
 export async function updateInstallmentDueDate(installmentId: ID, dueDate: string) {
   const date = requireDate(dueDate, 'تاریخ سررسید');
   const d = db();
-  const inst = await d.installments.get(installmentId);
-  assert(inst, 'قسط پیدا نشد.');
-  await d.installments.update(installmentId, { dueDate: date, updatedAt: now() });
-  await syncPlanReminder(inst.planId);
+  await d.transaction('rw', [d.installments, d.installment_plans, d.transactions, d.reminders], async () => {
+    const inst = await d.installments.get(installmentId);
+    assert(inst, 'قسط پیدا نشد.');
+    await d.installments.update(installmentId, { dueDate: date, updatedAt: now() });
+    await syncPlanReminder(inst.planId);
+  });
 }
 
 export async function setPlanCancelled(id: ID, cancelled: boolean) {
@@ -220,23 +222,30 @@ export async function payInstallment(
   p: { amount: number; date: string; accountId: ID; categoryId?: ID | null; referenceNumber?: string },
 ) {
   const d = db();
-  const inst = await d.installments.get(installmentId);
-  if (!inst) throw new UserError('قسط پیدا نشد.');
-  const plan = await d.installment_plans.get(inst.planId);
-  if (!plan || plan.deletedAt) throw new UserError('طرح اقساط پیدا نشد.');
-  const tx = await createTransaction({
-    type: plan.direction === 'receivable' ? 'income' : 'expense',
-    amount: p.amount,
-    date: p.date,
-    accountId: p.accountId,
-    categoryId: p.categoryId ?? null,
-    description: `قسط ${inst.seq} از ${plan.count} — ${plan.title}`,
-    counterparty: plan.counterpartyName,
-    customerId: plan.customerId,
-    projectId: plan.projectId,
-    installmentId: inst.id,
-    referenceNumber: p.referenceNumber,
+  // createTransaction's complete table scope is included so payment creation and
+  // reminder advancement commit or roll back as one unit.
+  return d.transaction('rw', [
+    d.installments, d.installment_plans, d.transactions, d.accounts, d.categories,
+    d.customers, d.projects, d.advertising_campaigns, d.obligations, d.activity_log, d.reminders,
+  ], async () => {
+    const inst = await d.installments.get(installmentId);
+    if (!inst) throw new UserError('قسط پیدا نشد.');
+    const plan = await d.installment_plans.get(inst.planId);
+    if (!plan || plan.deletedAt) throw new UserError('طرح اقساط پیدا نشد.');
+    const tx = await createTransaction({
+      type: plan.direction === 'receivable' ? 'income' : 'expense',
+      amount: p.amount,
+      date: p.date,
+      accountId: p.accountId,
+      categoryId: p.categoryId ?? null,
+      description: `قسط ${inst.seq} از ${plan.count} — ${plan.title}`,
+      counterparty: plan.counterpartyName,
+      customerId: plan.customerId,
+      projectId: plan.projectId,
+      installmentId: inst.id,
+      referenceNumber: p.referenceNumber,
+    });
+    await syncPlanReminder(plan.id);
+    return tx;
   });
-  await syncPlanReminder(plan.id);
-  return tx;
 }
