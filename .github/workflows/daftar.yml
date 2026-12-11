@@ -33,6 +33,7 @@ jobs:
       run_web_build: ${{ steps.classify.outputs.run_web_build }}
       run_windows: ${{ steps.classify.outputs.run_windows }}
       run_android: ${{ steps.classify.outputs.run_android }}
+      run_linux: ${{ steps.classify.outputs.run_linux }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -216,6 +217,86 @@ jobs:
           name: desktop-e2e-screenshots
           path: daftar/desktop-e2e/results/
           if-no-files-found: ignore
+
+  linux:
+    name: Linux desktop (AppImage + Debian)
+    needs: [changes, verify]
+    if: needs.changes.outputs.run_linux == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daftar/src-tauri -> target
+      - name: Install Tauri Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            libayatana-appindicator3-dev \
+            libgtk-3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libwebkit2gtk-4.1-dev \
+            xvfb
+      - run: npm ci
+      - name: Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --release
+      - name: Build Linux packages
+        run: npm run desktop:build
+      - name: Verify and collect Linux packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          appimages=(src-tauri/target/release/bundle/appimage/*.AppImage)
+          debs=(src-tauri/target/release/bundle/deb/*.deb)
+          if [ ${#appimages[@]} -eq 0 ]; then
+            echo "::error::Tauri did not produce an AppImage"
+            exit 1
+          fi
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "::error::Tauri did not produce a Debian package"
+            exit 1
+          fi
+          mkdir -p out
+          cp "${appimages[@]}" "${debs[@]}" out/
+          chmod +x out/*.AppImage
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          ls -lh out/
+      - name: Install Debian package and smoke-test the desktop app
+        shell: bash
+        run: |
+          set -euo pipefail
+          deb=(out/*.deb)
+          sudo apt-get install -y "${deb[0]}"
+          set +e
+          timeout 20s xvfb-run -a daftar
+          status=$?
+          set -e
+          if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then
+            echo "::error::The installed Linux app failed to launch (exit $status)"
+            exit "$status"
+          fi
+          if [ "$status" -eq 124 ]; then
+            echo "The installed app remained running for the smoke-test window."
+          else
+            echo "The installed app exited cleanly during the smoke test."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daftar-linux-desktop
+          path: daftar/out/
+          if-no-files-found: error
+          retention-days: 14
 
   build:
     name: Rust tests · Android APK
