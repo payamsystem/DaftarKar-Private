@@ -26,9 +26,9 @@ fn write_picked<R: tauri::Runtime>(_app: &tauri::AppHandle<R>, target: FilePath,
     std::fs::write(path, contents).map_err(|e| e.to_string())
 }
 
-/// Android's document picker hands back a `content://` URI, not a path: it is opened through the system
-/// (Storage Access Framework), so the app needs no storage permission at all.
-#[cfg(target_os = "android")]
+/// Mobile document pickers return platform-specific URIs (`content://` on Android and
+/// `file://` on iOS). The filesystem plugin handles both without broad storage permissions.
+#[cfg(any(target_os = "android", target_os = "ios"))]
 fn write_picked<R: tauri::Runtime>(app: &tauri::AppHandle<R>, target: FilePath, contents: &str) -> Result<(), String> {
     use std::io::Write;
     use tauri_plugin_fs::{FsExt, OpenOptions};
@@ -109,9 +109,9 @@ pub fn run() {
     }));
     // reminders delivered by the system while the app is closed; content:// access for the document picker
     #[cfg(target_os = "android")]
-    let builder = builder
-        .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_fs::init());
+    let builder = builder.plugin(tauri_plugin_notification::init());
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    let builder = builder.plugin(tauri_plugin_fs::init());
     builder
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![save_file])
