@@ -48,8 +48,8 @@ export function classifyChanges({ files, event, ref, platform }) {
     path.startsWith('daftar/android-e2e/');
   const isDesktop = path => path.startsWith('daftar/desktop-e2e/');
   const isLinux = path => path === 'daftar/src-tauri/tauri.linux.conf.json' || path.startsWith('daftar/linux-e2e/');
-  const isMacos = path => path === 'daftar/src-tauri/tauri.macos.conf.json' || path.startsWith('daftar/macos-e2e/');
-  const isIos = path => path === 'daftar/src-tauri/tauri.ios.conf.json' || path.startsWith('daftar/ios-e2e/');
+  const isMacos = path => path === 'daftar/src-tauri/tauri.macos.conf.json' || path.startsWith('daftar/macos-e2e/') || path.startsWith('daftar/apple-e2e/');
+  const isIos = path => path === 'daftar/src-tauri/tauri.ios.conf.json' || path.startsWith('daftar/ios-e2e/') || path.startsWith('daftar/apple-e2e/');
   const isRust = path =>
     path.startsWith('daftar/src-tauri/src/') ||
     path.startsWith('daftar/src-tauri/capabilities/') ||
