@@ -158,3 +158,11 @@ test('Platform-specific main pushes trigger only their selected Apple build', ()
   assert.equal(ios.run_ios, true);
   assert.equal(ios.run_macos, false);
 });
+
+
+test('Shared Apple platform matrix changes validate both Apple targets', () => {
+  const result = classify(['daftar/apple-e2e/platform-matrix.json'], 'push', 'refs/heads/main');
+  assert.equal(result.run_web, true);
+  assert.equal(result.run_macos, true);
+  assert.equal(result.run_ios, true);
+});
