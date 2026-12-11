@@ -98,8 +98,8 @@ test('Manual dispatch builds only the explicitly selected supported platform', (
   for (const platform of ['web', 'windows', 'linux', 'android']) {
     const result = classify([], 'workflow_dispatch', 'refs/heads/main', platform);
     assert.equal(result.run_web, true);
-    assert.equal(result.run_web_e2e, true);
-    assert.equal(result.run_web_build, true);
+    assert.equal(result.run_web_e2e, platform === 'web');
+    assert.equal(result.run_web_build, platform === 'web');
     assert.equal(result.run_windows, platform === 'windows');
     assert.equal(result.run_linux, platform === 'linux');
     assert.equal(result.run_android, platform === 'android');
