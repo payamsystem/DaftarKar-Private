@@ -296,6 +296,7 @@ describe('backup', () => {
   it('drops or detaches dangling references on import', async () => {
     const acc = await createAccount({ name: 'بانک', type: 'bank', openingBalance: 0 });
     await createTransaction({ type: 'income', amount: 100, date: today, accountId: acc.id, categoryId: await cat(db, 'income', 'مشاوره') });
+    await createReminder({ title: 'یادآوری یتیم', date: today, entityType: 'task', entityId: 'missing-task' });
     const b = JSON.parse(JSON.stringify(await exportBackup()));
     b.tables.transactions[0].projectId = 'ghost';
     b.tables.transactions.push({ ...b.tables.transactions[0], id: 'orphan', accountId: 'ghost-account', projectId: null });
@@ -304,6 +305,7 @@ describe('backup', () => {
     expect(v.warnings.join(' ')).toContain('ارتباط');
     expect(v.counts.transactions).toBe(1);
     expect((v.data!.tables.transactions[0] as { projectId: string | null }).projectId).toBeNull();
+    expect((v.data!.tables.reminders[0] as { entityId: string | null }).entityId).toBeNull();
   });
 });
 
