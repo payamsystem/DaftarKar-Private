@@ -22,8 +22,7 @@ export function classifyChanges({ files, event, ref }) {
     path.startsWith('daftar/src-tauri/capabilities/') ||
     path === 'daftar/src-tauri/Cargo.toml' ||
     path === 'daftar/src-tauri/Cargo.lock' ||
-    path === 'daftar/src-tauri/build.rs' ||
-    path === 'daftar/src-tauri/tauri.conf.json';
+    path === 'daftar/src-tauri/build.rs';
   const isWeb = path =>
     path.startsWith('daftar/src/') ||
     path.startsWith('daftar/public/') ||
