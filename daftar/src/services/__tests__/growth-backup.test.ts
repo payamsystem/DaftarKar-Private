@@ -209,6 +209,64 @@ describe('backup', () => {
     expect((await db.activity_log.get(logId))?.entityId).toBe(existing.id);
   });
 
+  it('scopes merge id remapping by table when two entity types share a source id', async () => {
+    const account = await createAccount({ name: 'حساب هم‌ شناسه', type: 'bank', openingBalance: 0 });
+    const categoryId = await cat(db, 'income', 'دسته هم‌ شناسه');
+    const transaction = await createTransaction({
+      type: 'income',
+      amount: 25,
+      date: today,
+      accountId: account.id,
+      categoryId,
+    });
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    const sharedIncomingId = 'shared-source-id';
+    const incomingAccount = backup.tables.accounts.find((row: { id: string }) => row.id === account.id);
+    const incomingCategory = backup.tables.categories.find((row: { id: string }) => row.id === categoryId);
+    expect(incomingAccount).toBeTruthy();
+    expect(incomingCategory).toBeTruthy();
+    incomingAccount.id = sharedIncomingId;
+    incomingCategory.id = sharedIncomingId;
+
+    const incomingTransaction = backup.tables.transactions.find((row: { id: string }) => row.id === transaction.id);
+    incomingTransaction.accountId = sharedIncomingId;
+    incomingTransaction.categoryId = sharedIncomingId;
+    backup.tables.activity_log.push(
+      {
+        id: 'shared-id-account-log',
+        at: new Date().toISOString(),
+        entityType: 'account',
+        entityId: sharedIncomingId,
+        action: 'created',
+        message: 'حساب',
+        customerId: null,
+        projectId: null,
+        leadId: null,
+      },
+      {
+        id: 'shared-id-category-log',
+        at: new Date().toISOString(),
+        entityType: 'category',
+        entityId: sharedIncomingId,
+        action: 'created',
+        message: 'دسته',
+        customerId: null,
+        projectId: null,
+        leadId: null,
+      },
+    );
+
+    const validated = validateBackup(backup);
+    expect(validated.ok).toBe(true);
+    await importBackup(validated, 'merge');
+
+    const mergedTransaction = await db.transactions.get(transaction.id);
+    expect(mergedTransaction?.accountId).toBe(account.id);
+    expect(mergedTransaction?.categoryId).toBe(categoryId);
+    expect((await db.activity_log.get('shared-id-account-log'))?.entityId).toBe(account.id);
+    expect((await db.activity_log.get('shared-id-category-log'))?.entityId).toBe(categoryId);
+  });
+
   it('merge keeps existing data and upserts backup rows', async () => {
     await createCustomer({ fullName: 'اول' });
     const b = await exportBackup();
