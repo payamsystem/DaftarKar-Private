@@ -92,6 +92,13 @@ jobs:
       - run: npm run build
         if: needs.changes.outputs.docs_only != 'true'
 
+      - name: Include and verify cPanel rewrite rules
+        if: needs.changes.outputs.docs_only != 'true'
+        run: |
+          cp public/.htaccess dist/.htaccess
+          test -s dist/.htaccess
+          echo 'Verified dist/.htaccess is present in the deployable output.'
+
       - name: Upload deployable Web/PWA artifact
         if: needs.changes.outputs.docs_only != 'true'
         uses: actions/upload-artifact@v4
