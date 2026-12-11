@@ -27,6 +27,7 @@ describe('idea category transaction', () => {
     ]);
 
     expect(deleteResult.status).toBe('fulfilled');
+    if (deleteResult.status !== 'fulfilled') throw deleteResult.reason;
     if (ideaResult.status === 'fulfilled') {
       expect(deleteResult.value).toBe('archived');
       expect((await db.categories.get(category.id))?.archived).toBe(true);
