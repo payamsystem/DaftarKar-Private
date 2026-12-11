@@ -5,6 +5,7 @@ import { freshDb } from '@/test/helpers';
 import { convertIdeaToProject, convertIdeaToTask, createIdea, createNote } from '../content';
 import { createInstallmentPlan, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
 import { createProject } from '../projects';
+import { createTransaction } from '../finance';
 import { createCategory, deleteCategory } from '../settings';
 import { setPlanReminder } from '../reminders';
 
@@ -33,7 +34,6 @@ describe('category deletion transaction', () => {
   it('archives a category that is still referenced', async () => {
     const category = await createCategory('income', 'دسته دارای سابقه');
     const account = (await db.accounts.toArray())[0];
-    const { createTransaction } = await import('../finance');
     await createTransaction({ type: 'income', amount: 100, date: today, accountId: account.id, categoryId: category.id });
 
     await expect(deleteCategory(category.id)).resolves.toBe('archived');
@@ -51,7 +51,7 @@ describe('idea conversion transaction', () => {
     await expect(convertIdeaToProject(idea.id)).rejects.toThrow('injected conversion log failure');
     expect((await db.ideas.get(idea.id))?.projectId).toBeNull();
     expect(await db.projects.where('name').equals(idea.title).count()).toBe(0);
-    expect(await db.activity_log.where('entityId').equals(idea.id).count()).toBe(0);
+    expect(await db.activity_log.count()).toBe(0);
   });
 
   it('rolls back the task when the idea back-reference update fails', async () => {
