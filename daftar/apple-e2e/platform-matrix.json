@@ -8,6 +8,7 @@
     "runner": "macos-15",
     "rust_target": "aarch64-apple-ios-sim",
     "build": "Tauri iOS Simulator app",
-    "smoke_test": "install and launch with simctl"
+    "smoke_test": "install and launch with simctl",
+    "release_status": "simulator-validation-only"
   }
 }
