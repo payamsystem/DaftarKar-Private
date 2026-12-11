@@ -242,6 +242,26 @@ export function validateBackup(raw: unknown): ValidationResult {
       });
       counts[t] = clean[t].length;
     }
+    // Reminder.entityId is polymorphic; validate it against the table selected by entityType.
+    const reminderEntityTable: Partial<Record<string, DataTableName>> = {
+      task: 'tasks',
+      project: 'projects',
+      obligation: 'obligations',
+      installment_plan: 'installment_plans',
+      follow_up: 'follow_ups',
+      customer: 'customers',
+      lead: 'leads',
+      growth: 'growth_activities',
+    };
+    for (const reminder of clean.reminders) {
+      const target = reminderEntityTable[String(reminder.entityType)];
+      const entityId = reminder.entityId;
+      if (target && typeof entityId === 'string' && !ids[target].has(entityId)) {
+        reminder.entityId = null;
+        nulled++;
+        relationshipsChanged = true;
+      }
+    }
   }
   if (nulled) warnings.push(`${nulled} ارتباط به رکوردهای ناموجود اشاره داشت و حذف شد.`);
   if (dropped) warnings.push(`${dropped} رکورد به دلیل وابستگی به داده ناموجود کنار گذاشته شد.`);
