@@ -40,8 +40,8 @@ test('Desktop E2E-only changes run desktop validation, not Android or web', () =
   assert.equal(result.run_windows, true);
   assert.equal(result.run_android, false);
   assert.equal(result.run_linux, true);
-  assert.equal(result.run_macos, true);
-  assert.equal(result.run_ios, true);
+  assert.equal(result.run_macos, false);
+  assert.equal(result.run_ios, false);
 });
 
 test('Linux-config-only changes select Linux packaging only', () => {
