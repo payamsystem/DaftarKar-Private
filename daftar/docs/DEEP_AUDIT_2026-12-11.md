@@ -76,3 +76,74 @@
 - این دور، بازبینی ایستای سورس و وضعیت CI است؛ تست دستی روی دستگاه‌های کاربر انجام نشده است.
 - ممیزی کامل تمام read consumerهای UI، تمام edge caseهای Backup/Restore و تمام پلتفرم‌ها هنوز بسته نشده است.
 - هیچ runtime code یا schema در این مرحله تغییر نکرده است.
+
+## 7. یافته‌های جزئی‌تر مسیرهای نوشتن — بازبینی مستقیم Serviceها
+
+این موارد با خواندن مجدد کد فعلی `main` تأیید شدند. آن‌ها الزاماً به معنی خرابی فعلی داده نیستند؛ ریسک اصلی در توقف بین مراحل، اجرای هم‌زمان چند tab و آماده‌سازی برای Sync است.
+
+### F2-01 — حذف Category و پاک‌سازی تنظیمات در یک تراکنش نیست
+
+در `services/settings.ts::deleteCategory`:
+- `categoryUsage` هشت جدول را بیرون از تراکنش بررسی می‌کند.
+- در مسیر استفاده‌شده، archive با تراکنش فقط روی `categories` انجام می‌شود.
+- در مسیر بدون استفاده، category حذف می‌شود و سپس `app_settings` جداگانه خوانده و در صورت لزوم اصلاح می‌شود.
+- بنابراین بررسی usage، حذف/آرشیو و پاک‌سازی default categoryها اتمیک نیستند؛ هم‌زمانی یا توقف بین مراحل می‌تواند race یا تنظیمات stale ایجاد کند.
+
+**اصلاح پیشنهادی:** transaction واحد شامل `categories`، `app_settings` و تمام جدول‌های usage؛ خواندن usage و تصمیم delete/archive داخل همان transaction.
+
+### F2-02 — به‌روزرسانی Reminder طرح اقساط پس از commit انجام می‌شود
+
+در `services/obligations.ts`:
+- `updateInstallmentPlan` طرح و اقساط را در transaction تغییر می‌دهد، اما `syncPlanReminder` پس از پایان transaction اجرا می‌شود.
+- `updateInstallmentDueDate` خواندن قسط، تغییر تاریخ و sync یادآوری را در transaction مشترک قرار نمی‌دهد.
+- `payInstallment` پرداخت را از مسیر `createTransaction` ثبت می‌کند و سپس Reminder را جداگانه sync می‌کند.
+- اگر مرحلهٔ sync یادآوری شکست بخورد یا برنامه بین دو مرحله متوقف شود، Reminder می‌تواند از قسط بعدی عقب بماند.
+
+**نکته مثبت:** در `updateObligation` و `updateProject`، تغییر Reminder مرتبط در transaction دامنه قرار گرفته است؛ این الگو برای مسیر اقساط باید مبنا قرار گیرد.
+
+### F2-03 — تبدیل Idea به Project/Task یک command اتمیک واحد نیست
+
+در `services/content.ts`:
+- تبدیل ابتدا Idea را خارج از transaction می‌خواند.
+- Project یا Task از Service مستقل و transaction خودش ساخته می‌شود.
+- سپس Idea جداگانه به شناسهٔ خروجی متصل و status آن تغییر می‌کند.
+- در تبدیل به Project، activity log نیز مرحله‌ای جداگانه است.
+
+**اثر:** شکست پس از ساخت Project/Task و پیش از اتصال Idea می‌تواند موجودیت یتیم بسازد؛ retry ممکن است موجودیت تکراری ایجاد کند. برای Sync، تبدیل باید یک command چندجدولی با یک operation ID باشد.
+
+### F2-04 — ایجاد Note و Activity Log هم‌مرز نیستند
+
+در `services/content.ts::createNote`:
+- اعتبارسنجی category/customer/project/idea قبل از write و خارج از transaction انجام می‌شود.
+- Note ابتدا درج می‌شود؛ اگر به Project متصل باشد، Activity Log در فراخوانی جداگانه درج می‌شود.
+- در صورت شکست log، Note باقی می‌ماند اما تاریخچهٔ مرتبط ثبت نمی‌شود.
+
+**نکته مثبت:** مسیر `projects.ts::addProjectNote` ایجاد Note و Activity Log را در یک transaction انجام می‌دهد؛ دو مسیر ایجاد Note باید از نظر قرارداد و رفتار یکسان شوند.
+
+### F2-05 — اعتبارسنجی و درج Idea/AI Tool اتمیک نیست
+
+- `createIdea` دسته را در `validateIdea` می‌خواند و سپس Idea را جداگانه درج می‌کند.
+- `createAiTool` دسته و URL تکراری را بیرون از transaction بررسی می‌کند و سپس درج می‌کند.
+- در schema فعلی برای URL ابزار AI unique index وجود ندارد؛ دو درخواست هم‌زمان می‌توانند از بررسی duplicate عبور کنند.
+
+**اصلاح پیشنهادی:** validation و write در transaction مناسب؛ برای URL، پس از پاک‌سازی duplicateهای موجود و تصمیم درباره soft-delete، unique strategy صریح طراحی شود. افزودن unique index بدون مهاجرت داده ممنوع است.
+
+### F2-06 — شکاف پوشش تست برای همین مسیرها
+
+فایل‌های فعلی Service test شامل `android.test.ts`، `audit.test.ts`، `crm-projects.test.ts`، `finance.test.ts` و `growth-backup.test.ts` هستند. در `audit.test.ts` سناریوهای مالی و `payInstallment` پوشش‌هایی دارند، اما تست مستقیم برای موارد زیر در این اسکن پیدا نشد:
+- `deleteCategory`
+- `convertIdeaToProject` و `convertIdeaToTask`
+- `createAiTool`
+- `createNote`
+- `updateInstallmentPlan` و `updateInstallmentDueDate`
+
+این‌ها باید قبل از refactor یا اتصال Sync با تست rollback، failure injection و retry تکمیل شوند.
+
+## 8. ترتیب اصلاح پیشنهادی
+
+1. تست‌های regression و failure injection برای Category، Idea conversion، Note logging و Reminder اقساط.
+2. ایجاد commandهای اتمیک برای Idea conversion و Note creation؛ یک command باید تمام جدول‌های لمس‌شده را در Outbox ثبت کند.
+3. یکپارچه‌سازی Reminder اقساط در transaction مربوط به plan/payment/date.
+4. اصلاح Category deletion با check usage داخل transaction.
+5. طراحی uniqueness ابزار AI پس از بررسی دادهٔ موجود.
+6. تنها پس از تثبیت این مسیرها، Notes به‌عنوان pilot محدود Sync انتخاب شود؛ Finance همچنان آخرین حوزه برای اتصال خواهد بود.
