@@ -119,3 +119,14 @@
 - Triggerهای سطح Workflow بدون paths هستند؛ تصمیم Skip در job طبقه‌بندی fail-closed انجام می‌شود.
 - سناریوهای classifier برای docs-only، Android-only، Desktop-only، shared، dependency/workflow، development push، feature/main push، manual/empty diff و مسیر ناشناخته اضافه شدند.
 - وضعیت: در انتظار اجرای PR و تأیید واقعی GitHub Actions؛ صرفه‌جویی زمانی هنوز اندازه‌گیری نشده است.
+
+---
+
+## 2026-12-11 — PR #14 و ممیزی کلی
+
+- PR #14 برای انتقال تاریخچهٔ همگام‌سازی‌شدهٔ `development` به `main` ادغام شد؛ commit `2c7a3fac8dbed87a9b54c59f08864f48cf4bf38a`.
+- `development` با fast-forward امن به همان commit منتقل شد؛ مقایسهٔ شاخه‌ها `identical`، ahead=0 و behind=0.
+- Run `48751704843` / #129 روی پنج Job موفق شد؛ ۱۰ سناریوی classifier و تمام مراحل verify، Windows و Android موفق بودند.
+- ممیزی سورس نشان داد Outbox helper اتمیک است، اما Serviceهای تجاری هنوز به آن متصل نیستند؛ Push/Pull، Backend و conflict resolution عملیاتی نیستند.
+- مشخص شد `DB_SCHEMA_VERSION` در Backup استفاده می‌شود و نمایندهٔ نسخهٔ فرمت Backup است، نه نسخهٔ Dexie.
+- گزارش شواهد و ریسک‌ها در `DEEP_AUDIT_2026-12-11.md` ثبت شد؛ این دور هیچ runtime code یا schema را تغییر نداد.
