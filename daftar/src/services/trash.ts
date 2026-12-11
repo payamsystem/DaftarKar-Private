@@ -57,6 +57,7 @@ const REFERENCES: Partial<Record<TrashTable, [keyof DaftarDB, string][]>> = {
     ['notes', 'customerId'],
     ['follow_ups', 'customerId'],
     ['interactions', 'customerId'],
+    ['activity_log', 'customerId'],
     ['leads', 'convertedCustomerId'],
   ],
   projects: [
@@ -66,11 +67,13 @@ const REFERENCES: Partial<Record<TrashTable, [keyof DaftarDB, string][]>> = {
     ['tasks', 'projectId'],
     ['notes', 'projectId'],
     ['ideas', 'projectId'],
+    ['activity_log', 'projectId'],
   ],
   leads: [
     ['customers', 'leadId'],
     ['follow_ups', 'leadId'],
     ['interactions', 'leadId'],
+    ['activity_log', 'leadId'],
   ],
   obligations: [['transactions', 'obligationId']],
   advertising_campaigns: [
