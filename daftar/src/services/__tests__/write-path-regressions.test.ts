@@ -218,7 +218,8 @@ describe('reference validation write transactions', () => {
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
     const tools = await db.ai_tools.toArray();
-    expect(tools.filter((tool) => tool.url === 'https://example-ai-tool.com')).toHaveLength(1);
+    expect(tools).toHaveLength(1);
+    expect(tools[0].url).toBe('https://example-ai-tool.com/');
   });
 
   it('serializes Growth activity creation and category deletion', async () => {
