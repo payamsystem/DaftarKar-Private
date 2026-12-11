@@ -8,8 +8,30 @@ const full = () => ({
   run_windows: true, run_android: true, run_linux: true,
 });
 
-export function classifyChanges({ files, event, ref }) {
-  if (event === 'workflow_dispatch' || files.length === 0) return full();
+const noProductBuilds = () => ({
+  docs_only: false, run_web: false, run_web_e2e: false, run_web_build: false,
+  run_windows: false, run_android: false, run_linux: false,
+});
+
+export function classifyChanges({ files, event, ref, platform }) {
+  if (event === 'workflow_dispatch') {
+    if (!['web', 'windows', 'linux', 'android'].includes(platform)) return full();
+    return {
+      docs_only: false, run_web: true, run_web_e2e: true, run_web_build: true,
+      run_windows: platform === 'windows',
+      run_android: platform === 'android',
+      run_linux: platform === 'linux',
+    };
+  }
+
+  if (files.length === 0) return full();
+
+  // Changes to the CI control plane execute this file's own tests in the
+  // classifier job. They must not trigger every product build by default.
+  const ciControlOnly = files.every(path =>
+    path.startsWith('.github/workflows/') || path.startsWith('.github/scripts/')
+  );
+  if (ciControlOnly) return noProductBuilds();
 
   const isMarkdown = path => /\.(md|mdx|markdown)$/i.test(path) && !path.startsWith('.github/');
   const isAndroid = path =>
@@ -31,15 +53,14 @@ export function classifyChanges({ files, event, ref }) {
     /^daftar\/(package\.json|package-lock\.json|tsconfig[^/]*\.json|vite\.config\.[^/]+|playwright\.config\.[^/]+|eslint\.config\.[^/]+|postcss\.config\.[^/]+|tailwind\.config\.[^/]+)$/.test(path);
   const known = path => isMarkdown(path) || isAndroid(path) || isDesktop(path) || isLinux(path) || isRust(path) || isWeb(path);
 
-  // CI/workflow scripts and unknown paths always fail closed to full validation.
-  if (files.some(path => path.startsWith('.github/')) || !files.every(known)) return full();
+  // Unknown paths fail closed to full validation.
+  if (!files.every(known)) return full();
 
   const docsOnly = files.every(isMarkdown);
   const androidOnly = files.every(path => isAndroid(path) || isMarkdown(path));
   const desktopOnly = files.every(path => isDesktop(path) || isMarkdown(path));
   const linuxOnly = files.every(path => isLinux(path) || isMarkdown(path));
   const webOnly = files.every(path => path.startsWith('daftar/src/') || path.startsWith('daftar/public/') || path === 'daftar/index.html' || isMarkdown(path));
-  const rustOnly = files.every(path => isRust(path) || isMarkdown(path));
   const webTouched = files.some(isWeb);
   const webE2E = webTouched || files.some(path => path.startsWith('daftar/e2e/') || path.startsWith('daftar/tests/'));
   const platformPushAllowed = event !== 'push' || ref !== 'refs/heads/main';
@@ -65,14 +86,14 @@ const invokedPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).hr
 if (import.meta.url === invokedPath) {
   const event = process.env.EVENT_NAME ?? '';
   const ref = process.env.GITHUB_REF ?? '';
+  const platform = process.env.INPUT_PLATFORM ?? '';
   const base = process.env.BASE_SHA ?? '';
   const head = process.env.HEAD_SHA ?? '';
-  const platform = process.env.INPUT_PLATFORM ?? '';
   let result;
 
   if (event === 'workflow_dispatch') {
     result = classifyChanges({ files: [], event, ref, platform });
-    if (result.run_windows || result.run_linux || result.run_android || platform === 'web') {
+    if (result.run_web || result.run_windows || result.run_linux || result.run_android) {
       console.log(`Manual platform build selected: ${platform}`);
     } else {
       result = fullRun('missing or unsupported manual platform input; fail closed');
@@ -88,7 +109,7 @@ if (import.meta.url === invokedPath) {
         result = fullRun('empty diff; fail closed');
       } else {
         console.log(`Changed files (${files.length}):\n${files.join('\n')}\nClassification:`);
-        result = classifyChanges({ files, event, ref });
+        result = classifyChanges({ files, event, ref, platform });
       }
     } catch (error) {
       console.error('Unable to calculate changed paths; selecting full validation.', error);
