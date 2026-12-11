@@ -17,7 +17,7 @@ on:
           - linux
           - android
       source_ref:
-        description: Exact branch, tag, or commit to build
+        description: Full 40-character commit SHA already merged into main (immutable pin)
         required: true
         type: string
 
@@ -66,7 +66,7 @@ jobs:
         run: node ../.github/scripts/classify-ci-changes.mjs
 
   verify:
-    name: Typecheck · lint · unit · browser E2E · web build
+    name: Shared checks · optional Web E2E/build
     needs: changes
     if: always()
     runs-on: ubuntu-22.04
