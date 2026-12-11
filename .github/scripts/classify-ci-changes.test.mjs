@@ -20,6 +20,8 @@ test('Web-only pull requests run web checks and defer native packaging', () => {
   assert.equal(result.run_windows, false);
   assert.equal(result.run_android, false);
   assert.equal(result.run_linux, false);
+  assert.equal(result.run_macos, false);
+  assert.equal(result.run_ios, false);
 });
 
 test('Android-only changes skip web and other desktop packaging', () => {
@@ -28,6 +30,8 @@ test('Android-only changes skip web and other desktop packaging', () => {
   assert.equal(result.run_windows, false);
   assert.equal(result.run_android, true);
   assert.equal(result.run_linux, false);
+  assert.equal(result.run_macos, false);
+  assert.equal(result.run_ios, false);
 });
 
 test('Desktop E2E-only changes run desktop validation, not Android or web', () => {
@@ -36,6 +40,8 @@ test('Desktop E2E-only changes run desktop validation, not Android or web', () =
   assert.equal(result.run_windows, true);
   assert.equal(result.run_android, false);
   assert.equal(result.run_linux, true);
+  assert.equal(result.run_macos, true);
+  assert.equal(result.run_ios, true);
 });
 
 test('Linux-config-only changes select Linux packaging only', () => {
@@ -44,6 +50,8 @@ test('Linux-config-only changes select Linux packaging only', () => {
   assert.equal(result.run_windows, false);
   assert.equal(result.run_android, false);
   assert.equal(result.run_linux, true);
+  assert.equal(result.run_macos, false);
+  assert.equal(result.run_ios, false);
 });
 
 test('Rust-only changes validate native platforms without building Web', () => {
@@ -94,7 +102,7 @@ test('CI control-plane changes test the classifier without triggering product bu
   const result = classify(['.github/workflows/daftar.yml', '.github/scripts/classify-ci-changes.mjs']);
   assert.deepEqual(result, {
     docs_only: false, run_web: false, run_web_e2e: false, run_web_build: false,
-    run_windows: false, run_android: false, run_linux: false,
+    run_windows: false, run_android: false, run_linux: false, run_macos: false, run_ios: false,
   });
 });
 
@@ -102,7 +110,7 @@ test('CI control-plane plus documentation changes skip product builds and retain
   const result = classify(['.github/workflows/daftar.yml', 'daftar/docs/PROJECT_STATUS.md']);
   assert.deepEqual(result, {
     docs_only: true, run_web: false, run_web_e2e: false, run_web_build: false,
-    run_windows: false, run_android: false, run_linux: false,
+    run_windows: false, run_android: false, run_linux: false, run_macos: false, run_ios: false,
   });
 });
 
@@ -137,4 +145,14 @@ test('Missing manual selection, empty diffs and unknown paths fail closed', () =
   assert.equal(unknown.run_linux, true);
   assert.equal(unknown.run_macos, true);
   assert.equal(unknown.run_ios, true);
+});
+
+
+test('Platform-specific main pushes trigger only their selected Apple build', () => {
+  const mac = classify(['daftar/src-tauri/tauri.macos.conf.json'], 'push', 'refs/heads/main');
+  assert.equal(mac.run_macos, true);
+  assert.equal(mac.run_ios, false);
+  const ios = classify(['daftar/src-tauri/tauri.ios.conf.json'], 'push', 'refs/heads/main');
+  assert.equal(ios.run_ios, true);
+  assert.equal(ios.run_macos, false);
 });
