@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { addDays, todayISO } from '@/lib/dates';
 import { freshDb } from '@/test/helpers';
-import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote, updateAiTool, updateIdea } from '../content';
+import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote, updateAiTool, updateIdea, updateNote } from '../content';
 import { createInstallmentPlan, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
 import { createProject } from '../projects';
 import { createTransaction } from '../finance';
@@ -156,6 +156,24 @@ describe('reference validation write transactions', () => {
     } else {
       expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
       expect(await db.ideas.where('title').equals('ایده هم‌زمان').count()).toBe(0);
+      expect(await db.categories.get(category.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Note reference updates against category deletion', async () => {
+    const note = await createNote({ title: 'یادداشت برای تغییر دسته' });
+    const category = await createCategory('note', 'دسته تغییر یادداشت');
+    const [updated, deleted] = await Promise.allSettled([
+      updateNote(note.id, { title: note.title, categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.notes.get(note.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect((await db.notes.get(note.id))?.categoryId).toBeNull();
       expect(await db.categories.get(category.id)).toBeUndefined();
     }
   });
