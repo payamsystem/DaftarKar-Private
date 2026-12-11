@@ -38,16 +38,22 @@ async function validate(input: GrowthActivityInput) {
 }
 
 export async function createGrowthActivity(input: GrowthActivityInput): Promise<GrowthActivity> {
-  const data = await validate(input);
-  const ts = now();
-  const a: GrowthActivity = { id: newId(), ...data, createdAt: ts, updatedAt: ts, deletedAt: null };
-  await db().growth_activities.add(a);
-  return a;
+  const d = db();
+  return d.transaction('rw', [d.categories, d.growth_activities], async () => {
+    const data = await validate(input);
+    const ts = now();
+    const a: GrowthActivity = { id: newId(), ...data, createdAt: ts, updatedAt: ts, deletedAt: null };
+    await d.growth_activities.add(a);
+    return a;
+  });
 }
 
 export async function updateGrowthActivity(id: ID, input: GrowthActivityInput) {
-  const data = await validate(input);
-  await db().growth_activities.update(id, { ...data, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', [d.categories, d.growth_activities], async () => {
+    const data = await validate(input);
+    await d.growth_activities.update(id, { ...data, updatedAt: now() });
+  });
 }
 
 export async function setGrowthActivityActive(id: ID, isActive: boolean) {
