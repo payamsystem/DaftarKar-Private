@@ -282,15 +282,21 @@ jobs:
           timeout 20s xvfb-run -a daftar
           status=$?
           set -e
-          if [ "$status" -ne 124 ] && [ "$status" -ne 0 ]; then
-            echo "::error::The installed Linux app failed to launch (exit $status)"
-            exit "$status"
+          if [ "$status" -ne 124 ]; then
+            echo "::error::The installed Linux app did not remain running during the smoke test (exit $status)"
+            exit 1
           fi
-          if [ "$status" -eq 124 ]; then
-            echo "The installed app remained running for the smoke-test window."
-          else
-            echo "The installed app exited cleanly during the smoke test."
+          echo "The installed app remained running for the smoke-test window."
+          appimage=(out/*.AppImage)
+          set +e
+          timeout 20s xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 "${appimage[0]}"
+          status=$?
+          set -e
+          if [ "$status" -ne 124 ]; then
+            echo "::error::The AppImage did not remain running during the smoke test (exit $status)"
+            exit 1
           fi
+          echo "The AppImage remained running for the smoke-test window."
       - uses: actions/upload-artifact@v4
         with:
           name: daftar-linux-desktop
