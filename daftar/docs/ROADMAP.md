@@ -250,3 +250,19 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 - [ ] نام‌گذاری Backup schema version از Dexie migration version روشن و با تست سازگاری فایل‌های قدیمی تثبیت شود.
 
 **مرحله جاری همچنان ممیزی و تثبیت معماری است؛ Sync شبکه‌ای و Module Registry نباید پیش از بسته‌شدن معیارهای ممیزی به‌عنوان قابلیت آماده اعلام شوند.**
+
+---
+
+## بازبینی مرحله انتشار پلتفرم‌ها — 2026-12-12
+
+- [x] اجرای واقعی Workflow دستی و اعتبارسنجی ورودی‌های انتشار.
+- [x] ساخت و انتشار رسمی Web v1.0.0 از SHA 92d11e53ea0cd3030667f24cef9058682f81f813 همراه checksum و metadata.
+- [x] ساخت، نصب و اجرای iOS Simulator در CI؛ این مورد فقط Simulator validation است، نه IPA یا App Store.
+- [ ] ساخت و انتشار مستقل Windows از SHA انتخابی.
+- [ ] ساخت تازه و انتشار مستقل Linux از SHA انتخابی؛ موفقیت قدیمی Run #167 به‌تنهایی Release فعلی نیست.
+- [ ] اثبات signing production و سپس انتشار Android.
+- [ ] تکمیل signing/notarization برای macOS؛ تا آن زمان انتشار عمومی ممنوع.
+- [ ] iOS device build/signing و مسیر TestFlight/App Store.
+- [ ] تطبیق SHA استقرار cPanel با Release وب؛ انتشار GitHub به‌تنهایی اثبات نمی‌کند دامنهٔ فعلی همان build را اجرا می‌کند.
+
+**یادآوری:** Sync شبکه‌ای و Backend cPanel هنوز پیاده‌سازی نشده‌اند؛ موفقیت Release وب یا Simulator به‌معنی تکمیل قابلیت Sync یا ادغام عملیاتی همه پلتفرم‌ها نیست.
