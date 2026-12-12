@@ -148,3 +148,24 @@
 - برای Release وب، metadata در متن توضیحات Release قرار می‌گیرد و SHA-256 فایل ZIP نیز در همان متن درج می‌شود؛ فایل metadata و checksum جداگانه به‌عنوان asset وب منتشر نمی‌شوند.
 - Releaseهای Windows/Linux/Android همچنان فایل‌های قابل نصب همان پلتفرم را منتشر می‌کنند؛ قاعده تک‌ZIP فقط مخصوص Web است.
 - Releaseهای قبلی در تاریخ 2026-12-12 توسط مالک مخزن به‌صورت دستی حذف شدند. حذف Release با حذف tagهای Git متفاوت است و این سند ادعای حذف tagهای تاریخی را ندارد.
+
+
+## الحاقیهٔ اجرایی نام‌گذاری و تک‌فایلی — 2026-12-12
+
+این الحاقیه بر نمونه‌نام‌ها و فهرست دارایی‌های قدیمی‌تر همین سند اولویت دارد:
+
+- عنوان هر Release باید «نام پلتفرم + DaftarKar + نسخه» باشد؛ برای نمونه: Windows DaftarKar v1.0.0.
+- هر Release دقیقاً یک asset اصلی دارد:
+  - Web-DaftarKar-vX.Y.Z.zip
+  - Windows-DaftarKar-vX.Y.Z.exe
+  - Linux-DaftarKar-vX.Y.Z.AppImage
+  - Android-DaftarKar-vX.Y.Z.apk
+  - macOS-DaftarKar-vX.Y.Z.dmg
+- فایل‌های SHA256 و metadata در متن Release درج می‌شوند و asset جداگانه نیستند.
+- بسته Web فقط یک ZIP آمادهٔ استقرار cPanel است؛ ZIP سورس مخزن یا فایل‌های منفرد build به Release اضافه نمی‌شوند.
+- خروجی Linux در Release فقط AppImage است؛ Debian package فقط برای اعتبارسنجی CI نگه داشته می‌شود.
+- Android فقط با APK دارای امضای production و تأیید fingerprint/certificate قابل Release است. APK آزمایشی یا debug منتشر نمی‌شود.
+- macOS DMG می‌تواند برای تست کنترل‌شدهٔ مالک پروژه منتشر شود، اما تا پیاده‌سازی Developer ID signing و notarization نباید به‌عنوان بستهٔ عمومی قابل توزیع معرفی شود.
+- iOS Simulator artifact فقط در Actions artifact باقی می‌ماند و هرگز به‌عنوان IPA دستگاه واقعی Release نمی‌شود. تست روی iPhone شخصی باید از Xcode و signing با Personal Team انجام شود.
+- گردش‌کار انتشار باید فایل دانلودشده را به نام قطعی همان پلتفرم تغییر دهد، همهٔ فایل‌های اضافی artifact را کنار بگذارد و فقط همان فایل را به Release بدهد.
+- صفحهٔ اختصاصی راهنمای دانلود در site/downloads/index.html آماده شده است. این صفحه از رابط داخلی GitHub Releases جداست؛ GitHub اجازهٔ تغییر ظاهر خود صفحهٔ Releases را نمی‌دهد. برای نمایش عمومی این صفحه باید جداگانه روی GitHub Pages یا هاست وب مستقر شود.
