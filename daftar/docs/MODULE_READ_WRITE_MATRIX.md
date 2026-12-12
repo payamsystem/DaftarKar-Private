@@ -1,7 +1,7 @@
 # ممیزی مسیرهای خواندن و نوشتن جداول — فاز دوم
 
 - وضعیت: پیش‌نویس ممیزی ایستا؛ بدون تغییر runtime
-- مبنای کد: شاخه `main` در commit `7332c47d042c51f1cafad6ba0bca65657149f339`؛ بررسی فایل‌های جاری سرویس‌ها در همین SHA انجام شده است.
+- مبنای کد: شاخه `main` در commit `de90065dba32002e5a08d9e0db39e7485c29ecb8`؛ CI کامل Run #287 / `48957624532` برای همین SHA موفق شد.
 - دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
 - محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
 
@@ -59,7 +59,7 @@
 | `ai_tools` | `services/content.ts`؛ seed | صفحه ابزارها، دسته AI و جست‌وجو | create/update و اعتبارسنجی category در transaction مشترک‌اند؛ URL duplicate check در validation است، اما unique index مستقل وجود ندارد. |
 | `notes` | `services/content.ts`؛ `services/projects.ts` برای یادداشت پروژه؛ seed | مشتری، پروژه، ایده، جست‌وجو و Knowledge UI | `createNote`، Note و Activity Log را در یک transaction می‌نویسد؛ یادداشت پروژه نیز با پروژه و activity log در transaction مربوط ساخته می‌شود. |
 | `activity_log` | `services/base.ts::logActivity`؛ فراخوانی از سرویس‌های CRM/Finance/Projects/Obligations/Trash | Timeline مشتری/پروژه/سرنخ و جزئیات موجودیت | نوشتن باید در scope تراکنش فراخواننده باشد؛ log محلی audit معتبر server-side نیست. |
-| `notification_state` | `services/notificationState.ts::markNotificationsRead`؛ فراخوانی از `Overlays.tsx` | وضعیت خواندن اعلان‌ها در پنل اعلان؛ `store/data.ts` آن را از `DATA_TABLES` به liveQuery متصل می‌کند | جدول فعال و Device Local از نظر Sync است، اما عضو `DATA_TABLES` و قابل‌انتقال در Backup فعلی است؛ تصمیم Backup portability باز است. زمان‌بندی اعلان‌ها در localStorage جداگانه نگهداری می‌شود. |
+| `notification_state` | `services/notificationState.ts::markNotificationsRead`؛ فراخوانی از `Overlays.tsx` | وضعیت خواندن اعلان‌ها در پنل اعلان؛ `store/data.ts` آن را از `DATA_TABLES` به liveQuery متصل می‌کند | جدول فعال و Device Local از نظر Sync است، اما عضو `DATA_TABLES` و قابل‌انتقال در Backup فعلی است؛ تصمیم Backup portability باز است. |
 | `backup_history` | `services/backup.ts` در export/import | `store/data.ts` آن را برای نمایش وضعیت بارگذاری می‌کند | در schema ثبت شده و در `SYNCED` store است؛ عمداً عضو `DATA_TABLES` backup نیست. |
 | `snapshots` | `services/backup.ts` در take/list/restore و پاک‌سازی snapshotهای قدیمی | صفحه Backup و بازیابی محلی | Device Local؛ در `DATA_TABLES` و `SYNCED` نیست و نباید Workspace Sync شود. |
 | `sync_state` | schema داخلی؛ write path محصولی فعال در سرویس‌های تجاری پیدا نشد | metadata دستگاه/workspace و cursor طبق type | وجود schema به معنی فعال بودن Sync نیست. |
@@ -94,150 +94,50 @@
 ### F2-03 — اعتبارسنجی و نوشتن رکوردهای دارای reference (نمونه‌های اولیه اصلاح‌شده)
 
 یافته‌های اولیه شامل جدا بودن validation از write در چند سرویس بود. در سورس فعلی، مسیرهای نام‌برده‌شده transaction مشترک دارند:
-- `createGrowthActivity` و `updateGrowthActivity`: جدول‌های `categories` و `growth_activities`.
-- `createCampaign` و `updateCampaign`: جدول‌های `advertising_channels` و `advertising_campaigns`.
-- `createIdea` و `updateIdea`: جدول‌های `categories` و `ideas`.
-- `createAiTool` و `updateAiTool`: جدول‌های `categories` و `ai_tools`؛ بررسی URL تکراری نیز در مسیر validation فراخوانی می‌شود.
+- Growth: create/update فعالیت، با بررسی category و جدول‌های مرتبط.
+- Marketing: create/update کمپین، با بررسی channel.
+- Content: create/update Idea و AI tool، با بررسی category و مقصد.
 
-**محدودیت:** این اصلاحات فقط مسیرهای نام‌برده را پوشش می‌دهند. نبود unique index مستقل برای URL ابزار AI باید به‌عنوان محدودیت جداگانه ثبت شود؛ اسکن کامل تمام write pathها و direct DB access هنوز تمام نشده است.
+**وضعیت فعلی:** این مسیرهای نمونه اصلاح شده‌اند؛ برای نتیجه قطعی، تمام writeهای مستقیم، update/deleteها و callsiteهای غیرمستقیم باید در inventory نهایی بررسی شوند.
 
-### F2-04 — جداول Sync رزرو شده‌اند، اما مسیر end-to-end وجود ندارد
+### F2-04 — نبود Sync عملیاتی end-to-end (باز)
 
-- `executeLocalCommand` mutation و درج Outbox را اتمیک انجام می‌دهد.
-- در سرویس‌های تجاری بررسی‌شده callsiteای که این helper را به writeهای Finance/CRM/Projects و غیره وصل کند پیدا نشد.
-- مسیر ارسال شبکه‌ای، دریافت remote changes و conflict resolution اجرایی در این اسکن پیدا نشد.
-- `sync_conflicts` و `sync_tombstones` فعلاً schema/type دارند و مسیر write فعال مشخصی ندارند.
+وجود schema، type و helper تراکنشی به معنی Sync فعال نیست:
+- `executeLocalCommand` mutation محلی و افزودن Outbox را در یک transaction انجام می‌دهد.
+- Serviceهای تجاری هنوز به آن متصل نشده‌اند.
+- transport شبکه‌ای، Pull، remote apply، retry/idempotency عملیاتی و conflict resolution وجود ندارند.
 
-**نتیجه:** هیچ ادعایی مبنی بر Sync عملیاتی از این ممیزی حاصل نمی‌شود.
+**نتیجه:** Sync چنددستگاهی هنوز قابلیت محصول نیست.
 
-### F2-05 — notification_state در برابر ذخیره‌سازی واقعی اعلان‌ها نیازمند تعیین تکلیف است
+### F2-05 — notification_state مصرف فعال دارد، اما policy Backup/Sync متناقض است (باز)
 
-- جدول `notification_state` در schema و `DATA_TABLES` وجود دارد و در Backup وارد می‌شود.
-- interface آن فقط `key` و `readAt` است.
-- scheduler پلتفرم امضاهای اعلان زمان‌بندی‌شده را در localStorage با کلید `daftar.notifications.scheduled` نگه می‌دارد.
-- در اسکن فعلی callsite فعالی برای جدول `notification_state` پیدا نشد.
+- read از `useData`/Store انجام می‌شود.
+- write از `services/notificationState.ts::markNotificationsRead` انجام می‌شود؛ `Overlays.tsx` دیگر مستقیماً DB را mutate نمی‌کند.
+- جدول در `DATA_TABLES` است و در Backup export/import شرکت می‌کند، اما Sync classification آن Device Local است.
 
-**نتیجه:** این دو ذخیره‌سازی هم‌معنا نیستند. پیش از هر تغییر باید مصرف‌کننده‌های جدول و معنای داده آن روشن شود؛ انتقال یا حذف آن بدون بررسی سازگاری Backup ممنوع است.
+**تصمیم لازم:** یا notification_state از Backup قابل‌انتقال خارج شود، یا export/import برای این داده policy صریح و قابل انتخاب داشته باشد. این تغییر نباید بدون migration/compatibility و تست backup انجام شود.
 
-## ۴. نکات مثبت و مرزهای اتمیک تأییدشده
+### F2-06 — تبدیل Idea و ایجاد Note اتمیک نبود (یافته تاریخی؛ اصلاح‌شده در main)
 
-- تبدیل Lead به Customer و انتقال follow-up/interactionها در `crm.ts` در transaction چندجدولی انجام می‌شود.
-- create/update Project، Task و تغییر deadline با جدول‌های مرتبط و Reminder در transaction مناسب قرار گرفته‌اند.
-- create/update/delete/restore Transaction، Activity Log و Reminderهای اقساط را در scope مالی در نظر می‌گیرد.
-- create/update Installment Plan و بازسازی اقساط در یک transaction انجام می‌شود؛ محدودیت وجود پرداخت از بازنویسی تاریخچه جلوگیری می‌کند.
-- resolve/undo Growth Activity و Occurrence اتمیک است.
-- purge در Trash جدول والد، ارجاع‌ها، اقساط، تراکنش‌های detachشده، Reminder و تاریخچه orphan را در یک transaction واحد کنترل می‌کند.
-- حذف Account و حذف Advertising Channel با check استفاده و mutation در transaction انجام می‌شود.
-- backup replace/merge عملیات روی `DATA_TABLES` را در یک transaction انجام می‌دهد و snapshot پیش از restore جداگانه ساخته می‌شود.
+در مسیرهای بررسی‌شده، ساخت مقصد و ثبت back-reference و نیز Note و Activity Log اکنون در transactionهای مناسب قرار دارند. تست rollback در `write-path-regressions.test.ts` موجود است.
 
-## ۵. فهرست جداول بر اساس گروه
+### F2-07 — وابستگی type-only Domain به Store (باز، کم‌اولویت)
 
-- **داده کسب‌وکار و Backup:** ۲۴ جدول عضو `DATA_TABLES`.
-- **تاریخچه Backup:** `backup_history`؛ خارج از فایل Backup و Sync.
-- **Snapshot محلی:** `snapshots`؛ خارج از `DATA_TABLES` و Sync.
-- **Sync metadata:** چهار جدول `sync_state`، `sync_outbox`، `sync_conflicts` و `sync_tombstones`.
-- مجموع جداول schema: ۳۰.
+`domain/calendar.ts` و `domain/search.ts` برای بعضی typeها از `store/data.ts` import می‌کنند. این وابستگی runtime نیست، اما قرارداد read model و boundary ماژول‌ها را مبهم می‌کند.
 
-## ۶. کارهای باقی‌مانده برای بستن ممیزی
+## ۴. مصرف‌کننده‌های UI و callsiteهای غیرمستقیم — کار باز
 
-- [ ] استخراج کامل read consumerها در همه page/componentها و اتصال به جدول‌ها با selector و domain function دقیق.
-- [ ] بررسی AST برای direct DB access خارج از services، import aliasها و دسترسی پویا به `db[table]`.
-- [ ] بررسی کامل تمام exportهای سرویس‌ها، مخصوصاً delete/restore/purge و عملیات چندرکوردی.
-- [ ] تکمیل جدول FK و حذف/restore برای هر ۳۰ جدول.
-- [ ] بررسی اینکه `notification_state` واقعاً dead schema است یا callsite غیرمستقیم دارد.
-- [ ] اضافه‌کردن تست‌های transaction rollback و race-sensitive قبل از هر refactor.
-- [ ] تصمیم نهایی Essential/Optional و قرارداد Module Ownership پس از تکمیل evidence.
-- [ ] هیچ Module Registry یا Sync API شبکه‌ای تا پایان ممیزی و تصویب قرارداد ساخته نشود.
+- صفحات عمدتاً از `useData`/selectorهای Store برای خواندن استفاده می‌کنند.
+- فرم‌های Finance/CRM/Work/More از طریق `FormHost` به Serviceهای دامنه وصل‌اند؛ صفحات مستقیم import کردن Service شرط لازم برای write نیست.
+- صفحه‌های Notes/Ideas/AI Tools و بعضی actionهای Tasks/Reminders/Dashboard مسیر Service مستقیم دارند.
+- `Overlays.tsx` برای notification state از Service محلی استفاده می‌کند.
+- `Settings.tsx` بعد از `wipeAllData()`، `ensureDefaults(getDb())` را اجرا می‌کند؛ این reset/bootstrap orchestration دو مرز commit دارد و باید failure/recovery آن تست شود.
+- این فهرست inventory کامل همه selectorها، derived readها، actionها و consumerهای ۳۰ جدول نیست.
 
-## ۷. معیار خروج
+## ۵. گام بعدی ممیزی
 
-ممیزی زمانی کامل تلقی می‌شود که برای هر جدول، مالک write، تمام read consumerهای production، مسیرهای غیرمستقیم، transaction scope، foreign-key/deletion semantics، Backup behavior و Sync classification با شواهد کد مشخص شده باشد. این سند در وضعیت فعلی **پیش‌نویس مرحله‌ای** است و ادعای تکمیل نهایی ندارد.
-
-
-## ۸. نگاشت مصرف‌کننده‌های UI که در این دور بررسی شدند
-
-این فهرست بر اساس importها و selectorهای صریح `useData/useSettings` در صفحات production استخراج شده است. این نگاشت، وابستگی‌های غیرمستقیم domain functionها و تمام componentهای مشترک را هنوز پوشش نمی‌دهد.
-
-| صفحه / گروه صفحه | جداول خوانده‌شده به‌صورت صریح از Store | مسیرهای domain/service مهم |
-|---|---|---|
-| Calendar | از `useData` به‌عنوان ورودی مدل تقویم استفاده می‌کند؛ selector دقیق همه فیلدها باید در مرحله AST نهایی شود | `domain/calendar` |
-| Dashboard | `useData` و `useSettings`؛ صفحه تجمیعی چندحوزه‌ای | Finance، Obligations، Projects، Tasks، CRM، Growth، Advertising، Attention و Reminders |
-| Tasks | tasks، projects، customers | `domain/tasks`؛ mutation از `services/projects` |
-| Reminders | reminders، app_settings | `domain/reminders`؛ `services/reminders` |
-| Ideas | ideas، categories | `services/content` و Trash |
-| Notes | notes، categories، customers، projects | `services/content` و Trash |
-| AI Tools | ai_tools، categories | `services/content` و Trash |
-| Advertising Overview / Campaigns / Channels | advertising_campaigns، advertising_channels، transactions، leads، customers؛ Overview همچنین app_settings | `domain/advertising`، `services/marketing` |
-| CRM Customers | customers، transactions، projects، follow_ups، categories، advertising_channels | `domain/crm` |
-| CRM Customer Detail | useData تجمیعی؛ شامل داده مشتری و ارتباط‌های مالی/پروژه‌ای/پیگیری | CRM، Obligations، Projects، Trash |
-| CRM Leads | leads، follow_ups، advertising_channels | `domain/crm` و `services/crm` |
-| CRM Lead Detail | leads، follow_ups، interactions، activity_log، advertising_channels، advertising_campaigns | CRM، Trash |
-| CRM Follow-ups | follow_ups، customers، leads، app_settings | `domain/crm` |
-| Finance Accounts | accounts، transactions، app_settings | `services/finance` و `services/settings` |
-| Finance Transactions | transactions، accounts، categories، customers، projects، advertising_campaigns | Finance domain/service |
-| Finance Obligations | obligations، customers، projects، installment_plans، installments | `domain/obligations` |
-| Finance Installments | installment_plans، installments | `domain/obligations` |
-| Finance Overview | accounts، transactions، categories، obligations، installment_plans، installments | Finance، Reports، Obligations |
-| Projects list | projects، customers، tasks، transactions | Projects و Tasks domain |
-| Project Detail | useData تجمیعی؛ project/task/finance/obligation/note dependencies | Projects، Obligations، Tasks، Trash |
-| Growth Activities | growth_activities، growth_occurrences، categories | `domain/growth` |
-| Growth Dashboard | growth_activities، growth_occurrences، growth_goals، categories | Growth domain/service و Trash |
-| Growth History | growth_occurrences، growth_activities | Growth domain/service |
-| Customers Report | customers، leads، projects، transactions، advertising_channels | `domain/reports` |
-| Financial Report | transactions، accounts، categories، obligations، installment_plans، installments | Finance، Reports، Obligations |
-| Growth Report | growth_occurrences، growth_activities | Growth و Reports |
-| Marketing Report | transactions، leads، customers، advertising_campaigns، advertising_channels، app_settings | Advertising domain |
-| Projects Report | projects، transactions | Projects/Reports domain |
-| Backup | backup_history؛ در نمای جزئیات Store کامل برای preview/validation | `services/backup` |
-| Categories Settings | categories، advertising_channels | `services/settings` و `services/marketing` |
-| General Settings | app_settings، categories، accounts | settings، defaults و Backup |
-| Trash | Store تجمیعی برای ساخت فهرست موارد حذف‌شده | `services/trash` |
-
-### برداشت معماری از UI
-
-- Dashboard و Calendar به چند حوزه وابسته‌اند و باید به‌عنوان read modelهای تجمیعی دیده شوند، نه مالک write داده.
-- صفحه‌های Finance، CRM، Projects، Growth، Advertising و Knowledge عمدتاً داده را از Store می‌خوانند و mutation را از serviceهای حوزه‌ای می‌فرستند؛ این جداسازی جهت درستی دارد.
-- Reports نیز read-only و تجمیعی هستند، اما مصرف چند حوزه را در سطح صفحه تثبیت می‌کنند.
-- `store/data.ts` تمام `DATA_TABLES` به‌علاوه `backup_history` را به liveQuery وصل می‌کند؛ بنابراین خاموش‌کردن یک ماژول اختیاری فعلاً باعث توقف subscription/بارگذاری جدول‌های آن نمی‌شود.
-- صفحات Dashboard/Calendar/Trash و بعضی Detailها باید در AST follow-up با دقت بررسی شوند؛ selectorهای تجمیعی ممکن است وابستگی‌هایی فراتر از importهای مستقیم نشان دهند.
-
-
-
-## ۹. مصرف‌کننده‌های فرم و دسترسی مستقیم به DB
-
-بررسی فرم‌های مشترک نشان داد mutationها عمدتاً از سرویس‌های دامنه عبور می‌کنند و فرم‌ها داده موجود را از Store می‌خوانند:
-
-- `FinanceForms.tsx`: تراکنش، حساب، تعهد، قسط و طرح اقساط را از Store می‌خواند؛ mutation از `finance`، `obligations` و `reminders`.
-- `CrmForms.tsx`: مشتری، سرنخ و پیگیری را از Store می‌خواند؛ mutation از `services/crm`.
-- `WorkForms.tsx`: پروژه، تسک و Reminder را از Store می‌خواند؛ mutation از `services/projects` و `services/reminders`.
-- `MoreForms.tsx`: فعالیت/هدف رشد، کانال/کمپین، ایده، AI tool و Note را از Store می‌خواند؛ mutation از سرویس‌های Growth، Marketing و Content.
-- `FormHost.tsx` نقش host را دارد و در اسکن import/selector مستقیم جدول مشاهده نشد.
-
-**دسترسی مستقیم خارج از service:** دو مسیر production در سورس فعلی تأیید شدند:
-- `components/layout/Overlays.tsx::NotificationsPanel` از `services/notificationState.ts::markNotificationsRead` برای write استفاده می‌کند و read را از `useData` می‌گیرد. چون جدول Device Local است Outbox لازم ندارد؛ مسیر write اکنون در service محلی متمرکز است.
-- `pages/settings/Settings.tsx` پس از `wipeAllData()`، تابع `ensureDefaults(getDb())` را مستقیم فراخوانی می‌کند. این orchestration پاک‌سازی و بازسازی در دو مرز commit است؛ اگر بازسازی defaults شکست بخورد، دیتابیس پاک شده ولی بدون defaults می‌ماند. snapshot پیش از پاک‌سازی امکان بازیابی را فراهم می‌کند؛ رفتار شکست باید در تست UX/rollback پوشش داده شود.
-
-### نتیجه موقت لایه UI
-
-در صفحات و فرم‌های بررسی‌شده، الگوی غالب «Store برای read، service برای write» است. موارد استثنا و مسیرهای bootstrap باید با AST روی تمام TS/TSX تأیید شوند؛ این مشاهده هنوز اثبات نبود direct DB access در کل برنامه نیست.
-
-
-### F2-06 — تبدیل Idea و ایجاد Note (یافته تاریخی؛ اصلاح‌شده در main)
-
-در بررسی اولیه، تبدیل ایده و ثبت Activity Log در چند commit جدا انجام می‌شد. سورس فعلی مسیرهای اصلی را اتمیک کرده است.
-
-شواهد فعلی در `services/content.ts`:
-- `convertIdeaToProject` یک transaction بیرونی شامل `ideas`، `projects`، `customers`، `categories`، `activity_log` و `reminders` دارد؛ فراخوانی تو‌در‌توی `createProject` در همان transaction اجرا می‌شود.
-- `convertIdeaToTask` نیز transaction بیرونی با جدول‌های لازم برای ساخت Task و ثبت back-reference در Idea دارد.
-- `createNote` درج Note و Activity Log را در یک transaction شامل `notes`، جدول‌های مرجع و `activity_log` انجام می‌دهد.
-- regression tests برای rollback در `write-path-regressions.test.ts` موجودند.
-
-**وضعیت فعلی:** F2-06 در سه مسیر نام‌برده اصلاح شده است؛ بررسی سایر مسیرهای تبدیل/حذف و تمام callsiteهای غیرمستقیم همچنان در دامنه ممیزی باقی است.
-
-### F2-07 — Domain read model به نوع Store وابسته است
-
-در `domain/calendar.ts` و `domain/search.ts`، نوع `TablesState` به‌صورت type-only از `store/data.ts` import شده است.
-
-**اثر:** این وابستگی در runtime bundle ایجاد نمی‌کند، اما جهت مرز معماری را برعکس می‌کند: Domain برای تعریف ورودی read model به جزئیات Zustand/Store متصل شده است. این موضوع باعث سخت‌تر شدن تست مستقل domain و تعویض لایه persistence/read adapter می‌شود.  
-**شدت:** پایین تا متوسط؛ type-only است و چرخه runtime ایجاد نمی‌کند.  
-**پیشنهاد:** قرارداد داده لازم برای هر read model در خود domain یا یک لایه application contract تعریف شود؛ Store فقط adapter آن قرارداد باشد. این refactor باید پس از مشخص‌شدن تمام consumerها و با تست type/runtime انجام شود.
+1. برای هر جدول، تمام selectorهای Store و مصرف‌کننده‌های UI/Domain را به route/page/component متصل کن.
+2. تمام Dexie read/write callsiteها را از AST استخراج کن؛ dynamic table access، transaction scope، bulk operations، hooks و importهای type-only را جداگانه ثبت کن.
+3. writeهای چندجدولی و عملیات reset/backup/trash را از نظر atomicity، rollback، FK cleanup و recovery بررسی کن.
+4. سپس Essential/Optional، ownership، module IDs و dependency manifest را تصویب کن.
+5. تا پایان این مراحل Module Registry اجرایی و اتصال عمومی Serviceها به Outbox شروع نشود.
