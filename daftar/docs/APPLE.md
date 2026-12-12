@@ -49,3 +49,15 @@ Artifactها موقت‌اند و در زمان ثبت این سند تاریخ 
 - macOS تا تکمیل signing/notarization منتشر نمی‌شود.
 - iOS Simulator هرگز به‌عنوان IPA یا نسخه App Store معرفی نمی‌شود.
 - این Run فقط Apple targets و بررسی‌های مشترک را اجرا کرد؛ Windows، Linux و Android در این Run عمداً Skip شدند و درباره آن‌ها نتیجه جدیدی صادر نمی‌کند.
+
+
+## اجرای مجدد iOS Simulator — 2026-12-12
+
+- Workflow: [Run 48905338368](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905338368)
+- Source SHA: 92d11e53ea0cd3030667f24cef9058682f81f813
+- نتیجهٔ کلی Run: success.
+- Jobهای shared checks و iOS Simulator build + launch smoke test: success.
+- Job iOS پروژه را برای Simulator ساخت، نصب کرد و با simctl اجرا کرد.
+- Artifact: daftar-ios-simulator، حجم حدود 2.38 MB، انقضا 2026-12-26.
+- سایر پلتفرم‌ها در این Run عمداً Skip شدند؛ این اجرا تأیید تازه‌ای برای Windows، Linux، Android یا macOS نیست.
+- این خروجی IPA دستگاه واقعی، archive امضاشده یا بسته App Store نیست.
