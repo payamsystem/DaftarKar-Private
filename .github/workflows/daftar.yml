@@ -848,10 +848,10 @@ jobs:
           esac
 
           if [ "$PLATFORM" = "web" ]; then
-            mapfile -t web_files < <(find release-assets -maxdepth 1 -type f -printf '%f\\n' | sort)
+            mapfile -t web_files < <(find release-assets -maxdepth 1 -type f -printf '%f\n' | sort)
             if [ "${#web_files[@]}" -ne 1 ] || [ "${web_files[0]}" != "Daftar-Web-Site.zip" ] || [ ! -s release-assets/Daftar-Web-Site.zip ]; then
               echo "::error::Web release must contain exactly one non-empty Daftar-Web-Site.zip."
-              printf 'Found: %s\\n' "${web_files[@]}"
+              printf 'Found: %s\n' "${web_files[@]}"
               exit 1
             fi
           fi
