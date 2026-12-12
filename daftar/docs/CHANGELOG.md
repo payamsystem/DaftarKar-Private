@@ -155,3 +155,11 @@
 - نتیجه: انتشار Web رسمی است و checksum دارد، اما قفل تغییرناپذیری GitHub روی آن اعمال نشده است.
 - سیاست و Roadmap اصلاح شد تا انتشارهای بعدی تا فعال‌سازی Settings → Releases → Enable release immutability متوقف بمانند.
 - نام Job انتشار در Workflow از «Publish immutable platform release» به «Publish versioned platform release» تغییر یافت؛ منطق build و انتشار در این تغییر رفتاری عوض نشد.
+
+## 2026-12-12 — بسته‌بندی یک‌فایلی خروجی Web برای cPanel
+
+- Workflow در commit `1866a56d48db4d554fa35460fc1516a4bc0ad8d7` تغییر کرد.
+- به‌جای بارگذاری مستقیم پوشه `dist/` به‌عنوان artifact، کل محتوای deployable به `Daftar-Web-Site.zip` تبدیل می‌شود.
+- کنترل می‌شود که `index.html` و `.htaccess` داخل ZIP باشند؛ سپس فقط ZIP به‌عنوان artifact وب ذخیره می‌شود.
+- در GitHub Release، checksum و metadata کنار ZIP باقی می‌مانند؛ برای آپلود سایت روی cPanel فقط فایل ZIP نیاز است.
+- انتشار قبلی `web/v1.0.0` دست‌نخورده باقی می‌ماند؛ تغییر برای buildهای بعدی است.
