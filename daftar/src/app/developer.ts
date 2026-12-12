@@ -3,12 +3,12 @@
  * official web site. No postal address, phone number or e-mail is listed on purpose.
  */
 export const DEVELOPER = {
-  name: 'سورا دیجیتال',
-  latinName: 'Sora Digital',
-  website: 'https://soradigital.ir',
+  name: 'پیام سیستم',
+  latinName: 'Payam System',
+  website: 'https://psqh.ir',
 } as const;
 
-const OFFICIAL_HOST = 'soradigital.ir';
+const OFFICIAL_HOST = 'psqh.ir';
 
 /**
  * The address to open for the developer's site, or null when it is not a plain https address on the
