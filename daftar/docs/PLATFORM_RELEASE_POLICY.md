@@ -95,3 +95,15 @@
 - وضعیت Windows و Linux: هنوز Release رسمی جدید ندارند و به build مجزا از SHA انتخابی نیاز دارند.
 - وضعیت Android: انتشار فقط پس از اثبات امضای production مجاز است؛ در این بررسی Release جدید Android ایجاد نشده.
 - وضعیت macOS/iOS: macOS تا signing/notarization مسدود؛ iOS فقط Simulator CI و بدون مسیر IPA/App Store.
+
+
+## کنترل واقعی immutability — مانع پیش از انتشارهای بعدی
+
+بررسی شیء Release در GitHub API برای web/v1.0.0 مقدار immutable=false را نشان داد. بنابراین سیاست immutability در متن مخزن تعریف شده، اما هنوز در تنظیمات GitHub اعمال نشده است.
+
+- برای فعال‌سازی: مخزن → Settings → Releases → Enable release immutability.
+- GitHub اعلام می‌کند immutability فقط روی Releaseهای آینده اعمال می‌شود؛ web/v1.0.0 فعلی retroactively قفل نمی‌شود.
+- SHA256SUMS و کنترل Workflow برای جلوگیری از تگ تکراری، به‌تنهایی تضمین قفل تگ و assetها نیستند.
+- پیش از انتشار بعدی، این قابلیت باید در تنظیمات مخزن فعال شود؛ سپس immutable=true در شیء Release بعدی بررسی شود.
+- تا آن زمان انتشار رسمی نسخه‌های بعدی متوقف است؛ build آزمایشی با publish_release=false مجاز است.
+- نام Job در Workflow به Publish versioned platform release تغییر داده شد تا با وضعیت واقعی GitHub هم‌خوان باشد.
