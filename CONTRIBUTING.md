@@ -5,13 +5,13 @@ This repository is the private, independent development workspace for Daftar (د
 ## Repository and branch rules
 
 - Do all development in this private repository: `payamsystem/DaftarKar-Private`.
-- The working branch is `development`; `main` is the internal stable baseline.
-- Create feature and fix branches from `development` when work needs isolation.
+- The permanent development and stable branch is `main`; use short-lived topic branches for reviewed changes.
+- Create short-lived feature, fix, and documentation branches from `main` when isolation is useful.
 - Push changes only to this private repository.
 - **Do not add the public upstream as a Git remote, sync from it, open issues or pull requests against it, or push any development changes to the upstream repository or the public fork.**
 - Do not publish builds or artifacts from this private workspace without explicit approval.
 
-The original project is available at https://github.com/Tigerir43/DaftarKar for provenance and license history only. The MIT license and copyright notices must remain in redistributed copies.
+The project is maintained and published by Payam System. The project-owned code is designated under GNU Affero General Public License v3.0 or any later version (AGPL-3.0-or-later). Preserve third-party license texts and notices; do not relicense third-party components as Payam System code. See `THIRD_PARTY_NOTICES.md` when available and each dependency's upstream license.
 
 ## Development checks
 
