@@ -8,4 +8,4 @@
 - [Documentation hub](daftar/docs/README.md)
 - [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases)
 
-DaftarKar is a Persian-first, offline-first personal business workspace developed by **Payam System**. Review the platform status and installation limitations before using a build.
+DaftarKar is a Persian-first, offline-first personal business workspace developed by **Payam System**. This repository is currently public; installer builds, Actions artifact uploads and Releases are blocked until it is made private for personal testing.
