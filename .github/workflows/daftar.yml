@@ -273,9 +273,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: daftar-windows-installer
-          path: |
-            daftar/out/*.exe
-            daftar/out/SHA256SUMS.txt
+          path: daftar/out/*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
@@ -386,7 +384,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: daftar-linux-desktop
-          path: daftar/out/
+          path: daftar/out/*.AppImage
           if-no-files-found: error
           retention-days: 14
 
@@ -689,7 +687,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: daftar-macos-desktop
-          path: daftar/out/
+          path: daftar/out/*.dmg
           if-no-files-found: error
           retention-days: 14
 
@@ -764,7 +762,8 @@ jobs:
         (inputs.platform == 'web' && needs.verify.result == 'success') ||
         (inputs.platform == 'windows' && needs.windows.result == 'success') ||
         (inputs.platform == 'linux' && needs.linux.result == 'success') ||
-        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success')
+        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success') ||
+        (inputs.platform == 'macos' && needs.macos.result == 'success')
       )
     runs-on: ubuntu-22.04
     permissions:
@@ -791,16 +790,17 @@ jobs:
           name: ${{ inputs.platform == 'web' && 'daftar-web-dist' || inputs.platform == 'windows' && 'daftar-windows-installer' || inputs.platform == 'linux' && 'daftar-linux-desktop' || inputs.platform == 'macos' && 'daftar-macos-desktop' || 'daftar-android-apk' }}
           path: daftar/release-assets
 
-      - name: Validate version, freeze assets and prepare release metadata
+      - name: Validate version, keep exactly one installer, and prepare release metadata
         env:
           PLATFORM: ${{ inputs.platform }}
           VERSION: ${{ inputs.release_version }}
           SOURCE_REF: ${{ inputs.source_ref }}
           SIGNING_STATUS: ${{ needs.build.outputs.signing }}
           ANDROID_VERSION_NAME: ${{ env.ANDROID_VERSION_NAME }}
+        shell: bash
         run: |
           set -euo pipefail
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if ! [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
             echo "::error::release_version must be an exact MAJOR.MINOR.PATCH version."
             exit 1
           fi
@@ -814,14 +814,64 @@ jobs:
             exit 1
           fi
 
-          if [ "$PLATFORM" = "android" ]; then
-            find release-assets -type f \( -name '*-debug.apk' -o -name '*test-signed*' \) -delete
-          fi
-          find release-assets -type f \( -name 'SHA256SUMS.txt' -o -name '*.sha256' \) -delete
-          if ! find release-assets -type f -print -quit | grep -q .; then
-            echo "::error::No release files were downloaded."
+          case "$PLATFORM" in
+            web)
+              PLATFORM_TITLE="Web"
+              ASSET_GLOB='*.zip'
+              ASSET_NAME="Web-DaftarKar-v$VERSION.zip"
+              ;;
+            windows)
+              PLATFORM_TITLE="Windows"
+              ASSET_GLOB='*.exe'
+              ASSET_NAME="Windows-DaftarKar-v$VERSION.exe"
+              ;;
+            linux)
+              PLATFORM_TITLE="Linux"
+              ASSET_GLOB='*.AppImage'
+              ASSET_NAME="Linux-DaftarKar-v$VERSION.AppImage"
+              ;;
+            android)
+              PLATFORM_TITLE="Android"
+              ASSET_GLOB='*.apk'
+              ASSET_NAME="Android-DaftarKar-v$VERSION.apk"
+              if [ "$SIGNING_STATUS" != "release" ]; then
+                echo "::error::Android publishing requires a verified production-signed APK."
+                exit 1
+              fi
+              ;;
+            macos)
+              PLATFORM_TITLE="macOS"
+              ASSET_GLOB='*.dmg'
+              ASSET_NAME="macOS-DaftarKar-v$VERSION.dmg"
+              ;;
+            *)
+              echo "::error::Unsupported release platform: $PLATFORM (iOS Simulator is never a device release)."
+              exit 1
+              ;;
+          esac
+
+          shopt -s nullglob
+          candidates=()
+          for f in release-assets/$ASSET_GLOB; do
+            [ -f "$f" ] || continue
+            case "$PLATFORM:$f" in
+              android:*debug.apk|android:*test-signed*) continue ;;
+            esac
+            candidates+=("$f")
+          done
+          if [ "${#candidates[@]}" -ne 1 ] || [ ! -s "${candidates[0]:-}" ]; then
+            echo "::error::Expected exactly one non-empty release installer matching $ASSET_GLOB; found ${#candidates[@]}."
+            printf 'Candidate: %s\\n' "${candidates[@]}"
+            find release-assets -maxdepth 2 -type f -printf '%p (%s bytes)\\n' | sort
             exit 1
           fi
+
+          # Replace the downloaded artifact directory with exactly one correctly named file.
+          cp "${candidates[0]}" "$RUNNER_TEMP/daftarkar-release-asset"
+          find release-assets -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+          cp "$RUNNER_TEMP/daftarkar-release-asset" "release-assets/$ASSET_NAME"
+          test "$(find release-assets -maxdepth 1 -type f | wc -l)" -eq 1
+          test -s "release-assets/$ASSET_NAME"
 
           TAG="$PLATFORM/v$VERSION"
           existing="$RUNNER_TEMP/existing-tag.txt"
@@ -837,47 +887,31 @@ jobs:
             exit 1
           fi
 
-          case "$PLATFORM" in
-            web) PLATFORM_TITLE="Web" ;;
-            windows) PLATFORM_TITLE="Windows" ;;
-            linux) PLATFORM_TITLE="Linux" ;;
-            android) PLATFORM_TITLE="Android" ;;
-            macos) PLATFORM_TITLE="macOS" ;;
-            ios) PLATFORM_TITLE="iOS" ;;
-            *) echo "::error::Unsupported platform: $PLATFORM"; exit 1 ;;
-          esac
-
-          if [ "$PLATFORM" = "web" ]; then
-            mapfile -t web_files < <(find release-assets -maxdepth 1 -type f -printf '%f\n' | sort)
-            if [ "${#web_files[@]}" -ne 1 ] || [ "${web_files[0]}" != "Daftar-Web-Site.zip" ] || [ ! -s release-assets/Daftar-Web-Site.zip ]; then
-              echo "::error::Web release must contain exactly one non-empty Daftar-Web-Site.zip."
-              if [ "${#web_files[@]}" -gt 0 ]; then
-                printf 'Found: %s\n' "${web_files[@]}"
-              fi
-              exit 1
-            fi
-          fi
-
+          asset_sha256=$(sha256sum "release-assets/$ASSET_NAME" | awk '{print $1}')
           {
+            echo "Product: DaftarKar"
             echo "Publisher: Payam System"
             echo "Platform: $PLATFORM_TITLE"
             echo "Version: $VERSION"
             echo "Tag: $TAG"
+            echo "Asset: $ASSET_NAME"
+            echo "SHA-256: $asset_sha256"
             echo "Source commit: $SOURCE_REF"
             echo "Workflow run: $GITHUB_RUN_ID"
-            echo "Android signing: ${SIGNING_STATUS:-not-applicable}"
-            echo "Built from the selected immutable source commit."
+            if [ "$PLATFORM" = "android" ]; then
+              echo "Android signing: verified production release key"
+            fi
+            if [ "$PLATFORM" = "macos" ]; then
+              echo "Distribution note: this DMG is currently unsigned/not notarized; use for controlled local testing only."
+            fi
+            if [ "$PLATFORM" = "windows" ]; then
+              echo "Distribution note: installer signing is not configured; Windows may show a SmartScreen warning."
+            fi
+            echo "This Release contains exactly one platform installer/package."
           } > release-assets/RELEASE-METADATA.txt
-          (
-            cd release-assets
-            find . -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
-          )
-          if [ "$PLATFORM" = "web" ]; then
-            web_sha256=$(sha256sum release-assets/Daftar-Web-Site.zip | awk '{print $1}')
-            echo "Web ZIP SHA-256: $web_sha256" >> release-assets/RELEASE-METADATA.txt
-          fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
-          echo "RELEASE_TITLE=$PLATFORM_TITLE v$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$PLATFORM_TITLE DaftarKar v$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_FILE=daftar/release-assets/$ASSET_NAME" >> "$GITHUB_ENV"
 
       - name: Publish immutable GitHub Release
         uses: softprops/action-gh-release@v2
@@ -886,7 +920,7 @@ jobs:
           target_commitish: ${{ inputs.source_ref }}
           name: ${{ env.RELEASE_TITLE }}
           body_path: daftar/release-assets/RELEASE-METADATA.txt
-          files: ${{ inputs.platform == 'web' && 'daftar/release-assets/Daftar-Web-Site.zip' || 'daftar/release-assets/**' }}
+          files: ${{ env.RELEASE_FILE }}
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
