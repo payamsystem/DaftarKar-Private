@@ -26,13 +26,13 @@ import { cn } from '@/lib/cn';
 import { faDigits } from '@/lib/digits';
 import { useUI, openForm } from '@/store/ui';
 import { useData, useSettings } from '@/store/data';
-import { getDb } from '@/db/db';
 import { globalSearch, SEARCH_GROUP_LABEL, type SearchGroup, type SearchResult } from '@/domain/search';
 import { ATTENTION_LABEL, type AttentionItem } from '@/domain/attention';
 import { isReminderActive, reminderTriggerAt } from '@/domain/reminders';
 import { useAttention, useReminderGuard } from '@/hooks/useDerived';
 import { registerNavigate, openEntity } from '@/app/navigate';
 import { markReminderNotified, completeReminder, snoozeReminder } from '@/services/reminders';
+import { markNotificationsRead as markRead } from '@/services/notificationState';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/States';
@@ -245,11 +245,6 @@ export function SearchDialog() {
 }
 
 // ============================================================ notifications
-
-async function markRead(keys: string[]) {
-  const at = new Date().toISOString();
-  await getDb().notification_state.bulkPut(keys.map((key) => ({ key, readAt: at })));
-}
 
 export function NotificationsPanel() {
   const open = useUI((s) => s.notificationsOpen);

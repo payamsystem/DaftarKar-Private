@@ -250,3 +250,11 @@
 - این جدول از نظر Sync باید Device Local بماند، اما در `DATA_TABLES` و Backup فعلی قرار دارد؛ سیاست Backup portability هنوز تصمیم‌گیری نشده است.
 - مسیر مستقیم DB در `Settings.tsx` برای `wipeAllData()` سپس `ensureDefaults(getDb())` نیز دوباره تأیید شد؛ هر دو مسیر در ماتریس ثبت شدند.
 - این تغییر مستنداتی است و runtime code را تغییر نمی‌دهد. مبنای بررسی: `0ab9b60063dd5e9cb9ff3a29bde7844f5e148dfa`.
+
+
+## 2026-12-12 — متمرکزسازی write وضعیت خواندن اعلان‌ها
+
+- مسیر مستقیم `getDb().notification_state.bulkPut` از `Overlays.tsx` حذف شد و به `services/notificationState.ts::markNotificationsRead` منتقل شد.
+- برای service تست واحد اضافه شد: ثبت چند کلید، deduplicate، به‌روزرسانی timestamp و ورودی خالی.
+- خواندن از Store بدون تغییر باقی ماند؛ سیاست Device Local در برابر Backup portability هنوز باز است و عمداً تغییر داده نشد.
+- تغییرات روی main با CI کامل مربوط به سورس اعتبارسنجی خواهند شد؛ مبنای قبل از تغییر: `52022a69add0df051d1a63c9dda742a7746485bb`.
