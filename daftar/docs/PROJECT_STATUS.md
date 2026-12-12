@@ -199,3 +199,13 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - Windows و Linux در Run انتشار Web ساخته نشدند؛ Android نیز در این دو Run تأیید انتشار production نشده و signing واقعی همچنان gate است.
 - شش اجرای دستی پیاپی ثبت شد: Runهای #241 تا #246؛ #241 انتشار Web را با موفقیت انجام داد ولی بعداً در سطح کلی cancelled شد؛ #242 تا #245 لغو شدند؛ #246 برای iOS Simulator با success تمام شد. برای پلتفرم‌های دیگر نباید این Runها را موفقیت ساخت تلقی کرد.
 - وضعیت شاخه‌ها همچنان ۱۸ شاخه قدیمی به‌علاوه main است؛ PR باز صفر. سیاست توسعه فقط روی main پابرجاست، اما حذف فیزیکی شاخه‌های قدیمی از اتصال فعلی ممکن نیست.
+
+
+## اصلاح وضعیت قفل تغییرناپذیری GitHub Release — 2026-12-12
+
+- بررسی مستقیم شیء Release مربوط به web/v1.0.0 نشان داد فیلد GitHub API با مقدار immutable=false برگشته است.
+- بنابراین Web v1.0.0 یک GitHub Release واقعی با ۱۱۶ asset، SHA256SUMS و metadata است، اما GitHub آن را در سطح مخزن immutable قفل نکرده است.
+- وجود checksum، تگ نسخه‌دار و کنترل رد تگ تکراری در Workflow، جایگزین قفل immutability در GitHub نیست.
+- فعال‌سازی Repository Settings → Releases → Enable release immutability هنوز لازم است. طبق مستندات GitHub، این تنظیم فقط بر Releaseهای آینده اثر می‌گذارد؛ web/v1.0.0 فعلی به‌صورت خودکار قفل نخواهد شد.
+- تا پیش از فعال‌سازی این تنظیم، انتشار رسمی جدید برای Windows/Linux/Android انجام نمی‌شود. build و artifact آزمایشی بدون انتشار همچنان ممکن است.
+- نام Job در Workflow از «Publish immutable platform release» به «Publish versioned platform release» تغییر کرد تا وضعیت واقعی را بیش از حد ادعا نکند.
