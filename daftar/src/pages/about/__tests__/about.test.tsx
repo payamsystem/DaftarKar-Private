@@ -34,17 +34,17 @@ function renderAt(path: '/about' | '/privacy') {
 
 describe('developer website link', () => {
   it('accepts only the official https address', () => {
-    expect(officialSiteHref(DEVELOPER.website)).toBe('https://soradigital.ir/');
-    expect(displayAddress(officialSiteHref(DEVELOPER.website)!)).toBe('soradigital.ir');
+    expect(officialSiteHref(DEVELOPER.website)).toBe('https://psqh.ir/');
+    expect(displayAddress(officialSiteHref(DEVELOPER.website)!)).toBe('psqh.ir');
     for (const bad of [
-      'http://soradigital.ir',
-      'https://soradigital.ir.evil.example',
-      'https://evil.example/soradigital.ir',
-      'https://www.evil.example/?u=https://soradigital.ir',
-      'https://user:pass@soradigital.ir',
-      'https://soradigital.ir:8443',
+      'http://psqh.ir',
+      'https://psqh.ir.evil.example',
+      'https://evil.example/psqh.ir',
+      'https://www.evil.example/?u=https://psqh.ir',
+      'https://user:pass@psqh.ir',
+      'https://psqh.ir:8443',
       'javascript:alert(1)',
-      'soradigital.ir',
+      'psqh.ir',
       '',
     ]) {
       expect(officialSiteHref(bad), bad).toBeNull();
@@ -61,15 +61,15 @@ describe('about page', () => {
     const { container } = renderAt('/about');
     expect(screen.getByRole('heading', { level: 1, name: 'درباره دفتر کار' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'دفتر کار چیست؟' })).toBeInTheDocument();
-    expect(container).toHaveTextContent('سورا دیجیتال (Sora Digital) طراحی و توسعه داده شده است');
-    const site = screen.getByRole('link', { name: /soradigital\.ir/ });
-    expect(site).toHaveAttribute('href', 'https://soradigital.ir/');
+    expect(container).toHaveTextContent('پیام سیستم (Payam System) طراحی و توسعه داده شده است');
+    const site = screen.getByRole('link', { name: /psqh\.ir/ });
+    expect(site).toHaveAttribute('href', 'https://psqh.ir/');
     expect(site).toHaveAttribute('target', '_blank');
     expect(site.getAttribute('rel')).toContain('noopener');
     expect(screen.getByRole('link', { name: /سیاست حریم خصوصی/ })).toHaveAttribute('href', '/privacy');
     // nothing invented: no e-mail, phone or other site
     expect(container.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]')).toHaveLength(0);
-    expect([...container.querySelectorAll('a[href^="http"]')].every((a) => a.getAttribute('href') === 'https://soradigital.ir/')).toBe(true);
+    expect([...container.querySelectorAll('a[href^="http"]')].every((a) => a.getAttribute('href') === 'https://psqh.ir/')).toBe(true);
     // the browser build has no installed package version to show
     expect(screen.queryByTestId('app-version')).toBeNull();
   });
@@ -101,7 +101,7 @@ describe('privacy policy page', () => {
       '۱۱. تغییرات این سیاست',
     ]);
     expect(container).toHaveTextContent('آخرین به‌روزرسانی');
-    expect(screen.getByRole('link', { name: /soradigital\.ir/ })).toHaveAttribute('href', 'https://soradigital.ir/');
+    expect(screen.getByRole('link', { name: /psqh\.ir/ })).toHaveAttribute('href', 'https://psqh.ir/');
     expect(container.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]')).toHaveLength(0);
   });
 });
