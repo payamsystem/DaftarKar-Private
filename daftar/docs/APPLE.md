@@ -65,10 +65,10 @@ Artifactها موقت‌اند و در زمان ثبت این سند تاریخ 
 
 ## تست شخصی iPhone بدون انتشار عمومی — 2026-12-12
 
-نداشتن عضویت پولی Apple Developer لزوماً تست شخصی را ناممکن نمی‌کند. اگر مالک پروژه Mac و Xcode داشته باشد، می‌تواند Apple ID عادی را در Xcode اضافه کند، برای Target برنامه گزینهٔ Automatically manage signing را فعال کند و Personal Team را انتخاب کند؛ سپس برنامه را مستقیماً روی iPhone متصل‌شده اجرا کند.
+نداشتن عضویت پولی Apple Developer مانع تست روی دستگاه شخصی نیست. طبق راهنمای رسمی Apple، با Mac و Xcode می‌توان Apple ID رایگان را اضافه کرد، گزینهٔ Automatically manage signing را فعال و Personal Team را انتخاب کرد؛ سپس برنامه را مستقیماً روی iPhone متصل‌شده اجرا کرد. Personal Team محدودیت دارد: حداکثر ۱۰ App ID، ۳ دستگاه، ۳ برنامه روی هر دستگاه و انقضای ۷ روزهٔ App ID/device/provisioning؛ پس از انقضا باید برنامه دوباره build و نصب شود. [راهنمای رسمی Apple](https://developer.apple.com/help/account/basics/about-your-developer-account/).
 
 - این روش برای توسعه و تست شخصی است، نه App Store یا TestFlight.
 - Xcode باید provisioning متناسب با دستگاه و Team را بسازد؛ اگر Bundle Identifier در آن Team تکراری باشد، باید پس از بررسی همهٔ تنظیمات iOS شناسهٔ یکتا انتخاب شود.
 - IPA فقط وقتی نصب‌پذیر است که export با موفقیت امضا و provisioning شده باشد. فایل Simulator ZIP به‌هیچ‌وجه جایگزین IPA نیست.
 - برای دستورهای مرحله‌به‌مرحله به راهنمای [کاربری iOS](platforms/IOS_USER_GUIDE.md) و [توسعه iOS](platforms/IOS_DEVELOPER_GUIDE.md) مراجعه شود.
-- CI فعلی فقط Simulator را build/install/launch می‌کند؛ برای ساخت روی دستگاه واقعی به Mac/Xcode و signing متعلق به مالک نیاز است. هیچ credential یا certificate اپل در مخزن قرار داده نمی‌شود.
+- CI فعلی فقط Simulator را build/install/launch می‌کند؛ برای ساخت روی دستگاه واقعی به Mac/Xcode و signing از طریق Personal Team یا Apple Developer Team نیاز است. Tauri نیز signing را برای اجرای برنامه روی دستگاه واقعی الزامی می‌داند؛ Simulator نیازی به آن ندارد. [مستندات Tauri](https://v2.tauri.app/distribute/sign/ios/). هیچ credential یا certificate اپل در مخزن قرار داده نمی‌شود.
