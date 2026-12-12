@@ -7,7 +7,7 @@ This is the active development repository for Daftar (دفتر کار), maintain
 - Do all project development in `payamsystem/DaftarKar-Private`.
 - The permanent development and stable branch is `main`; use short-lived topic branches for reviewed changes.
 - Create short-lived feature, fix, and documentation branches from `main` when isolation is useful.
-- Push changes only to this private repository.
+- Push changes only to this repository.
 - **Do not add the public upstream as a Git remote, sync from it, open issues or pull requests against it, or push any development changes to the upstream repository or the public fork.**
 - Do not publish builds or artifacts as official releases without explicit approval.
 
