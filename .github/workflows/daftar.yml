@@ -748,8 +748,7 @@ jobs:
         (inputs.platform == 'web' && needs.verify.result == 'success') ||
         (inputs.platform == 'windows' && needs.windows.result == 'success') ||
         (inputs.platform == 'linux' && needs.linux.result == 'success') ||
-        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success') ||
-        (inputs.platform == 'macos' && needs.macos.result == 'success')
+        (inputs.platform == 'android' && needs.build.result == 'success' && needs.device.result == 'success')
       )
     runs-on: ubuntu-22.04
     permissions:
