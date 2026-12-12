@@ -11,8 +11,6 @@ This repository is the private, independent development workspace for Daftar (د
 - **Do not add the public upstream as a Git remote, sync from it, open issues or pull requests against it, or push any development changes to the upstream repository or the public fork.**
 - Do not publish builds or artifacts from this private workspace without explicit approval.
 
-The original project is available at https://github.com/Tigerir43/DaftarKar for provenance and license history only. The MIT license and copyright notices must remain in redistributed copies.
-
 ## Development checks
 
 The application lives in `daftar/`.
