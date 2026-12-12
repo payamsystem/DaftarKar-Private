@@ -24,12 +24,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 | Visibility | public؛ تصمیم عمدی مالک |
 | شاخه دائمی توسعه | main |
 | HEAD زنده main هنگام بازبینی | 62c092b7bc17515d575b6466203dc4ef80baaef7 |
-| شاخه‌های موجود | ۱۹ شاخه در آخرین فهرست زنده: main و ۱۸ شاخه قدیمی |
-| شاخه development | هنوز در GitHub موجود است، اما دیگر شاخه توسعه نیست |
+| شاخه‌های موجود | ۴ شاخه در snapshot این سند: main، audit/privacy-policy-platforms، branding/payamsystem-license-transition، docs/privacy-policy-cross-platform |
+| شاخه‌های قدیمی حذف‌شده | ۸ شاخه پس از مقایسه محتوا با main حذف شدند؛ حذف ref باعث حذف commitهای قابل‌دسترسی از main نشده است |
 | PRهای باز | PR #25 باز و Draft؛ شاخه branding/payamsystem-license-transition به main |
 | upstream قدیمی | Tigerir43/DaftarKar؛ هیچ تغییری به آن ارسال نمی‌شود |
 
-ممیزی محتوایی ۱۸ شاخه قدیمی در BRANCH_AUDIT_2026-12-12.md ثبت شده است. اتصال GitHub فعلی عملیات حذف branch/ref را ارائه نمی‌کند؛ بنابراین شاخه‌ها هنوز حذف فیزیکی نشده‌اند. تا زمان پاک‌سازی، هیچ توسعه‌ای روی آن‌ها انجام نشود.
+ممیزی محتوایی شاخه‌های قدیمی در BRANCH_AUDIT_2026-12-12.md ثبت شده است. در بازبینی زنده 2026-12-12، هشت شاخه بدون commit اختصاصی پس از مقایسه با main حذف شدند. شاخه audit/privacy-policy-platforms به‌دلیل سه commit اختصاصی حفظ شده و تغییرات منتخب آن در PR #26 بازبینی می‌شوند. شاخه branding/payamsystem-license-transition میزبان PR #25 است؛ docs/privacy-policy-cross-platform میزبان PR #26 است. هیچ‌یک از این PRها هنوز ادغام نشده‌اند.
 
 ## 3. CI و وضعیت اجرای Linux
 
