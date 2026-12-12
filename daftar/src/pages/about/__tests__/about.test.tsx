@@ -72,6 +72,8 @@ describe('about page', () => {
     expect([...container.querySelectorAll('a[href^="http"]')].every((a) => a.getAttribute('href') === 'https://psqh.ir/')).toBe(true);
     // the browser build has no installed package version to show
     expect(screen.queryByTestId('app-version')).toBeNull();
+    expect(container).not.toHaveTextContent('فقط روی همین دستگاه');
+    expect(container).not.toHaveTextContent('به هیچ سروری نمی‌فرستد');
   });
 
   it('opens the privacy policy and links back', () => {
