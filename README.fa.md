@@ -29,7 +29,7 @@
 | Windows | نصب‌کننده و آزمون برنامهٔ بسته‌بندی‌شده در CI موجود است | نصب برای کاربر فعلی ویندوز |
 | Linux | ساخت AppImage و Debian در CI انجام شده | فایل Release مورد انتظار AppImage |
 | Android | ساخت APK و آزمون Emulator در CI موجود است | انتشار فقط با کلید امضای production |
-| macOS | DMG آزمایشی ساخته می‌شود | بدون امضا و notarization؛ تست کنترل‌شده |
+| macOS | DMG آزمایشی در Artifactهای CI ساخته می‌شود | تا signing/notarization، Release عمومی ندارد |
 | iOS | ساخت و اجرای Simulator در CI موجود است | تست آیفون واقعی به Xcode و امضای Personal Team نیاز دارد |
 
 ## دریافت نسخه‌ها
