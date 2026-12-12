@@ -837,8 +837,28 @@ jobs:
             exit 1
           fi
 
+          case "$PLATFORM" in
+            web) PLATFORM_TITLE="Web" ;;
+            windows) PLATFORM_TITLE="Windows" ;;
+            linux) PLATFORM_TITLE="Linux" ;;
+            android) PLATFORM_TITLE="Android" ;;
+            macos) PLATFORM_TITLE="macOS" ;;
+            ios) PLATFORM_TITLE="iOS" ;;
+            *) echo "::error::Unsupported platform: $PLATFORM"; exit 1 ;;
+          esac
+
+          if [ "$PLATFORM" = "web" ]; then
+            mapfile -t web_files < <(find release-assets -maxdepth 1 -type f -printf '%f\\n' | sort)
+            if [ "${#web_files[@]}" -ne 1 ] || [ "${web_files[0]}" != "Daftar-Web-Site.zip" ] || [ ! -s release-assets/Daftar-Web-Site.zip ]; then
+              echo "::error::Web release must contain exactly one non-empty Daftar-Web-Site.zip."
+              printf 'Found: %s\\n' "${web_files[@]}"
+              exit 1
+            fi
+          fi
+
           {
-            echo "Platform: $PLATFORM"
+            echo "Publisher: Payam System"
+            echo "Platform: $PLATFORM_TITLE"
             echo "Version: $VERSION"
             echo "Tag: $TAG"
             echo "Source commit: $SOURCE_REF"
@@ -850,8 +870,12 @@ jobs:
             cd release-assets
             find . -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
           )
+          if [ "$PLATFORM" = "web" ]; then
+            web_sha256=$(sha256sum release-assets/Daftar-Web-Site.zip | awk '{print $1}')
+            echo "Web ZIP SHA-256: $web_sha256" >> release-assets/RELEASE-METADATA.txt
+          fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
-          echo "RELEASE_TITLE=$PLATFORM v$VERSION" >> "$GITHUB_ENV"
+          echo "RELEASE_TITLE=$PLATFORM_TITLE v$VERSION" >> "$GITHUB_ENV"
 
       - name: Publish immutable GitHub Release
         uses: softprops/action-gh-release@v2
@@ -860,7 +884,7 @@ jobs:
           target_commitish: ${{ inputs.source_ref }}
           name: ${{ env.RELEASE_TITLE }}
           body_path: daftar/release-assets/RELEASE-METADATA.txt
-          files: daftar/release-assets/**
+          files: ${{ inputs.platform == 'web' && 'daftar/release-assets/Daftar-Web-Site.zip' || 'daftar/release-assets/**' }}
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
