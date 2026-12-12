@@ -184,3 +184,18 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - Workflow release همچنان برای Web/Windows/Linux/Android مسیر مستقل دارد؛ Android منوط به امضای production است. iOS عمداً گزینه انتشار رسمی ندارد.
 - مستند جزئیات و دریافت artifactها: [APPLE.md](APPLE.md).
 - اصلاح ایمنی انتشار unsigned macOS: commit `b6dd85bf7b539f496f2f0d8efded2f2c641aa8e7`.
+
+
+## وضعیت پس از اجرای واقعی انتشار و iOS Simulator — 2026-12-12
+
+این بخش، وضعیت قدیمی‌تر «انتشار هنوز اجرا نشده» و «اتصال GitHub امکان dispatch ندارد» را به‌روزرسانی می‌کند.
+
+- مخزن روی شاخه main و commit مرجع 92d11e53ea0cd3030667f24cef9058682f81f813 است؛ مخزن عمومی باقی مانده و در بررسی زنده هیچ PR بازی وجود نداشت.
+- انتشار رسمی Web انجام شد: [Release web/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/web/v1.0.0)، روی همان SHA مرجع. متن Release، نسخه، پلتفرم، SHA و Workflow Run را ثبت کرده و فایل‌های خروجی، SHA256SUMS.txt و RELEASE-METADATA.txt دارد.
+- Run انتشار Web: [48905027170](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905027170). classifier، shared checks، artifact وب و job انتشار موفق بودند؛ jobهای native در این Run لغو شدند. نتیجهٔ کلی Run را success تلقی نمی‌کنیم؛ فقط Jobهای نام‌برده موفق‌اند.
+- Artifact موقت Web با نام daftar-web-dist نیز در همان Run ثبت شده است؛ انتشار رسمی به GitHub Release متصل است و موقت‌بودن artifact Actions، Release را حذف نمی‌کند.
+- iOS Simulator در [Run 48905338368](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905338368) با نتیجه کلی success ساخته، نصب و اجرا شد. shared checks و iOS job موفق‌اند؛ artifact daftar-ios-simulator موجود است و تا 2026-12-26 اعتبار دارد.
+- این iOS خروجی Simulator است؛ IPA دستگاه واقعی یا App Store نیست. macOS همچنان DMG بدون signing/notarization دارد و انتشار عمومی آن مسدود است.
+- Windows و Linux در Run انتشار Web ساخته نشدند؛ Android نیز در این دو Run تأیید انتشار production نشده و signing واقعی همچنان gate است.
+- شش اجرای دستی پیاپی ثبت شد: Runهای #241 تا #246؛ #241 انتشار Web را با موفقیت انجام داد ولی بعداً در سطح کلی cancelled شد؛ #242 تا #245 لغو شدند؛ #246 برای iOS Simulator با success تمام شد. برای پلتفرم‌های دیگر نباید این Runها را موفقیت ساخت تلقی کرد.
+- وضعیت شاخه‌ها همچنان ۱۸ شاخه قدیمی به‌علاوه main است؛ PR باز صفر. سیاست توسعه فقط روی main پابرجاست، اما حذف فیزیکی شاخه‌های قدیمی از اتصال فعلی ممکن نیست.
