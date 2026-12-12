@@ -44,12 +44,18 @@ if (!dbClassFound || tableNames.size === 0) {
 }
 
 const readMethods = new Set([
+  // Terminal operations that actually execute a read against IndexedDB.
   'get', 'getKey', 'bulkGet', 'toArray', 'first', 'last', 'count', 'keys', 'primaryKeys',
-  'each', 'eachKey', 'eachPrimaryKey', 'sortBy', 'where', 'orderBy', 'filter', 'and',
-  'equals', 'equalsIgnoreCase', 'above', 'aboveOrEqual', 'below', 'belowOrEqual',
-  'between', 'startsWith', 'startsWithIgnoreCase', 'anyOf', 'anyOfIgnoreCase', 'noneOf',
-  'inAnyRange', 'notEqual', 'limit', 'offset', 'reverse', 'distinct', 'until', 'or',
+  'each', 'eachKey', 'eachPrimaryKey', 'sortBy',
 ]);
+const queryMethods = new Set([
+  // Query/collection builders: they shape a query but do not execute a read by themselves.
+  'where', 'orderBy', 'filter', 'and', 'equals', 'equalsIgnoreCase', 'above', 'aboveOrEqual',
+  'below', 'belowOrEqual', 'between', 'startsWith', 'startsWithIgnoreCase', 'anyOf',
+  'anyOfIgnoreCase', 'noneOf', 'inAnyRange', 'notEqual', 'limit', 'offset', 'reverse',
+  'distinct', 'until', 'or',
+]);
+const lifecycleMethods = new Set(['hook']);
 const writeMethods = new Set([
   'add', 'put', 'update', 'delete', 'clear', 'bulkAdd', 'bulkPut', 'bulkUpdate',
   'bulkDelete', 'modify',
@@ -200,7 +206,8 @@ for (const source of sourceFiles) {
       const receiver = node.expression.expression;
       const origin = resolveOrigin(receiver);
       if (origin) {
-        const kind = writeMethods.has(method) ? 'write' : readMethods.has(method) ? 'read' : 'unknown';
+        const kind = writeMethods.has(method) ? 'write' : readMethods.has(method) ? 'read' :
+          queryMethods.has(method) ? 'query' : lifecycleMethods.has(method) ? 'lifecycle' : 'unknown';
         const details = { ...(origin.dynamic ? { dynamic: true } : {}) };
         add(origin.table, kind, method, node, source, details);
         if (kind === 'unknown') unknownMethods.push({ file: fileName(source), line: lineOf(node, source), method, table: origin.table });
@@ -235,7 +242,9 @@ const report = {
     return {
       table,
       readCalls: entries.filter((entry) => entry.kind === 'read').length,
+      queryCalls: entries.filter((entry) => entry.kind === 'query').length,
       writeCalls: entries.filter((entry) => entry.kind === 'write').length,
+      lifecycleRegistrations: entries.filter((entry) => entry.kind === 'lifecycle').length,
       unknownCalls: entries.filter((entry) => entry.kind === 'unknown').length,
       transactionScopes: entries.filter((entry) => entry.kind === 'transaction-scope').length,
       files: [...new Set(entries.map((entry) => entry.file))],
@@ -251,10 +260,10 @@ if (process.argv.includes('--json')) {
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 } else {
   console.log('Dexie access audit: ' + report.sourceFileCount + ' TS/TSX files, ' + report.tableCount + ' declared tables.');
-  console.log('Table | read calls | write calls | unknown calls | transaction scopes | source files');
+  console.log('Table | executed reads | query builders | writes | lifecycle hooks | unknown calls | transaction scopes | source files');
   for (const item of report.tables) {
-    console.log(item.table + ' | ' + item.readCalls + ' | ' + item.writeCalls + ' | ' +
-      item.unknownCalls + ' | ' + item.transactionScopes + ' | ' + item.files.length);
+    console.log(item.table + ' | ' + item.readCalls + ' | ' + item.queryCalls + ' | ' + item.writeCalls + ' | ' +
+      item.lifecycleRegistrations + ' | ' + item.unknownCalls + ' | ' + item.transactionScopes + ' | ' + item.files.length);
   }
   console.log('Dynamic table/DB accesses requiring manual review: ' + report.dynamicAccesses.length);
   for (const item of report.dynamicAccesses) {
