@@ -136,3 +136,21 @@
 - بنابراین workflow از این پس برای ایجاد Release از secret مخزن با نام `RELEASE_TOKEN` استفاده می‌کند. این باید Fine-grained Personal Access Token محدود به همین مخزن باشد و حداقل این مجوزها را داشته باشد: Contents: Read and write و Workflows: Read and write. توکن فقط در Settings → Secrets and variables → Actions → New repository secret با نام `RELEASE_TOKEN` ذخیره شود؛ هرگز در گفتگو یا فایل مخزن قرار نگیرد.
 - پس از ثبت secret، اجرای Linux با همان source SHA و نسخهٔ `1.0.0` دوباره انجام شود. ساخت و تست لینوکس در اجرای قبلی موفق بوده‌اند، اما به‌دلیل وابستگی Release به artifact همان Run، اجرای دستی تازه باید build را نیز تکرار کند.
 - تا پیش از موفقیت انتشار و راستی‌آزمایی Release و دارایی‌های آن، Linux همچنان «build موفق / Release رسمی ناموفق» محسوب می‌شود.
+
+
+## تصحیح وضعیت زنده انتشارها — 2026-12-12
+
+این بخش بر تمام بندهای قدیمی‌تر همین سند که وضعیت انتشار Web، Windows یا Linux را متفاوت توصیف می‌کنند اولویت دارد. وضعیت با فهرست Releaseهای واقعی GitHub تطبیق داده شد:
+
+| پلتفرم | Release زنده | Source commit | immutability |
+|---|---|---|---|
+| Web | [web/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/web/v1.0.0) | `92d11e53ea0cd3030667f24cef9058682f81f813` | `false` |
+| Windows | [windows/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/windows/v1.0.0) | `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` | `true` |
+| Linux | [linux/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/linux/v1.0.0) | `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` | `true` |
+
+- بنابراین ادعاهای قدیمی‌تر مبنی بر شکست انتشار Linux با 403 یا منتشرنشدن Release لینوکس دیگر وضعیت فعلی نیستند؛ Linux v1.0.0 اکنون Release عمومی واقعی دارد.
+- Windows v1.0.0 و Linux v1.0.0 immutable هستند؛ Web v1.0.0 هنوز immutable نیست. فعال‌سازی immutability برای انتشارهای آینده Web باید پیش از Release بعدی انجام و دوباره از API تأیید شود.
+- ZIP استقرار cPanel در Run #289 / `48959717938` اعتبارسنجی شده است. این موضوع با انتشار Web v1.0.0 یکی نیست و به‌تنهایی اثبات نمی‌کند همان ZIP روی دامنه کاربر مستقر شده است.
+- Android هنوز Release عمومی اثبات‌شده در فهرست Releaseهای مخزن ندارد؛ production signing باید پیش از انتشار تأیید شود.
+- macOS همچنان unsigned/notarized نیست و iOS همچنان Simulator-only است؛ هیچ‌کدام Release عمومی قابل نصب محسوب نمی‌شوند.
+- این وضعیت از فهرست Releaseهای GitHub و metadata خود Releaseها خوانده شده است. Run #280 / `48955138268` منشأ انتشار Linux و Run #289 / `48959717938` منشأ اعتبارسنجی ZIP وب هستند.
