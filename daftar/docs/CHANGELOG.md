@@ -172,3 +172,13 @@
 - وضعیت واقعی انتشار شفاف شد: Windows Release منتشرشده؛ Linux build و smoke test موفق ولی Release با خطای دسترسی 403؛ Web ZIP نیازمند CI؛ Android نیازمند production signing؛ macOS بدون signing/notarization؛ iOS فقط Simulator.
 - Commit: `bcdc943c5456ce08884730ef1cbe24dcb0f4deef`.
 - Docs-only CI: Run `48950320805` موفق؛ build پلتفرم‌ها عمداً اجرا نشدند.
+
+
+## 2026-12-12 — یکپارچه‌سازی ROADMAP و PROJECT_STATUS بر اساس شواهد زنده
+
+- ROADMAP.md به‌صورت یک نقشه راه جاری و واحد بازنویسی شد؛ ارجاعات متناقض تاریخی درباره توسعه روی development، وضعیت منسوخ پلتفرم‌ها و مراحل قدیمی حذف شدند.
+- PROJECT_STATUS.md از نو به‌عنوان snapshot قابل ممیزی بازنویسی شد؛ وضعیت هر پلتفرم، نسخه، SHA انتشار، immutability، محدودیت‌ها و وضعیت Sync از هم تفکیک شدند.
+- وضعیت Run #271 هنگام بازبینی ثبت شد: classifier و shared checks موفق؛ Linux build در حال اجرا؛ نتیجه Release هنوز نامعلوم.
+- وضعیت secret RELEASE_TOKEN به‌صورت «ثبت‌شدن توسط مالک تأیید شده، اما کارکرد آن هنوز با Release موفق اثبات نشده» ثبت شد.
+- این تغییرات مستنداتی‌اند و runtime، schema، داده یا artifact را تغییر نمی‌دهند.
+- مبنای بازبینی: main در commit f13d1011758a8d11213222379dbe477a96afd72b و شواهد GitHub Actions/Release در 2026-12-12.
