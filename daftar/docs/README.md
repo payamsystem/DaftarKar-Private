@@ -1,54 +1,65 @@
-# دفتر کار — فهرست مستندات
+# DaftarKar — Documentation & Downloads
 
-این فایل نقطه شروع مستندات پروژه است. وضعیت واقعی سورس و CI بر متن اسناد مقدم است؛ وجود سند به معنی پیاده‌سازی کامل قابلیت نیست.
+Welcome to the project documentation hub. The source of truth is the current code and verified CI evidence; a guide or design document does not mean a feature is fully implemented.
 
-## ویکی پروژه
-- [صفحه اصلی ویکی](wiki/Home.md)
-- [منشأ کد و وضعیت حقوقی](OWNERSHIP_AND_PROVENANCE.md)
-- [اعلان‌های اجزای شخص ثالث](../../THIRD_PARTY_NOTICES.md)
+## Start here
+- [Persian project overview](../../README.fa.md)
+- [English project overview](../../README.en.md)
+- [Download and installation guide](../../site/downloads/index.html)
+- [Current project status](PROJECT_STATUS.md)
+- [Roadmap](ROADMAP.md)
+- [Changelog](CHANGELOG.md)
 
-## راهنمای هر پلتفرم
+## Platform guides
 
-| پلتفرم | کاربری | توسعه و برنامه‌نویسی |
+| Platform | User guide | Developer guide |
 |---|---|---|
-| Web / PWA | [راهنما](platforms/WEB_USER_GUIDE.md) | [راهنما](platforms/WEB_DEVELOPER_GUIDE.md) |
-| Windows | [راهنما](platforms/WINDOWS_USER_GUIDE.md) | [راهنما](platforms/WINDOWS_DEVELOPER_GUIDE.md) |
-| Linux | [راهنما](platforms/LINUX_USER_GUIDE.md) | [راهنما](platforms/LINUX_DEVELOPER_GUIDE.md) |
-| Android | [راهنما](platforms/ANDROID_USER_GUIDE.md) | [راهنما](platforms/ANDROID_DEVELOPER_GUIDE.md) |
-| macOS | [راهنما](platforms/MACOS_USER_GUIDE.md) | [راهنما](platforms/MACOS_DEVELOPER_GUIDE.md) |
-| iOS | [راهنما](platforms/IOS_USER_GUIDE.md) | [راهنما](platforms/IOS_DEVELOPER_GUIDE.md) |
+| Web / PWA | [User](platforms/WEB_USER_GUIDE.md) | [Developer](platforms/WEB_DEVELOPER_GUIDE.md) |
+| Windows | [User](platforms/WINDOWS_USER_GUIDE.md) | [Developer](platforms/WINDOWS_DEVELOPER_GUIDE.md) |
+| Linux | [User](platforms/LINUX_USER_GUIDE.md) | [Developer](platforms/LINUX_DEVELOPER_GUIDE.md) |
+| Android | [User](platforms/ANDROID_USER_GUIDE.md) | [Developer](platforms/ANDROID_DEVELOPER_GUIDE.md) |
+| macOS | [User](platforms/MACOS_USER_GUIDE.md) | [Developer](platforms/MACOS_DEVELOPER_GUIDE.md) |
+| iOS | [User](platforms/IOS_USER_GUIDE.md) | [Developer](platforms/IOS_DEVELOPER_GUIDE.md) |
 
-## اسناد اصلی
-- [وضعیت پروژه](PROJECT_STATUS.md) · [نقشه راه](ROADMAP.md) · [تاریخچه](CHANGELOG.md) · [دفتر تصمیمات](DECISIONS.md)
-- [سیاست انتشار](PLATFORM_RELEASE_POLICY.md) · [معماری Sync](ARCHITECTURE_SYNC.md)
-- [Android](ANDROID.md) · [Linux](LINUX.md) · [Apple](APPLE.md)
-- [ممیزی معماری ماژولار](MODULE_ARCHITECTURE_AUDIT.md) · [ممیزی عمیق](DEEP_AUDIT_2026-12-11.md) · [ممیزی شاخه‌ها](BRANCH_AUDIT_2026-12-12.md)
+## Architecture and engineering
+- [Module boundaries](MODULE_BOUNDARIES.md)
+- [Module architecture audit](MODULE_ARCHITECTURE_AUDIT.md)
+- [Read/write matrix](MODULE_READ_WRITE_MATRIX.md)
+- [Dependency graph](MODULE_DEPENDENCY_GRAPH.md)
+- [Sync architecture](ARCHITECTURE_SYNC.md)
+- [Sync protocol](SYNC_PROTOCOL.md)
+- [Sync scope and platform audit](SYNC_SCOPE_AND_PLATFORM_AUDIT.md)
+- [cPanel deployment guide](WEB_DEPLOYMENT_CPANEL.md)
 
-## معماری و دستورات مشترک
-کد در `daftar/` است. UI با React/TypeScript/Vite، داده محلی با Dexie/IndexedDB و پوسته native با Tauri 2/Rust ساخته می‌شود. مسیر نوشتن داده باید از serviceها عبور کند؛ منطق محاسباتی مستقل در domain و کد سیستم‌عامل در platform نگهداری شود.
+## Release and governance
+- [Platform release policy](PLATFORM_RELEASE_POLICY.md)
+- [Project status](PROJECT_STATUS.md)
+- [Code provenance and licensing notes](OWNERSHIP_AND_PROVENANCE.md)
+- [Third-party notices](../../THIRD_PARTY_NOTICES.md)
+- [Security policy](../../SECURITY.md)
 
-با Node.js 22 از پوشه `daftar/`:
+## Local development
 
-```bash
+Requirements: Node.js 22 and npm. Native builds also require the relevant platform SDK and toolchain.
+
+~~~bash
+cd daftar
 npm ci
 npm run typecheck
 npm run lint
 npm test
 npm run build
 npm run audit:modules
-```
+npm run audit:database
+~~~
 
-## قواعد تحویل
-برای هر تغییر، commit مبنا، محدوده، فایل‌های متاثر، تست‌های واقعاً اجراشده، نتیجه CI و source SHA ثبت شود. تغییر schema، قرارداد ماژول یا Sync باید مستندات متناظر را به‌روز کند. «ساخته‌شده»، «تست‌شده» و «منتشرشده» وضعیت‌های جدا هستند.
+## Delivery vocabulary
+- **Implemented:** source code exists.
+- **CI-verified:** a named automated job passed for a specific commit.
+- **Built:** a specific artifact was produced from a specific source SHA.
+- **Released:** a versioned GitHub Release exists and its asset was checked.
+- **Experimental:** useful for controlled local testing, not a general distribution promise.
+- **Blocked:** a required account, certificate, permission or toolchain is missing.
 
-## وضعیت‌های مورد استفاده
-- **پیاده‌سازی‌شده:** کد مربوط وجود دارد.
-- **تست‌شده:** تست مشخص با نتیجه ثبت‌شده اجرا شده است.
-- **ساخته‌شده:** artifact از SHA مشخص تولید شده است.
-- **منتشرشده:** Release یا deployment قابل ارجاع وجود دارد.
-- **آزمایشی:** خروجی فنی بدون تضمین توزیع عمومی.
-- **طراحی‌شده:** طرح وجود دارد، اما پیاده‌سازی عملیاتی کامل نیست.
-- **مسدود:** پیش‌نیاز یا دسترسی لازم فراهم نیست.
-
-## سیاست Sync
-Outbox و اسناد پروتکل به معنی Sync شبکه‌ای کامل نیستند. تا زمان عملیاتی‌شدن Transport، Push/Pull و حل تعارض، انتقال بین نصب‌ها با Backup/Restore انجام می‌شود.
+## Sync status
+The Outbox schema and protocol documents do not prove that network transport, push/pull or conflict resolution is operational. Until the complete sync service is implemented and tested, move data between installations with Backup/Restore. Treat backups as confidential.
