@@ -23,7 +23,7 @@ on:
         required: true
         type: string
       publish_release:
-        description: Publish a GitHub Release only when this repository is private; public Releases are downloadable by everyone
+        description: Publish a public GitHub Release after the selected platform passes all checks
         required: true
         type: boolean
         default: false
