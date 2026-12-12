@@ -1,4 +1,7 @@
-# دفتر کار — Daftar
+# دفتر کار — DaftarKar
+
+[نمای کلی پروژه](../README.fa.md) · [دریافت و نصب](../site/downloads/index.html) · [مستندات](docs/README.md) · [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases)
+
 
 **سیستم مدیریت کسب‌وکار شخصی، فارسی و راست‌به‌چپ، محلی و آفلاین.**
 حسابداری، جریان نقدی، مطالبات و بدهی‌ها، اقساط، مشتریان و سرنخ‌ها، پیگیری‌ها، پروژه‌ها، تسک‌ها، تقویم،
@@ -66,7 +69,7 @@ npm run desktop:build   # on Windows, with Rust + the Tauri prerequisites instal
 The GitHub Actions workflow (`.github/workflows/daftar.yml`) builds the installer on `windows-latest`, installs it
 silently, checks the shortcuts and uninstall entry, runs the packaged‑app tests (`desktop-e2e/`: launch, data kept
 after closing/reopening and after re‑installing, backup export + wipe + restore) and uploads
-`Daftar Setup <version>.exe` with its SHA256 checksum as the `daftar-windows-installer` artifact.
+the Windows installer as the sole `daftar-windows-installer` artifact; the Release asset is renamed to `Windows-DaftarKar-vX.Y.Z.exe`.
 
 * **Data** lives in WebView2's IndexedDB inside the user profile:
   `%LOCALAPPDATA%\ir.daftar.desktop\EBWebView\` — never in the install folder, so updates and re‑installs keep it.
@@ -138,3 +141,28 @@ through the service layer — a sync backend can be added behind the services wi
 | `Ctrl/⌘ + Enter` | Save the open form |
 
 Shortcuts also work with the Persian keyboard layout.
+
+
+## Linux desktop app
+
+The Linux workflow builds AppImage and Debian packages for CI validation. The versioned GitHub Release contains one portable AppImage only: Linux-DaftarKar-vX.Y.Z.AppImage. The Debian package remains a CI validation input, not a second Release installer.
+
+## macOS desktop app
+
+The workflow creates a universal DMG for controlled local testing: macOS-DaftarKar-vX.Y.Z.dmg. The current DMG is not signed with a Developer ID certificate and is not notarized. Do not present it as a generally distributable macOS release until signing and notarization are implemented and verified.
+
+## iOS personal-device testing
+
+CI currently builds and launches the iOS Simulator app. The simulator ZIP is not an iPhone IPA. To test on a personal iPhone without public distribution, use a Mac with Xcode, sign in with an Apple ID, select the Xcode Personal Team for automatic signing, and run the generated project on the connected device. A free Personal Team is for personal development/testing and is not an App Store or TestFlight distribution identity. See the iOS user and developer guides in docs/platforms/.
+
+## Release asset policy
+
+Each platform Release contains one primary package only:
+- Web-DaftarKar-vX.Y.Z.zip — deploy-ready Web/PWA files for cPanel.
+- Windows-DaftarKar-vX.Y.Z.exe — Windows installer.
+- Linux-DaftarKar-vX.Y.Z.AppImage — Linux AppImage.
+- Android-DaftarKar-vX.Y.Z.apk — production-signed APK only.
+- macOS-DaftarKar-vX.Y.Z.dmg — local-test DMG while signing/notarization remain unavailable.
+- iOS Simulator artifacts are CI-only and are never published as a device IPA.
+
+SHA-256 and build metadata are recorded in the GitHub Release description, not uploaded as extra assets. The built-in GitHub Releases interface itself cannot be re-skinned; the separate download landing page provides a branded, mobile-friendly guide.
