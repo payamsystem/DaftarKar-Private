@@ -8,11 +8,11 @@
 
 DaftarKar یک برنامه فارسی و راست‌به‌چپ برای مدیریت کسب‌وکار شخصی است. هدف محصول پشتیبانی از Web/PWA، Windows، Linux، Android، macOS و iOS با معماری Local-First است.
 
-- [معرفی و شروع سریع](Getting-Started)
-- [معماری نرم‌افزار](Architecture)
-- [پلتفرم‌ها و وضعیت انتشار](Platforms)
-- [داده، آفلاین و همگام‌سازی](Data-and-Sync)
-- [توسعه، انتشار و مجوزها](Development-and-Releases)
+- [معرفی و شروع سریع](Getting-Started.md)
+- [معماری نرم‌افزار](Architecture.md)
+- [پلتفرم‌ها و وضعیت انتشار](Platforms.md)
+- [داده، آفلاین و همگام‌سازی](Data-and-Sync.md)
+- [توسعه، انتشار و مجوزها](Development-and-Releases.md)
 
 ## اسناد مرجع
 
