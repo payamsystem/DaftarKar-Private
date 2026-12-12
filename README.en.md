@@ -1,68 +1,68 @@
 ![DaftarKar — دفتر کار](assets/daftarkar-banner.svg)
 
-# دفتر کار | DaftarKar
+# DaftarKar — Personal Business Workspace
 
-**فضای کاری شخصی برای مدیریت کسب‌وکار؛ فارسی، راست‌به‌چپ و Local‑First.**
+**A Persian-first, RTL, local-first workspace for independent work and small businesses.**
 
-دفتر کار ابزارهای مالی، مشتریان، پروژه‌ها، کارها و گزارش‌ها را در یک برنامه گرد هم می‌آورد. برنامه برای استفادهٔ یک نفر طراحی شده، بدون ثبت‌نام باز می‌شود و داده‌های اصلی را به‌صورت محلی نگه می‌دارد.
+DaftarKar brings everyday finance, customer relationships, projects, tasks, reminders, growth activities and reports into one application. It is designed for a single user, opens without an account, and keeps core business data locally.
 
 [![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml)
 ![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![macOS](https://img.shields.io/badge/macOS-Experimental-f59e0b) ![iOS](https://img.shields.io/badge/iOS-Personal%20Test-f59e0b) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
 
-## قابلیت‌ها
+## What it helps you manage
 
-- **مالی:** حساب‌ها، درآمد و هزینه، جریان نقدی، مطالبات و بدهی‌ها، اقساط و دسته‌بندی‌ها.
-- **مشتریان:** مشتریان، سرنخ‌ها، تعامل‌ها، پیگیری‌ها و تبدیل سرنخ به مشتری.
-- **کار و پروژه:** پروژه‌ها، تسک‌ها، اولویت‌ها، موعدها و نمای کانبان.
-- **یادآوری و تقویم:** یادآورها، رویدادها، سررسیدها و تقویم شمسی.
-- **رشد کسب‌وکار:** اهداف، فعالیت‌های رشد، کانال‌ها و کمپین‌های تبلیغاتی.
-- **مدیریت دانش:** ایده‌ها، ابزارهای هوش مصنوعی، یادداشت‌ها، جست‌وجو و گزارش‌ها.
-- **پشتیبان‌گیری:** خروجی و بازیابی داده با اعتبارسنجی ساختار فایل.
+- **Finance:** accounts, income and expenses, cash flow, receivables, payables, installments and categories.
+- **Customers:** customer records, leads, interactions, follow-ups and lead conversion.
+- **Work:** projects, tasks, priorities, due dates and Kanban workflow.
+- **Calendar:** reminders, events, deadlines and Jalali calendar presentation.
+- **Business growth:** goals, growth activities, advertising channels and campaigns.
+- **Knowledge:** ideas, AI tools, notes, global search and reports.
+- **Data safety:** validated backup export and restore.
 
-## وضعیت پلتفرم‌ها
+## Platform readiness
 
-> وضعیت ساخت، تست و انتشار سه موضوع جدا هستند. جدول زیر وضعیت فعلی را نشان می‌دهد، نه وعدهٔ انتشار عمومی.
+> Implementation, CI validation and distribution are different states. This matrix describes current evidence, not a promise of public availability.
 
-| پلتفرم | وضعیت فنی | نکتهٔ مهم |
+| Platform | Current state | Important note |
 |---|---|---|
-| Web / PWA | قابل اجرا و مناسب استقرار روی هاست | بستهٔ استقرار وب یک ZIP واحد |
-| Windows | نصب‌کننده و آزمون برنامهٔ بسته‌بندی‌شده در CI موجود است | نصب برای کاربر فعلی ویندوز |
-| Linux | ساخت AppImage و Debian در CI انجام شده | فایل Release مورد انتظار AppImage |
-| Android | ساخت APK و آزمون Emulator در CI موجود است | انتشار فقط با کلید امضای production |
-| macOS | DMG آزمایشی ساخته می‌شود | بدون امضا و notarization؛ تست کنترل‌شده |
-| iOS | ساخت و اجرای Simulator در CI موجود است | تست آیفون واقعی به Xcode و امضای Personal Team نیاز دارد |
+| Web / PWA | Runs and is suitable for static hosting | Deployment package is one ZIP |
+| Windows | Installer and packaged-app CI checks exist | Per-user installation |
+| Linux | AppImage and Debian packages build in CI | AppImage is the intended single Release asset |
+| Android | APK and emulator checks exist in CI | Release requires the production signing key |
+| macOS | Experimental DMG build exists | Unsigned and not notarized; controlled testing only |
+| iOS | Simulator build and launch checks exist in CI | Real-device testing requires Xcode signing with a personal Apple ID |
 
-## دریافت نسخه‌ها
+## Downloads
 
-[صفحهٔ راهنمای دریافت و نصب DaftarKar](site/downloads/index.html) · [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases)
+Open the [DaftarKar download guide](site/downloads/index.html) for platform notes and installation guidance.
 
-| پلتفرم | نام فایل |
+| Platform | Release asset name |
 |---|---|
 | Web | Web-DaftarKar-vX.Y.Z.zip |
 | Windows | Windows-DaftarKar-vX.Y.Z.exe |
 | Linux | Linux-DaftarKar-vX.Y.Z.AppImage |
 | Android | Android-DaftarKar-vX.Y.Z.apk |
 | macOS | macOS-DaftarKar-vX.Y.Z.dmg |
-| iOS | خروجی Simulator برای CI؛ بستهٔ دستگاه واقعی پس از امضای Xcode |
+| iOS | Simulator CI artifact; a real-device package requires Xcode signing |
 
-هر Release فقط **یک فایل اصلی** برای همان پلتفرم دارد؛ checksum و metadata در متن Release درج می‌شوند، نه به‌عنوان دانلودهای جداگانه.
+Each platform Release contains **one primary package only**. Checksums and build metadata are included in the Release description, not uploaded as extra assets. [Browse GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases).
 
-## حریم خصوصی و کار آفلاین
+## Offline-first and privacy
 
-- داده‌های کاری در پایگاه دادهٔ محلی مرورگر/محیط برنامه ذخیره می‌شوند.
-- پس از بارگذاری اولیه، نسخهٔ Web/PWA برای کار آفلاین طراحی شده است.
-- دادهٔ کسب‌وکار برای عملکرد روزمره به سرور خارجی ارسال نمی‌شود.
-- همگام‌سازی آنلاین چنددستگاهی هنوز سرویس عملیاتی کامل نیست؛ تا تکمیل آن، انتقال بین نصب‌ها با Backup/Restore انجام می‌شود.
-- فایل پشتیبان ممکن است حاوی اطلاعات مالی و مشتریان باشد؛ آن را محرمانه نگه دارید.
+- Business data is stored in the local browser or application profile.
+- Web/PWA is designed to continue working offline after its first successful load.
+- Routine business data is not sent to an external server for the app to function.
+- Full online multi-device synchronization is not yet an operational end-to-end service. Use Backup/Restore to move data between installations until sync is complete.
+- Backups may contain financial and customer information. Keep them private.
 
-## فناوری و معماری
+## Technology
 
-- **رابط:** React 19، TypeScript، Vite و Tailwind CSS 4
-- **پوستهٔ دسکتاپ و موبایل:** Tauri 2 و Rust
-- **ذخیره‌سازی محلی:** Dexie و IndexedDB
-- **معماری:** database، services، domain، store و platform
-- **زبان:** فارسی، RTL و نمایش تاریخ شمسی
-- **فونت برنامه:** Vazirmatn به‌صورت وابستگی محلی پروژه
+- **Frontend:** React 19, TypeScript, Vite and Tailwind CSS 4
+- **Native shells:** Tauri 2 and Rust
+- **Local persistence:** Dexie and IndexedDB
+- **Architecture:** separate database, services, domain, store and platform layers
+- **Localization:** Persian, RTL and Jalali date presentation
+- **App typography:** Vazirmatn is bundled as a local project dependency
 
 ~~~mermaid
 flowchart TD
@@ -76,9 +76,9 @@ flowchart TD
   DB -. future transport .-> SY[Sync layer]
 ~~~
 
-## شروع توسعه
+## Development quick start
 
-نیازمندی‌ها: Node.js 22، npm و برای نسخه‌های Native ابزارهای توسعهٔ همان سیستم‌عامل.
+Requirements: Node.js 22, npm, and the platform toolchain for native builds.
 
 ~~~bash
 git clone https://github.com/payamsystem/DaftarKar-Private.git
@@ -87,7 +87,7 @@ npm ci
 npm run dev
 ~~~
 
-برای بررسی محلی:
+Run the local checks:
 
 ~~~bash
 npm run typecheck
@@ -98,15 +98,17 @@ npm run audit:modules
 npm run audit:database
 ~~~
 
-## مستندات
+Native builds require the matching operating-system SDK. Read the platform developer guide before building.
 
-- [فهرست جامع مستندات](daftar/docs/README.md)
-- [نقشهٔ راه](daftar/docs/ROADMAP.md) · [وضعیت پروژه](daftar/docs/PROJECT_STATUS.md)
-- [معماری ماژول‌ها](daftar/docs/MODULE_BOUNDARIES.md) · [معماری Sync](daftar/docs/ARCHITECTURE_SYNC.md)
-- [سیاست انتشار](daftar/docs/PLATFORM_RELEASE_POLICY.md)
-- [استقرار Web روی cPanel](daftar/docs/WEB_DEPLOYMENT_CPANEL.md)
-- [راهنمای macOS و iOS](daftar/docs/APPLE.md)
+## Documentation
 
-## سازنده
+- [Documentation hub](daftar/docs/README.md)
+- [Roadmap](daftar/docs/ROADMAP.md) · [Project status](daftar/docs/PROJECT_STATUS.md)
+- [Module boundaries](daftar/docs/MODULE_BOUNDARIES.md) · [Sync architecture](daftar/docs/ARCHITECTURE_SYNC.md)
+- [Platform release policy](daftar/docs/PLATFORM_RELEASE_POLICY.md)
+- [cPanel Web deployment](daftar/docs/WEB_DEPLOYMENT_CPANEL.md)
+- [Apple platforms](daftar/docs/APPLE.md)
+
+## Publisher
 
 **Payam System**
