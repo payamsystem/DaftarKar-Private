@@ -23,7 +23,7 @@ on:
         required: true
         type: string
       publish_release:
-        description: Publish an immutable GitHub Release after the selected platform passes all checks
+        description: Publish a GitHub Release only when this repository is private; public Releases are downloadable by everyone
         required: true
         type: boolean
         default: false
@@ -756,6 +756,7 @@ jobs:
       always() &&
       github.event_name == 'workflow_dispatch' &&
       inputs.publish_release == true &&
+      github.event.repository.private == true &&
       needs.changes.result == 'success' &&
       needs.verify.result == 'success' &&
       (
