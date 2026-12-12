@@ -182,3 +182,13 @@
 - وضعیت secret RELEASE_TOKEN به‌صورت «ثبت‌شدن توسط مالک تأیید شده، اما کارکرد آن هنوز با Release موفق اثبات نشده» ثبت شد.
 - این تغییرات مستنداتی‌اند و runtime، schema، داده یا artifact را تغییر نمی‌دهند.
 - مبنای بازبینی: main در commit f13d1011758a8d11213222379dbe477a96afd72b و شواهد GitHub Actions/Release در 2026-12-12.
+
+
+## 2026-12-12 — اصلاح snapshot پس از نتیجه CI مستندات
+
+- Run #271 با نتیجه cancelled پایان یافت؛ push مستندات به main به‌دلیل concurrency مشترک push و workflow_dispatch، اجرای دستی Linux را پیش از npm ci و پیش از build متوقف کرد. این Run نه build تازه تولید کرد و نه Release.
+- Run #272 شکست docs-only داشت، چون git diff --check یک خط خالی اضافه در انتهای ROADMAP را گزارش کرد؛ انتهای فایل اصلاح شد.
+- Run #273 نیز با push بعدی و همان سیاست concurrency لغو شد.
+- Run #274 با نتیجه success پایان یافت و بررسی whitespace برای commit مستندات موفق بود.
+- نتیجه: Linux همچنان Release رسمی تأییدشده ندارد. پس از اتمام commitهای مستنداتی، باید یک workflow_dispatch تازه برای Linux اجرا شود.
+- نکته عملیاتی: تا پایان اجرای دستی پلتفرم، از push کردن commitهای جدید به main خودداری شود؛ concurrency فعلی آن‌ها را در یک گروه قرار می‌دهد.
