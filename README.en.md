@@ -44,3 +44,9 @@ The Outbox structure and protocol documents do not imply that network transport,
 - [GitHub Actions](https://github.com/payamsystem/DaftarKar-Private/actions)
 - [Current project status](daftar/docs/PROJECT_STATUS.md)
 - [Platform release policy](daftar/docs/PLATFORM_RELEASE_POLICY.md)
+
+## Ownership and license
+
+Project-owned DaftarKar code controlled by Payam System is designated under the GNU Affero General Public License, version 3 or (at your option) any later version (AGPL-3.0-or-later). Third-party components remain under their respective licenses and their original notices must be preserved. Maintain a complete dependency and attribution inventory in `THIRD_PARTY_NOTICES.md`.
+
+Developer and publisher: Payam System — https://psqh.ir
