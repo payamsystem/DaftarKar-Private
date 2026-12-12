@@ -33,4 +33,4 @@ Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاد�
 - ../README.md
 - ../ARCHITECTURE_SYNC.md
 - ../PLATFORM_RELEASE_POLICY.md
-- ../../.github/workflows/daftar.yml
+- ../../../.github/workflows/daftar.yml

@@ -33,4 +33,4 @@ Node.js 22+، npm، Rust stable و بسته‌های build-essential، libayatan
 - ../README.md
 - ../ARCHITECTURE_SYNC.md
 - ../PLATFORM_RELEASE_POLICY.md
-- ../../.github/workflows/daftar.yml
+- ../../../.github/workflows/daftar.yml

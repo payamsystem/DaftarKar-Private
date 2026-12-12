@@ -11,7 +11,7 @@ Node.js 22، npm، Rust stable و toolchain ویندوز/Tauri لازم است. 
 ## تنظیمات مرجع
 - نسخه وب/دسکتاپ: daftar/package.json
 - تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
-- تنظیمات پلتفرم: daftar/src-tauri/tauri.windows.conf.json
+- تنظیمات پلتفرم: daftar/src-tauri/tauri.conf.json
 - گردش‌کار CI: .github/workflows/daftar.yml
 
 ## قواعد برنامه‌نویسی
@@ -33,4 +33,4 @@ Node.js 22، npm، Rust stable و toolchain ویندوز/Tauri لازم است. 
 - ../README.md
 - ../ARCHITECTURE_SYNC.md
 - ../PLATFORM_RELEASE_POLICY.md
-- ../../.github/workflows/daftar.yml
+- ../../../.github/workflows/daftar.yml

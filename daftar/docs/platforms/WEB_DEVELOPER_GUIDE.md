@@ -33,4 +33,4 @@ Node.js 22 و npm؛ در daftar اجرا کنید: npm ci، npm run typecheck، 
 - ../README.md
 - ../ARCHITECTURE_SYNC.md
 - ../PLATFORM_RELEASE_POLICY.md
-- ../../.github/workflows/daftar.yml
+- ../../../.github/workflows/daftar.yml
