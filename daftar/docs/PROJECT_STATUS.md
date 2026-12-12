@@ -119,7 +119,9 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 ### بازمانده‌ها
 - ماتریس MODULE_READ_WRITE_MATRIX.md هنوز پیش‌نویس است و پوشش کامل همه UI consumers و direct DB access را ندارد.
 - تمام service exports و callsiteهای غیرمستقیم بررسی نهایی نشده‌اند.
-- notification_state و مرز Backup version با Dexie schema version تعیین تکلیف نشده‌اند.
+- notification_state مصرف فعال دارد (خواندن در NotificationsPanel و نوشتن مستقیم در Overlays.tsx)؛ اما Device Local بودن Sync با عضویت در DATA_TABLES/Backup نیازمند تصمیم سیاستی است.
+- مسیر markRead مستقیماً DB را از UI می‌نویسد؛ انتقال آن به local repository/service هنوز انجام نشده است.
+- مرز Backup compatibility version با Dexie schema version تعیین تکلیف نشده است.
 - Essential/Optional، شناسه‌های ماژول و قرارداد Registry تصویب نهایی نشده‌اند.
 
 نتیجه: فاز ممیزی معماری باز است؛ Registry و refactor بزرگ هنوز شروع نمی‌شود.

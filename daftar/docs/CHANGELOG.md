@@ -242,3 +242,11 @@
 - مسیرهای create/update نمونه در Growth، Marketing، Ideas و AI Tools نیز با transaction مشترک validation/write مستند شدند؛ این موضوع جایگزین ممیزی کامل سایر callsiteها نیست.
 - مبنای ماتریس به SHA فعلی main به‌روزرسانی شد و Run #284 به سابقه وضعیت افزوده شد.
 - این تغییر صرفاً مستنداتی است؛ هیچ runtime code یا رفتار محصول تغییر نکرده است.
+
+
+## 2026-12-12 — تکمیل بررسی direct DB access و notification_state
+
+- بازبینی فایل‌های جاری در main، برخلاف برداشت اولیه ماتریس، وجود مصرف فعال `notification_state` را تأیید کرد: `Overlays.tsx::markRead` مستقیم bulkPut می‌کند و `NotificationsPanel` از Store می‌خواند.
+- این جدول از نظر Sync باید Device Local بماند، اما در `DATA_TABLES` و Backup فعلی قرار دارد؛ سیاست Backup portability هنوز تصمیم‌گیری نشده است.
+- مسیر مستقیم DB در `Settings.tsx` برای `wipeAllData()` سپس `ensureDefaults(getDb())` نیز دوباره تأیید شد؛ هر دو مسیر در ماتریس ثبت شدند.
+- این تغییر مستنداتی است و runtime code را تغییر نمی‌دهد. مبنای بررسی: `0ab9b60063dd5e9cb9ff3a29bde7844f5e148dfa`.

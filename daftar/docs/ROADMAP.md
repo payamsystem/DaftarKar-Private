@@ -55,7 +55,8 @@
 باز:
 - [ ] تکمیل read consumers و direct DB access برای همه صفحه‌ها/کامپوننت‌ها.
 - [ ] تکمیل مرور تمام service exports و callsiteهای غیرمستقیم.
-- [ ] تعیین تکلیف notification_state و اثر آن بر backup/reset.
+- [ ] تعیین تکلیف سیاست Backup قابل‌انتقال برای `notification_state` که Device Local از نظر Sync است؛ جدول مصرف فعال UI دارد و فعلاً در `DATA_TABLES`/Backup قرار گرفته است.
+- [ ] انتقال write مستقیم `Overlays.tsx::markRead` به local notification-state service/repository.
 - [ ] تفکیک و نام‌گذاری قطعی Dexie schema version و Backup compatibility version.
 - [ ] تصویب Essential/Optional، شناسه‌های پایدار ماژول‌ها و مالکیت migrationها.
 - [ ] نهایی‌سازی قرارداد Module Registry، dependency rules و رفتار نماهای تجمیعی در حالت خاموش بودن ماژول.
