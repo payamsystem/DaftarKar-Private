@@ -2,7 +2,7 @@
 
 - آخرین بازبینی: 2026-12-12
 - مرجع کد: مخزن payamsystem/DaftarKar-Private، شاخه main
-- مبنای وضعیت کد: commit f13d1011758a8d11213222379dbe477a96afd72b؛ شواهد زنده GitHub Actions و Releases در 2026-12-12
+- مبنای وضعیت کد: commit `1836ae695dbb551d3e76289417f3018e0258f671`؛ شواهد زنده GitHub Actions و Releases و گزارش نصب واقعی Linux در 2026-12-12
 - وضعیت سند: نقشه راه جاری؛ بخش‌های تاریخی قدیمی که با این سند تعارض داشته‌اند از این نسخه حذف شده‌اند. تاریخچه جزئی در CHANGELOG و گزارش‌های ممیزی مستقل نگهداری می‌شود.
 
 ## 1. قواعد قطعی توسعه و انتشار
@@ -31,7 +31,7 @@
 | CI مشترک | classifier و shared checks روی Run #271 موفق | حفظ fail-closed و پایش اجرای پلتفرم‌ها |
 | Web | web/v1.0.0 منتشر؛ Release فعلی immutable=false | اجرای Web build برای اعتبارسنجی ZIP تک‌فایلی cPanel؛ سپس نسخه بعدی با SHA جدید |
 | Windows | windows/v1.0.0 منتشر و immutable=true؛ installer و packaged-app E2E موفق | آزمون نصب/ارتقا روی دستگاه واقعی و حفظ مسیر نسخه‌های بعد |
-| Linux | <badge>linux/v1.0.0 منتشر و immutable=true</badge>؛ Run #280 موفق؛ AppImage و DEB و Debian smoke test موفق | نصب واقعی AppImage/DEB، بررسی ارتقا و اجرای روزمره روی توزیع‌های هدف |
+| Linux | <badge>linux/v1.0.0 منتشر و immutable=true</badge>؛ Run #280 موفق؛ AppImage و DEB و Debian smoke test موفق؛ مالک نصب و persistence پس از بستن/بازکردن را روی دستگاه واقعی تأیید کرد | ثبت توزیع و نوع بسته، آزمون ارتقا و اجرای روزمره روی توزیع‌های هدف |
 | Android | APK و emulator CI قبلاً موفق؛ نسخه پیکربندی‌شده موبایل 1.1.2 | اثبات signing production؛ سپس Release مستقل |
 | macOS | Universal DMG در CI ساخته شده؛ unsigned و بدون notarization | امضا و notarization واقعی |
 | iOS | build/install/launch روی Simulator موفق | build و signing دستگاه واقعی؛ IPA و مسیر TestFlight/App Store |
@@ -129,7 +129,9 @@
 
 - [x] Web v1.0.0 و Windows v1.0.0 منتشر شده‌اند.
 - [ ] اعتبارسنجی ZIP جدید Web و تطبیق SHA استقرار cPanel.
-- [ ] تکمیل Release لینوکس و تأیید assetها/checksum/immutability.
+- [x] انتشار Linux v1.0.0 و تأیید assetها/checksum/immutability در Run #280.
+- [x] آزمون پایه واقعی توسط مالک: نصب، اجرای برنامه، ایجاد یادداشت، بستن کامل، اجرای مجدد و ماندگاری یادداشت.
+- [ ] ثبت توزیع/نسخه سیستم‌عامل و نوع بسته؛ آزمون ارتقا و سازگاری توزیع‌های هدف.
 - [ ] Android production signing و Release.
 - [ ] macOS signing و notarization.
 - [ ] iOS device build/signing و مسیر انتشار.
@@ -151,7 +153,7 @@
 
 1. Sync چنددستگاهی هنوز قابلیت محصول نیست؛ معرفی آن به‌عنوان قابلیت آماده ممنوع.
 2. ممیزی Read/Write و قرارداد ماژول‌ها کامل نشده؛ refactor بزرگ می‌تواند داده یا جریان‌های موجود را بشکند.
-3. نصب و آزمون عملی Linux پس از انتشار CI باید روی توزیع‌های هدف انجام شود؛ Release رسمی منتشر شده است.
+3. آزمون پایه نصب و persistence در Linux توسط مالک موفق گزارش شده؛ توزیع/نوع بسته و آزمون ارتقا هنوز ثبت نشده‌اند.
 4. Web Release موجود immutable=false است؛ نسخه‌های بعدی باید پس از فعال بودن immutability منتشر شوند.
 5. Android بدون امضای production نباید Release عمومی بگیرد.
 6. macOS بدون signing/notarization و iOS بدون device signing نباید Release عمومی بگیرند.
