@@ -800,7 +800,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! [[ "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::release_version must be an exact MAJOR.MINOR.PATCH version."
             exit 1
           fi
@@ -861,8 +861,8 @@ jobs:
           done
           if [ "${#candidates[@]}" -ne 1 ] || [ ! -s "${candidates[0]:-}" ]; then
             echo "::error::Expected exactly one non-empty release installer matching $ASSET_GLOB; found ${#candidates[@]}."
-            printf 'Candidate: %s\\n' "${candidates[@]}"
-            find release-assets -maxdepth 2 -type f -printf '%p (%s bytes)\\n' | sort
+            printf 'Candidate: %s\n' "${candidates[@]}"
+            find release-assets -maxdepth 2 -type f -printf '%p (%s bytes)\n' | sort
             exit 1
           fi
 
