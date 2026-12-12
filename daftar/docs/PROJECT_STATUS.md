@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ HEAD مستندات روی `main`: `72dad25934084b5a0f3815c6562d9dc95530c653`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5` است. Run #290 / `48963309593` برای آن commit در بخش Shared checks، ممیزی دیتابیس، تست‌ها، Web build/ZIP و Windows/Linux/macOS موفق شد؛ iOS Simulator، Android emulator و Release job لغو شدند. آخرین docs-only Run #292 / `48965079452` برای HEAD مستندات موفق است. Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
+- snapshot وضعیت: 2026-12-12؛ HEAD مستندات پیش از ثبت افزوده ممیزی: `72dad25934084b5a0f3815c6562d9dc95530c653`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5` است. Run #290 / `48963309593` برای آن commit در بخش Shared checks، ممیزی دیتابیس، تست‌ها، Web build/ZIP و Windows/Linux/macOS موفق شد؛ iOS Simulator، Android emulator و Release job لغو شدند. آخرین docs-only Run #292 / `48965079452` برای HEAD مستندات موفق است. Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
 - وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -233,7 +233,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ## 9. افزوده ممیزی حریم خصوصی و دامنه توسعه‌دهنده — 2026-12-12
 
-- HEAD فعلی مخزن: 72dad25934084b5a0f3815c6562d9dc95530c653.
+- HEAD مبنای ممیزی پیش از ثبت افزوده‌ها: 72dad25934084b5a0f3815c6562d9dc95530c653.
 - Run #293 / 48965976285 برای HEAD فعلی با نتیجه success پایان یافت؛ Shared checks و Web E2E/build موفق بودند. Android APK، Windows، Linux، macOS، iOS Simulator و Release در این اجرای docs-only همگی Skip شدند؛ بنابراین این Run تأیید تازه‌ای برای build پلتفرم‌ها نیست.
 - Backup کامل JSON از تمام جدول‌های DATA_TABLES تهیه می‌شود؛ داده‌های مالی، مشتری و پروژه را شامل می‌شود و رمزگذاری نشده است. CSV نیز plaintext است.
 - Web/PWA برای دریافت و به‌روزرسانی فایل‌های برنامه به میزبان درخواست می‌فرستد و Workbox فایل‌های ثابت را cache می‌کند. ارسال داده‌های تجاری به Backend در سورس بررسی‌شده دیده نشد، اما امکان ثبت technical request logs توسط میزبان باید در Privacy توضیح داده شود.
