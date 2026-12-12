@@ -862,5 +862,5 @@ jobs:
           draft: false
           prerelease: false
           make_latest: false
-          token: ${{ github.token }}
+          token: ${{ secrets.RELEASE_TOKEN }}
 
