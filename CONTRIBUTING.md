@@ -1,10 +1,10 @@
-# Contributing to the private DaftarKar workspace
+# Contributing to DaftarKar
 
-This repository is the private, independent development workspace for Daftar (دفتر کار).
+This is the public, independent development repository for Daftar (دفتر کار).
 
 ## Repository and branch rules
 
-- Do all development in this private repository: `payamsystem/DaftarKar-Private`.
+- Do all project development in this repository: `payamsystem/DaftarKar-Private`.
 - The permanent development and stable branch is `main`; use short-lived topic branches for reviewed changes.
 - Create short-lived feature, fix, and documentation branches from `main` when isolation is useful.
 - Push changes only to this private repository.
