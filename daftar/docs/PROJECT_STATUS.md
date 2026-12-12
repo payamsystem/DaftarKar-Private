@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ کد Linux منتشرشده از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`؛ آخرین commit مستندات پیش از این به‌روزرسانی `1836ae695dbb551d3e76289417f3018e0258f671`
+- snapshot وضعیت: 2026-12-12؛ کد Linux منتشرشده از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`؛ آخرین commit مستندات پیش از این به‌روزرسانی `7332c47d042c51f1cafad6ba0bca65657149f339`
 - وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -21,7 +21,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 | مخزن | payamsystem/DaftarKar-Private |
 | Visibility | public؛ تصمیم عمدی مالک |
 | شاخه دائمی توسعه | main |
-| HEAD در snapshot | f13d1011758a8d11213222379dbe477a96afd72b |
+| HEAD در snapshot | 7332c47d042c51f1cafad6ba0bca65657149f339 |
 | شاخه‌های موجود | ۱۹ شاخه در آخرین فهرست زنده: main و ۱۸ شاخه قدیمی |
 | شاخه development | هنوز در GitHub موجود است، اما دیگر شاخه توسعه نیست |
 | PRهای باز | در بررسی‌های اخیر صفر؛ پیش از تغییر بعدی دوباره بررسی شود |
@@ -33,7 +33,8 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ### آخرین اجرای زنده هنگام snapshot
 
-- آخرین commit مستندات پیش از این ثبت: `1836ae695dbb551d3e76289417f3018e0258f671`.
+- آخرین commit مستندات پیش از این ثبت: `7332c47d042c51f1cafad6ba0bca65657149f339`.
+- Run #284 / 48957125177 برای commit `7332c47d042c51f1cafad6ba0bca65657149f339` با نتیجه success کامل شد؛ اعتبارسنجی مستندات موفق بود.
 - Run #281 / 48956301623 در 2026-12-12 با نتیجه success کامل شد؛ docs-only validation موفق بود.
 - Run #280 در 2026-12-12 با نتیجه success کامل شد.
 - Classifier و Shared checks موفق شدند.
@@ -47,6 +48,8 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 ### سابقه نزدیک CI
 
 | Run | نتیجه | شواهد |
+|---|---|---|
+| #284 / 48957125177 | success | docs-only؛ commit `7332c47d042c51f1cafad6ba0bca65657149f339`؛ classifier و shared validation موفق |
 |---|---|---|
 | #278 / 48954981381 | success | docs-only؛ classifier و shared checks موفق؛ ساخت پلتفرم‌ها skip |
 | #280 / 48955138268 | success | workflow_dispatch برای Linux؛ build، Debian smoke test و Release موفق |
@@ -152,9 +155,9 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ## 9. اولویت‌های اجرایی بعدی
 
-1. دریافت اطلاعات توزیع/نسخه Linux و نوع بسته نصب‌شده؛ سپس آزمون ارتقا از نسخه قبلی و ثبت نتیجه روی توزیع‌های هدف.
+1. تکمیل AST و consumer inventory برای direct DB access، read consumers و write pathها؛ سپس تصمیم‌های Essential/Optional و migration ownership.
 2. اجرای Web build آزمایشی با publish_release=false برای اعتبارسنجی Daftar-Web-Site.zip؛ نسخه web/v1.0.0 را overwrite نکن.
-3. تکمیل ممیزی Read/Write و تصمیم‌های Essential/Optional و migration ownership.
+3. دریافت اطلاعات توزیع/نسخه Linux و نوع بسته نصب‌شده؛ سپس آزمون ارتقا از نسخه قبلی و ثبت نتیجه روی توزیع‌های هدف.
 4. اجرای Notes pilot روی Outbox محلی و تست remote apply بدون شبکه.
 5. پس از اثبات pilot، طراحی و پیاده‌سازی Backend امن PHP/MySQL روی cPanel.
 6. سپس گسترش Sync حوزه‌ای؛ Finance در آخر.

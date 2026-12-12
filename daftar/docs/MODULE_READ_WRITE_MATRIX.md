@@ -1,7 +1,7 @@
 # ممیزی مسیرهای خواندن و نوشتن جداول — فاز دوم
 
 - وضعیت: پیش‌نویس ممیزی ایستا؛ بدون تغییر runtime
-- مبنای کد: شاخه `main` در Merge commit مربوط به PR #9، برابر با `f42a049366bac4fbe4d3d4af451a3472db63269f`
+- مبنای کد: شاخه `main` در commit `7332c47d042c51f1cafad6ba0bca65657149f339`؛ بررسی فایل‌های جاری سرویس‌ها در همین SHA انجام شده است.
 - دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
 - محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
 
@@ -49,15 +49,15 @@
 | `follow_ups` | `services/crm.ts`؛ seed | صفحه پیگیری، مشتری/سرنخ، تاریخچه و سطل بازیافت | create/complete در تراکنش چندجدولی؛ snooze/cancel و برخی updateها تک‌جدولی‌اند. |
 | `projects` | `services/projects.ts`؛ seed | مشتری، دسته نوع خدمت، تسک، تراکنش، تعهد، یادداشت، Reminder و گزارش | create/update/status تراکنش چندجدولی دارند؛ progress و بعضی تغییرات ساده تک‌جدولی‌اند. |
 | `tasks` | `services/projects.ts`؛ seed | پروژه/مشتری/ایده/دسته، Reminder و گزارش | create/update و تغییرات وضعیت در تراکنش‌اند؛ priority تک‌جدولی است. |
-| `reminders` | `services/reminders.ts`؛ همگام‌سازی از finance/obligations/projects/tasks؛ Trash | `domain/notificationPlan.ts`، صفحه Reminder، تقویم و Dashboard | یک جدول با چند مالک فراخواننده؛ برخی تغییرات والد و Reminder در یک تراکنش قرار دارند و برخی پس از commit انجام می‌شوند (F2-02). |
+| `reminders` | `services/reminders.ts`؛ همگام‌سازی از finance/obligations/projects/tasks؛ Trash | `domain/notificationPlan.ts`، صفحه Reminder، تقویم و Dashboard | یک جدول با چند مالک فراخواننده؛ مسیرهای `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` به‌روزرسانی Reminder را در transaction والد انجام می‌دهند؛ تمام callsiteها هنوز ممیزی نشده‌اند. |
 | `growth_activities` | `services/growth.ts`؛ seed | دسته رشد، رخدادها و داشبورد/گزارش رشد | resolve/undo activity و occurrence اتمیک‌اند؛ create/update و active toggle تک‌جدولی‌اند. |
 | `growth_occurrences` | `services/growth.ts`؛ purge فعالیت در Trash | تاریخچه و محاسبات نرخ انجام/روند رشد | undo حذف فیزیکی دارد؛ برای Sync آینده tombstone/command لازم است. |
 | `growth_goals` | `services/growth.ts`؛ seed | داشبورد و گزارش رشد | increment داخل تراکنش انجام می‌شود؛ create/update تک‌جدولی‌اند. |
 | `advertising_channels` | `services/marketing.ts`، `db/defaults.ts`؛ seed | کمپین، Lead و Customer؛ صفحات کانال/بازاریابی | حذف کانال check usage و delete را در یک تراکنش انجام می‌دهد؛ حذف فیزیکی است. |
 | `advertising_campaigns` | `services/marketing.ts`؛ seed | تراکنش، Lead، Customer و گزارش بازاریابی | در Trash soft-delete/restore می‌شود؛ ارتباط هزینه و درآمد باید حفظ شود. |
-| `ideas` | `services/content.ts`؛ seed | Task، Project و Note از طریق ideaId/projectId/taskId | تبدیل Idea به Project/Task هنوز command اتمیک واحد ندارد (یافته قبلی). |
-| `ai_tools` | `services/content.ts`؛ seed | صفحه ابزارها، دسته AI و جست‌وجو | تشخیص تکراری بودن URL و insert/update در مسیر create یک مرز اتمیک/unique index مشترک ندارد. |
-| `notes` | `services/content.ts`؛ `services/projects.ts` برای یادداشت پروژه؛ seed | مشتری، پروژه، ایده، جست‌وجو و Knowledge UI | چند مسیر ایجاد؛ یادداشت پروژه با پروژه و activity log در یک تراکنش ساخته می‌شود. |
+| `ideas` | `services/content.ts`؛ seed | Task، Project و Note از طریق ideaId/projectId/taskId | تبدیل Idea به Project/Task در transaction بیرونی شامل ساخت مقصد و back-reference انجام می‌شود؛ regression rollback موجود است. |
+| `ai_tools` | `services/content.ts`؛ seed | صفحه ابزارها، دسته AI و جست‌وجو | create/update و اعتبارسنجی category در transaction مشترک‌اند؛ URL duplicate check در validation است، اما unique index مستقل وجود ندارد. |
+| `notes` | `services/content.ts`؛ `services/projects.ts` برای یادداشت پروژه؛ seed | مشتری، پروژه، ایده، جست‌وجو و Knowledge UI | `createNote`، Note و Activity Log را در یک transaction می‌نویسد؛ یادداشت پروژه نیز با پروژه و activity log در transaction مربوط ساخته می‌شود. |
 | `activity_log` | `services/base.ts::logActivity`؛ فراخوانی از سرویس‌های CRM/Finance/Projects/Obligations/Trash | Timeline مشتری/پروژه/سرنخ و جزئیات موجودیت | نوشتن باید در scope تراکنش فراخواننده باشد؛ log محلی audit معتبر server-side نیست. |
 | `notification_state` | مسیر write/read فعال در اسکن فعلی پیدا نشد؛ فقط schema و type شناسایی شد | در `DATA_TABLES` و Backup قرار دارد؛ زمان‌بندی فعلی platform از localStorage با کلید `daftar.notifications.scheduled` استفاده می‌کند | نامزد جدول بلااستفاده/باقی‌مانده است؛ پیش از حذف یا تغییر، جست‌وجوی callsite و سازگاری Backup تکمیل شود. |
 | `backup_history` | `services/backup.ts` در export/import | `store/data.ts` آن را برای نمایش وضعیت بارگذاری می‌کند | در schema ثبت شده و در `SYNCED` store است؛ عمداً عضو `DATA_TABLES` backup نیست. |
@@ -67,43 +67,39 @@
 | `sync_conflicts` | schema/type؛ مسیر write فعال پیدا نشد | طراحی تعارض و snapshotهای محلی/remote | زیرساخت رزروشده؛ conflict resolution اجرایی وجود ندارد. |
 | `sync_tombstones` | schema/type؛ مسیر write فعال پیدا نشد | حذف معنایی موجودیت‌ها در Sync آینده | تا وقتی commandهای حذف به آن متصل نشوند، hard-deleteها برای Sync قابل مشاهده نیستند. |
 
-## ۳. یافته‌های تأییدشده در write path
+## ۳. یافته‌های write path و وضعیت اصلاحات
 
-### F2-01 — حذف Category یک عملیات چندجدولی اتمیک نیست
+### F2-01 — حذف Category (یافته تاریخی؛ اصلاح‌شده در main)
 
-در `services/settings.ts::deleteCategory`:
-1. `categoryUsage(id)` بیرون از تراکنش و با چند query اجرا می‌شود.
-2. اگر استفاده‌ای پیدا نشود، `categories.delete(id)` اجرا می‌شود.
-3. سپس `app_settings` خوانده و default categoryها و advertisingCategoryId جداگانه null می‌شوند.
-4. هیچ تراکنش مشترکی برای category و app_settings وجود ندارد.
+در بررسی اولیه، usage check و پاک‌سازی تنظیمات بیرون از یک transaction مشترک بودند. این وضعیت در سورس فعلی اصلاح شده است.
 
-**اثر:** در صورت شکست بین مراحل، تنظیمات می‌تواند به شناسه دسته حذف‌شده اشاره کند؛ check usage نیز از delete اتمیک جداست.  
-**شدت:** متوسط در اپ تک‌کاربره محلی؛ بالاتر در سناریوی multi-tab/concurrent یا هنگام اتصال Sync.  
-**پیشنهاد:** یک transaction شامل categories، app_settings و تمام جدول‌های مرجع مورد استفاده در usage check؛ check و delete/update داخل همان transaction انجام شود. قبل از اصلاح، coverage و تست rollback افزوده شود.
+شواهد فعلی در `services/settings.ts::deleteCategory`:
+- یک read-write transaction شامل `categories`، `app_settings` و تمام جدول‌های مرجع مورد استفاده در usage check باز می‌شود.
+- خواندن دسته، محاسبه usage، archive یا delete و پاک‌سازی تنظیمات داخل همان transaction انجام می‌شوند.
+- تست‌های rollback و رقابت create/update در `write-path-regressions.test.ts` وجود دارند.
 
-### F2-02 — به‌روزرسانی Reminder والد در چند مسیر پس از commit انجام می‌شود
+**وضعیت فعلی:** ریسک ثبت‌شده F2-01 در مسیر نام‌برده رفع شده؛ سایر مسیرهای حذف دسته باید در inventory نهایی پوشش داده شوند.
 
-موارد مشاهده‌شده:
-- `updateInstallmentPlan`: تغییر plan/installments در transaction؛ سپس `syncPlanReminder(id)` پس از پایان transaction.
-- `updateInstallmentDueDate`: ابتدا خواندن installment، سپس update قسط و سپس sync Reminder؛ این سه مرحله transaction واحد ندارند.
-- `payInstallment`: create transaction در transaction مالی انجام می‌شود؛ سپس `syncPlanReminder` جداگانه فراخوانی می‌شود.
-- `setEntityReminder` و `syncRelativeReminders` به‌صورت عمومی عملیات Reminder را انجام می‌دهند؛ atomicity آن‌ها وابسته به scope تراکنش فراخواننده است.
+### F2-02 — به‌روزرسانی Reminder والد (یافته تاریخی؛ اصلاح‌شده در مسیرهای بررسی‌شده)
 
-**اثر:** اگر مرحله Reminder شکست بخورد یا برنامه بین commit و sync متوقف شود، تاریخ/وضعیت Reminder می‌تواند از موعد یا قسط بعدی عقب بماند. این ناسازگاری در اجرای بعدی ممکن است با فراخوانی sync اصلاح شود، اما تضمین commit واحد وجود ندارد.  
-**شدت:** متوسط؛ داده اصلی مالی حفظ می‌شود اما اعلان/نمایش سررسید ممکن است stale بماند.  
-**پیشنهاد:** عملیات تغییر قسط/پرداخت و محاسبه Reminder در یک command با جدول‌های کامل در transaction اجرا شود؛ تست شکست بین mutation و reminder اضافه شود.
+در بررسی اولیه، بعضی عملیات قسط و پرداخت پس از commit اصلی، Reminder را جداگانه به‌روزرسانی می‌کردند. سورس فعلی این مرز را در مسیرهای بررسی‌شده یکپارچه کرده است.
 
-### F2-03 — اعتبارسنجی و نوشتن بعضی رکوردهای دارای reference در مرز تراکنش واحد نیست
+شواهد فعلی در `services/obligations.ts`:
+- `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` هرکدام transactionای دارند که جدول‌های اقساط/طرح، جدول‌های لازم برای ثبت پرداخت و `reminders` را دربر می‌گیرد.
+- `syncPlanReminder` داخل callback همان transaction اجرا می‌شود.
+- تست‌های rollback برای شکست reminder در `write-path-regressions.test.ts` موجودند.
 
-نمونه‌های شناسایی‌شده:
-- `createGrowthActivity`: دسته رشد خوانده/اعتبارسنجی می‌شود و سپس activity جداگانه اضافه می‌شود.
-- `createCampaign`: اعتبارسنجی channel و insert campaign در مسیر مجزا انجام می‌شود.
-- `createIdea` و بعضی مسیرهای Content: اعتبارسنجی category و write باید جداگانه از نظر atomicity بررسی شوند.
-- `createAiTool`: بررسی URL تکراری و insert در مرز واحد با unique index انجام نمی‌شود.
+**وضعیت فعلی:** F2-02 در سه مسیر نام‌برده اصلاح شده است؛ تمام callsiteهای غیرمستقیم و عملیات لغو/حذف طرح هنوز باید در ممیزی نهایی مرور شوند.
 
-**اثر:** در حالت multi-tab یا اجرای هم‌زمان می‌توان race بین reference validation و write داشت؛ برای URL ابزار AI نیز امکان عبور هم‌زمان از duplicate check وجود دارد.  
-**شدت:** پایین تا متوسط در وضعیت فعلی تک‌کاربره؛ برای Sync و چند دستگاه کافی نیست.  
-**پیشنهاد:** validation و mutation در transaction شامل هر دو جدول، و افزودن unique index فقط پس از بررسی داده‌های تکراری موجود.
+### F2-03 — اعتبارسنجی و نوشتن رکوردهای دارای reference (نمونه‌های اولیه اصلاح‌شده)
+
+یافته‌های اولیه شامل جدا بودن validation از write در چند سرویس بود. در سورس فعلی، مسیرهای نام‌برده‌شده transaction مشترک دارند:
+- `createGrowthActivity` و `updateGrowthActivity`: جدول‌های `categories` و `growth_activities`.
+- `createCampaign` و `updateCampaign`: جدول‌های `advertising_channels` و `advertising_campaigns`.
+- `createIdea` و `updateIdea`: جدول‌های `categories` و `ideas`.
+- `createAiTool` و `updateAiTool`: جدول‌های `categories` و `ai_tools`؛ بررسی URL تکراری نیز در مسیر validation فراخوانی می‌شود.
+
+**محدودیت:** این اصلاحات فقط مسیرهای نام‌برده را پوشش می‌دهند. نبود unique index مستقل برای URL ابزار AI باید به‌عنوان محدودیت جداگانه ثبت شود؛ اسکن کامل تمام write pathها و direct DB access هنوز تمام نشده است.
 
 ### F2-04 — جداول Sync رزرو شده‌اند، اما مسیر end-to-end وجود ندارد
 
@@ -224,17 +220,17 @@
 در صفحات و فرم‌های بررسی‌شده، الگوی غالب «Store برای read، service برای write» است. موارد استثنا و مسیرهای bootstrap باید با AST روی تمام TS/TSX تأیید شوند؛ این مشاهده هنوز اثبات نبود direct DB access در کل برنامه نیست.
 
 
-### F2-06 — تبدیل Idea به Project/Task و ایجاد Note دارای side effect چندجدولی غیراتمیک است
+### F2-06 — تبدیل Idea و ایجاد Note (یافته تاریخی؛ اصلاح‌شده در main)
 
-شواهد در `services/content.ts`:
-- `convertIdeaToProject`: ابتدا Idea خوانده می‌شود؛ `createProject` در transaction مستقل Project/Customer/Category/ActivityLog/Reminder می‌سازد؛ سپس `ideas.update` و ثبت Activity جداگانه انجام می‌شود.
-- `convertIdeaToTask`: ابتدا Idea خوانده می‌شود؛ `createTask` در transaction مستقل Task/Project/Customer/Category/Idea/ActivityLog/Reminder اجرا می‌شود؛ سپس `ideas.update` جداگانه انجام می‌شود.
-- `createNote`: Note اضافه می‌شود و در صورت اتصال به Project، `logActivity` جداگانه اجرا می‌شود؛ transaction مشترکی بین Note و Activity Log وجود ندارد.
+در بررسی اولیه، تبدیل ایده و ثبت Activity Log در چند commit جدا انجام می‌شد. سورس فعلی مسیرهای اصلی را اتمیک کرده است.
 
-**اثر:** شکست پس از ساخت Project/Task و پیش از ثبت `projectId/taskId` در Idea می‌تواند موجودیت مقصدِ بدون لینک باقی بگذارد؛ retry نیز ممکن است موجودیت تکراری بسازد. در Note نیز ممکن است Note ذخیره شود ولی Activity Log ثبت نشود.  
-**شدت:** متوسط؛ در تبدیل Idea احتمال orphan/duplicate بیشتر از یک log گم‌شده است.  
-**پیشنهاد:** command اتمیک `convertIdeaToProject` و `convertIdeaToTask` تعریف شود که تمام mutationها را با یک transaction و جدول‌های لازم اجرا کند؛ createNote و activity log نیز یک transaction مشترک داشته باشند. تست rollback در هر نقطه از عملیات اضافه شود.
+شواهد فعلی در `services/content.ts`:
+- `convertIdeaToProject` یک transaction بیرونی شامل `ideas`، `projects`، `customers`، `categories`، `activity_log` و `reminders` دارد؛ فراخوانی تو‌در‌توی `createProject` در همان transaction اجرا می‌شود.
+- `convertIdeaToTask` نیز transaction بیرونی با جدول‌های لازم برای ساخت Task و ثبت back-reference در Idea دارد.
+- `createNote` درج Note و Activity Log را در یک transaction شامل `notes`، جدول‌های مرجع و `activity_log` انجام می‌دهد.
+- regression tests برای rollback در `write-path-regressions.test.ts` موجودند.
 
+**وضعیت فعلی:** F2-06 در سه مسیر نام‌برده اصلاح شده است؛ بررسی سایر مسیرهای تبدیل/حذف و تمام callsiteهای غیرمستقیم همچنان در دامنه ممیزی باقی است.
 
 ### F2-07 — Domain read model به نوع Store وابسته است
 
