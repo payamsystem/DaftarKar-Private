@@ -44,3 +44,9 @@ npm run build
 - [GitHub Actions](https://github.com/payamsystem/DaftarKar-Private/actions)
 - [وضعیت پروژه](daftar/docs/PROJECT_STATUS.md)
 - [سیاست انتشار](daftar/docs/PLATFORM_RELEASE_POLICY.md)
+
+## مالکیت و مجوز
+
+کد اختصاصی پروژه DaftarKar که متعلق به Payam System است، تحت مجوز GNU Affero General Public License نسخه ۳ یا هر نسخه بعدی (AGPL-3.0-or-later) منتشر می‌شود. مجوزها و اعلان‌های اجزای شخص ثالث مستقل‌اند و باید مطابق متن اصلی خود حفظ شوند. فهرست کامل وابستگی‌ها و اعلان‌های شخص ثالث باید در `THIRD_PARTY_NOTICES.md` نگهداری شود.
+
+توسعه‌دهنده و ناشر پروژه: پیام سیستم (Payam System) — https://psqh.ir
