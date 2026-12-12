@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ HEAD کد روی `main`: `de90065dba32002e5a08d9e0db39e7485c29ecb8`؛ کد Linux منتشرشده از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`؛ CI کامل Run #287 / `48957624532` برای HEAD موفق است.
+- snapshot وضعیت: 2026-12-12؛ HEAD کد روی `main`: `34971e2c49df69013c5999fcf7b08f61cb0e189d`؛ CI کامل Run #289 / `48959717938` برای همین SHA موفق است؛ تمام Jobهای build پلتفرمی موفق و Job انتشار عمداً Skip شده است؛ Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
 - وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -33,14 +33,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ### آخرین اجرای زنده هنگام snapshot
 
-- آخرین commit کد در snapshot: `de90065dba32002e5a08d9e0db39e7485c29ecb8`؛ Run #287 / `48957624532` برای همین SHA با نتیجه success کامل شد.
-- در Run #287، typecheck، AST import audit، lint، تست‌های واحد، Browser E2E دسکتاپ/موبایل، build وب، بررسی rewrite rules و بسته‌بندی ZIP واحد cPanel همگی موفق شدند.
+- آخرین commit کد در snapshot: `34971e2c49df69013c5999fcf7b08f61cb0e189d`؛ Run #289 / `48959717938` برای همین SHA با نتیجه success کامل شد.
+- در Run #289، typecheck، AST import audit، ممیزی AST دسترسی‌های Dexie، lint، تست‌های واحد، Browser E2E دسکتاپ/موبایل، Web build و ZIP واحد cPanel موفق شدند؛ Windows install/upgrade E2E، Linux AppImage/DEB و Debian smoke test، Android APK/emulator، macOS DMG و iOS Simulator نیز موفق شدند.
 - Run #284 / 48957125177 برای commit `7332c47d042c51f1cafad6ba0bca65657149f339` با نتیجه success کامل شد؛ اعتبارسنجی مستندات موفق بود.
 - Run #281 / 48956301623 در 2026-12-12 با نتیجه success کامل شد؛ docs-only validation موفق بود.
 - Run #280 در 2026-12-12 با نتیجه success کامل شد.
 - Classifier و Shared checks موفق شدند.
 - Linux desktop (AppImage + Debian) موفق شد؛ بسته‌ها ساخته شدند و Debian smoke test موفق بود.
-- Publish versioned platform release موفق شد و Release `linux/v1.0.0` ایجاد شد.
+- Run #289 تمام buildهای پلتفرمی را موفق گذراند؛ Job انتشار در همین Run عمداً Skip شد و Release جدیدی ایجاد نکرد.
 - سایر پلتفرم‌ها skip شدند، چون فقط Linux انتخاب شده بود.
 - Run #271 همچنان یک اجرای قدیمی و لغوشده پیش از build است؛ Run #280 اجرای نهایی موفق است.
 
@@ -50,7 +50,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 | Run | نتیجه | شواهد |
 |---|---|---|
-| #287 / 48957624532 | success | commit `de90065dba32002e5a08d9e0db39e7485c29ecb8`؛ typecheck، AST import audit، lint، unit، Browser E2E، Web build و cPanel ZIP موفق |
+| #289 / 48959717938 | success | commit `34971e2c49df69013c5999fcf7b08f61cb0e189d`؛ shared checks و buildهای Web، Windows، Linux، Android، macOS و iOS Simulator موفق؛ انتشار Skip |
 | #284 / 48957125177 | success | docs-only؛ commit `7332c47d042c51f1cafad6ba0bca65657149f339`؛ classifier و shared validation موفق |
 | #280 / 48955138268 | success | workflow_dispatch برای Linux؛ build، Debian smoke test و Release موفق |
 
@@ -63,8 +63,8 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Release فعلی Web طبق بررسی قبلی immutable نبود؛ برای نسخه بعدی باید immutability پیش از انتشار دوباره بررسی شود.
 
 ### Windows
-- `windows/v1.0.0` منتشر شده است؛ installer و packaged-app E2E موفق بوده‌اند.
-- نصب/ارتقای واقعی روی دستگاه کاربر هنوز جداگانه ثبت نشده است.
+- `windows/v1.0.0` منتشر شده است؛ در Run #289 نصب بی‌صدا، packaged-app E2E، upgrade روی نصب قبلی و حفظ داده موفق بود.
+- آزمون دستی روی دستگاه مالک و بسته MSIX فروشگاهی هنوز ثبت نشده است.
 
 ### Linux
 - `linux/v1.0.0` منتشر شده است؛ AppImage و DEB ساخته شدند و Debian smoke test موفق بود.
@@ -72,7 +72,8 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - توزیع، نسخه سیستم‌عامل و نوع بسته‌ای که کاربر نصب کرده هنوز ثبت نشده‌اند؛ تست upgrade و compatibility چند توزیع باقی است.
 
 ### Android
-- APK و emulator CI قبلاً موفق؛ نسخه پیکربندی‌شده موبایل 1.1.2.
+- APK و emulator CI در Run #289 موفق؛ نسخه 1.1.2، شناسه `ir.daftar.mobile`، `minSdk=24` و `targetSdk=37`.
+- workflow در صورت نبودن signing secrets می‌تواند APK را با Debug Key بسازد؛ نتیجه success به‌تنهایی اثبات امضای production نیست.
 - Release عمومی فقط پس از اثبات signing production مجاز است.
 
 ### macOS
@@ -118,3 +119,112 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 3. تعیین تکلیف reset/backup failure recovery و سیاست Backup portability برای notification_state.
 4. تصویب Essential/Optional، مالکیت داده و module IDs؛ سپس طراحی قرارداد Module Registry.
 5. پس از تثبیت قراردادها، اجرای Notes Sync pilot و سپس Backend/API سازگار با cPanel.
+
+
+## 8. ممیزی فنی آمادگی فروشگاه‌ها — Snapshot 2026-12-12
+
+مبنای بررسی کد: HEAD `34971e2c49df69013c5999fcf7b08f61cb0e189d` و Run [48959717938](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48959717938). تمام buildهای پلتفرمی موفق شدند؛ Job انتشار Skip شد، بنابراین Release جدیدی از این Run نتیجه نمی‌شود.
+
+### یافته‌های فنی
+- [x] Package/versionهای پایه از سورس خوانده شدند: Tauri desktop `ir.daftar.desktop` نسخه `1.0.0`؛ Android `ir.daftar.mobile` نسخه `1.1.2`؛ package.json نسخه `1.0.0`.
+- [x] Tauri CSP پایه تعریف شده و capability دسکتاپ فقط `core:default` را اعطا می‌کند.
+- [x] Android capability جداگانه دارد و مجوزهای اعلان را محدود می‌کند.
+- [ ] `src/pages/about/Privacy.tsx` مقدار `POLICY_UPDATED='2026-10-16'` دارد و متن را صریحاً بر مبنای Android معرفی می‌کند؛ برای Web/Desktop و Store declarations کافی نیست.
+- [ ] ممیزی نهایی تمام مجوزهای npm/Cargo و دارایی‌ها، SBOM و THIRD_PARTY_NOTICES در این بررسی تأیید نشد.
+- [ ] SHA دقیق build نصب‌شده روی دامنه آزمایشی یا دستگاه Linux با Release تطبیق داده نشده است.
+- [x] Sync شبکه‌ای چنددستگاهی وجود ندارد؛ انتقال بین نصب‌ها فعلاً Backup/Restore است.
+
+### وضعیت مقصدها
+| مقصد | شواهد موجود | مانع/کار باز |
+|---|---|---|
+| Web/cPanel | Web build و ZIP واحد cPanel در Run #289 موفق؛ آزمون پایه دامنه قبلاً توسط کاربر انجام شده | تطبیق SHA استقرار، privacy URL، صفحات پشتیبانی و immutability انتشار بعدی |
+| Windows | windows/v1.0.0؛ Run #289 نصب/ارتقا E2E با حفظ داده موفق | آزمون دستی مالک؛ MSIX فروشگاهی موجود نیست |
+| Linux | linux/v1.0.0؛ AppImage/DEB و Debian smoke test موفق؛ نصب و persistence واقعی کاربر تأیید | ثبت دقیق distro/package، upgrade/rollback؛ Flathub و Snap آماده نیستند |
+| کافه‌بازار | APK و Emulator CI موفق | production signing، ناشر و submission |
+| مایکت | APK و Emulator CI موفق | production signing، حساب ناشر و submission |
+| Google Play | targetSdk=37، package مشخص، APK و Emulator CI موفق | AAB، Play App Signing، verification، Data Safety، Financial Features declaration و در صورت شمول closed test |
+| Microsoft Store | Windows installer و E2E موفق | MSIX، Package identity و Partner Center |
+| Flathub | AppImage/DEB | Flatpak manifest، AppStream، desktop metadata، source/offline build، human review و AI policy |
+| Snap Store | AppImage/DEB | snapcraft.yaml، confinement review، حساب Snapcraft و submission |
+| macOS direct | Universal DMG در Run #289 ساخته شد | Developer ID، Hardened Runtime، notarization و Gatekeeper verification |
+| Mac App Store | DMG build موجود | App Sandbox، entitlements و package فروشگاهی |
+| iOS App Store | Simulator build/install/launch موفق | IPA واقعی، Apple Team، signing/provisioning، device test و TestFlight |
+
+### چک‌لیست مشترک اجرایی
+- [ ] سیاست حریم خصوصی عمومی HTTPS و پشتیبانی/تماس توسعه‌دهنده منتشر و متن درون‌برنامه‌ای با رفتار هر پلتفرم همسان شود.
+- [ ] screenshots، icon، توضیحات، رده‌بندی سنی، دسته‌بندی و metadata فارسی/انگلیسی آماده شوند.
+- [ ] SBOM و فهرست مجوزهای مستقیم/غیرمستقیم npm و Cargo تکمیل؛ فونت‌ها و دارایی‌ها در notices ثبت شوند.
+- [ ] مالکیت/اجازه کد اولیه و حفظ MIT Copyright/License و مجوزهای ثالث بررسی شود.
+- [ ] ادعاهای مالی دقیق باشند؛ ابزار ثبت سوابق است، نه ارائه‌دهنده خدمات بانکی/انتقال پول/وام/سرمایه‌گذاری.
+- [ ] هیچ listing وعده Sync خودکار ندهد.
+- [ ] برای هر artifact، source SHA، version، signing identity، SHA-256 و نتیجه نصب/ارتقا ثبت شود.
+
+### چک‌لیست مقصدها
+
+#### کافه‌بازار
+- [ ] تکمیل حساب توسعه‌دهنده و اطلاعات ناشر؛ کنترل هزینه/شرایط جاری در پنل رسمی.
+- [ ] APK production-signed و تطبیق fingerprint گواهی با کلید ثابت پروژه.
+- [ ] کنترل package/version/permissions، نصب روی نسخه قبلی و حفظ داده.
+- [ ] آیکون، screenshots، توضیح فارسی، دسته‌بندی، privacy URL و پشتیبانی.
+- [ ] بررسی شرایط جاری IAP پیش از فروش دیجیتال.
+- وضعیت: APK/Emulator موفق؛ امضای production و پذیرش فروشگاه اثبات نشده.
+
+#### مایکت
+- [ ] ثبت‌نام ناشر، تکمیل اطلاعات هویتی/آدرس و تأیید تلفن.
+- [ ] تأیید package ID و بارگذاری APK production-signed.
+- [ ] بررسی مجوزهای حداقلی، privacy URL و مالکیت فکری؛ مدرک اجازه در صورت درخواست آماده باشد.
+- [ ] فروش اشتراک/قابلیت دیجیتال از IAP مایکت انجام شود.
+- وضعیت: APK/Emulator موفق؛ حساب ناشر و امضای production اثبات نشده.
+
+#### Google Play
+- [ ] ساخت AAB با upload key و فعال‌سازی Play App Signing؛ APK جای AAB نیست.
+- [ ] تأیید package/developer identity و Target API جاری؛ سورس فعلی targetSdk=37 است.
+- [ ] Privacy Policy، Data Safety، App Content، content rating و Financial Features declaration.
+- [ ] برای حساب شخصی مشمول: Closed Test با حداقل ۱۲ تستر برای ۱۴ روز متوالی و سپس درخواست Production Access.
+- [ ] رعایت Play Billing برای فروش دیجیتال.
+- وضعیت: AAB، signing production، فرم‌های کنسول و در صورت شمول closed test تأیید نشده‌اند.
+
+#### Microsoft Store
+- [ ] مسیر پیشنهادی MSIX است؛ Tauri فعلی فقط NSIS تولید می‌کند.
+- [ ] افزودن MSIX به‌صورت target مستقل؛ NSIS موجود حفظ شود.
+- [ ] تست نصب، upgrade، uninstall/data retention، Package identity و Partner Center.
+- [ ] تکمیل listing، screenshots، age rating و privacy/support links.
+- وضعیت: installer موجود و E2E موفق؛ MSIX و submission موجود نیست.
+
+#### Flathub
+- [ ] تعیین maintainer انسانی و بازبینی سیاست جاری Flathub.
+- [ ] Flatpak manifest، AppStream metainfo، desktop file، icon و metadata.
+- [ ] build از سورس، بدون network و بدون باینری prebuilt؛ بررسی XDG Portals و permissions.
+- [ ] تکمیل ترجمه و metadata انگلیسی.
+- [ ] افشای میزان استفاده از AI طبق سیاست Flathub؛ manifest نباید AI-generated/AI-assisted باشد و submission/review باید انسانی باشد.
+- وضعیت: Flatpak manifest و submission اثبات نشده‌اند.
+
+#### Snap Store
+- [ ] snapcraft.yaml، نام بسته و confinement حداقلی.
+- [ ] نصب/اجرا/upgrade روی Ubuntu؛ classic confinement بدون تأیید قبلی نباشد.
+- [ ] حساب Snapcraft و listing/channel.
+- وضعیت: Snap package و submission اثبات نشده‌اند.
+
+#### iOS App Store
+- [ ] Apple Developer Program، Team، Bundle ID، certificates و provisioning profile.
+- [ ] archive/export واقعی IPA؛ Simulator artifact قابل ارسال نیست.
+- [ ] نصب روی iPhone واقعی و سپس TestFlight.
+- [ ] App Store Connect، screenshots، age rating، Privacy Nutrition Labels، privacy policy و export compliance.
+- [ ] Review Notes مرز bookkeeping با خدمات مالی تحت مجوز را روشن کند؛ ریسک Guideline 3.2.1(viii) ارزیابی شود.
+- وضعیت: Simulator موفق؛ IPA/TestFlight موجود نیست.
+
+#### macOS
+- [ ] توزیع مستقیم: Developer ID، Hardened Runtime، entitlements، notarization و stapling؛ Gatekeeper روی Mac واقعی.
+- [ ] Mac App Store: مسیر مستقل App Sandbox، entitlements، signing و App Store Connect؛ DMG جایگزین package فروشگاه نیست.
+- [ ] listing، screenshots، privacy/support و Review Notes.
+- وضعیت: DMG unsigned/notarized؛ مسیر sandboxed فروشگاه موجود نیست.
+
+### ترتیب اجرا
+1. Privacy policy، SBOM/license inventory، مالکیت فکری و محتوای فروشگاه‌ها.
+2. اثبات production signing اندروید؛ سپس کافه‌بازار و مایکت.
+3. AAB/Play App Signing و Google Play Console.
+4. MSIX برای Microsoft Store.
+5. Flathub با بازبینی انسانی سیاست AI، سپس Snap.
+6. macOS signing/notarization یا Mac App Store؛ سپس iOS IPA/TestFlight/App Store.
+
+**محدوده:** این مرحله فقط مستندات را تغییر می‌دهد؛ کد، تنظیمات پلتفرم، نسخه‌ها، tagها و artifactهای منتشرشده بازسازی یا دست‌کاری نشده‌اند.
