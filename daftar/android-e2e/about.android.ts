@@ -43,7 +43,7 @@ test('«بیشتر ← درباره ما» shows the developer and the installed
   await page.getByRole('dialog', { name: 'منوی برنامه' }).getByRole('link', { name: 'درباره ما' }).click();
   await expect.poll(() => path(page)).toBe('/about');
   await expect(page.getByRole('heading', { level: 1, name: 'درباره دفتر کار' })).toBeVisible();
-  await expect(page.locator('main')).toContainText('سورا دیجیتال (Sora Digital) طراحی و توسعه داده شده است');
+  await expect(page.locator('main')).toContainText('پیام سیستم (Payam System) طراحی و توسعه داده شده است');
 
   // read from the native shell, so it is the APK's own versionName
   const version = installedVersionName();
@@ -79,11 +79,11 @@ test('the developer site is handed to the system browser, and the app stays wher
   const page = await launch();
   await nav(page, '/about');
   adb('logcat', '-c');
-  await page.getByRole('link', { name: /soradigital\.ir/ }).click();
+  await page.getByRole('link', { name: /psqh\.ir/ }).click();
   // the system records the hand-off: a VIEW intent for the official address, started from this app
   const started = await until(
     'the VIEW intent for the official site',
-    () => adb('logcat', '-d', '-s', 'ActivityTaskManager:I').split('\n').find((l) => /START .*act=android\.intent\.action\.VIEW.*dat=https:\/\/soradigital\.ir/.test(l)),
+    () => adb('logcat', '-d', '-s', 'ActivityTaskManager:I').split('\n').find((l) => /START .*act=android\.intent\.action\.VIEW.*dat=https:\/\/psqh\.ir/.test(l)),
     20_000,
   );
   test.info().annotations.push({ type: 'intent', description: started.trim() });
