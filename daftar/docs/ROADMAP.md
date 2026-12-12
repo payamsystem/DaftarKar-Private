@@ -2,7 +2,7 @@
 
 - آخرین بازبینی: 2026-12-12
 - مرجع کد: مخزن payamsystem/DaftarKar-Private، شاخه main
-- مبنای این بازبینی: main در commit f13d1011758a8d11213222379dbe477a96afd72b و شواهد زنده GitHub Actions و Releases در 2026-12-12
+- مبنای وضعیت کد: commit f13d1011758a8d11213222379dbe477a96afd72b؛ اسناد جاری در commitهای مستنداتی 244387b تا 997769a به‌روزرسانی شده‌اند؛ شواهد زنده GitHub Actions و Releases در 2026-12-12
 - وضعیت سند: نقشه راه جاری؛ بخش‌های تاریخی قدیمی که با این سند تعارض داشته‌اند از این نسخه حذف شده‌اند. تاریخچه جزئی در CHANGELOG و گزارش‌های ممیزی مستقل نگهداری می‌شود.
 
 ## 1. قواعد قطعی توسعه و انتشار
@@ -31,7 +31,7 @@
 | CI مشترک | classifier و shared checks روی Run #271 موفق | حفظ fail-closed و پایش اجرای پلتفرم‌ها |
 | Web | web/v1.0.0 منتشر؛ Release فعلی immutable=false | اجرای Web build برای اعتبارسنجی ZIP تک‌فایلی cPanel؛ سپس نسخه بعدی با SHA جدید |
 | Windows | windows/v1.0.0 منتشر و immutable=true؛ installer و packaged-app E2E موفق | آزمون نصب/ارتقا روی دستگاه واقعی و حفظ مسیر نسخه‌های بعد |
-| Linux | build و Debian smoke test در Run #262 موفق؛ انتشار آن با 403 شکست خورد؛ Run #271 در حال اجرای build تازه با secret اختصاصی انتشار | نتیجه کامل Run #271 و وجود Release linux/v1.0.0 را راستی‌آزمایی کن |
+| Linux | build و Debian smoke test در Runهای #262 و #268 موفق؛ انتشار با 403 شکست خورد؛ Run #271 پیش از شروع build بر اثر Push مستندات لغو شد | پس از پایان CI مستندات، اجرای تازه Linux را با RELEASE_TOKEN انجام بده و Release را راستی‌آزمایی کن |
 | Android | APK و emulator CI قبلاً موفق؛ نسخه پیکربندی‌شده موبایل 1.1.2 | اثبات signing production؛ سپس Release مستقل |
 | macOS | Universal DMG در CI ساخته شده؛ unsigned و بدون notarization | امضا و notarization واقعی |
 | iOS | build/install/launch روی Simulator موفق | build و signing دستگاه واقعی؛ IPA و مسیر TestFlight/App Store |
@@ -170,4 +170,3 @@
 - پروتکل پیشنهادی Sync: SYNC_PROTOCOL.md
 - ممیزی شاخه‌ها: BRANCH_AUDIT_2026-12-12.md
 - بهینه‌سازی CI: CI_OPTIMIZATION.md
-
