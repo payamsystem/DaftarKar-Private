@@ -266,3 +266,11 @@ PR [#8 — Optimize CI with shared verification for Windows and Android](https:/
 - [ ] تطبیق SHA استقرار cPanel با Release وب؛ انتشار GitHub به‌تنهایی اثبات نمی‌کند دامنهٔ فعلی همان build را اجرا می‌کند.
 
 **یادآوری:** Sync شبکه‌ای و Backend cPanel هنوز پیاده‌سازی نشده‌اند؛ موفقیت Release وب یا Simulator به‌معنی تکمیل قابلیت Sync یا ادغام عملیاتی همه پلتفرم‌ها نیست.
+
+
+## Gate امنیت انتشار — immutability مخزن
+
+- [ ] فعال‌سازی GitHub Repository Settings → Releases → Enable release immutability.
+- [ ] تأیید مقدار immutable=true روی اولین Release جدید پس از فعال‌سازی.
+- [ ] تا پیش از تأیید این تنظیم، انتشار رسمی Windows/Linux/Android انجام نشود؛ فقط artifact آزمایشی مجاز است.
+- [x] ثبت اینکه web/v1.0.0 منتشر شده اما API آن immutable=false گزارش می‌کند؛ این Release با فعال‌سازی بعدی retroactively قفل نخواهد شد.
