@@ -7,12 +7,12 @@ Daftar is a Persian-first, RTL personal-business application targeting Web, Wind
 ## Platform status — 2026-12-12
 | Platform | Status |
 |---|---|
-| Web/PWA | cPanel ZIP packaging has been added to the workflow; the new archive still needs a CI verification run |
-| Windows | Version 1.0.0 installer published; installation and E2E checks passed |
-| Linux | AppImage and DEB built and smoke-tested in Run #262; GitHub Release creation failed with a token-permission 403 |
-| Android | Configured version 1.1.2; public release requires verified production signing |
-| macOS | Experimental DMG; unsigned and not notarized |
-| iOS | Simulator only; no device IPA exists |
+| Web/PWA | `web/v1.0.0` released; the cPanel ZIP was validated in Run #289. The existing Web Release is not immutable. |
+| Windows | `windows/v1.0.0` released and immutable; Run #289 installation, upgrade, and data-retention E2E checks passed. |
+| Linux | `linux/v1.0.0` released and immutable; AppImage/DEB build and Debian smoke test passed in Run #280. |
+| Android | APK/emulator CI passed; public release still requires verified production signing. |
+| macOS | Experimental DMG builds; unsigned and not notarized. |
+| iOS | Simulator build/install/launch only; no device IPA exists. |
 
 ## Guides
 - [Project wiki](daftar/docs/wiki/Home.md)
@@ -48,6 +48,6 @@ The Outbox structure and protocol documents do not imply that network transport,
 
 ## Ownership and license
 
-Project-owned DaftarKar code controlled by Payam System is designated under the GNU Affero General Public License, version 3 or (at your option) any later version (AGPL-3.0-or-later). Third-party components remain under their respective licenses and their original notices must be preserved. Maintain a complete dependency and attribution inventory in `THIRD_PARTY_NOTICES.md`.
+PR #25 proposes identifying Payam System as the developer/publisher and applying AGPL-3.0-or-later to project-owned code controlled by Payam System. **The change is not yet merged into `main`; the current default-branch license remains MIT until the PR is approved and merged.** This proposed change does not retroactively revoke earlier MIT grants. Third-party components remain under their respective licenses and their original notices must be preserved. The dependency and attribution inventory in `THIRD_PARTY_NOTICES.md` is still incomplete.
 
-Developer and publisher: Payam System — https://psqh.ir
+Developer and publisher identity proposed by PR #25: Payam System — https://psqh.ir
