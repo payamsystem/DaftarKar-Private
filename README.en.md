@@ -45,7 +45,7 @@ Open the [DaftarKar download guide](site/downloads/index.html) for platform note
 | macOS | macOS-DaftarKar-vX.Y.Z.dmg |
 | iOS | Simulator CI artifact; a real-device package requires Xcode signing |
 
-Each platform Release contains **one primary package only**. Checksums and build metadata are included in the Release description, not uploaded as extra assets. [Browse GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases).
+Each platform Release contains **one primary package only**. Checksums and build metadata are included in the Release description, not uploaded as extra assets. [Browse GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases). Note: this repository is currently public, so any published Release asset would be downloadable by everyone. The workflow now blocks Release publishing until the repository is private.
 
 ## Offline-first and privacy
 
