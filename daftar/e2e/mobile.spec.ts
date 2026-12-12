@@ -71,9 +71,8 @@ test('mobile: «درباره ما» and the privacy policy are reachable from «
   await page.getByRole('dialog', { name: 'منوی برنامه' }).getByRole('link', { name: 'درباره ما' }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(page.getByRole('heading', { level: 1, name: 'درباره دفتر کار' })).toBeVisible();
-  await expect(page.locator('main')).toContainText('سورا دیجیتال (Sora Digital) طراحی و توسعه داده شده است');
-  // the developer's site is a real https link (it opens outside the app; not followed here)
-  await expect(page.getByRole('link', { name: /soradigital\.ir/ })).toHaveAttribute('href', 'https://soradigital.ir/');
+  await expect(page.locator('main')).toContainText('پیام سیستم (Payam System) طراحی و توسعه داده شده است');
+  await expect(page.locator('main a[href^="http"]')).toHaveCount(0);
   const toPolicy = page.getByRole('link', { name: /سیاست حریم خصوصی/ });
   expect((await toPolicy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await toPolicy.click();
