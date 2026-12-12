@@ -19,7 +19,7 @@ test.skip(hasDevice && !isEmulator && process.env.DAFTAR_ANDROID_E2E_ALLOW_PHYSI
 
 const path = (page: Page) => page.evaluate(() => location.pathname);
 /** versionName of the package as Android has it installed. */
-const installedVersionName = () => /versionName=(\\S+)/.exec(shell(`dumpsys package ${PKG}`))?.[1];
+const installedVersionName = () => /versionName=(\S+)/.exec(shell(`dumpsys package ${PKG}`))?.[1];
 
 /** A fresh process on the dashboard, so the in-app history (and so the back button) starts the same in every test. Force-stop keeps the data. */
 async function launch() {
@@ -47,8 +47,8 @@ test('«بیشتر ← درباره ما» shows the developer and the installed
 
   // read from the native shell, so it is the APK's own versionName
   const version = installedVersionName();
-  expect(version).toMatch(/^\\d+\\.\\d+\\.\\d+$/);
-  const fa = version!.replace(/\\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+  const fa = version!.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
   await expect(page.getByTestId('app-version')).toHaveText(`نسخه ${fa}`);
 
   const layout = await page.locator('main h1').evaluate((h) => ({ dir: getComputedStyle(h).direction, font: getComputedStyle(h).fontFamily, right: h.getBoundingClientRect().right, width: innerWidth }));
