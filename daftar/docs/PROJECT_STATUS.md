@@ -168,3 +168,19 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - Workflow به‌روزرسانی شد: push فقط روی `main` trigger می‌شود و بسته‌های native را نمی‌سازد. در `workflow_dispatch` فقط پلتفرم انتخاب‌شده artifact می‌سازد؛ بررسی‌های مشترک حفظ شده‌اند و Web E2E/build فقط برای انتخاب Web اجرا می‌شود. `source_ref` باید SHA کامل ۴۰ کاراکتری از commit موجود در `main` باشد. macOS/iOS هنوز job ساخت ندارند.
 - CI Run [#185](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48881554038) روی commit `f3d355b5d368b22e2bfda03accb04ecc0c293389` با نتیجه `success` پایان یافت: classifier و shared checks موفق؛ ساخت Web و تمام بسته‌های native به‌درستی skip شدند.
 - سازوکار انتشار رسمی دستی آماده شد: فقط با `publish_release=true` و پس از موفقیت job پلتفرم، نسخه/tag مستقل و GitHub Release همراه SHA-256 و metadata ساخته می‌شود. انتشار واقعی هنوز اجرا نشده؛ Android به کلید امضای production نیاز دارد.
+
+
+## وضعیت قطعی Apple CI — 2026-12-12
+
+این بخش آخرین وضعیت عملیاتی است و هر عبارت قدیمی‌تر در همین سند که macOS/iOS را فاقد build CI معرفی می‌کند، از این تاریخ به بعد تاریخی محسوب می‌شود.
+
+- سورس: `4b2f7b12176a48c181ced4b4dcc8fa4f9cb71177` روی `main`.
+- Workflow [Run 48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208) با نتیجه موفق پایان یافت.
+- بررسی‌های مشترک: classifier، typecheck، AST module audit، lint و تست‌های npm همگی موفق.
+- macOS: تست Rust، ساخت Universal DMG و بررسی/آپلود artifact همگی موفق؛ artifact برابر `daftar-macos-desktop`.
+- iOS: تست Rust، تولید پروژه native، build برای Simulator، نصب و اجرای برنامه با `simctl` و آپلود artifact همگی موفق؛ artifact برابر `daftar-ios-simulator`.
+- Windows، Linux و Android در این اجرای Apple-targeted عمداً Skip شدند؛ این Run تأیید تازه‌ای برای آن سه پلتفرم نیست.
+- این دو خروجی هنوز Release رسمی نیستند. DMG امضا/notarize نشده و مسیر انتشار macOS از workflow حذف/مسدود شد. iOS فقط Simulator validation است، نه IPA دستگاه واقعی یا App Store.
+- Workflow release همچنان برای Web/Windows/Linux/Android مسیر مستقل دارد؛ Android منوط به امضای production است. iOS عمداً گزینه انتشار رسمی ندارد.
+- مستند جزئیات و دریافت artifactها: [APPLE.md](APPLE.md).
+- اصلاح ایمنی انتشار unsigned macOS: commit `b6dd85bf7b539f496f2f0d8efded2f2c641aa8e7`.
