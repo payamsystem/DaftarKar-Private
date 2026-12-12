@@ -9,7 +9,7 @@
 |---|---|
 | Web/PWA | ZIP مخصوص cPanel به workflow اضافه شده؛ اجرای CI برای تأیید بسته جدید لازم است |
 | Windows | نصب‌کننده 1.0.0 منتشر شده؛ تست نصب و E2E موفق |
-| Linux | خروجی AppImage و DEB هدف ساخت است؛ وضعیت آخرین Run را بررسی کنید |
+| Linux | AppImage و DEB در Run #262 ساخته و smoke-test شدند؛ ساخت Release رسمی با خطای مجوز GitHub 403 متوقف شد |
 | Android | نسخه تنظیم‌شده 1.1.2؛ انتشار عمومی نیازمند امضای production |
 | macOS | DMG آزمایشی؛ بدون امضا و Notarization |
 | iOS | فقط Simulator؛ IPA واقعی وجود ندارد |

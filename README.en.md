@@ -9,7 +9,7 @@ Daftar is a Persian-first, RTL personal-business application targeting Web, Wind
 |---|---|
 | Web/PWA | cPanel ZIP packaging has been added to the workflow; the new archive still needs a CI verification run |
 | Windows | Version 1.0.0 installer published; installation and E2E checks passed |
-| Linux | AppImage and DEB are target outputs; check the latest Actions run |
+| Linux | AppImage and DEB built and smoke-tested in Run #262; GitHub Release creation failed with a token-permission 403 |
 | Android | Configured version 1.1.2; public release requires verified production signing |
 | macOS | Experimental DMG; unsigned and not notarized |
 | iOS | Simulator only; no device IPA exists |

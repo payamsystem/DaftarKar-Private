@@ -216,3 +216,20 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - workflow وجود `index.html` و `.htaccess` را داخل ZIP بررسی می‌کند؛ بنابراین آرشیو شامل فایل rewrite لازم برای cPanel است.
 - Artifact وب از این پس یک ZIP واحد است. در Release، فایل‌های checksum و metadata نیز برای ردیابی باقی می‌مانند؛ برای بارگذاری سایت فقط ZIP لازم است.
 - این اصلاح روی انتشار قبلی `web/v1.0.0` اعمال نشده و در build/انتشار بعدی قابل دریافت خواهد بود.
+
+
+## الحاقیه وضعیت زنده — 2026-12-12، پس از بسته مستندات پلتفرم
+
+این الحاقیه آخرین تصویر قابل اثبات را ثبت می‌کند و موارد قدیمی‌تر بالا را در صورت تعارض اصلاح می‌کند.
+
+- آخرین commit مستندات و راهنماها: `bcdc943c5456ce08884730ef1cbe24dcb0f4deef`.
+- Run بررسی مستندات: [48950320805](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48950320805)، نتیجه نهایی Shared checks و طبقه‌بندی: success؛ چون تغییرات docs-only بودند، build پلتفرم‌ها عمداً skip شدند.
+- Windows: [Release windows/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/windows/v1.0.0) روی source `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` منتشر شده و نصب/E2E موفق بوده است.
+- Linux: [Run 48948953370](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48948953370)؛ AppImage و DEB ساخته شدند، بررسی بسته‌ها و نصب/smoke test Debian موفق بود. Artifact `daftar-linux-desktop` با حجم 82,963,537 bytes در دسترس است و در 2026-12-26 منقضی می‌شود.
+- Linux Release در همان Run ناموفق بود: GitHub API پاسخ 403 با پیام `Resource not accessible by integration` داد. علت ثبت‌شده در log، نداشتن مجوز لازم برای ساخت Release توسط token/integration است. بنابراین «ساخت بسته Linux موفق» است، اما «انتشار رسمی Linux انجام نشده» است. قبل از تکرار Release باید مجوز `contents: write` برای workflow/token و policy مخزن بررسی شود.
+- Web: بسته‌بندی `Daftar-Web-Site.zip` در workflow وجود دارد؛ اجرای docs-only بالا Web build را اجرا نکرده، پس ZIP جدید هنوز در این commit اثبات نشده است.
+- Android: نسخه پیکربندی‌شده 1.1.2 است؛ انتشار عمومی فقط پس از اثبات امضای production مجاز است.
+- macOS: DMG آزمایشی بدون امضا و Notarization؛ انتشار عمومی مسدود.
+- iOS: Simulator-only؛ IPA دستگاه واقعی یا App Store وجود ندارد.
+
+**تفکیک ضروری:** ساخت artifact، تست نصب، ایجاد GitHub Release و آماده‌بودن برای توزیع عمومی چهار وضعیت جدا هستند. گزارش‌های بعدی باید هرکدام را جدا ثبت کنند.

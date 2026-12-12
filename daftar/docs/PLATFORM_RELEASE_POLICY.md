@@ -114,3 +114,12 @@
 - Workflow پس از build، محتویات `dist/` را با فایل‌های مخفی (از جمله `.htaccess`) در ZIP قرار می‌دهد و وجود `index.html` و `.htaccess` را داخل آرشیو کنترل می‌کند.
 - Artifact وب با نام `daftar-web-dist` از این پس فقط همین ZIP را نگه می‌دارد. در GitHub Release، ZIP به‌همراه `SHA256SUMS.txt` و `RELEASE-METADATA.txt` برای صحت‌سنجی/ردیابی باقی می‌ماند؛ برای استقرار cPanel فقط ZIP لازم است.
 - Release قدیمی `web/v1.0.0` بازنویسی نمی‌شود؛ تغییر از اجرای workflow روی commit جدید به بعد اعمال خواهد شد.
+
+
+## الحاقیه وضعیت اجرایی — 2026-12-12
+
+- Windows `windows/v1.0.0` با موفقیت منتشر شد؛ منبع آن commit `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
+- Linux Run [48948953370](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48948953370) از طریق workflow دستی بسته‌های AppImage و DEB را ساخت و smoke test نصب Debian را با موفقیت گذراند.
+- ایجاد GitHub Release لینوکس در همان Run با HTTP 403 شکست خورد: `Resource not accessible by integration`. پیش از تلاش مجدد، مجوز نوشتن Release برای GITHUB_TOKEN/integration و تنظیم `permissions: contents: write` در workflow بررسی شود. تا رفع این مانع، artifact موقت CI موجود است اما Linux Release رسمی ساخته نشده است.
+- اجرای مستندات [48950320805](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48950320805) فقط classifier و بررسی diff مستندات را اجرا کرد؛ build پلتفرم‌ها عمداً skip شدند.
+- ZIP وب جدید هنوز نیازمند اجرای Web build و بررسی Artifact است. DMG مک unsigned/notarized نیست و خروجی iOS فقط Simulator است.

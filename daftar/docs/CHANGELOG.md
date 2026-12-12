@@ -163,3 +163,12 @@
 - کنترل می‌شود که `index.html` و `.htaccess` داخل ZIP باشند؛ سپس فقط ZIP به‌عنوان artifact وب ذخیره می‌شود.
 - در GitHub Release، checksum و metadata کنار ZIP باقی می‌مانند؛ برای آپلود سایت روی cPanel فقط فایل ZIP نیاز است.
 - انتشار قبلی `web/v1.0.0` دست‌نخورده باقی می‌ماند؛ تغییر برای buildهای بعدی است.
+
+
+### 2026-12-12 — راهنماهای شش پلتفرم و README دو زبانه
+- ۱۲ راهنمای مجزا برای کاربری و توسعه/برنامه‌نویسی Web، Windows، Linux، Android، macOS و iOS اضافه شد.
+- README فارسی و انگلیسی جداگانه اضافه شد و README اصلی به‌عنوان صفحه انتخاب زبان بازنویسی شد.
+- فهرست مستندات بازسازی شد تا راهنمای هر پلتفرم، اسناد معماری و وضعیت جاری در یک نقطه قابل دسترس باشند.
+- وضعیت واقعی انتشار شفاف شد: Windows Release منتشرشده؛ Linux build و smoke test موفق ولی Release با خطای دسترسی 403؛ Web ZIP نیازمند CI؛ Android نیازمند production signing؛ macOS بدون signing/notarization؛ iOS فقط Simulator.
+- Commit: `bcdc943c5456ce08884730ef1cbe24dcb0f4deef`.
+- Docs-only CI: Run `48950320805` موفق؛ build پلتفرم‌ها عمداً اجرا نشدند.
