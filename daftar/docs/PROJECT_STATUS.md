@@ -242,7 +242,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - اعلان Android محلی و opt-in است؛ Web/Desktop از Notification API مرورگر استفاده می‌کنند و زمان‌بندی پس‌زمینه در آن‌ها پیاده نشده است. Logger محلی در حافظه/console می‌نویسد و remote crash reporting در سورس بررسی‌شده دیده نشد.
 - iOS هنوز Simulator-only است؛ permission/entitlement و رفتار واقعی روی دستگاه تأیید نشده است.
 - Privacy.tsx همچنان Android-specific و دارای تاریخ 2026-10-16 است؛ About.tsx نیز ادعای کلی «فقط روی همین دستگاه» و «بدون هیچ سرور» دارد. هر دو باید پیش از استفاده به‌عنوان متن مشترک اصلاح شوند.
-- مالک اعلام کرده دامنه متعلق به او psqh.ir است و بخش DaftarKar را روی آن ایجاد خواهد کرد. کد فعلی هنوز psqh.ir را در developer.ts، unit test و mobile E2E دارد؛ اصلاح کد و تست‌ها در یک تغییر منسجم باز است.
+- مالک اعلام کرده دامنه متعلق به او psqh.ir است و بخش DaftarKar را روی آن ایجاد خواهد کرد. در شاخه branding/payamsystem-license-transition، مقدار توسعه‌دهنده و تست‌های وابسته به psqh.ir تغییر کرده‌اند؛ این تغییر تا زمان بررسی و ادغام PR شماره 25 در main مؤثر نیست.
 - URL عمومی Privacy Policy هنوز منتشر و قابل دسترس بودن آن تأیید نشده است. مالکیت دامنه به‌تنهایی اثبات وجود صفحه Privacy نیست.
 
 ### اولویت بعدی
