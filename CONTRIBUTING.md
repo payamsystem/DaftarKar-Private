@@ -1,15 +1,15 @@
-# Contributing to the private DaftarKar workspace
+# Contributing to DaftarKar
 
-This repository is the private, independent development workspace for Daftar (دفتر کار).
+This is the active development repository for Daftar (دفتر کار), maintained and published by Payam System.
 
 ## Repository and branch rules
 
-- Do all development in this private repository: `payamsystem/DaftarKar-Private`.
-- The working branch is `development`; `main` is the internal stable baseline.
-- Create feature and fix branches from `development` when work needs isolation.
+- Do all project development in `payamsystem/DaftarKar-Private`.
+- The permanent development and stable branch is `main`; use short-lived topic branches for reviewed changes.
+- Create short-lived feature, fix, and documentation branches from `main` when isolation is useful.
 - Push changes only to this private repository.
 - **Do not add the public upstream as a Git remote, sync from it, open issues or pull requests against it, or push any development changes to the upstream repository or the public fork.**
-- Do not publish builds or artifacts from this private workspace without explicit approval.
+- Do not publish builds or artifacts as official releases without explicit approval.
 
 ## Development checks
 
@@ -53,7 +53,7 @@ Desktop and Android packaged-app tests require their respective platforms and te
 
 ## Internal review
 
-Before merging into `main` in this private repository:
+Before merging into `main` in this repository:
 
 1. Review the full diff and its effect on existing modules.
 2. Run the relevant typecheck, lint, unit, browser, and platform tests.
