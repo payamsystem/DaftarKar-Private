@@ -3,8 +3,8 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- مبنای کد و اجرای اولیه Linux: f13d1011758a8d11213222379dbe477a96afd72b؛ تغییرات بعدی تا این snapshot فقط مستنداتی بوده‌اند
-- وضعیت کلی: توسعه فعال؛ Web و Windows Release دارند؛ ساخت Linux قبلاً موفق بوده اما Release هنوز تأیید نشده و اجرای مجدد آن در انتظار dispatch تازه است؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
+- snapshot وضعیت: 2026-12-12؛ کد Linux منتشرشده از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`؛ آخرین commit مستندات پیش از این به‌روزرسانی `83f0bbffb164a8ff94c0619aabf4c3ca2a93fa6d`
+- وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
 
@@ -38,18 +38,22 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Head SHA: f13d1011758a8d11213222379dbe477a96afd72b
 - Job طبقه‌بندی: success
 - Shared checks: success
-- Linux desktop (AppImage + Debian): در اثر Push مستندات به main لغو شد؛ Job پیش از اجرای npm ci و پیش از build متوقف شد.
-- Windows، Android، macOS و iOS jobs: skipped، چون فقط Linux انتخاب شده بود.
-- هیچ artifact تازه‌ای از Run #271 تولید نشد و هیچ Release لینوکسی از آن اجرا ایجاد نشد.
-- علت لغو: concurrency فعلی، push و workflow_dispatch روی main را در یک گروه قرار می‌دهد؛ push جدید اجرای دستی در حال اجرا را cancel می‌کند.
+- Run #280 در 2026-12-12 با نتیجه success کامل شد.
+- Classifier و Shared checks موفق شدند.
+- Linux desktop (AppImage + Debian) موفق شد؛ بسته‌ها ساخته شدند و Debian smoke test موفق بود.
+- Publish versioned platform release موفق شد و Release `linux/v1.0.0` ایجاد شد.
+- سایر پلتفرم‌ها skip شدند، چون فقط Linux انتخاب شده بود.
+- Run #271 همچنان یک اجرای قدیمی و لغوشده پیش از build است؛ Run #280 اجرای نهایی موفق است.
 
-مالک ثبت secret مخزن RELEASE_TOKEN را تأیید کرده است. workflow در main برای ساخت Release از این secret استفاده می‌کند؛ وجود secret در تنظیمات از طریق اتصال قابل خواندن نیست و کارکردش فقط پس از نتیجه موفق Release اثبات می‌شود.
+مالک ثبت secret مخزن RELEASE_TOKEN را تأیید کرده است. کارکرد آن در Run #280 با انتشار موفق Linux اثبات شد.
 
 ### سابقه نزدیک CI
 
 | Run | نتیجه | شواهد |
 |---|---|---|
 | #278 / 48954981381 | success | docs-only؛ classifier و shared checks موفق؛ ساخت پلتفرم‌ها skip |
+| #280 / 48955138268 | success | workflow_dispatch برای Linux؛ build، Debian smoke test و Release موفق |
+| #279 / 48955031650 | success | docs-only؛ classifier و git diff --check موفق؛ build پلتفرم‌ها skip |
 | #277 / 48954876693 | success | docs-only؛ classifier و git diff --check موفق؛ build پلتفرم‌ها skip |
 | #276 / 48954873848 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |
 | #275 / 48954870713 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |
@@ -72,7 +76,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 |---|---:|---|---|
 | Web | 1.0.0 | منتشرشده: web/v1.0.0 | source SHA: 92d11e53ea0cd3030667f24cef9058682f81f813؛ API مقدار immutable=false گزارش می‌کند؛ بسته ZIP جدید cPanel هنوز باید در build مستقل اعتبارسنجی شود |
 | Windows | 1.0.0 | منتشرشده: windows/v1.0.0 | source SHA: ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09؛ Run #257 موفق؛ installer و packaged-app E2E موفق؛ immutable=true |
-| Linux | 1.0.0 | هنوز Release تأییدشده ندارد | Run #262 و #268 ساخت AppImage/DEB و Debian smoke test را گذراندند اما Release 403 شد؛ Run #271 پیش از build لغو شد؛ Linux Release هنوز تأیید نشده است |
+| Linux | 1.0.0 | منتشرشده: linux/v1.0.0 | Run #280 موفق؛ source SHA: ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09؛ AppImage و DEB و Debian smoke test موفق؛ immutable=true |
 | Android | 1.1.2 | Release عمومی جدید تأیید نشده | APK و emulator CI قبلاً موفق؛ production signing باید اثبات شود |
 | macOS | 1.0.0 | Release عمومی ندارد | Universal DMG در CI ساخته شده، اما unsigned و بدون notarization است |
 | iOS | 1.1.2 | Release عمومی ندارد | Simulator build/install/launch موفق؛ IPA دستگاه واقعی و signing وجود ندارد |

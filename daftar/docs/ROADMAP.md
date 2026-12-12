@@ -31,7 +31,7 @@
 | CI مشترک | classifier و shared checks روی Run #271 موفق | حفظ fail-closed و پایش اجرای پلتفرم‌ها |
 | Web | web/v1.0.0 منتشر؛ Release فعلی immutable=false | اجرای Web build برای اعتبارسنجی ZIP تک‌فایلی cPanel؛ سپس نسخه بعدی با SHA جدید |
 | Windows | windows/v1.0.0 منتشر و immutable=true؛ installer و packaged-app E2E موفق | آزمون نصب/ارتقا روی دستگاه واقعی و حفظ مسیر نسخه‌های بعد |
-| Linux | build و Debian smoke test در Runهای #262 و #268 موفق؛ انتشار با 403 شکست خورد؛ Run #271 پیش از شروع build بر اثر Push مستندات لغو شد | پس از پایان CI مستندات، اجرای تازه Linux را با RELEASE_TOKEN انجام بده و Release را راستی‌آزمایی کن |
+| Linux | <badge>linux/v1.0.0 منتشر و immutable=true</badge>؛ Run #280 موفق؛ AppImage و DEB و Debian smoke test موفق | نصب واقعی AppImage/DEB، بررسی ارتقا و اجرای روزمره روی توزیع‌های هدف |
 | Android | APK و emulator CI قبلاً موفق؛ نسخه پیکربندی‌شده موبایل 1.1.2 | اثبات signing production؛ سپس Release مستقل |
 | macOS | Universal DMG در CI ساخته شده؛ unsigned و بدون notarization | امضا و notarization واقعی |
 | iOS | build/install/launch روی Simulator موفق | build و signing دستگاه واقعی؛ IPA و مسیر TestFlight/App Store |
@@ -143,15 +143,15 @@
 - workflow_dispatch یک پلتفرم را با source_ref کامل ۴۰ کاراکتری انتخاب می‌کند؛ source باید در main موجود باشد.
 - publish_release=false فقط artifact آزمایشی تولید می‌کند.
 - Releaseهای Web/Windows/Linux/Android مستقل‌اند؛ macOS به‌دلیل نبود signing/notarization و iOS به‌دلیل Simulator-only بودن فعلاً Release عمومی ندارند.
-- برای Release روی commit قدیمی که workflow آن با default branch تفاوت دارد، workflow از secret مخزن RELEASE_TOKEN استفاده می‌کند. مالک ثبت secret را تأیید کرده؛ کارکرد آن فقط با موفقیت Release در Run #271 اثبات می‌شود.
+- برای Release روی commit قدیمی که workflow آن با default branch تفاوت دارد، workflow از secret مخزن RELEASE_TOKEN استفاده می‌کند. کارکرد این secret در انتشار موفق Linux در Run #280 اثبات شد.
 - هر Run دستی را جداگانه اجرا کن؛ concurrency فعلی می‌تواند Run قبلی main را لغو کند.
-- immutability باید از API Release با immutable=true تأیید شود. Windows v1.0.0 این شرط را دارد؛ Web v1.0.0 ندارد و retroactive هم قفل نمی‌شود.
+- immutability باید از API Release با immutable=true تأیید شود. Windows v1.0.0 و Linux v1.0.0 این شرط را دارند؛ Web v1.0.0 ندارد و retroactive هم قفل نمی‌شود.
 
 ## 6. موانع و ریسک‌های اصلی
 
 1. Sync چنددستگاهی هنوز قابلیت محصول نیست؛ معرفی آن به‌عنوان قابلیت آماده ممنوع.
 2. ممیزی Read/Write و قرارداد ماژول‌ها کامل نشده؛ refactor بزرگ می‌تواند داده یا جریان‌های موجود را بشکند.
-3. انتشار Linux تا پایان Run #271 و بررسی نتیجه Release باز است.
+3. نصب و آزمون عملی Linux پس از انتشار CI باید روی توزیع‌های هدف انجام شود؛ Release رسمی منتشر شده است.
 4. Web Release موجود immutable=false است؛ نسخه‌های بعدی باید پس از فعال بودن immutability منتشر شوند.
 5. Android بدون امضای production نباید Release عمومی بگیرد.
 6. macOS بدون signing/notarization و iOS بدون device signing نباید Release عمومی بگیرند.

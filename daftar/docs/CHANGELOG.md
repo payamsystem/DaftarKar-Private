@@ -207,3 +207,19 @@
 - Commit نهایی یکپارچه‌سازی مستندات در Run #278 / 48954981381 بررسی شد.
 - Classifier و Shared checks موفق شدند؛ jobهای پلتفرمی به‌درستی به‌دلیل docs-only بودن تغییرات skip شدند.
 - این Run تأییدکننده مستندات است و هیچ ادعایی درباره build یا Release لینوکس ایجاد نمی‌کند.
+
+
+## 2026-12-12 — انتشار رسمی Linux v1.0.0
+
+- Run #280 / 48955138268 با نتیجه success پایان یافت.
+- Source SHA انتشار: `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`.
+- Release: `linux/v1.0.0`؛ انتشار رسمی و non-prerelease.
+- Release API مقدار `immutable=true` را برگرداند.
+- دارایی‌ها:
+  - `daftar-kar_1.0.0_amd64.AppImage` — 81,119,736 bytes
+  - `daftar-kar_1.0.0_amd64.deb` — 2,526,150 bytes
+  - `RELEASE-METADATA.txt`
+  - `SHA256SUMS.txt`
+- Classifier، Shared checks، Linux desktop build، Debian smoke test و job انتشار موفق شدند.
+- secret اختصاصی `RELEASE_TOKEN` برای ایجاد این Release به‌درستی کار کرد.
+- مرحله بعد از انتشار: آزمون نصب/ارتقا و استفاده واقعی روی توزیع‌های Linux هدف؛ CI موفق به‌تنهایی جای تست دستگاه واقعی را نمی‌گیرد.
