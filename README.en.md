@@ -15,6 +15,7 @@ Daftar is a Persian-first, RTL personal-business application targeting Web, Wind
 | iOS | Simulator only; no device IPA exists |
 
 ## Guides
+- [Project wiki](daftar/docs/wiki/Home.md)
 - [Documentation index](daftar/docs/README.md)
 - [Web user](daftar/docs/platforms/WEB_USER_GUIDE.md) · [Web developer](daftar/docs/platforms/WEB_DEVELOPER_GUIDE.md)
 - [Windows user](daftar/docs/platforms/WINDOWS_USER_GUIDE.md) · [Windows developer](daftar/docs/platforms/WINDOWS_DEVELOPER_GUIDE.md)
