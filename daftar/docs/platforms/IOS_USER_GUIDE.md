@@ -4,7 +4,7 @@
 
 ## تست روی iPhone شخصی بدون عضویت پولی Apple Developer
 
-برای آزمایش شخصی، معمولاً می‌توان از Apple ID معمولی و قابلیت **Personal Team** در Xcode استفاده کرد. این مسیر برای توزیع عمومی، App Store یا TestFlight نیست و ممکن است محدودیت‌هایی مانند انقضای provisioning و نیاز به نصب مجدد داشته باشد.
+طبق راهنمای رسمی Apple، برای نصب و آزمایش روی دستگاه شخصی، عضویت پولی Developer لازم نیست؛ Apple ID رایگان را در Xcode وارد کن تا **Personal Team** ساخته شود. این روش برای استفاده و آزمایش شخصی است، نه App Store یا TestFlight. محدودیت‌های Personal Team شامل حداکثر ۱۰ شناسهٔ App، ۳ دستگاه و ۳ برنامه روی هر دستگاه است؛ شناسه‌ها و دستگاه‌های ثبت‌شده و provisioning نصب‌ها پس از ۷ روز منقضی می‌شوند و باید برنامه را دوباره build و نصب کنی. [راهنمای رسمی Apple](https://developer.apple.com/help/account/basics/about-your-developer-account/).
 
 ### پیش‌نیازها
 - یک Mac با نسخهٔ سازگار macOS
@@ -27,7 +27,7 @@
 پس از تنظیم signing در Xcode، می‌توانی از Tauri برای export با روش debugging استفاده کنی:
 
 ~~~bash
-npm run tauri -- ios build -- --export-method debugging
+npm run tauri -- ios build --export-method debugging
 ~~~
 
 خروجی فقط در صورت موفقیت امضای Xcode و provisioning برای دستگاه قابل نصب است. مسیر دقیق فایل تولیدشده را از خروجی build و Organizer در Xcode بررسی کن؛ نام یا مسیر IPA را حدس نزن.
@@ -42,5 +42,5 @@ Artifact با نام daftar-ios-simulator صرفاً برای iOS Simulator اس
 
 ## محدودیت‌ها
 - نصب روی دستگاه واقعی نیازمند امضا و provisioning است.
-- Apple ID رایگان برای تست شخصی است و جایگزین عضویت پولی Developer Program نیست.
+- Apple ID رایگان با Personal Team برای نصب مستقیم روی دستگاه‌های شخصی مناسب است؛ محدودیت ۷ روزه و سقف ۳ دستگاه/۳ برنامه را دارد. عضویت پولی برای توزیع و قابلیت‌هایی مانند TestFlight لازم است.
 - App Store و TestFlight در محدودهٔ این مسیر آزمایشی نیستند.
