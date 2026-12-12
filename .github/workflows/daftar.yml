@@ -155,7 +155,7 @@ jobs:
           echo 'Verified dist/.htaccess is present in the deployable output.'
 
       - name: Package deployable Web/PWA site as one ZIP
-        if: needs.changes.outputs.run_web_build == 'true'
+        if: needs.changes.outputs.run_web_build == 'true' && github.event.repository.private == true
         run: |
           set -euo pipefail
           test -s dist/index.html
