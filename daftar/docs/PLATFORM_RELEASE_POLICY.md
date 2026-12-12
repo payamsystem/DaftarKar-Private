@@ -41,14 +41,14 @@
 
 ## وضعیت مهاجرت فعلی — 2026-12-12
 
-| پلتفرم | وضعیت قابل اثبات فعلی | وضعیت pin انتشار |
-|---|---|---|
-| Web | روی دامنه آزمایشی cPanel مستقر و دستی بررسی شده؛ commit دقیق استقرار در سوابق قابل دسترس این مرحله تثبیت نشده است | legacy / نیازمند ثبت commit |
-| Windows | workflow و artifactهای CI قبلی وجود دارند؛ Release/tag مستقل تأیید نشده است | legacy / نیازمند ثبت commit |
-| Android | APK و آزمون‌های CI قبلی وجود دارند؛ Release/tag مستقل تأیید نشده است | legacy / نیازمند ثبت commit |
-| Linux | Run #167 روی commit `57c0a6ce1d16baf1a61304691c92544b5195c600` موفق شد؛ AppImage و DEB ساخته و smoke-test شدند. artifact CI با retention محدود، هنوز Release دائمی نیست | candidate تأییدشده؛ نیازمند انتشار رسمی |
-| macOS | build و signing تأیید نشده | منتشرنشده |
-| iOS | build و signing تأیید نشده | منتشرنشده |
+| پلتفرم | نسخه پیکربندی‌شده فعلی | وضعیت قابل اثبات | وضعیت انتشار |
+|---|---:|---|---|
+| Web | `1.0.0` از `daftar/package.json` | روی دامنه آزمایشی cPanel دستی بررسی شده؛ SHA دقیق deployment هنوز تثبیت نشده | بدون Release/tag مستقل؛ نیازمند تعیین commit مستقر |
+| Windows | `1.0.0` از package/Tauri config | workflow نصب و E2E قبلی موفق بوده؛ در Run Apple اجرا نشد | بدون Release/tag مستقل؛ نیازمند build دستی از SHA pin‌شده |
+| Linux | `1.0.0` از package/Tauri config | Run #167 روی `57c0a6ce1d16baf1a61304691c92544b5195c600`، AppImage/DEB و smoke test موفق | candidate قدیمی تأییدشده؛ نیازمند build تازه از SHA منتخب و Release |
+| Android | `1.1.2` از Android config و workflow | APK/emulator در CIهای قبلی تأیید شده؛ امضای production باید در اجرای انتشار اثبات شود | بدون Release جدید؛ انتشار فقط با کلید production |
+| macOS | `1.0.0` از config اصلی Tauri | Run [48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208): Universal DMG و Rust tests موفق | unsigned/notarization ندارد؛ انتشار عمومی مسدود |
+| iOS | `1.1.2` از `tauri.ios.conf.json` | Run [48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208): Simulator build، install و launch موفق | فقط Simulator artifact؛ IPA/device/App Store وجود ندارد |
 
 در مخزن سه tag تاریخی وجود دارد: `v1.0.0` و `v1.1.1.Android` هر دو به commit قدیمی `773cae528e7e05a47d8e4587b2ec3df6f2fea686` اشاره می‌کنند؛ `v1.1.2.Android` به commit قدیمی `bbf7205ef05d878dd60c048e7d0b90e3b534c2de` اشاره می‌کند. این tagها از تاریخچه قدیمی مخزن‌اند و به‌تنهایی اثبات‌کننده artifact منتشرشده یا وضعیت نصب‌های فعلی نیستند؛ جابه‌جا یا حذف نمی‌شوند. تا زمان تطبیق artifact/استقرار با commit دقیق، Web/Windows/Android همچنان legacy/unpinned محسوب می‌شوند.
 
@@ -70,3 +70,13 @@
 - پیش از حذف هر شاخه قدیمی، اختلاف آن با `main` بررسی و هر commit منحصربه‌فرد حفظ می‌شود.
 - artifactهای نسخه‌های قبلی حذف یا overwrite نمی‌شوند.
 - هر Sync باید در همین سند یا changelog با platform، version، source commit، tag، artifact، checksum و نتیجه آزمون ثبت شود.
+
+
+### نسخه‌های فعلی و کنترل انتشار — 2026-12-12
+
+- نسخه Web و دسکتاپ‌های Windows/Linux/macOS از `daftar/package.json` و Tauri config اصلی برابر `1.0.0` است. Android و iOS از تنظیمات موبایل برابر `1.1.2` هستند؛ این تفاوت عمدی و مطابق استقلال نسخه‌های پلتفرمی است.
+- این اعداد فقط نسخه پیکربندی‌شده سورس‌اند؛ به‌معنی انتشار یا نصب شدن آن نسخه نیستند.
+- در Workflow، انتشار macOS عمداً از شرط Release خارج شده است تا DMG امضانشده منتشر نشود. iOS نیز فقط Simulator validation است و مسیر Release ندارد.
+- Workflow تغییرکرده در commit `b6dd85bf7b539f496f2f0d8efded2f2c641aa8e7` بازخوانی شد و شرط انتشار فقط Web/Windows/Linux/Android را مجاز می‌کند.
+- آخرین اجرای مستنداتی پس از این اصلاح، Run `48904179899` بود: classifier و whitespace validation موفق؛ تمام ساخت‌های پلتفرمی و Release عمداً Skip شدند.
+- ابزار GitHub متصل به این گفتگو امکان اجرای `workflow_dispatch` یا ساخت Release را ارائه نمی‌کند؛ بنابراین انتشار واقعی هنوز اجرا نشده است. این محدودیت ابزار است، نه شکست CI یا درخواست دسترسی بیشتر.
