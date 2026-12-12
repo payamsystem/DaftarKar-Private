@@ -136,3 +136,15 @@
 - بنابراین workflow از این پس برای ایجاد Release از secret مخزن با نام `RELEASE_TOKEN` استفاده می‌کند. این باید Fine-grained Personal Access Token محدود به همین مخزن باشد و حداقل این مجوزها را داشته باشد: Contents: Read and write و Workflows: Read and write. توکن فقط در Settings → Secrets and variables → Actions → New repository secret با نام `RELEASE_TOKEN` ذخیره شود؛ هرگز در گفتگو یا فایل مخزن قرار نگیرد.
 - پس از ثبت secret، اجرای Linux با همان source SHA و نسخهٔ `1.0.0` دوباره انجام شود. ساخت و تست لینوکس در اجرای قبلی موفق بوده‌اند، اما به‌دلیل وابستگی Release به artifact همان Run، اجرای دستی تازه باید build را نیز تکرار کند.
 - تا پیش از موفقیت انتشار و راستی‌آزمایی Release و دارایی‌های آن، Linux همچنان «build موفق / Release رسمی ناموفق» محسوب می‌شود.
+
+
+## سیاست نهایی فایل‌های Release — 2026-12-12
+
+این بخش بر توضیحات قدیمی‌تر درباره فایل‌های Release در همین سند اولویت دارد:
+
+- عنوان Release با نام خوانای پلتفرم و نسخه ساخته می‌شود؛ مانند `Web v1.0.1`، `Windows v1.0.1` و `Linux v1.0.1`.
+- نام ناشر محصول در متن Release برابر `Payam System` است. حساب GitHub ثبت‌شده به‌عنوان نویسنده انتشار، هویت حساب احراز هویت‌شده است و با متن ناشر جایگزین نمی‌شود.
+- Release وب باید دقیقاً یک asset با نام `Daftar-Web-Site.zip` داشته باشد. این ZIP شامل کل خروجی deployable وب از جمله `index.html`، فایل `.htaccess` و assetهای لازم است.
+- برای Release وب، metadata در متن توضیحات Release قرار می‌گیرد و SHA-256 فایل ZIP نیز در همان متن درج می‌شود؛ فایل metadata و checksum جداگانه به‌عنوان asset وب منتشر نمی‌شوند.
+- Releaseهای Windows/Linux/Android همچنان فایل‌های قابل نصب همان پلتفرم را منتشر می‌کنند؛ قاعده تک‌ZIP فقط مخصوص Web است.
+- Releaseهای قبلی در تاریخ 2026-12-12 توسط مالک مخزن به‌صورت دستی حذف شدند. حذف Release با حذف tagهای Git متفاوت است و این سند ادعای حذف tagهای تاریخی را ندارد.
