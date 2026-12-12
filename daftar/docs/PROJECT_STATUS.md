@@ -1,10 +1,12 @@
 # وضعیت واقعی پروژه DaftarKar
 
-- تاریخ snapshot: 2026-12-12
+- تاریخ بازبینی: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
-- شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ HEAD مستندات پیش از ثبت افزوده ممیزی: `72dad25934084b5a0f3815c6562d9dc95530c653`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5` است. Run #290 / `48963309593` برای آن commit در بخش Shared checks، ممیزی دیتابیس، تست‌ها، Web build/ZIP و Windows/Linux/macOS موفق شد؛ iOS Simulator، Android emulator و Release job لغو شدند. آخرین docs-only Run #292 / `48965079452` برای HEAD مستندات موفق است. Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
-- وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
+- شاخه پایدار: `main` — HEAD زنده هنگام بازبینی: `62c092b7bc17515d575b6466203dc4ef80baaef7`
+- شاخه تغییرات هویت و مجوز: `branding/payamsystem-license-transition` — PR #25 باز و Draft؛ HEAD پیش از این commit: `88c49630ed93e9182b1dbccfbf7c1dbdac7ab2c6`. تغییرات این PR هنوز در main اعمال نشده‌اند و مجوز main همچنان MIT است.
+- مبنای ممیزی فنی قبلی: commit `e74fd33f3118e1ed90b38ca4f929144d935e76e5` و Run #290 / `48963309593`. این شناسه‌ها مبنای ممیزی‌اند، نه HEAD فعلی main.
+- وضعیت کلی: Web، Windows و Linux Release رسمی دارند؛ Android هنوز Release عمومی مستقل تأییدشده ندارد؛ macOS unsigned/notarized و iOS Simulator-only هستند؛ Sync شبکه‌ای و Backend عملیاتی وجود ندارند.
+- اجرای خودکار PR: در آخرین بررسی Run #311 روی commit قبلی in_progress و Run #312 روی HEAD قبلی pending بودند. این اجراها خودکار بر اثر push به PR ایجاد شدند؛ تست یا build دستی جدیدی از طرف این بازبینی آغاز نشده است.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
 
@@ -21,10 +23,10 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 | مخزن | payamsystem/DaftarKar-Private |
 | Visibility | public؛ تصمیم عمدی مالک |
 | شاخه دائمی توسعه | main |
-| HEAD در snapshot | de90065dba32002e5a08d9e0db39e7485c29ecb8 |
+| HEAD زنده main هنگام بازبینی | 62c092b7bc17515d575b6466203dc4ef80baaef7 |
 | شاخه‌های موجود | ۱۹ شاخه در آخرین فهرست زنده: main و ۱۸ شاخه قدیمی |
 | شاخه development | هنوز در GitHub موجود است، اما دیگر شاخه توسعه نیست |
-| PRهای باز | در بررسی‌های اخیر صفر؛ پیش از تغییر بعدی دوباره بررسی شود |
+| PRهای باز | PR #25 باز و Draft؛ شاخه branding/payamsystem-license-transition به main |
 | upstream قدیمی | Tigerir43/DaftarKar؛ هیچ تغییری به آن ارسال نمی‌شود |
 
 ممیزی محتوایی ۱۸ شاخه قدیمی در BRANCH_AUDIT_2026-12-12.md ثبت شده است. اتصال GitHub فعلی عملیات حذف branch/ref را ارائه نمی‌کند؛ بنابراین شاخه‌ها هنوز حذف فیزیکی نشده‌اند. تا زمان پاک‌سازی، هیچ توسعه‌ای روی آن‌ها انجام نشود.
@@ -155,7 +157,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - [ ] سیاست حریم خصوصی عمومی HTTPS و پشتیبانی/تماس توسعه‌دهنده منتشر و متن درون‌برنامه‌ای با رفتار هر پلتفرم همسان شود.
 - [ ] screenshots، icon، توضیحات، رده‌بندی سنی، دسته‌بندی و metadata فارسی/انگلیسی آماده شوند.
 - [ ] SBOM و فهرست مجوزهای مستقیم/غیرمستقیم npm و Cargo تکمیل؛ فونت‌ها و دارایی‌ها در notices ثبت شوند.
-- [ ] سیاست AGPL-3.0-or-later برای کد متعلق به پروژه ثبت شده است؛ ممیزی مجوزهای ثالث و SBOM کامل همچنان باز است.
+- [ ] پیشنهاد AGPL-3.0-or-later برای کد متعلق به پروژه در PR #25 قرار دارد، اما هنوز در main اعمال نشده است؛ ممیزی مجوزهای ثالث و SBOM کامل همچنان باز است.
 - [ ] ادعاهای مالی دقیق باشند؛ ابزار ثبت سوابق است، نه ارائه‌دهنده خدمات بانکی/انتقال پول/وام/سرمایه‌گذاری.
 - [ ] هیچ listing وعده Sync خودکار ندهد.
 - [ ] برای هر artifact، source SHA، version، signing identity، SHA-256 و نتیجه نصب/ارتقا ثبت شود.
@@ -267,6 +269,6 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - ZIP وب مخصوص cPanel در Run #289 / 48959717938 اعتبارسنجی شده است. این نتیجه نه انتشار نسخه جدید Web است و نه اثبات استقرار همان SHA روی دامنه کاربر.
 - Android هنوز Release عمومی اثبات‌شده در فهرست Releaseهای مخزن ندارد؛ production signing همچنان پیش‌شرط انتشار است.
 - macOS خروجی unsigned/notarized ندارد و iOS فقط Simulator است؛ هیچ‌کدام را نباید انتشار عمومی قابل نصب معرفی کرد.
-- دو مقدار HEAD در بخش‌های مختلف این سند (72dad... در سربرگ snapshot و de900... در جدول Git) با یکدیگر سازگار نیستند. تا بازسازی زنجیره snapshot از commitهای دقیق، هیچ‌یک را به‌عنوان HEAD قطعی فعلی نقل نکنید. شناسه‌های Run و source commitهای Release در جدول بالا از metadata زنده GitHub گرفته شده‌اند.
+- شناسه‌های تاریخی 72dad... و de900... مربوط به snapshotهای قبلی‌اند و نباید به‌عنوان HEAD زنده فعلی نقل شوند. HEAD زنده main هنگام این بازبینی 62c092b7bc17515d575b6466203dc4ef80baaef7 و HEAD شاخه PR پیش از commit مستنداتی 88c49630ed93e9182b1dbccfbf7c1dbdac7ab2c6 بود.
 - وضعیت PR شماره 25 در زمان این بازبینی: Open و Draft، از شاخه branding/payamsystem-license-transition به main؛ هنوز Merge نشده است. مجوز شاخه اصلی همچنان MIT است. پیشنهاد AGPL-3.0-or-later و هویت Payam System هنوز در انتظار بررسی و ادغام PR است.
 - این بازبینی مستندات و metadata را بررسی کرده است؛ تست، build، CI، merge یا انتشار جدیدی اجرا نشده است.

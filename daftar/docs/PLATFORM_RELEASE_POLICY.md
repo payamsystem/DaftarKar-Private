@@ -43,14 +43,14 @@
 
 | پلتفرم | نسخه پیکربندی‌شده فعلی | وضعیت قابل اثبات | وضعیت انتشار |
 |---|---:|---|---|
-| Web | `1.0.0` | Release `web/v1.0.0` روی SHA `92d11e53ea0cd3030667f24cef9058682f81f813` منتشر شده؛ ZIP تک‌فایلی cPanel بعد از تغییر workflow هنوز CI نشده | Release موجود؛ بسته جدید برای cPanel در انتظار Build و تأیید |
-| Windows | `1.0.0` | Release `windows/v1.0.0` روی SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` منتشر شده؛ installer و packaged-app E2E موفق | منتشرشده؛ Release immutable گزارش شده |
-| Linux | `1.0.0` | Run [48948953370](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48948953370): AppImage/DEB و Debian smoke test موفق؛ ساخت Release با 403 `Resource not accessible by integration` شکست خورد | Artifact موقت CI موجود؛ Release رسمی تا رفع مجوز token متوقف |
+| Web | `1.0.0` | Release `web/v1.0.0` روی SHA `92d11e53ea0cd3030667f24cef9058682f81f813` منتشر شده؛ ZIP استقرار cPanel در Run #289 / `48959717938` اعتبارسنجی شده | Release موجود؛ immutable=false؛ برای Release بعدی ابتدا immutability را در تنظیمات فعال کنید |
+| Windows | `1.0.0` | Release `windows/v1.0.0` روی SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` منتشر شده؛ installer و packaged-app E2E موفق | منتشرشده؛ immutable=true در GitHub API تأیید شده |
+| Linux | `1.0.0` | Release `linux/v1.0.0` روی SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` منتشر شده؛ AppImage/DEB و Debian smoke test در Run #280 موفق | منتشرشده؛ immutable=true در GitHub API تأیید شده |
 | Android | `1.1.2` از Android config و workflow | APK/emulator در CIهای قبلی تأیید شده؛ امضای production باید در اجرای انتشار اثبات شود | بدون Release جدید؛ انتشار فقط با کلید production |
 | macOS | `1.0.0` از config اصلی Tauri | Run [48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208): Universal DMG و Rust tests موفق | unsigned/notarization ندارد؛ انتشار عمومی مسدود |
 | iOS | `1.1.2` از `tauri.ios.conf.json` | Run [48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208): Simulator build، install و launch موفق | فقط Simulator artifact؛ IPA/device/App Store وجود ندارد |
 
-در مخزن سه tag تاریخی وجود دارد: `v1.0.0` و `v1.1.1.Android` هر دو به commit قدیمی `773cae528e7e05a47d8e4587b2ec3df6f2fea686` اشاره می‌کنند؛ `v1.1.2.Android` به commit قدیمی `bbf7205ef05d878dd60c048e7d0b90e3b534c2de` اشاره می‌کند. این tagها از تاریخچه قدیمی مخزن‌اند و به‌تنهایی اثبات‌کننده artifact منتشرشده یا وضعیت نصب‌های فعلی نیستند؛ جابه‌جا یا حذف نمی‌شوند. تا زمان تطبیق artifact/استقرار با commit دقیق، Web/Windows/Android همچنان legacy/unpinned محسوب می‌شوند.
+سه tag قدیمی `v1.0.0` و `v1.1.1.Android` روی commit `773cae528e7e05a47d8e4587b2ec3df6f2fea686` و `v1.1.2.Android` روی commit `bbf7205ef05d878dd60c048e7d0b90e3b534c2de` باقی می‌مانند و نباید جابه‌جا یا حذف شوند. این tagها با Releaseهای پلتفرمی جدید یکی نیستند. وضعیت Releaseهای جاری Web، Windows و Linux در جدول بالا با tagهای مستقل `web/v1.0.0`، `windows/v1.0.0` و `linux/v1.0.0` ثبت شده است؛ برای Android هنوز Release عمومی مستقل در فهرست Releaseهای مخزن تأیید نشده است.
 
 ## سازوکار اجرایی انتشار — workflow_dispatch آزمایش شده؛ انتشار وابسته به مجوز
 
@@ -82,7 +82,7 @@
 - ابزار GitHub متصل به این گفتگو امکان اجرای `workflow_dispatch` یا ساخت Release را ارائه نمی‌کند؛ بنابراین انتشار واقعی هنوز اجرا نشده است. این محدودیت ابزار است، نه شکست CI یا درخواست دسترسی بیشتر.
 
 
-## نتیجهٔ اولین اجرای واقعی انتشار — 2026-12-12
+## گزارش تاریخی انتشار اولیه Web — 2026-12-12 (وضعیت Windows/Linux در این بخش به‌روز نیست)
 
 این بخش، بندهای قدیمی «سازوکار آماده، هنوز اجرا نشده» و «ابزار امکان dispatch ندارد» را به‌روزرسانی می‌کند.
 
@@ -92,7 +92,7 @@
 - Release دارای فایل‌های build، SHA256SUMS.txt و RELEASE-METADATA.txt است. Metadata پلتفرم، نسخه، tag، source SHA و run ID را ثبت می‌کند.
 - اجرای واقعی workflow_dispatch اکنون اثبات شده است؛ اتصال فعلی GitHub می‌تواند Runها را بخواند اما همچنان عملیات dispatch مستقیم را ارائه نمی‌کند. بنابراین dispatch توسط مالک از UI انجام شده و پس از آن راستی‌آزمایی از طریق اتصال انجام شد.
 - iOS Simulator در Run [48905338368](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905338368) با build، install و launch موفق تأیید شد؛ این خروجی انتشار iOS یا IPA نیست.
-- وضعیت Windows و Linux: هنوز Release رسمی جدید ندارند و به build مجزا از SHA انتخابی نیاز دارند.
+- وضعیت در زمان آن گزارش: Windows و Linux هنوز Release رسمی جدید نداشتند. **این جمله صرفاً تاریخچه است و وضعیت جاری را نشان نمی‌دهد**؛ اکنون Windows و Linux هر دو Release مستقل v1.0.0 دارند که در جدول وضعیت جاری بالا ثبت شده‌اند.
 - وضعیت Android: انتشار فقط پس از اثبات امضای production مجاز است؛ در این بررسی Release جدید Android ایجاد نشده.
 - وضعیت macOS/iOS: macOS تا signing/notarization مسدود؛ iOS فقط Simulator CI و بدون مسیر IPA/App Store.
 
@@ -105,7 +105,7 @@
 - GitHub اعلام می‌کند immutability فقط روی Releaseهای آینده اعمال می‌شود؛ web/v1.0.0 فعلی retroactively قفل نمی‌شود.
 - SHA256SUMS و کنترل Workflow برای جلوگیری از تگ تکراری، به‌تنهایی تضمین قفل تگ و assetها نیستند.
 - پیش از انتشار بعدی، این قابلیت باید در تنظیمات مخزن فعال شود؛ سپس immutable=true در شیء Release بعدی بررسی شود.
-- تا آن زمان انتشار رسمی نسخه‌های بعدی متوقف است؛ build آزمایشی با publish_release=false مجاز است.
+- برای Web، تا فعال‌سازی immutability در تنظیمات مخزن، Release رسمی بعدی متوقف بماند؛ build آزمایشی با `publish_release=false` مجاز است. Windows و Linux v1.0.0 در حال حاضر immutable هستند.
 - نام Job در Workflow به Publish versioned platform release تغییر داده شد تا با وضعیت واقعی GitHub هم‌خوان باشد.
 
 ## قالب بسته وب برای استقرار cPanel — 2026-12-12
@@ -116,7 +116,7 @@
 - Release قدیمی `web/v1.0.0` بازنویسی نمی‌شود؛ تغییر از اجرای workflow روی commit جدید به بعد اعمال خواهد شد.
 
 
-## الحاقیه وضعیت اجرایی — 2026-12-12
+## گزارش تاریخی اجرای Linux و Windows — 2026-12-12 (برای وضعیت جاری به جدول ابتدای سند مراجعه شود)
 
 - Windows `windows/v1.0.0` با موفقیت منتشر شد؛ منبع آن commit `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
 - Linux Run [48948953370](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48948953370) از طریق workflow دستی بسته‌های AppImage و DEB را ساخت و smoke test نصب Debian را با موفقیت گذراند.
@@ -125,7 +125,7 @@
 - ZIP وب جدید هنوز نیازمند اجرای Web build و بررسی Artifact است. DMG مک unsigned/notarized نیست و خروجی iOS فقط Simulator است.
 
 
-## علت قطعی خطای انتشار Linux و اصلاح احراز هویت — 2026-12-12
+## گزارش تاریخی علت خطای انتشار Linux در اجرای قبلی — 2026-12-12 (مانع رفع شده است)
 
 این الحاقیه توضیح قبلی دربارهٔ «مجوز عمومی GITHUB_TOKEN» را اصلاح و جایگزین می‌کند.
 
@@ -135,7 +135,7 @@
 - طبق مستند رسمی GitHub برای ساخت Release روی target commitی که فایل‌های workflow آن نسبت به default branch متفاوت است، توکن باید مجوز Workflows: write نیز داشته باشد. GITHUB_TOKEN داخلی Actions این مجوز را نمی‌تواند دریافت کند.
 - بنابراین workflow از این پس برای ایجاد Release از secret مخزن با نام `RELEASE_TOKEN` استفاده می‌کند. این باید Fine-grained Personal Access Token محدود به همین مخزن باشد و حداقل این مجوزها را داشته باشد: Contents: Read and write و Workflows: Read and write. توکن فقط در Settings → Secrets and variables → Actions → New repository secret با نام `RELEASE_TOKEN` ذخیره شود؛ هرگز در گفتگو یا فایل مخزن قرار نگیرد.
 - پس از ثبت secret، اجرای Linux با همان source SHA و نسخهٔ `1.0.0` دوباره انجام شود. ساخت و تست لینوکس در اجرای قبلی موفق بوده‌اند، اما به‌دلیل وابستگی Release به artifact همان Run، اجرای دستی تازه باید build را نیز تکرار کند.
-- تا پیش از موفقیت انتشار و راستی‌آزمایی Release و دارایی‌های آن، Linux همچنان «build موفق / Release رسمی ناموفق» محسوب می‌شود.
+- در زمان آن اجرا، Linux «build موفق / Release رسمی ناموفق» بود. این مانع در ادامه رفع شد و Linux v1.0.0 اکنون Release رسمی دارد؛ وضعیت جاری در جدول ابتدای سند ثبت شده است.
 
 
 ## تصحیح وضعیت زنده انتشارها — 2026-12-12
