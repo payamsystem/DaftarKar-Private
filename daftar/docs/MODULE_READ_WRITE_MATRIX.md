@@ -142,9 +142,11 @@
 4. سپس Essential/Optional، ownership، module IDs و dependency manifest را تصویب کن.
 5. تا پایان این مراحل Module Registry اجرایی و اتصال عمومی Serviceها به Outbox شروع نشود.
 
-## ابزار جدید ممیزی دسترسی دیتابیس — در انتظار اولین اجرای CI
+## ابزار ممیزی دسترسی دیتابیس — اعتبارسنجی اولیه انجام شد
 
-- ابزار `scripts/audit-database-access.mjs` از TypeScript Compiler API و type checker برای استخراج ۳۰ جدول تعریف‌شده در `DaftarDB` و ردیابی فراخوانی‌های read/write، aliasهای محلی، scopeهای transaction و دسترسی‌های dynamic استفاده می‌کند.
-- فرمان `npm run audit:database` به shared verification اضافه شده است؛ بنابراین تغییرات کد روی `main` و PRها آن را اجرا می‌کنند.
-- خروجی فعلی یک inventory ایستا و شواهد اولیه است، نه اثبات کامل رفتار runtime یا atomicity. dynamic accessها و methodهای ناشناخته عمداً به‌عنوان موارد باز گزارش می‌شوند و باید با سورس بررسی شوند.
-- اولین اجرای کامل CI باید صحت تشخیص نوع Dexie Table و تعداد موارد dynamic/unknown را تأیید کند؛ تا آن زمان این ابزار را «اعتبارسنجی‌شده» تلقی نمی‌کنیم.
+- ابزار `scripts/audit-database-access.mjs` با TypeScript Compiler API و type checker، در اجرای Run #290 روی ۱۶۱ فایل TS/TSX، هر ۳۰ جدول تعریف‌شده در `DaftarDB` را شناسایی کرد.
+- اجرای `npm run audit:database` موفق بود؛ ۰ متد ناشناخته و ۰ خطای parse گزارش شد. گزارش تفکیک‌شده شامل عملیات خواندن اجراشده، سازنده‌های Query، نوشتن، lifecycle hook، transaction scope و فایل‌های مصرف‌کننده است.
+- ۳۳ مورد dynamic/indexed access برای بازبینی گزارش شد. بازبینی سورس نشان داد بخش عمده این موارد به مجموعه‌های محدود و قابل‌ردیابی متکی‌اند: `DATA_TABLES` در Backup، `SYNCED` در Store، نوع محدود `TrashTable` و نگاشت `REFERENCES` در Trash. چند مورد دیگر استفاده از helperهای generic با ورودی Dexie `Table` یا دسترسی پویا در تست هستند.
+- بنابراین عدد ۳۳ را نباید ۳۳ دسترسی ناامن یا نامحدود تلقی کرد؛ در عین حال ابزار هنوز bounded dynamic access را به‌طور خودکار از dynamic نامحدود تفکیک نمی‌کند. این محدودیت در گزارش حفظ می‌شود تا نتیجه بیش از شواهد ادعا نشود.
+- اجرای Run #290: Shared checks و ممیزی دیتابیس موفق؛ تست‌های واحد، Browser E2E، Web build و ZIP واحد cPanel موفق؛ Windows، Linux و macOS build موفق. iOS Simulator، Android emulator و Release job در همان Run لغو شدند؛ پس این Run تأیید کامل همه پلتفرم‌ها نیست.
+- نتیجه ابزار یک inventory ایستا است، نه اثبات رفتار runtime یا atomicity. بررسی callsiteهای غیرمستقیم، UI consumerها و reset/backup/trash همچنان ادامه دارد.

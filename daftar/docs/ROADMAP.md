@@ -2,7 +2,7 @@
 
 - آخرین بازبینی: 2026-12-12
 - مرجع کد: مخزن payamsystem/DaftarKar-Private، شاخه main
-- مبنای وضعیت کد: commit `34971e2c49df69013c5999fcf7b08f61cb0e189d`؛ Run #289 / `48959717938` برای همین SHA موفق؛ تمام buildهای پلتفرمی در CI موفق و Job انتشار عمداً Skip شد؛ شواهد زنده Releases و گزارش نصب واقعی Linux در 2026-12-12
+- مبنای وضعیت: HEAD مستندات `07bd6fb8cc5aeb52ac069be0377d76252c6ff217`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5`؛ Run #290 / `48963309593` برای Shared checks، ممیزی، تست‌ها، Web، Windows، Linux و macOS موفق شد؛ iOS Simulator، Android emulator و Release لغو شدند؛ docs-only Run #292 / `48965079452` موفق است.
 - وضعیت سند: نقشه راه جاری؛ بخش‌های تاریخی قدیمی که با این سند تعارض داشته‌اند از این نسخه حذف شده‌اند. تاریخچه جزئی در CHANGELOG و گزارش‌های ممیزی مستقل نگهداری می‌شود.
 
 ## 1. قواعد قطعی توسعه و انتشار
@@ -28,7 +28,7 @@
 | حوزه | وضعیت واقعی | گام بعد |
 |---|---|---|
 | Git و سیاست شاخه | main تنها شاخه دائمی مورد توافق؛ ۱۸ شاخه قدیمی هنوز در GitHub موجودند | پاک‌سازی فیزیکی شاخه‌های قدیمی فقط پس از کنترل نهایی؛ ابزار فعلی امکان حذف ref ندارد |
-| CI مشترک | Run #289 برای HEAD فعلی موفق؛ classifier، typecheck، AST import/database audit، lint، unit، browser E2E و buildهای پلتفرمی موفق | حفظ fail-closed؛ Release فقط با انتخاب صریح پلتفرم و نسخه |
+| CI مشترک | Run #290: Shared checks، AST Dexie audit، lint، unit، browser E2E، Web و ZIP، Windows/Linux/macOS موفق؛ Run #292 docs-only موفق | iOS Simulator و Android emulator و Release در #290 لغو شدند؛ برای تأیید همه پلتفرم‌ها اجرای کامل مستقل لازم است |
 | Web | web/v1.0.0 منتشر؛ Run #289 ساخت ZIP واحد cPanel را موفق اعتبارسنجی کرد؛ Release موجود immutable=false | فعال‌سازی release immutability در تنظیمات GitHub پیش از انتشار بعدی؛ تطبیق استقرار دامنه با SHA |
 | Windows | windows/v1.0.0 منتشر؛ Run #289 نصب، E2E و نصب روی نسخه موجود با حفظ داده را موفق گذراند | آزمون دستی روی دستگاه مالک و انتخاب بسته MSIX برای Microsoft Store |
 | Linux | linux/v1.0.0 منتشر و immutable=true؛ Run #280 موفق؛ AppImage و DEB و Debian smoke test موفق؛ مالک نصب و persistence پس از بستن/بازکردن را روی دستگاه واقعی تأیید کرد | ثبت توزیع و نوع بسته، آزمون ارتقا و اجرای روزمره روی توزیع‌های هدف |
@@ -41,7 +41,7 @@
 ## 4. ترتیب اجرای کارها
 
 ### مرحله A — تکمیل ممیزی معماری و داده (اولویت فعلی)
-1. اجرای اولیه و اعتبارسنجی ابزار AST جدید برای تمام Dexie read/writeها، direct accessها، dynamic table access و transaction scopeها؛ سپس رفع false positive/negativeهای کشف‌شده.
+1. ابزار AST در Run #290 برای ۱۶۱ فایل و ۳۰ جدول اجرا شد؛ ۰ متد ناشناخته و ۰ parse error داشت. ۳۳ dynamic/indexed access گزارش شد که بخش زیادی از آن‌ها bounded به DATA_TABLES/SYNCED/TrashTable/REFERENCES هستند؛ بهبود تفکیک bounded از unbounded و بررسی دستی موارد باقی‌مانده ادامه یابد.
 2. اتصال هر یک از ۳۰ جدول به selectorهای Store، Domain consumerها، route/page/componentها و actionهای write.
 3. بررسی دقیق reset/backup/trash از نظر atomicity، rollback و recovery.
 4. تعیین تکلیف Backup portability برای `notification_state`.

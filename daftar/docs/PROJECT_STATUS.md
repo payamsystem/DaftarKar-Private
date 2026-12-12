@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ HEAD کد روی `main`: `34971e2c49df69013c5999fcf7b08f61cb0e189d`؛ CI کامل Run #289 / `48959717938` برای همین SHA موفق است؛ تمام Jobهای build پلتفرمی موفق و Job انتشار عمداً Skip شده است؛ Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
+- snapshot وضعیت: 2026-12-12؛ HEAD مستندات روی `main`: `07bd6fb8cc5aeb52ac069be0377d76252c6ff217`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5` است. Run #290 / `48963309593` برای آن commit در بخش Shared checks، ممیزی دیتابیس، تست‌ها، Web build/ZIP و Windows/Linux/macOS موفق شد؛ iOS Simulator، Android emulator و Release job لغو شدند. آخرین docs-only Run #292 / `48965079452` برای HEAD مستندات موفق است. Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
 - وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -87,14 +87,15 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 ## 5. ممیزی ماژولار
 
 - AST import graph در CI موفق است و unresolved local import یا runtime cycle ثبت نشده است.
-- این اسکن، مالکیت داده یا read/write consumerها را اثبات نمی‌کند.
+- ابزار AST دسترسی Dexie در Run #290 با موفقیت اجرا شد: ۱۶۱ فایل TS/TSX، ۳۰ جدول شناسایی‌شده، صفر متد ناشناخته و صفر خطای parse.
+- ابزار ۳۳ مورد dynamic/indexed access را برای بازبینی گزارش کرد؛ بررسی سورس نشان داد بسیاری از آن‌ها به مجموعه‌های محدود `DATA_TABLES`، `SYNCED`، `TrashTable` و نگاشت `REFERENCES` وابسته‌اند. ابزار هنوز این bounded accessها را به‌طور خودکار از dynamic نامحدود جدا نمی‌کند.
+- در Run #290، Shared checks، lint، تست‌های واحد، Browser E2E، Web build/ZIP و Windows/Linux/macOS build موفق شدند؛ iOS Simulator، Android emulator و Release job لغو شدند. این Run را نباید سبز کامل همه پلتفرم‌ها دانست.
+- این اسکن، مالکیت داده یا read/write consumerها را به‌تنهایی اثبات نمی‌کند.
 - write مستقیم وضعیت اعلان‌ها از `Overlays.tsx` به `services/notificationState.ts` منتقل شده و Run #287 موفق است.
 - `notification_state` مصرف فعال دارد؛ read از Store و write از Service است. تناقض Device Local در Sync در برابر قابل‌انتقال بودن در Backup هنوز تصمیم‌گیری نشده است.
-- مسیر reset در `Settings.tsx)، `wipeAllData()` و سپس `ensureDefaults(getDb())` را در دو مرز commit اجرا می‌کند؛ failure/recovery این مسیر باید در ممیزی و تست جداگانه پوشش داده شود.
+- مسیر reset در `Settings.tsx`، `wipeAllData()` و سپس `ensureDefaults(getDb())` را در دو مرز commit اجرا می‌کند؛ failure/recovery این مسیر باید در ممیزی و تست جداگانه پوشش داده شود.
 - مرز Backup compatibility version با Dexie schema version تعیین تکلیف نشده است.
 - Essential/Optional، شناسه‌های ماژول و قرارداد Registry تصویب نهایی نشده‌اند.
-
-نتیجه: فاز ممیزی معماری باز است؛ Registry و refactor بزرگ هنوز شروع نمی‌شود.
 
 ## 6. وضعیت Sync
 
