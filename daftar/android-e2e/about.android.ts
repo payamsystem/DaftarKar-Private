@@ -1,7 +1,7 @@
 /**
  * «درباره ما» and the privacy policy inside the Android app: reachable from «بیشتر», the version is the
- * installed package's, the developer's site is handed to the system browser, and the system back button
- * walks back through the pages. Persian RTL and a 360dp screen are checked on both pages.
+ * installed package's, no external developer website is published, and the system back button walks back
+ * through the pages. Persian RTL and a 360dp screen are checked on both pages.
  *
  * Read-only for the app's data: it installs DAFTAR_APK over the current installation (the update path,
  * which keeps data) and never uninstalls. Like the main suite it refuses to run on a physical phone unless
@@ -43,7 +43,8 @@ test('«بیشتر ← درباره ما» shows the developer and the installed
   await page.getByRole('dialog', { name: 'منوی برنامه' }).getByRole('link', { name: 'درباره ما' }).click();
   await expect.poll(() => path(page)).toBe('/about');
   await expect(page.getByRole('heading', { level: 1, name: 'درباره دفتر کار' })).toBeVisible();
-  await expect(page.locator('main')).toContainText('سورا دیجیتال (Sora Digital) طراحی و توسعه داده شده است');
+  await expect(page.locator('main')).toContainText('پیام سیستم (Payam System) طراحی و توسعه داده شده است');
+  await expect(page.locator('main a[href^="http"]')).toHaveCount(0);
 
   // read from the native shell, so it is the APK's own versionName
   const version = installedVersionName();
@@ -73,30 +74,6 @@ test('the privacy policy opens from «درباره ما» and the system back bu
   await expect.poll(() => path(page)).toBe('/about');
   pressBack();
   await expect.poll(() => path(page)).toBe('/dashboard');
-});
-
-test('the developer site is handed to the system browser, and the app stays where it was', async () => {
-  const page = await launch();
-  await nav(page, '/about');
-  adb('logcat', '-c');
-  await page.getByRole('link', { name: /soradigital\.ir/ }).click();
-  // the system records the hand-off: a VIEW intent for the official address, started from this app
-  const started = await until(
-    'the VIEW intent for the official site',
-    () => adb('logcat', '-d', '-s', 'ActivityTaskManager:I').split('\n').find((l) => /START .*act=android\.intent\.action\.VIEW.*dat=https:\/\/soradigital\.ir/.test(l)),
-    20_000,
-  );
-  test.info().annotations.push({ type: 'intent', description: started.trim() });
-  await until('another app to come to the front', () => resumedActivity() !== '' && !resumedActivity().startsWith(`${PKG}/`), 20_000);
-  test.info().annotations.push({ type: 'opened in', description: resumedActivity() });
-  await sleep(1500);
-  screenshot('about-4-browser');
-
-  // back in the app: still on the same page, nothing replaced the app's window
-  shell(`monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
-  await until('the app to come back', () => resumedActivity().startsWith(`${PKG}/`), 20_000);
-  expect(await path(page)).toBe('/about');
-  expect(await page.evaluate(() => location.origin)).toBe('http://tauri.localhost');
 });
 
 test('both pages fit a small 360dp phone without sideways scrolling', async () => {
