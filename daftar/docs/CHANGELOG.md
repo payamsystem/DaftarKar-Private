@@ -137,3 +137,13 @@
 - سیاست قدیمی `development` و همگام‌سازی خودکار آن به‌عنوان تاریخچه منسوخ علامت‌گذاری شد.
 - release trackهای پلتفرم مستقل‌اند؛ هر پلتفرم فقط با دستور صریح مالک و از SHA مشخص Sync یا منتشر می‌شود.
 - هیچ کد اجرایی، schema، داده یا artifact انتشار در این تغییر مستنداتی تغییر نکرد.
+
+## 2026-12-12 — اولین انتشار رسمی Web و تأیید مجدد iOS Simulator
+
+- Web Release: [web/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/web/v1.0.0).
+- Source SHA: 92d11e53ea0cd3030667f24cef9058682f81f813.
+- Workflow Run: [48905027170](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905027170). classifier، shared checks، artifact وب و job انتشار موفق شدند؛ jobهای native لغو شدند و نتیجهٔ کلی Run cancelled بود.
+- Release شامل bundle وب، SHA256SUMS.txt و RELEASE-METADATA.txt است.
+- iOS Simulator: [Run 48905338368](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905338368) با نتیجه success؛ ساخت، نصب و launch موفق و artifact daftar-ios-simulator ذخیره شد.
+- Runهای دستی #242 تا #245 لغو شدند؛ این اجراها موفقیت ساخت پلتفرم محسوب نمی‌شوند.
+- محدودیت‌های انتشار حفظ شدند: Android نیازمند signing production، macOS نیازمند signing/notarization و iOS نیازمند device build/signing است.
