@@ -209,3 +209,10 @@ PR [#8](https://github.com/payamsystem/DaftarKar-Private/pull/8) با Merge comm
 - فعال‌سازی Repository Settings → Releases → Enable release immutability هنوز لازم است. طبق مستندات GitHub، این تنظیم فقط بر Releaseهای آینده اثر می‌گذارد؛ web/v1.0.0 فعلی به‌صورت خودکار قفل نخواهد شد.
 - تا پیش از فعال‌سازی این تنظیم، انتشار رسمی جدید برای Windows/Linux/Android انجام نمی‌شود. build و artifact آزمایشی بدون انتشار همچنان ممکن است.
 - نام Job در Workflow از «Publish immutable platform release» به «Publish versioned platform release» تغییر کرد تا وضعیت واقعی را بیش از حد ادعا نکند.
+
+## اصلاح بسته‌بندی Web برای استقرار سایت — 2026-12-12
+
+- در commit `1866a56d48db4d554fa35460fc1516a4bc0ad8d7`، خروجی وب از مجموعه فایل‌های پراکنده به یک آرشیو `Daftar-Web-Site.zip` تبدیل شد.
+- workflow وجود `index.html` و `.htaccess` را داخل ZIP بررسی می‌کند؛ بنابراین آرشیو شامل فایل rewrite لازم برای cPanel است.
+- Artifact وب از این پس یک ZIP واحد است. در Release، فایل‌های checksum و metadata نیز برای ردیابی باقی می‌مانند؛ برای بارگذاری سایت فقط ZIP لازم است.
+- این اصلاح روی انتشار قبلی `web/v1.0.0` اعمال نشده و در build/انتشار بعدی قابل دریافت خواهد بود.
