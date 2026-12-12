@@ -32,8 +32,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "publisher": "Daftar",
-    "copyright": "دفتر کار",
+    "publisher": "Payam System",
+    "copyright": "Copyright © 2026 Payam System",
     "category": "Business",
     "shortDescription": "مدیریت کسب‌وکار شخصی",
     "longDescription": "حسابداری، مشتریان، پروژه‌ها، تسک‌ها، یادآوری‌ها و رشد کسب‌وکار — کاملاً محلی و آفلاین.",
