@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ HEAD مستندات روی `main`: `07bd6fb8cc5aeb52ac069be0377d76252c6ff217`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5` است. Run #290 / `48963309593` برای آن commit در بخش Shared checks، ممیزی دیتابیس، تست‌ها، Web build/ZIP و Windows/Linux/macOS موفق شد؛ iOS Simulator، Android emulator و Release job لغو شدند. آخرین docs-only Run #292 / `48965079452` برای HEAD مستندات موفق است. Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
+- snapshot وضعیت: 2026-12-12؛ HEAD مستندات روی `main`: `72dad25934084b5a0f3815c6562d9dc95530c653`؛ آخرین تغییر کد ممیزی `e74fd33f3118e1ed90b38ca4f929144d935e76e5` است. Run #290 / `48963309593` برای آن commit در بخش Shared checks، ممیزی دیتابیس، تست‌ها، Web build/ZIP و Windows/Linux/macOS موفق شد؛ iOS Simulator، Android emulator و Release job لغو شدند. آخرین docs-only Run #292 / `48965079452` برای HEAD مستندات موفق است. Linux Release موجود از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` است.
 - وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -229,3 +229,25 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 6. macOS signing/notarization یا Mac App Store؛ سپس iOS IPA/TestFlight/App Store.
 
 **محدوده:** این مرحله فقط مستندات را تغییر می‌دهد؛ کد، تنظیمات پلتفرم، نسخه‌ها، tagها و artifactهای منتشرشده بازسازی یا دست‌کاری نشده‌اند.
+
+
+## 9. افزوده ممیزی حریم خصوصی و دامنه توسعه‌دهنده — 2026-12-12
+
+- HEAD فعلی مخزن: 72dad25934084b5a0f3815c6562d9dc95530c653.
+- Run #293 / 48965976285 برای HEAD فعلی با نتیجه success پایان یافت؛ Shared checks و Web E2E/build موفق بودند. Android APK، Windows، Linux، macOS، iOS Simulator و Release در این اجرای docs-only همگی Skip شدند؛ بنابراین این Run تأیید تازه‌ای برای build پلتفرم‌ها نیست.
+- Backup کامل JSON از تمام جدول‌های DATA_TABLES تهیه می‌شود؛ داده‌های مالی، مشتری و پروژه را شامل می‌شود و رمزگذاری نشده است. CSV نیز plaintext است.
+- Web/PWA برای دریافت و به‌روزرسانی فایل‌های برنامه به میزبان درخواست می‌فرستد و Workbox فایل‌های ثابت را cache می‌کند. ارسال داده‌های تجاری به Backend در سورس بررسی‌شده دیده نشد، اما امکان ثبت technical request logs توسط میزبان باید در Privacy توضیح داده شود.
+- Windows از native save dialog، Android/iOS از system document picker و Web از browser download برای خروجی استفاده می‌کنند؛ مقصدهای ابری انتخاب‌شده توسط کاربر سرویس ثالث محسوب می‌شوند.
+- Desktop CSP به self/IPC محدود است و capability پیش‌فرض فقط core:default است. Android release INTERNET permission ندارد؛ debug live reload ممکن است مجوز را اضافه کند. Android system cloud backup/device transfer خاموش است.
+- اعلان Android محلی و opt-in است؛ Web/Desktop از Notification API مرورگر استفاده می‌کنند و زمان‌بندی پس‌زمینه در آن‌ها پیاده نشده است. Logger محلی در حافظه/console می‌نویسد و remote crash reporting در سورس بررسی‌شده دیده نشد.
+- iOS هنوز Simulator-only است؛ permission/entitlement و رفتار واقعی روی دستگاه تأیید نشده است.
+- Privacy.tsx همچنان Android-specific و دارای تاریخ 2026-10-16 است؛ About.tsx نیز ادعای کلی «فقط روی همین دستگاه» و «بدون هیچ سرور» دارد. هر دو باید پیش از استفاده به‌عنوان متن مشترک اصلاح شوند.
+- مالک اعلام کرده دامنه متعلق به او psqh.ir است و بخش DaftarKar را روی آن ایجاد خواهد کرد. کد فعلی هنوز soradigital.ir را در developer.ts، unit test و mobile E2E دارد؛ اصلاح کد و تست‌ها در یک تغییر منسجم باز است.
+- URL عمومی Privacy Policy هنوز منتشر و قابل دسترس بودن آن تأیید نشده است. مالکیت دامنه به‌تنهایی اثبات وجود صفحه Privacy نیست.
+
+### اولویت بعدی
+1. اصلاح دامنه توسعه‌دهنده در سورس و تمام تست‌های وابسته.
+2. بازنویسی یکپارچه About/Privacy با تفکیک پلتفرم‌ها و disclosure مربوط به میزبان Web.
+3. انتشار و بررسی عمومی Privacy Policy روی psqh.ir.
+4. تکمیل SBOM/license inventory و نگاشت دقیق هر Store form.
+5. سپس شروع مرحله تست با عبارت تأییدشده مالک؛ در این مرحله هنوز هیچ build یا Release جدیدی لازم نیست.
