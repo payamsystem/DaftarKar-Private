@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- snapshot وضعیت: 2026-12-12؛ کد Linux منتشرشده از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`؛ آخرین commit مستندات پیش از این به‌روزرسانی `83f0bbffb164a8ff94c0619aabf4c3ca2a93fa6d`
+- snapshot وضعیت: 2026-12-12؛ کد Linux منتشرشده از SHA `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09`؛ آخرین commit مستندات پیش از این به‌روزرسانی `1836ae695dbb551d3e76289417f3018e0258f671`
 - وضعیت کلی: توسعه فعال؛ Web، Windows و Linux Release رسمی دارند؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -12,7 +12,7 @@
 
 DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 2 است. هدف، شش خروجی Web/PWA، Windows، Linux، macOS، Android و iOS با معماری Local-first و Sync امن بین دستگاه‌هاست.
 
-**قابلیت واقعی فعلی:** داده‌ها به‌صورت محلی نگهداری می‌شوند و کاربر قبلاً کارکرد Web، refresh مسیرها، ماندگاری یادداشت پس از ورود مجدد و رفتار offline/reconnect را روی دامنه آزمایشی گزارش کرده است. بااین‌حال SHA دقیق build نصب‌شده روی دامنه تأیید نشده است. Sync شبکه‌ای، Backend عملیاتی، Push/Pull و conflict resolution وجود ندارند.
+**قابلیت واقعی فعلی:** داده‌ها به‌صورت محلی نگهداری می‌شوند. کاربر کارکرد Web (refresh مسیرها، ماندگاری یادداشت پس از ورود مجدد و offline/reconnect) را روی دامنه آزمایشی گزارش کرده و در 2026-12-12 نیز نصب واقعی Linux، ایجاد یادداشت، بستن کامل برنامه، اجرای مجدد و باقی‌ماندن یادداشت را تأیید کرده است. توزیع Linux و نوع بسته نصب‌شده در گزارش کاربر مشخص نشده‌اند. SHA دقیق build نصب‌شده روی دامنه یا دستگاه Linux تطبیق داده نشده است. Sync شبکه‌ای، Backend عملیاتی، Push/Pull و conflict resolution وجود ندارند.
 
 ## 2. Git، مخزن و شاخه‌ها
 
@@ -29,15 +29,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ممیزی محتوایی ۱۸ شاخه قدیمی در BRANCH_AUDIT_2026-12-12.md ثبت شده است. اتصال GitHub فعلی عملیات حذف branch/ref را ارائه نمی‌کند؛ بنابراین شاخه‌ها هنوز حذف فیزیکی نشده‌اند. تا زمان پاک‌سازی، هیچ توسعه‌ای روی آن‌ها انجام نشود.
 
-## 3. CI و اجرای Linux در جریان
+## 3. CI و وضعیت اجرای Linux
 
 ### آخرین اجرای زنده هنگام snapshot
 
-- Run #271: https://github.com/payamsystem/DaftarKar-Private/actions/runs/48954294148
-- Event: workflow_dispatch
-- Head SHA: f13d1011758a8d11213222379dbe477a96afd72b
-- Job طبقه‌بندی: success
-- Shared checks: success
+- آخرین commit مستندات پیش از این ثبت: `1836ae695dbb551d3e76289417f3018e0258f671`.
+- Run #281 / 48956301623 در 2026-12-12 با نتیجه success کامل شد؛ docs-only validation موفق بود.
 - Run #280 در 2026-12-12 با نتیجه success کامل شد.
 - Classifier و Shared checks موفق شدند.
 - Linux desktop (AppImage + Debian) موفق شد؛ بسته‌ها ساخته شدند و Debian smoke test موفق بود.
@@ -140,6 +137,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 **وضعیت محصول: Local-first و قابل استفاده آفلاین؛ نه synchronized multi-device.**
 
+### آزمون واقعی Linux توسط مالک
+- مالک در 2026-12-12 نصب برنامه روی Linux را گزارش کرد.
+- برنامه اجرا شد؛ یک یادداشت ایجاد شد؛ برنامه بسته و دوباره باز شد؛ یادداشت پس از اجرای مجدد باقی مانده بود.
+- این گزارش، آزمون نصب و persistence پایه روی یک دستگاه واقعی را تأیید می‌کند.
+- نام توزیع، نسخه سیستم‌عامل، نوع بسته (AppImage/DEB) و نسخه دقیق نصب‌شده اعلام نشده‌اند؛ بنابراین آزمون ارتقا و سازگاری چند توزیع هنوز باز است.
+- این آزمون، Sync بین دستگاه‌ها را اثبات نمی‌کند.
+
 ## 8. Backend و میزبانی
 
 - PHP REST API و MySQL/MariaDB روی cPanel هنوز پیاده‌سازی نشده‌اند.
@@ -148,7 +152,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ## 9. اولویت‌های اجرایی بعدی
 
-1. پس از پایان commitهای مستنداتی، یک workflow_dispatch تازه برای Linux اجرا کن؛ سپس نتیجه build، Debian smoke test، Release، assetها و immutable flag را تأیید کن.
+1. دریافت اطلاعات توزیع/نسخه Linux و نوع بسته نصب‌شده؛ سپس آزمون ارتقا از نسخه قبلی و ثبت نتیجه روی توزیع‌های هدف.
 2. اجرای Web build آزمایشی با publish_release=false برای اعتبارسنجی Daftar-Web-Site.zip؛ نسخه web/v1.0.0 را overwrite نکن.
 3. تکمیل ممیزی Read/Write و تصمیم‌های Essential/Optional و migration ownership.
 4. اجرای Notes pilot روی Outbox محلی و تست remote apply بدون شبکه.
