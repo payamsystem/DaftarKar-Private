@@ -1,36 +1,53 @@
-# راهنمای توسعه و برنامه‌نویسی نسخه iOS
+# راهنمای توسعه iOS — DaftarKar
 
-> وضعیت در 2026-12-12: فقط ساخت، نصب و اجرای Simulator تأیید شده؛ IPA دستگاه واقعی یا بسته App Store وجود ندارد.
+> وضعیت فعلی CI: ساخت و اجرای iOS Simulator. خروجی Simulator با IPA دستگاه واقعی متفاوت است.
 
-## معماری مشترک
-Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاده می‌کند. منطق مشترک باید در services/domain بماند؛ کد اختصاصی سیستم‌عامل در src/platform و لایه native نگهداری شود.
+## پشتهٔ فنی
+React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2؛ منطق مشترک در services/domain و کد native در Tauri و adapterهای platform نگهداری می‌شود.
 
-## پیش‌نیازها و دستورات
-ساخت CI روی macos-15 با target=aarch64-apple-ios-sim انجام می‌شود؛ پروژه native را با tauri ios init --ci ایجاد و سپس در Simulator نصب/اجرا می‌کند. پیش‌نیاز: macOS، Xcode، iOS Simulator، Node.js 22، npm و Rust stable. برای IPA واقعی Apple Developer Team، certificate، provisioning profile و archive/export لازم است.
+## پیش‌نیازهای توسعه
+- macOS و Xcode (نسخهٔ سازگار با SDK پروژه)
+- Node.js 22 و npm
+- Rust stable و targetهای iOS
+- iOS Simulator برای آزمون CI
+- برای دستگاه واقعی: Apple ID، Xcode Personal Team یا Apple Developer Team، signing certificate و provisioning profile متناسب با روش توزیع
 
-## تنظیمات مرجع
-- نسخه وب/دسکتاپ: daftar/package.json
-- تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
-- تنظیمات پلتفرم: daftar/src-tauri/tauri.ios.conf.json
-- گردش‌کار CI: .github/workflows/daftar.yml
+## ساخت Simulator
+از پوشهٔ daftar/:
 
-## قواعد برنامه‌نویسی
-1. UI مستقیماً جدول‌های Dexie را تغییر ندهد؛ مسیر نوشتن از serviceها عبور کند.
-2. تغییر schema باید migration، تست و مستندات داده داشته باشد.
-3. منطق محاسباتی مستقل از UI در domain قرار گیرد.
-4. از داده واقعی کاربران در تست استفاده نکنید.
-5. هر Build را به SHA کامل pin کنید؛ Build موفق معادل انتشار نیست.
-6. وضعیت امضا، notarization، نصب روی دستگاه واقعی و نتیجه CI جداگانه ثبت شود.
+~~~bash
+npm ci
+npm run tauri -- ios init --ci
+npm run tauri -- ios build --target aarch64-sim --ci
+~~~
+
+CI همین مسیر را روی runner مک اجرا می‌کند، برنامه را در Simulator نصب و launch می‌کند و Artifact با نام daftar-ios-simulator ذخیره می‌کند. این فایل ZIP یک برنامهٔ Simulator است، نه IPA.
+
+## تست روی دستگاه شخصی
+1. در Xcode با Apple ID وارد شو.
+2. پروژهٔ تولیدشده در src-tauri/gen/apple/ را باز کن.
+3. در Signing & Capabilities، Automatically manage signing را روشن و Personal Team را انتخاب کن.
+4. دستگاه واقعی را مقصد قرار بده و از Xcode Run کن.
+5. اگر Bundle Identifier قبلاً در Team ثبت شده باشد، Xcode خطای شناسهٔ تکراری می‌دهد؛ فقط پس از بررسی همهٔ پیکربندی‌های iOS شناسه را تغییر بده.
+
+برای export یک بستهٔ debugging پس از آماده‌شدن signing:
+
+~~~bash
+npm run tauri -- ios build -- --export-method debugging
+~~~
+
+این فرمان به‌تنهایی signing یا provisioning ایجاد نمی‌کند. اگر Xcode نتواند archive را امضا و export کند، IPA نصب‌پذیر تولید نخواهد شد.
+
+## مسیر انتشار عمومی
+برای App Store یا TestFlight باید عضویت مناسب Apple Developer Program، گواهی/پروفایل توزیع، تنظیمات Team، فرایند archive/export و تست روی دستگاه واقعی فراهم شود. هیچ‌یک از این‌ها را با Artifact شبیه‌ساز جایگزین نکنید.
+
+## پیکربندی مرجع
+- نسخه وب و دسکتاپ: package.json و src-tauri/tauri.conf.json
+- iOS: src-tauri/tauri.ios.conf.json
+- Workflow: .github/workflows/daftar.yml
 
 ## معیار پذیرش
-- typecheck، lint و تست‌های مرتبط موفق باشند.
-- Artifact از source SHA مشخص تولید و محتوایش بررسی شود.
-- نصب و اجرا و persistence روی سیستم هدف تست شود.
-- checksum و لینک workflow ثبت شوند.
-- محدودیت‌های انتشار صادقانه اعلام شوند.
-
-## مراجع
-- ../README.md
-- ../ARCHITECTURE_SYNC.md
-- ../PLATFORM_RELEASE_POLICY.md
-- ../../../.github/workflows/daftar.yml
+- CI Simulator build، install و launch موفق باشد.
+- تست دستگاه واقعی فقط با signing معتبر و روی دستگاه متصل انجام شود.
+- Bundle ID، نسخه، build number و source SHA ثبت شوند.
+- خروجی Simulator، IPA آزمایشی و بستهٔ عمومی سه وضعیت جدا هستند.
