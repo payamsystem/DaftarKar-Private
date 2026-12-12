@@ -15,6 +15,7 @@
 | iOS | فقط Simulator؛ IPA واقعی وجود ندارد |
 
 ## راهنماها
+- [ویکی پروژه](daftar/docs/wiki/Home.md)
 - [فهرست کامل مستندات](daftar/docs/README.md)
 - [کاربری وب](daftar/docs/platforms/WEB_USER_GUIDE.md) · [توسعه وب](daftar/docs/platforms/WEB_DEVELOPER_GUIDE.md)
 - [کاربری ویندوز](daftar/docs/platforms/WINDOWS_USER_GUIDE.md) · [توسعه ویندوز](daftar/docs/platforms/WINDOWS_DEVELOPER_GUIDE.md)
