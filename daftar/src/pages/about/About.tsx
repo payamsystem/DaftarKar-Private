@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { ChevronLeft, ExternalLink, Globe, Info, ShieldCheck } from 'lucide-react';
-import { DEVELOPER, displayAddress, officialSiteHref } from '@/app/developer';
+import { ChevronLeft, Info, ShieldCheck } from 'lucide-react';
+import { DEVELOPER } from '@/app/developer';
 import { useAppVersion } from '@/hooks/useAppVersion';
 import { faDigits } from '@/lib/digits';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
@@ -9,26 +9,8 @@ import { PageHeader } from '@/components/ui/Page';
 
 const paragraph = 'text-[0.9375rem] leading-8 text-fg-muted';
 
-/** Opens the developer's site in the phone's browser (Android: through the system bridge, see lifecycle.ts). */
-function WebsiteLink({ href }: { href: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium text-primary-ink shadow-sm hover:border-line-strong hover:bg-surface-2"
-    >
-      <Globe className="size-4 shrink-0" aria-hidden />
-      <span dir="ltr">{displayAddress(href)}</span>
-      <ExternalLink className="size-3.5 shrink-0 opacity-70" aria-hidden />
-      <span className="sr-only">(در مرورگر باز می‌شود)</span>
-    </a>
-  );
-}
-
 export default function About() {
   const version = useAppVersion();
-  const site = officialSiteHref(DEVELOPER.website);
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="درباره دفتر کار" description="معرفی برنامه و توسعه‌دهنده" icon={<Info />} />
@@ -78,12 +60,6 @@ export default function About() {
               )}
               <KeyValue label="توسعه‌دهنده">{DEVELOPER.name}</KeyValue>
             </dl>
-            {site && (
-              <div>
-                <h3 className="mb-2 text-sm font-semibold">وب‌سایت رسمی</h3>
-                <WebsiteLink href={site} />
-              </div>
-            )}
           </CardBody>
         </Card>
 
