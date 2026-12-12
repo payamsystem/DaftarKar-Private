@@ -90,7 +90,7 @@ export default function About() {
         <Card>
           <CardHeader title="حریم خصوصی" icon={<ShieldCheck className="size-4" />} />
           <CardBody className="space-y-4">
-            <p className={paragraph}>اطلاعات کسب‌وکار شما فقط روی همین دستگاه ذخیره می‌شود. برنامه حساب کاربری ندارد، اطلاعات شما را به هیچ سروری نمی‌فرستد و تبلیغ یا ابزار ردیابی ندارد.</p>
+            <p className={paragraph}>اطلاعات کاری در فضای محلی مرورگر یا برنامه نگهداری می‌شود و در نسخه بررسی‌شده همگام‌سازی ابری یا ارسال داده‌های کاری به Backend برنامه وجود ندارد. نسخه وب برای دریافت فایل‌های برنامه به میزبان درخواست می‌فرستد و ممکن است فراداده فنی درخواست‌ها در میزبان ثبت شود. در سورس و وابستگی‌های بررسی‌شده ابزار تبلیغات، تحلیل آماری یا ردیابی راه دور پیدا نشده است.</p>
             <Link
               to="/privacy"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 text-sm font-medium text-primary-ink hover:brightness-95 dark:hover:brightness-125"
