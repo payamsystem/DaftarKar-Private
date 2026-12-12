@@ -34,7 +34,7 @@
 
 ## دریافت نسخه‌ها
 
-[صفحهٔ راهنمای دریافت و نصب DaftarKar](site/downloads/index.html) · [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases)
+[صفحهٔ راهنمای دریافت و نصب DaftarKar](site/downloads/index.html) · [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases) · [Artifactهای آزمایشی CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml)
 
 | پلتفرم | نام فایل |
 |---|---|
