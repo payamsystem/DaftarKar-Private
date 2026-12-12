@@ -165,7 +165,7 @@
 - بسته Web فقط یک ZIP آمادهٔ استقرار cPanel است؛ ZIP سورس مخزن یا فایل‌های منفرد build به Release اضافه نمی‌شوند.
 - خروجی Linux در Release فقط AppImage است؛ Debian package فقط برای اعتبارسنجی CI نگه داشته می‌شود.
 - Android فقط با APK دارای امضای production و تأیید fingerprint/certificate قابل Release است. APK آزمایشی یا debug منتشر نمی‌شود.
-- macOS DMG می‌تواند برای تست کنترل‌شدهٔ مالک پروژه منتشر شود، اما تا پیاده‌سازی Developer ID signing و notarization نباید به‌عنوان بستهٔ عمومی قابل توزیع معرفی شود.
+- macOS DMG فقط به‌صورت Actions Artifact برای بررسی فنی ساخته می‌شود؛ تا پیاده‌سازی Developer ID signing و notarization، Job انتشار عمومی macOS مسدود است.
 - iOS Simulator artifact فقط در Actions artifact باقی می‌ماند و هرگز به‌عنوان IPA دستگاه واقعی Release نمی‌شود. تست روی iPhone شخصی باید از Xcode و signing با Personal Team انجام شود.
 - گردش‌کار انتشار باید فایل دانلودشده را به نام قطعی همان پلتفرم تغییر دهد، همهٔ فایل‌های اضافی artifact را کنار بگذارد و فقط همان فایل را به Release بدهد.
 - صفحهٔ اختصاصی راهنمای دانلود در site/downloads/index.html آماده شده است. این صفحه از رابط داخلی GitHub Releases جداست؛ GitHub اجازهٔ تغییر ظاهر خود صفحهٔ Releases را نمی‌دهد. برای نمایش عمومی این صفحه باید جداگانه روی GitHub Pages یا هاست وب مستقر شود.
@@ -192,6 +192,6 @@
 - ساخت Web، Windows، Linux، Android، macOS و iOS Simulator در CI مجاز است.
 - انتشار GitHub Release به‌صورت خودکار انجام نمی‌شود؛ ورودی `publish_release` به‌طور پیش‌فرض false است و باید برای هر پلتفرم جداگانه و پس از موفقیت jobهای مربوط فعال شود.
 - Android فقط با امضای production مجاز به Release است؛ در غیر این صورت APK صرفاً Artifact تستی خواهد بود.
-- macOS DMG بدون Developer ID و notarization با هشدار مشخص برای تست کنترل‌شده قابل ارائه است.
+- macOS DMG بدون Developer ID و notarization فقط Artifact آزمایشی CI است؛ انتشار عمومی آن مسدود است.
 - iOS Simulator artifact قابل نصب روی iPhone نیست. نصب شخصی روی iPhone با Xcode و Personal Team انجام می‌شود؛ هیچ IPA بدون امضای معتبر به‌عنوان فایل نصب معرفی نمی‌شود.
 - هدف فعلی، ساخت خروجی‌ها برای نصب و آزمایش توسط مالک پروژه است؛ انتشار عمومی در فروشگاه‌های برنامه یا توزیع گسترده در دامنهٔ این مرحله نیست.
