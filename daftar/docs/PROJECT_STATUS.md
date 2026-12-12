@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- آخرین commit اسنادی در snapshot اصلاح‌شده: 997769ab39a946fa87a1c12af9be151f98dd6880؛ مبنای کد و اجرای اولیه Linux: f13d1011758a8d11213222379dbe477a96afd72b
+- مبنای کد و اجرای اولیه Linux: f13d1011758a8d11213222379dbe477a96afd72b؛ تغییرات بعدی تا این snapshot فقط مستنداتی بوده‌اند
 - وضعیت کلی: توسعه فعال؛ Web و Windows Release دارند؛ Linux در حال build/release مجدد؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -49,10 +49,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 | Run | نتیجه | شواهد |
 |---|---|---|
-| #274 / 48954747708 | success | بررسی docs-only برای آخرین commit مستندات؛ git diff --check موفق | 
-| #273 / 48954743818 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد | 
-| #272 / 48954692685 | failure | git diff --check یک خط خالی اضافه در انتهای ROADMAP را گزارش کرد؛ در commit اصلاحی حذف شد | 
-| #271 / 48954294148 | cancelled | Push مستندات، اجرای دستی Linux را پیش از شروع build لغو کرد | 
+| #277 / 48954876693 | success | docs-only؛ classifier و git diff --check موفق؛ build پلتفرم‌ها skip |
+| #276 / 48954873848 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |
+| #275 / 48954870713 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |
+| #274 / 48954747708 | success | بررسی docs-only؛ git diff --check موفق |
+| #273 / 48954743818 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |
+| #272 / 48954692685 | failure | git diff --check یک خط خالی اضافه در انتهای ROADMAP را گزارش کرد؛ در commit اصلاحی حذف شد |
+| #271 / 48954294148 | cancelled | Push مستندات، اجرای دستی Linux را پیش از شروع build لغو کرد |
 | #270 / 48953639680 | success | push روی commit f13d101؛ بررسی‌های مستندات |
 | #269 / 48953626791 | cancelled | push commit 35db4f؛ اجرای هم‌زمان جایگزین شد |
 | #268 / 48952765375 | failure | Linux build و Debian smoke test موفق؛ فقط Release به‌علت 403 شکست خورد |
@@ -140,7 +143,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 ## 9. اولویت‌های اجرایی بعدی
 
-1. دریافت نتیجه نهایی Run #271 و بررسی job انتشار Linux؛ فقط پس از موفقیت، Release و assetها و immutable flag را تأیید کن.
+1. پس از پایان commitهای مستنداتی، یک workflow_dispatch تازه برای Linux اجرا کن؛ سپس نتیجه build، Debian smoke test، Release، assetها و immutable flag را تأیید کن.
 2. اجرای Web build آزمایشی با publish_release=false برای اعتبارسنجی Daftar-Web-Site.zip؛ نسخه web/v1.0.0 را overwrite نکن.
 3. تکمیل ممیزی Read/Write و تصمیم‌های Essential/Optional و migration ownership.
 4. اجرای Notes pilot روی Outbox محلی و تست remote apply بدون شبکه.
