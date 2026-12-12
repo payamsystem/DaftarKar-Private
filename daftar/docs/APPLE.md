@@ -1,0 +1,51 @@
+# راهنمای macOS و iOS
+
+آخرین تأیید CI: 2026-12-12  
+مخزن: `payamsystem/DaftarKar-Private`  
+شاخه: `main`  
+سورس تأییدشده: `4b2f7b12176a48c181ced4b4dcc8fa4f9cb71177`  
+Workflow run: [48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208)
+
+## macOS
+
+- ابزار بسته‌بندی: Tauri 2
+- Runner: `macos-15`
+- معماری‌ها: `aarch64-apple-darwin` و `x86_64-apple-darwin`
+- خروجی: DMG یونیورسال
+- تست‌های Rust: موفق
+- ساخت برنامه و DMG: موفق
+- بررسی وجود و جمع‌آوری DMG: موفق
+- Artifact: `daftar-macos-desktop`
+
+**محدودیت انتشار:** DMG فعلی امضا و notarize نشده است. بنابراین فقط خروجی اعتبارسنجی CI است و نباید به‌عنوان نسخه عمومی قابل توزیع منتشر شود. انتشار رسمی macOS تا زمان پیاده‌سازی امضای Developer ID و notarization و تأیید آن‌ها در CI مسدود است.
+
+## iOS
+
+- ابزار: Tauri 2 و Xcode
+- Runner: `macos-15`
+- Target: `aarch64-apple-ios-sim`
+- خروجی: برنامه مخصوص iOS Simulator
+- تست‌های Rust: موفق
+- تولید پروژه native: موفق
+- Build شبیه‌ساز: موفق
+- نصب و اجرای واقعی با `xcrun simctl`: موفق
+- Artifact: `daftar-ios-simulator`
+
+**محدودیت انتشار:** این خروجی برنامه شبیه‌ساز است؛ IPA قابل نصب روی دستگاه واقعی یا بسته App Store نیست. برای انتشار روی دستگاه و App Store باید Apple Developer Team، گواهی امضا، provisioning profile و فرایند archive/export و اعتبارسنجی دستگاه واقعی اضافه و آزمایش شوند. در حال حاضر iOS در وضعیت «اعتبارسنجی شبیه‌ساز» است و انتشار رسمی آن فعال نیست.
+
+## دریافت Artifactهای CI
+
+در صفحه [Workflow run 48901620208](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48901620208)، بخش Artifacts شامل این دو مورد است:
+
+- `daftar-macos-desktop`
+- `daftar-ios-simulator`
+
+Artifactها موقت‌اند و در زمان ثبت این سند تاریخ انقضای آن‌ها 2026-12-26 است. برای دریافت، وارد حساب GitHub دارای دسترسی به مخزن شوید و از بخش Artifacts همان Run دانلود کنید.
+
+## سیاست انتشار
+
+- هر پلتفرم نسخه و commit مستقل و immutable دارد.
+- ساخت موفق CI به‌تنهایی به معنی انتشار رسمی نیست.
+- macOS تا تکمیل signing/notarization منتشر نمی‌شود.
+- iOS Simulator هرگز به‌عنوان IPA یا نسخه App Store معرفی نمی‌شود.
+- این Run فقط Apple targets و بررسی‌های مشترک را اجرا کرد؛ Windows، Linux و Android در این Run عمداً Skip شدند و درباره آن‌ها نتیجه جدیدی صادر نمی‌کند.
