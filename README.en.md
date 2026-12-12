@@ -34,7 +34,7 @@ DaftarKar brings everyday finance, customer relationships, projects, tasks, remi
 
 ## Downloads
 
-Open the [DaftarKar download guide](site/downloads/index.html) for platform notes and installation guidance.
+Open the [DaftarKar download guide](site/downloads/index.html) for platform notes and installation guidance, or browse [CI test artifacts](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml) for personal test builds.
 
 | Platform | Release asset name |
 |---|---|
