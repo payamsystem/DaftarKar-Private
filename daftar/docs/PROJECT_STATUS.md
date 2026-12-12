@@ -9,9 +9,9 @@
 - PRهای باز در بررسی زنده: صفر.
 - تصمیم مالک دربارهٔ دسترسی مخزن: عمومی (`public`) باقی بماند؛ این وضعیت عمدی است و نباید به‌عنوان اقدام امنیتیِ باز یا نیازمند تغییر گزارش شود.
 - PRهای #1 تا #14 ادغام شده‌اند؛ PR #14 صرفاً همگام‌سازی تاریخچه بود.
-- وضعیت فعلی CI: Run #200 روی `e3facc16d8197d83a2440b581712216c7de6f47c` با نتیجهٔ success پایان یافت؛ ۱۳ تست classifier موفق شدند و تغییرات مستنداتی به‌درستی docs-only تشخیص داده شدند. Web E2E/build و بسته‌های Windows/Linux/Android و Release عمداً اجرا نشدند.
-- محدودیت‌های فعلی CI: اعتبارسنجی `source_ref` و انتشار Release فقط در `workflow_dispatch` اجرا می‌شوند و هنوز با dispatch واقعی آزمایش نشده‌اند؛ اتصال GitHub فعلی امکان dispatch یا حذف branch/ref را ارائه نمی‌کند. این دو اقدام باید از رابط GitHub انجام شوند.
-- وضعیت Release: هنوز هیچ GitHub Release رسمی ثبت نشده است. macOS و iOS فاقد job ساخت/انتشار هستند.
+- سابقه CI: Run #200 یک اجرای قدیمی docs-only بود. اجرای جدیدتر مستندات در Run #263 با classifier و shared checks موفق شد؛ build پلتفرم‌ها عمداً skip شدند. اجرای دستی Linux در Run #262 نیز بسته‌های AppImage/DEB را ساخت و smoke test Debian را گذراند.
+- محدودیت‌های فعلی CI: `workflow_dispatch` با انتخاب پلتفرم و SHA pin‌شده در عمل آزمایش شده است؛ اتصال GitHub فعلی امکان شروع مستقیم dispatch یا حذف branch/ref را نمی‌دهد. ساخت Release لینوکس در Run #262 به‌دلیل خطای 403 مجوز integration شکست خورد.
+- وضعیت Release: Web `web/v1.0.0` و Windows `windows/v1.0.0` منتشر شده‌اند. Linux artifact ساخته و smoke-test شده اما Release با 403 مجوز ناموفق است. Android Release به امضای production وابسته است. macOS DMG بدون امضا/Notarization و iOS Simulator-only هستند و انتشار عمومی ندارند.
 
 ## خلاصه اجرایی
 
@@ -39,12 +39,12 @@ DaftarKar یک برنامه Offline-first با React/TypeScript/Vite، Dexie/Ind
 
 | حوزه | وضعیت |
 |---|---|
-| Web/PWA | Vite PWA و Service Worker در سورس وجود دارد؛ استقرار واقعی و آزمون جامع مرورگرهای هدف باقی است |
-| Windows | Tauri 2؛ CI شامل installer، نصب، shortcut، اجرای برنامه بسته‌بندی‌شده، persistence، backup/restore و upgrade |
+| Web/PWA | Vite PWA و Service Worker در سورس وجود دارد؛ Web Release `web/v1.0.0` منتشر شده، اما ZIP تک‌فایلی cPanel در commit جدید هنوز CI نشده است |
+| Windows | Tauri 2؛ `windows/v1.0.0` منتشر شده؛ installer، نصب، shortcut، اجرای برنامه بسته‌بندی‌شده، persistence، backup/restore و upgrade در CI موفق |
 | Android | Tauri 2؛ CI شامل APK universal چهار ABI، APK debug برای emulator، کنترل identity/signature و device suite |
-| Linux | Run #167 روی head `57c0a6ce1d16baf1a61304691c92544b5195c600` موفق؛ AppImage و DEB ساخته و smoke-test شدند؛ Release رسمی هنوز ثبت نشده |
-| macOS | build، signing و notarization تأیید نشده |
-| iOS | build/signing روی macOS/Xcode تأیید نشده |
+| Linux | Run #262 / `48948953370`؛ AppImage و DEB ساخته و smoke-test نصب Debian موفق؛ Release رسمی به‌دلیل 403 مجوز integration ساخته نشد |
+| macOS | Universal DMG در CI ساخته شده؛ unsigned و بدون Notarization، فقط آزمایشی |
+| iOS | Simulator build/install/launch در CI موفق؛ IPA دستگاه واقعی و signing انتشار وجود ندارد |
 | Local-first | Dexie/IndexedDB و داده محلی موجود؛ آزمون جامع بازیابی در همه پلتفرم‌ها باقی است |
 | Sync محلی | Dexie schema version 2 و `executeLocalCommand` اتمیک موجود |
 | Sync شبکه‌ای | پیاده‌سازی نشده؛ Serviceهای تجاری هنوز به Outbox متصل نیستند |
