@@ -251,3 +251,22 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 3. انتشار و بررسی عمومی Privacy Policy روی psqh.ir.
 4. تکمیل SBOM/license inventory و نگاشت دقیق هر Store form.
 5. سپس شروع مرحله تست با عبارت تأییدشده مالک؛ در این مرحله هنوز هیچ build یا Release جدیدی لازم نیست.
+
+## تصحیح وضعیت زنده و رفع تعارض گزارش‌ها — 2026-12-12
+
+این الحاقیه بر هر عبارت قدیمی‌تر همین سند که وضعیت انتشار Web، Windows یا Linux را متفاوت اعلام می‌کند اولویت دارد. فهرست Releaseهای واقعی GitHub و metadata آن‌ها دوباره بررسی شد:
+
+| پلتفرم | Release زنده | Source commit | immutable |
+|---|---|---|---|
+| Web | [web/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/web/v1.0.0) | 92d11e53ea0cd3030667f24cef9058682f81f813 | خیر |
+| Windows | [windows/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/windows/v1.0.0) | ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09 | بله |
+| Linux | [linux/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/linux/v1.0.0) | ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09 | بله |
+
+- ادعاهای قدیمی‌تر درباره شکست انتشار Linux با 403 یا نبود Release رسمی Linux، فقط تاریخچه تلاش‌های قبلی هستند؛ اکنون Linux v1.0.0 منتشر شده است. منشأ آن Run #280 / 48955138268 است.
+- Windows v1.0.0 و Linux v1.0.0 immutable هستند؛ Web v1.0.0 immutable نیست. برای انتشار بعدی Web، immutability باید پیشاپیش فعال و پس از انتشار از API بررسی شود.
+- ZIP وب مخصوص cPanel در Run #289 / 48959717938 اعتبارسنجی شده است. این نتیجه نه انتشار نسخه جدید Web است و نه اثبات استقرار همان SHA روی دامنه کاربر.
+- Android هنوز Release عمومی اثبات‌شده در فهرست Releaseهای مخزن ندارد؛ production signing همچنان پیش‌شرط انتشار است.
+- macOS خروجی unsigned/notarized ندارد و iOS فقط Simulator است؛ هیچ‌کدام را نباید انتشار عمومی قابل نصب معرفی کرد.
+- دو مقدار HEAD در بخش‌های مختلف این سند (72dad... در سربرگ snapshot و de900... در جدول Git) با یکدیگر سازگار نیستند. تا بازسازی زنجیره snapshot از commitهای دقیق، هیچ‌یک را به‌عنوان HEAD قطعی فعلی نقل نکنید. شناسه‌های Run و source commitهای Release در جدول بالا از metadata زنده GitHub گرفته شده‌اند.
+- وضعیت PR شماره 25 در زمان این بازبینی: Open و Draft، از شاخه branding/payamsystem-license-transition به main؛ هنوز Merge نشده است. مجوز شاخه اصلی همچنان MIT است. پیشنهاد AGPL-3.0-or-later و هویت Payam System هنوز در انتظار بررسی و ادغام PR است.
+- این بازبینی مستندات و metadata را بررسی کرده است؛ تست، build، CI، merge یا انتشار جدیدی اجرا نشده است.
