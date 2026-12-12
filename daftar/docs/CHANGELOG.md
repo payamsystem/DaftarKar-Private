@@ -147,3 +147,11 @@
 - iOS Simulator: [Run 48905338368](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905338368) با نتیجه success؛ ساخت، نصب و launch موفق و artifact daftar-ios-simulator ذخیره شد.
 - Runهای دستی #242 تا #245 لغو شدند؛ این اجراها موفقیت ساخت پلتفرم محسوب نمی‌شوند.
 - محدودیت‌های انتشار حفظ شدند: Android نیازمند signing production، macOS نیازمند signing/notarization و iOS نیازمند device build/signing است.
+
+
+## 2026-12-12 — کشف و ثبت Gate تغییرناپذیری GitHub Releases
+
+- پس از انتشار Web، شیء Release از GitHub API بازخوانی شد؛ مقدار immutable=false بود.
+- نتیجه: انتشار Web رسمی است و checksum دارد، اما قفل تغییرناپذیری GitHub روی آن اعمال نشده است.
+- سیاست و Roadmap اصلاح شد تا انتشارهای بعدی تا فعال‌سازی Settings → Releases → Enable release immutability متوقف بمانند.
+- نام Job انتشار در Workflow از «Publish immutable platform release» به «Publish versioned platform release» تغییر یافت؛ منطق build و انتشار در این تغییر رفتاری عوض نشد.
