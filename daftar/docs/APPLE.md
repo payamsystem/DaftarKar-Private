@@ -17,7 +17,7 @@ Workflow run: [48901620208](https://github.com/payamsystem/DaftarKar-Private/act
 - بررسی وجود و جمع‌آوری DMG: موفق
 - Artifact: `daftar-macos-desktop`
 
-**محدودیت انتشار:** DMG فعلی امضا و notarize نشده است. بنابراین فقط خروجی اعتبارسنجی CI است و نباید به‌عنوان نسخه عمومی قابل توزیع منتشر شود. انتشار رسمی macOS تا زمان پیاده‌سازی امضای Developer ID و notarization و تأیید آن‌ها در CI مسدود است.
+**محدودیت انتشار:** DMG فعلی امضا و notarize نشده است؛ فقط Artifact آزمایشی CI است و در GitHub Release عمومی منتشر نمی‌شود. Job انتشار macOS تا زمان پیاده‌سازی امضای Developer ID و notarization و تأیید آن‌ها در CI غیرفعال است.
 
 ## iOS
 
