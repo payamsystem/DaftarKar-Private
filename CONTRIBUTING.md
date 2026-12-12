@@ -11,7 +11,7 @@ This repository is the private, independent development workspace for Daftar (د
 - **Do not add the public upstream as a Git remote, sync from it, open issues or pull requests against it, or push any development changes to the upstream repository or the public fork.**
 - Do not publish builds or artifacts from this private workspace without explicit approval.
 
-The project is maintained and published by Payam System. The project-owned code is designated under GNU Affero General Public License v3.0 or any later version (AGPL-3.0-or-later). Preserve third-party license texts and notices; do not relicense third-party components as Payam System code. See `THIRD_PARTY_NOTICES.md` when available and each dependency's upstream license.
+The project is maintained and published by Payam System. The project-owned code is designated under GNU Affero General Public License v3.0 or any later version (AGPL-3.0-or-later). Preserve third-party license texts and notices; do not relicense third-party components as Payam System code. See `THIRD_PARTY_NOTICES.md` for the current inventory (which is not yet complete) and each dependency's upstream license.
 
 ## Development checks
 
