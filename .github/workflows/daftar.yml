@@ -736,7 +736,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: Publish immutable platform release
+    name: Publish versioned platform release
     needs: [changes, verify, windows, linux, build, device, macos, ios]
     if: >-
       always() &&
