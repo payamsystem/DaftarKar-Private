@@ -4,7 +4,7 @@
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
 - مبنای کد و اجرای اولیه Linux: f13d1011758a8d11213222379dbe477a96afd72b؛ تغییرات بعدی تا این snapshot فقط مستنداتی بوده‌اند
-- وضعیت کلی: توسعه فعال؛ Web و Windows Release دارند؛ Linux در حال build/release مجدد؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
+- وضعیت کلی: توسعه فعال؛ Web و Windows Release دارند؛ ساخت Linux قبلاً موفق بوده اما Release هنوز تأیید نشده و اجرای مجدد آن در انتظار dispatch تازه است؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
 
@@ -49,6 +49,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 | Run | نتیجه | شواهد |
 |---|---|---|
+| #278 / 48954981381 | success | docs-only؛ classifier و shared checks موفق؛ ساخت پلتفرم‌ها skip |
 | #277 / 48954876693 | success | docs-only؛ classifier و git diff --check موفق؛ build پلتفرم‌ها skip |
 | #276 / 48954873848 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |
 | #275 / 48954870713 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد |

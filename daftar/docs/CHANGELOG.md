@@ -200,3 +200,10 @@
 - Run #277 با نتیجه success پایان یافت؛ classifier و git diff --check موفق بودند و ساخت پلتفرم‌ها طبق docs-only بودن تغییرات skip شد.
 - snapshot نهایی PROJECT_STATUS اکنون Run #271 را cancelled پیش از build ثبت می‌کند؛ Linux Release همچنان منتشرشده محسوب نمی‌شود.
 - اجرای دستی Linux باید پس از اتمام commitهای مستنداتی دوباره از GitHub Actions آغاز شود.
+
+
+## 2026-12-12 — تأیید CI آخرین snapshot مستندات
+
+- Commit نهایی یکپارچه‌سازی مستندات در Run #278 / 48954981381 بررسی شد.
+- Classifier و Shared checks موفق شدند؛ jobهای پلتفرمی به‌درستی به‌دلیل docs-only بودن تغییرات skip شدند.
+- این Run تأییدکننده مستندات است و هیچ ادعایی درباره build یا Release لینوکس ایجاد نمی‌کند.
