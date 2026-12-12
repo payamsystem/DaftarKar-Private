@@ -151,13 +151,26 @@ jobs:
           test -s dist/.htaccess
           echo 'Verified dist/.htaccess is present in the deployable output.'
 
-      - name: Upload deployable Web/PWA artifact
+      - name: Package deployable Web/PWA site as one ZIP
+        if: needs.changes.outputs.run_web_build == 'true'
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/.htaccess
+          cd dist
+          zip -qr ../Daftar-Web-Site.zip .
+          cd ..
+          unzip -l Daftar-Web-Site.zip
+          unzip -Z1 Daftar-Web-Site.zip | grep -Fxq '.htaccess'
+          unzip -Z1 Daftar-Web-Site.zip | grep -Fxq 'index.html'
+          echo "Verified: one deployable ZIP contains index.html and cPanel .htaccess."
+
+      - name: Upload deployable Web/PWA ZIP artifact
         if: needs.changes.outputs.run_web_build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: daftar-web-dist
-          path: daftar/dist/
-          include-hidden-files: true
+          path: daftar/Daftar-Web-Site.zip
           if-no-files-found: error
           retention-days: 14
 
