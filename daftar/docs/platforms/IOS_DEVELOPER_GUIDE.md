@@ -33,13 +33,15 @@ CI همین مسیر را روی runner مک اجرا می‌کند، برنام
 برای export یک بستهٔ debugging پس از آماده‌شدن signing:
 
 ~~~bash
-npm run tauri -- ios build -- --export-method debugging
+npm run tauri -- ios build --export-method debugging
 ~~~
 
 این فرمان به‌تنهایی signing یا provisioning ایجاد نمی‌کند. اگر Xcode نتواند archive را امضا و export کند، IPA نصب‌پذیر تولید نخواهد شد.
 
-## مسیر انتشار عمومی
-برای App Store یا TestFlight باید عضویت مناسب Apple Developer Program، گواهی/پروفایل توزیع، تنظیمات Team، فرایند archive/export و تست روی دستگاه واقعی فراهم شود. هیچ‌یک از این‌ها را با Artifact شبیه‌ساز جایگزین نکنید.
+## تست شخصی در برابر انتشار عمومی
+برای نصب مستقیم روی دستگاه شخصی، Apple می‌گوید عضویت پولی لازم نیست: Xcode با Apple ID رایگان یک Personal Team می‌سازد و signing/provisioning توسعه را مدیریت می‌کند. این روش محدودیت دارد: حداکثر ۱۰ App ID، ۳ دستگاه، ۳ برنامه روی هر دستگاه و انقضای ۷ روزهٔ App ID/device/provisioning؛ پس از انقضا باید build و نصب را تکرار کرد. [Apple Developer account overview](https://developer.apple.com/help/account/basics/about-your-developer-account/).
+
+برای App Store یا TestFlight و توزیع به دیگران، عضویت Apple Developer Program و گواهی/پروفایل توزیع لازم است. Tauri نیز تصریح می‌کند که اجرای برنامه روی دستگاه واقعی به iOS code signing نیاز دارد؛ Simulator به signing دستگاه نیاز ندارد. [Tauri iOS code signing](https://v2.tauri.app/distribute/sign/ios/).
 
 ## پیکربندی مرجع
 - نسخه وب و دسکتاپ: package.json و src-tauri/tauri.conf.json
