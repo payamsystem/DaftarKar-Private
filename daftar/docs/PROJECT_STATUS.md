@@ -3,7 +3,7 @@
 - تاریخ snapshot: 2026-12-12
 - مخزن مرجع: payamsystem/DaftarKar-Private
 - شاخه مرجع: main
-- آخرین commit ثبت‌شده در زمان بازبینی اولیه: f13d1011758a8d11213222379dbe477a96afd72b
+- آخرین commit اسنادی در snapshot اصلاح‌شده: 997769ab39a946fa87a1c12af9be151f98dd6880؛ مبنای کد و اجرای اولیه Linux: f13d1011758a8d11213222379dbe477a96afd72b
 - وضعیت کلی: توسعه فعال؛ Web و Windows Release دارند؛ Linux در حال build/release مجدد؛ Android، macOS و iOS هنوز Release عمومی کامل ندارند؛ Sync شبکه‌ای و Backend پیاده‌سازی نشده‌اند.
 
 > این سند وضعیت را در لحظه snapshot ثبت می‌کند. Runهای در حال اجرا ممکن است پس از این commit نتیجه جدیدی تولید کنند؛ نتیجه باید با شناسه Run و SHA دقیق به‌روزرسانی شود.
@@ -38,10 +38,10 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Head SHA: f13d1011758a8d11213222379dbe477a96afd72b
 - Job طبقه‌بندی: success
 - Shared checks: success
-- Linux desktop (AppImage + Debian): in_progress
+- Linux desktop (AppImage + Debian): در اثر Push مستندات به main لغو شد؛ Job پیش از اجرای npm ci و پیش از build متوقف شد.
 - Windows، Android، macOS و iOS jobs: skipped، چون فقط Linux انتخاب شده بود.
-- در لحظه آخرین بازخوانی، مرحله npm ci در Job لینوکس در حال اجرا بود؛ Rust tests، build packages، Debian smoke test و artifact upload هنوز pending بودند.
-- نتیجه Release Linux هنوز معلوم نبود؛ Run #271 نباید تا پایان Jobها موفق یا Release منتشرشده گزارش شود.
+- هیچ artifact تازه‌ای از Run #271 تولید نشد و هیچ Release لینوکسی از آن اجرا ایجاد نشد.
+- علت لغو: concurrency فعلی، push و workflow_dispatch روی main را در یک گروه قرار می‌دهد؛ push جدید اجرای دستی در حال اجرا را cancel می‌کند.
 
 مالک ثبت secret مخزن RELEASE_TOKEN را تأیید کرده است. workflow در main برای ساخت Release از این secret استفاده می‌کند؛ وجود secret در تنظیمات از طریق اتصال قابل خواندن نیست و کارکردش فقط پس از نتیجه موفق Release اثبات می‌شود.
 
@@ -49,6 +49,10 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 | Run | نتیجه | شواهد |
 |---|---|---|
+| #274 / 48954747708 | success | بررسی docs-only برای آخرین commit مستندات؛ git diff --check موفق | 
+| #273 / 48954743818 | cancelled | push بعدی، اجرای قبلی را به‌علت concurrency لغو کرد | 
+| #272 / 48954692685 | failure | git diff --check یک خط خالی اضافه در انتهای ROADMAP را گزارش کرد؛ در commit اصلاحی حذف شد | 
+| #271 / 48954294148 | cancelled | Push مستندات، اجرای دستی Linux را پیش از شروع build لغو کرد | 
 | #270 / 48953639680 | success | push روی commit f13d101؛ بررسی‌های مستندات |
 | #269 / 48953626791 | cancelled | push commit 35db4f؛ اجرای هم‌زمان جایگزین شد |
 | #268 / 48952765375 | failure | Linux build و Debian smoke test موفق؛ فقط Release به‌علت 403 شکست خورد |
@@ -64,7 +68,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 |---|---:|---|---|
 | Web | 1.0.0 | منتشرشده: web/v1.0.0 | source SHA: 92d11e53ea0cd3030667f24cef9058682f81f813؛ API مقدار immutable=false گزارش می‌کند؛ بسته ZIP جدید cPanel هنوز باید در build مستقل اعتبارسنجی شود |
 | Windows | 1.0.0 | منتشرشده: windows/v1.0.0 | source SHA: ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09؛ Run #257 موفق؛ installer و packaged-app E2E موفق؛ immutable=true |
-| Linux | 1.0.0 | هنوز Release تأییدشده ندارد | Run #262 و #268 ساخت AppImage/DEB و Debian smoke test را گذراندند اما Release 403 شد؛ Run #271 در زمان snapshot در حال اجراست |
+| Linux | 1.0.0 | هنوز Release تأییدشده ندارد | Run #262 و #268 ساخت AppImage/DEB و Debian smoke test را گذراندند اما Release 403 شد؛ Run #271 پیش از build لغو شد؛ Linux Release هنوز تأیید نشده است |
 | Android | 1.1.2 | Release عمومی جدید تأیید نشده | APK و emulator CI قبلاً موفق؛ production signing باید اثبات شود |
 | macOS | 1.0.0 | Release عمومی ندارد | Universal DMG در CI ساخته شده، اما unsigned و بدون notarization است |
 | iOS | 1.1.2 | Release عمومی ندارد | Simulator build/install/launch موفق؛ IPA دستگاه واقعی و signing وجود ندارد |
