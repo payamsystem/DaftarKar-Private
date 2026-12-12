@@ -107,3 +107,10 @@
 - پیش از انتشار بعدی، این قابلیت باید در تنظیمات مخزن فعال شود؛ سپس immutable=true در شیء Release بعدی بررسی شود.
 - تا آن زمان انتشار رسمی نسخه‌های بعدی متوقف است؛ build آزمایشی با publish_release=false مجاز است.
 - نام Job در Workflow به Publish versioned platform release تغییر داده شد تا با وضعیت واقعی GitHub هم‌خوان باشد.
+
+## قالب بسته وب برای استقرار cPanel — 2026-12-12
+
+- خروجی قابل بارگذاری سایت باید یک فایل `Daftar-Web-Site.zip` باشد؛ کاربر لازم نیست ۱۱۶ فایل build را جداگانه بارگذاری کند.
+- Workflow پس از build، محتویات `dist/` را با فایل‌های مخفی (از جمله `.htaccess`) در ZIP قرار می‌دهد و وجود `index.html` و `.htaccess` را داخل آرشیو کنترل می‌کند.
+- Artifact وب با نام `daftar-web-dist` از این پس فقط همین ZIP را نگه می‌دارد. در GitHub Release، ZIP به‌همراه `SHA256SUMS.txt` و `RELEASE-METADATA.txt` برای صحت‌سنجی/ردیابی باقی می‌ماند؛ برای استقرار cPanel فقط ZIP لازم است.
+- Release قدیمی `web/v1.0.0` بازنویسی نمی‌شود؛ تغییر از اجرای workflow روی commit جدید به بعد اعمال خواهد شد.
