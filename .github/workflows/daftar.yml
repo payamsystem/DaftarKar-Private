@@ -1,4 +1,4 @@
-name: daftar — shared verification and all platform builds
+name: DaftarKar · Payam System — shared verification and platform builds
 
 on:
   push:
@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: daftar-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: daftar-payamsystem-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 defaults:
