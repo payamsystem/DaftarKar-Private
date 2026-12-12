@@ -80,3 +80,18 @@
 - Workflow تغییرکرده در commit `b6dd85bf7b539f496f2f0d8efded2f2c641aa8e7` بازخوانی شد و شرط انتشار فقط Web/Windows/Linux/Android را مجاز می‌کند.
 - آخرین اجرای مستنداتی پس از این اصلاح، Run `48904179899` بود: classifier و whitespace validation موفق؛ تمام ساخت‌های پلتفرمی و Release عمداً Skip شدند.
 - ابزار GitHub متصل به این گفتگو امکان اجرای `workflow_dispatch` یا ساخت Release را ارائه نمی‌کند؛ بنابراین انتشار واقعی هنوز اجرا نشده است. این محدودیت ابزار است، نه شکست CI یا درخواست دسترسی بیشتر.
+
+
+## نتیجهٔ اولین اجرای واقعی انتشار — 2026-12-12
+
+این بخش، بندهای قدیمی «سازوکار آماده، هنوز اجرا نشده» و «ابزار امکان dispatch ندارد» را به‌روزرسانی می‌کند.
+
+- **Web v1.0.0 منتشر شد:** [web/v1.0.0](https://github.com/payamsystem/DaftarKar-Private/releases/tag/web/v1.0.0)
+- Source commit: 92d11e53ea0cd3030667f24cef9058682f81f813.
+- انتشار در Run [48905027170](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905027170) انجام شد؛ job انتشار، shared checks و artifact وب موفق بودند. نتیجهٔ کلی Run به‌علت لغو jobهای پلتفرم‌های دیگر cancelled است؛ فقط موفقیت Jobهای مرتبط با Web ثبت می‌شود.
+- Release دارای فایل‌های build، SHA256SUMS.txt و RELEASE-METADATA.txt است. Metadata پلتفرم، نسخه، tag، source SHA و run ID را ثبت می‌کند.
+- اجرای واقعی workflow_dispatch اکنون اثبات شده است؛ اتصال فعلی GitHub می‌تواند Runها را بخواند اما همچنان عملیات dispatch مستقیم را ارائه نمی‌کند. بنابراین dispatch توسط مالک از UI انجام شده و پس از آن راستی‌آزمایی از طریق اتصال انجام شد.
+- iOS Simulator در Run [48905338368](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48905338368) با build، install و launch موفق تأیید شد؛ این خروجی انتشار iOS یا IPA نیست.
+- وضعیت Windows و Linux: هنوز Release رسمی جدید ندارند و به build مجزا از SHA انتخابی نیاز دارند.
+- وضعیت Android: انتشار فقط پس از اثبات امضای production مجاز است؛ در این بررسی Release جدید Android ایجاد نشده.
+- وضعیت macOS/iOS: macOS تا signing/notarization مسدود؛ iOS فقط Simulator CI و بدون مسیر IPA/App Store.
