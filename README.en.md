@@ -29,7 +29,7 @@ DaftarKar brings everyday finance, customer relationships, projects, tasks, remi
 | Windows | Installer and packaged-app CI checks exist | Per-user installation |
 | Linux | AppImage and Debian packages build in CI | AppImage is the intended single Release asset |
 | Android | APK and emulator checks exist in CI | Release requires the production signing key |
-| macOS | Experimental DMG build exists | Unsigned and not notarized; controlled testing only |
+| macOS | Experimental DMG is built as a CI artifact | No public Release until signed and notarized |
 | iOS | Simulator build and launch checks exist in CI | Real-device testing requires Xcode signing with a personal Apple ID |
 
 ## Downloads
