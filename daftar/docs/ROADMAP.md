@@ -41,7 +41,7 @@
 ## 4. ترتیب اجرای کارها
 
 ### مرحله A — تکمیل ممیزی معماری و داده (اولویت فعلی)
-1. تکمیل AST inventory برای تمام Dexie read/writeها، direct accessها، dynamic table access و transaction scopeها.
+1. اجرای اولیه و اعتبارسنجی ابزار AST جدید برای تمام Dexie read/writeها، direct accessها، dynamic table access و transaction scopeها؛ سپس رفع false positive/negativeهای کشف‌شده.
 2. اتصال هر یک از ۳۰ جدول به selectorهای Store، Domain consumerها، route/page/componentها و actionهای write.
 3. بررسی دقیق reset/backup/trash از نظر atomicity، rollback و recovery.
 4. تعیین تکلیف Backup portability برای `notification_state`.

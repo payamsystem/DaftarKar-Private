@@ -141,3 +141,10 @@
 3. writeهای چندجدولی و عملیات reset/backup/trash را از نظر atomicity، rollback، FK cleanup و recovery بررسی کن.
 4. سپس Essential/Optional، ownership، module IDs و dependency manifest را تصویب کن.
 5. تا پایان این مراحل Module Registry اجرایی و اتصال عمومی Serviceها به Outbox شروع نشود.
+
+## ابزار جدید ممیزی دسترسی دیتابیس — در انتظار اولین اجرای CI
+
+- ابزار `scripts/audit-database-access.mjs` از TypeScript Compiler API و type checker برای استخراج ۳۰ جدول تعریف‌شده در `DaftarDB` و ردیابی فراخوانی‌های read/write، aliasهای محلی، scopeهای transaction و دسترسی‌های dynamic استفاده می‌کند.
+- فرمان `npm run audit:database` به shared verification اضافه شده است؛ بنابراین تغییرات کد روی `main` و PRها آن را اجرا می‌کنند.
+- خروجی فعلی یک inventory ایستا و شواهد اولیه است، نه اثبات کامل رفتار runtime یا atomicity. dynamic accessها و methodهای ناشناخته عمداً به‌عنوان موارد باز گزارش می‌شوند و باید با سورس بررسی شوند.
+- اولین اجرای کامل CI باید صحت تشخیص نوع Dexie Table و تعداد موارد dynamic/unknown را تأیید کند؛ تا آن زمان این ابزار را «اعتبارسنجی‌شده» تلقی نمی‌کنیم.

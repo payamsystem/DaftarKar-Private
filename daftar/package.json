@@ -21,7 +21,8 @@
     "android:dev": "tauri android dev",
     "android:build": "tauri android build --apk",
     "android:collect": "node scripts/collect-android-release.mjs",
-    "test:android": "playwright test -c android-e2e/playwright.android.config.ts"
+    "test:android": "playwright test -c android-e2e/playwright.android.config.ts",
+    "audit:database": "node scripts/audit-database-access.mjs"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.3.0",

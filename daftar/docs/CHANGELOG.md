@@ -31,3 +31,9 @@
 - خواندن از Store بدون تغییر باقی ماند؛ سیاست Device Local در برابر Backup portability هنوز باز است و عمداً تغییر داده نشد.
 - Run #287 / `48957624532` برای همین commit با نتیجه success کامل شد: typecheck، AST import audit، lint، unit tests، Browser E2E دسکتاپ/موبایل، Web build، cPanel rewrite verification و ساخت ZIP واحد cPanel.
 - ممیزی Read/Write و گزارش معماری به‌روزرسانی شدند تا M20 به‌عنوان یافته تاریخیِ رفع‌شده ثبت شود؛ مسیر reset داده در Settings به‌عنوان مورد جداگانه failure/recovery باقی ماند.
+
+
+### 2026-12-12 — افزودن تحلیل‌گر AST برای دسترسی‌های Dexie
+- ابزار `scripts/audit-database-access.mjs` با TypeScript Compiler API اضافه شد؛ جدول‌ها را از کلاس `DaftarDB` استخراج می‌کند و فراخوانی‌های read/write، aliasها، transaction scopeها و دسترسی‌های dynamic را inventory می‌کند.
+- فرمان `npm run audit:database` به shared CI اضافه شد.
+- این مرحله فقط تحلیل ایستا است؛ اولین CI باید تشخیص typeها را تأیید کند و خروجی dynamic/unknownها پیش از نتیجه‌گیری معماری دستی بازبینی شود.

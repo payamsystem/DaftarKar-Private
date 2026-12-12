@@ -130,6 +130,9 @@ jobs:
       - name: Audit TypeScript module imports
         if: needs.changes.outputs.run_web == 'true'
         run: npm run audit:modules
+      - name: Audit Dexie database reads, writes and transaction scopes
+        if: needs.changes.outputs.run_web == 'true'
+        run: npm run audit:database
       - run: npm run lint
         if: needs.changes.outputs.run_web == 'true'
       - run: npm test
