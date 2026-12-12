@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { DEVELOPER, displayAddress, officialSiteHref } from '@/app/developer';
+import { DEVELOPER } from '@/app/developer';
 import { formatJalali } from '@/lib/dates';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/Page';
@@ -37,7 +37,6 @@ const Code = ({ children }: { children: ReactNode }) => (
 );
 
 export default function Privacy() {
-  const site = officialSiteHref(DEVELOPER.website);
   return (
     <div className="mx-auto max-w-3xl">
       <Link to="/about" className="mb-2 inline-flex min-h-11 items-center gap-1 text-sm text-fg-subtle hover:text-fg">
@@ -117,13 +116,13 @@ export default function Privacy() {
           <p>چند کار وجود دارد که با تصمیم خود شما اطلاعاتی از برنامه بیرون می‌رود:</p>
           <List>
             <li>
-              <Term>باز کردن پیوندها:</Term> وقتی پیوند وب‌سایت {DEVELOPER.name}، نشانی یک ابزار هوش مصنوعی یا پیوست پروژه، واتساپ یا اینستاگرام یک مشتری، یا یک شماره تلفن یا ایمیل را می‌زنید، همان نشانی به برنامه مربوط در گوشی (مرورگر، واتساپ، شماره‌گیر یا برنامه ایمیل) سپرده می‌شود. این نشانی ممکن است شامل همان شماره یا نام کاربری باشد، اما دفتر کار چیز دیگری همراه آن نمی‌فرستد. شماره‌گیر فقط شماره را آماده می‌کند و تماس تنها با زدن دکمه تماس توسط خودتان برقرار می‌شود.
+              <Term>باز کردن پیوندها:</Term> وقتی نشانی یک ابزار هوش مصنوعی یا پیوست پروژه، واتساپ یا اینستاگرام یک مشتری، یا یک شماره تلفن یا ایمیل را می‌زنید، همان نشانی به برنامه مربوط در گوشی (مرورگر، واتساپ، شماره‌گیر یا برنامه ایمیل) سپرده می‌شود. این نشانی ممکن است شامل همان شماره یا نام کاربری باشد، اما دفتر کار چیز دیگری همراه آن نمی‌فرستد. شماره‌گیر فقط شماره را آماده می‌کند و تماس تنها با زدن دکمه تماس توسط خودتان برقرار می‌شود.
             </li>
             <li>
               <Term>ذخیره پشتیبان و خروجی:</Term> هنگام گرفتن پشتیبان یا خروجی <Code>CSV</Code>، پنجره ذخیره‌سازی اندروید باز می‌شود و خودتان محل ذخیره را انتخاب می‌کنید. اگر یک فضای ابری یا برنامه دیگری را انتخاب کنید، فایل به همان سرویس سپرده می‌شود و تابع قوانین آن است.
             </li>
           </List>
-          <p>وب‌سایت‌ها و برنامه‌هایی که به این ترتیب باز می‌شوند متعلق به دیگران‌اند، تحت کنترل دفتر کار یا {DEVELOPER.name} نیستند و سیاست حریم خصوصی خودشان را دارند.</p>
+          <p>وب‌سایت‌ها و برنامه‌هایی که به این ترتیب باز می‌شوند متعلق به ارائه‌دهندگان همان سرویس‌ها هستند و سیاست حریم خصوصی خودشان را دارند.</p>
         </Section>
 
         <Section id="privacy-notifications" title="۵. اعلان‌ها و یادآوری‌ها">
@@ -191,19 +190,7 @@ export default function Privacy() {
             </li>
           </List>
           <p>چون اطلاعات شما نزد ما نیست، نمی‌توانیم آن را ببینیم، برایتان بازیابی کنیم یا از راه دور پاک کنیم؛ اختیار کامل آن با خود شماست.</p>
-          <p>
-            برای پرسش درباره حریم خصوصی، از راه‌های ارتباطی درج‌شده در وب‌سایت رسمی {DEVELOPER.name} استفاده کنید
-            {site ? (
-              <>
-                :{' '}
-                <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium text-primary-ink underline underline-offset-4">
-                  <span dir="ltr">{displayAddress(site)}</span>
-                </a>
-              </>
-            ) : (
-              '.'
-            )}
-          </p>
+          <p>در نسخه فعلی، نشانی تماس عمومی برای پرسش‌های حریم خصوصی منتشر نشده است.</p>
         </Section>
 
         <Section id="privacy-changes" title="۱۱. تغییرات این سیاست">
