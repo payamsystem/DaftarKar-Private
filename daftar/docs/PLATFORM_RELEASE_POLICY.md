@@ -123,3 +123,16 @@
 - ایجاد GitHub Release لینوکس در همان Run با HTTP 403 شکست خورد: `Resource not accessible by integration`. پیش از تلاش مجدد، مجوز نوشتن Release برای GITHUB_TOKEN/integration و تنظیم `permissions: contents: write` در workflow بررسی شود. تا رفع این مانع، artifact موقت CI موجود است اما Linux Release رسمی ساخته نشده است.
 - اجرای مستندات [48950320805](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48950320805) فقط classifier و بررسی diff مستندات را اجرا کرد؛ build پلتفرم‌ها عمداً skip شدند.
 - ZIP وب جدید هنوز نیازمند اجرای Web build و بررسی Artifact است. DMG مک unsigned/notarized نیست و خروجی iOS فقط Simulator است.
+
+
+## علت قطعی خطای انتشار Linux و اصلاح احراز هویت — 2026-12-12
+
+این الحاقیه توضیح قبلی دربارهٔ «مجوز عمومی GITHUB_TOKEN» را اصلاح و جایگزین می‌کند.
+
+- Run [48952765375](https://github.com/payamsystem/DaftarKar-Private/actions/runs/48952765375) (شماره 268) نشان داد shared checks، ساخت AppImage/DEB و Debian smoke test موفق‌اند؛ فقط Job انتشار با HTTP 403 شکست خورد.
+- لاگ Job تأیید می‌کند GITHUB_TOKEN دارای `Contents: write` بوده و ورودی action نیز از `github.token` استفاده کرده است؛ پس تغییر secrets.GITHUB_TOKEN به github.token به‌تنهایی کافی نبود.
+- مقایسهٔ source commit انتشار `ba1ee57bb621fe0a8c9660aab5cc9bceffe7ee09` با main فعلی نشان داد 9 commit جلوتر وجود دارد و `.github/workflows/daftar.yml` در این فاصله تغییر کرده است.
+- طبق مستند رسمی GitHub برای ساخت Release روی target commitی که فایل‌های workflow آن نسبت به default branch متفاوت است، توکن باید مجوز Workflows: write نیز داشته باشد. GITHUB_TOKEN داخلی Actions این مجوز را نمی‌تواند دریافت کند.
+- بنابراین workflow از این پس برای ایجاد Release از secret مخزن با نام `RELEASE_TOKEN` استفاده می‌کند. این باید Fine-grained Personal Access Token محدود به همین مخزن باشد و حداقل این مجوزها را داشته باشد: Contents: Read and write و Workflows: Read and write. توکن فقط در Settings → Secrets and variables → Actions → New repository secret با نام `RELEASE_TOKEN` ذخیره شود؛ هرگز در گفتگو یا فایل مخزن قرار نگیرد.
+- پس از ثبت secret، اجرای Linux با همان source SHA و نسخهٔ `1.0.0` دوباره انجام شود. ساخت و تست لینوکس در اجرای قبلی موفق بوده‌اند، اما به‌دلیل وابستگی Release به artifact همان Run، اجرای دستی تازه باید build را نیز تکرار کند.
+- تا پیش از موفقیت انتشار و راستی‌آزمایی Release و دارایی‌های آن، Linux همچنان «build موفق / Release رسمی ناموفق» محسوب می‌شود.
