@@ -219,3 +219,29 @@
 - بررسی مرز تراکنش و failure mode در exportBackupJson، snapshot retention و ثبت/نمایش backup_history.
 - بررسی سیاست Restore در برابر Backupهای قدیمی‌تر و schema migrationهای آتی؛ BACKUP_FORMAT فعلی 1 است.
 - تکمیل AST audit و transaction/recovery map برای تمام write/delete/restore مسیرهای ۳۰ جدول.
+## 4.7 تکمیل ممیزی Backup و نتیجه CI — 2026-12-13
+
+### اصلاحات تکمیلی
+- `exportBackupJson` دیگر قبل از ذخیره/شروع دانلود، رکورد export در `backup_history` ثبت نمی‌کند. این تابع اکنون payload، نام فایل، تعداد رکورد و اندازه byte را برمی‌گرداند؛ UI پس از آنکه `downloadFile` موفقیت آغاز ذخیره را اعلام کرد، `recordBackupExport` را فراخوانی می‌کند.
+- در Browser/PWA موفقیت helper به معنی آغاز دانلود است و تضمین تکمیل نهایی فایل توسط مرورگر نیست؛ این محدودیت در UX/تاریخچه باید صادقانه در نظر گرفته شود.
+- `takeSnapshot` اکنون افزودن snapshot و حذف نسخه‌های خارج از سقف سه‌تایی را در یک transaction روی `snapshots` انجام می‌دهد؛ خطای prune باید درج snapshot جدید را rollback کند.
+- سه تست افزوده شد: عدم ثبت تاریخچه پیش از تأیید ذخیره، سقف سه Snapshot، و rollback درج Snapshot در صورت شکست prune.
+- مستندات npm CLI از طریق Context7 بررسی شد: `npm audit --json` برای دریافت advisoryها بدون تغییر lockfile مناسب است؛ `npm audit fix` نباید پیش از بررسی fixAvailable، مسیر وابستگی و نیاز به تغییر semver اجرا شود.
+
+### CI نهایی
+- Run #75 روی SHA dd1a35c به‌دلیل import بلااستفاده `ensureDefaults` در `backup.ts` در TypeScript متوقف شد.
+- پس از حذف import بلااستفاده، Run #79 روی SHA `601489bdb87de788ce1c7c177b33b95a65edf6e0` سبز شد؛ این run اصلاح Restore و Empty Trash را پوشش داد.
+- Run #82 خطای type signature مربوط به فیلد `size` در خروجی `exportBackupJson` را نشان داد. امضای تابع اصلاح شد.
+- Run #83 با شناسه `49121683317` روی SHA `1a12a47f8278870d367bbb2bb3a5b9ffc7e62821` کاملاً موفق شد: TypeScript، ESLint، unit/integration tests، module architecture audit، database access audit، native platform configuration و Browser E2E همگی success هستند.
+- نتیجه Run #83 تأیید CI برای کد مشترک است؛ جایگزین تست نصب/اجرای دستی روی دستگاه‌ها و buildهای پلتفرمی نیست.
+
+### وضعیت امنیت وابستگی‌ها
+- در خروجی نصب وابستگی‌ها، npm تعداد ۲۱ آسیب‌پذیری گزارش کرد: ۱ critical، ۵ high، ۱۴ moderate و ۱ low. این اعداد هنوز با اجرای مستقیم `npm audit --json` و تحلیل advisoryها راستی‌آزمایی نشده‌اند؛ به‌عنوان یافته اولیه ثبت می‌شوند، نه گزارش نهایی امنیت.
+- هیچ `npm audit fix` یا ارتقای dependency انجام نشده است. گام بعدی استخراج advisory، package path، direct/transitive، محدوده نسخه آسیب‌پذیر و fixAvailable است؛ سپس برنامه اصلاح کم‌ریسک تهیه می‌شود.
+
+### موارد باز
+- اجرای گزارش مستقل npm audit و تحلیل ۲۱ مورد اولیه؛ بررسی جداگانه production و development dependencies.
+- بررسی backup format version 1 در برابر schema migrationهای آینده و تست backup قدیمی.
+- تکمیل AST audit و transaction/recovery map تمام write/delete/restore callsiteهای ۳۰ جدول.
+- تعیین سیاست `app_settings` و `notification_state` برای device/workspace و Backup/Sync؛ تا آن زمان Sync شبکه‌ای شروع نشود.
+- هیچ Release یا artifact پلتفرمی ساخته نشد.
