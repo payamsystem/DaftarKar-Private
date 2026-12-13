@@ -59,7 +59,7 @@ jobs:
             );
 
             for (const [name, vuln] of Object.entries(report.vulnerabilities ?? {})) {
-              const fix = typeof vuln.fixAvailable === 'object'
+              const fix = vuln.fixAvailable && typeof vuln.fixAvailable === 'object'
                 ? `${vuln.fixAvailable.name}@${vuln.fixAvailable.version} (semverMajor=${vuln.fixAvailable.isSemVerMajor})`
                 : String(vuln.fixAvailable);
               console.log(
