@@ -8,7 +8,7 @@
 ## 1. وضعیت مخزن در پایان مرحله
 - مخزن: `payamsystem/DaftarKar-Private`
 - شاخه: `main`
-- HEAD در پایان این گزارش: `8364feb30a74cc8a51d05cc3c38062e870f5bb74`
+- HEAD فعلی پس از ثبت گزارش و به‌روزرسانی اسناد: `2c81cef87b0f37cf5f8870320d1bdd0259fd2abe`؛ کد برنامه در Run #27 روی SHA `2158370ae7cf00fbd97a19addd112ff108c81fae` اعتبارسنجی شده است.
 - شاخه عادی: فقط `main`
 - Pull Request باز: صفر
 - Git Tag: صفر
@@ -47,6 +47,7 @@
 | `49111046442` | `5ddfa246` | success | docs-only؛ shared validation Skip شد |
 | `49111112871` | `2158370a` | success | shared validation + native config validation + ۱۸/۱۸ Browser E2E |
 | `49111284515` | `8364feb3` | success | docs-only؛ shared validation Skip شد |
+| `49111712718` | `2c81cef8` | success | docs-only؛ shared validation Skip شد |
 
 ### جزئیات اجرای نهایی full validation
 - `npm ci`: موفق
