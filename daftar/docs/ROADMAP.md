@@ -1,13 +1,13 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت Git در snapshot 2026-12-13: فقط شاخه عادی `main`؛ آخرین SHA مستنداتی که docs-only CI روی آن سبز شد `4418ca1fdb568a806f0895b12418b84079b4f7ba` است؛ Tag و Release وجود ندارد.
+- وضعیت زنده در بازبینی 2026-12-13: HEAD برابر `ad376c032333b5ad33eadb92d3b067cac27399ce`؛ تنها شاخه عادی `main` است؛ PR باز، Tag و GitHub Release صفر است. آخرین CI موفق Run #51 / `49111993242` روی همین SHA است (docs-only).
 - تنها Workflow فعال `.github/workflows/shared-validation.yml` است؛ classifier و shared validation روی Linux اجرا می‌شوند. این Workflow هیچ بسته پلتفرمی نمی‌سازد. Workflowهای مستقل build/release هنوز وجود ندارند.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
 - گزارش ممیزی هویت جاری: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md).
 
-گزارش اجرای مرحله اول، نتایج CI و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md).
+گزارش اجرای مرحله اول، نتایج CI و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). گزارش آغاز مرحله دوم و بازبینی وضعیت زنده: [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md).
 
 ## 1. قواعد قطعی توسعه و انتشار
 
