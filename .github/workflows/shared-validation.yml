@@ -103,11 +103,11 @@ jobs:
       - name: Export generated dependency manifests
         run: |
           echo "PACKAGE_JSON_B64_BEGIN"
-          base64 -w0 package.json
+          base64 -w 4000 package.json
           echo
           echo "PACKAGE_JSON_B64_END"
           echo "PACKAGE_LOCK_B64_BEGIN"
-          base64 -w0 package-lock.json
+          base64 -w 4000 package-lock.json
           echo
           echo "PACKAGE_LOCK_B64_END"
 
