@@ -3,7 +3,7 @@ import { PRIORITY, PROJECT_STATUS, TASK_STATUS } from '@/domain/labels';
 import { addDays, formatJalali, todayISO } from '@/lib/dates';
 import { normalizeUrl } from '@/lib/text';
 import { assert, clampInt, db, logActivity, newId, now, optAmount, optDate, optText, optTime, requireRef, requireText } from './base';
-import { syncRelativeReminders } from './reminders';
+import { setEntityReminder, syncRelativeReminders } from './reminders';
 
 export interface ProjectInput {
   name: string;
@@ -20,6 +20,8 @@ export interface ProjectInput {
   progressMode?: 'manual' | 'tasks';
   notes?: string;
   attachments?: Attachment[];
+  /** When supplied, persist the form's relative reminder in the same transaction. */
+  reminderOffsetDays?: number | null;
 }
 
 const PROJECT_TABLES = () => {
@@ -79,6 +81,7 @@ export async function createProject(input: ProjectInput): Promise<Project> {
       deletedAt: null,
     };
     await d.projects.add(p);
+    if (input.reminderOffsetDays !== undefined) await setEntityReminder('project', p.id, `موعد تحویل: ${p.name}`, p.deadline, input.reminderOffsetDays, p.priority);
     await logActivity({ entityType: 'project', entityId: p.id, action: 'created', message: 'پروژه ایجاد شد', projectId: p.id, customerId: p.customerId });
     if (p.status === 'active') {
       await logActivity({ entityType: 'project', entityId: p.id, action: 'status', message: 'پروژه شروع شد', projectId: p.id, customerId: p.customerId });
@@ -120,6 +123,7 @@ export async function updateProject(id: ID, input: ProjectInput): Promise<void> 
     await d.projects.update(id, { ...data, completedAt, updatedAt: now() });
     await logProjectChanges(before, data);
     if (before.deadline !== data.deadline) await syncRelativeReminders('project', id, data.deadline);
+    if (input.reminderOffsetDays !== undefined) await setEntityReminder('project', id, `موعد تحویل: ${data.name}`, data.deadline, input.reminderOffsetDays, data.priority);
   });
 }
 
@@ -196,6 +200,8 @@ export interface TaskInput {
   status?: TaskStatus;
   estimateMinutes?: number | null;
   notes?: string;
+  /** When supplied, persist the form's relative reminder in the same transaction. */
+  reminderOffsetDays?: number | null;
 }
 
 const TASK_TABLES = () => {
@@ -255,6 +261,7 @@ export async function createTask(input: TaskInput): Promise<Task> {
       deletedAt: null,
     };
     await d.tasks.add(t);
+    if (input.reminderOffsetDays !== undefined) await setEntityReminder('task', t.id, `تسک: ${t.title}`, t.dueDate, input.reminderOffsetDays, t.priority);
     if (t.projectId) {
       await logActivity({ entityType: 'task', entityId: t.id, action: 'created', message: `تسک «${t.title}» اضافه شد`, projectId: t.projectId, customerId: t.customerId });
     }
@@ -274,6 +281,7 @@ export async function updateTask(id: ID, input: TaskInput): Promise<void> {
       await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${data.title}» انجام شد`, projectId: data.projectId, customerId: data.customerId });
     }
     if (before.dueDate !== data.dueDate) await syncRelativeReminders('task', id, data.dueDate);
+    if (input.reminderOffsetDays !== undefined) await setEntityReminder('task', id, `تسک: ${data.title}`, data.dueDate, input.reminderOffsetDays, data.priority);
   });
 }
 
