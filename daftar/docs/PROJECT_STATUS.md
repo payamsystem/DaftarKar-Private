@@ -407,3 +407,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - گام بعدی کنترل‌شده: rename ثابت به `BACKUP_SCHEMA_VERSION` با مقدار 1، تست قرارداد نسخه و migration، و اجرای Shared Validation. migration واقعی قدیمی فقط با fixture معتبر.
 - Post-merge Shared Validation مربوط به PR #34 با Run #49150717701 روی commit `d5f799153f8200b96d0674d79c9333e4ef8ebfa8` موفق است؛ docs-only commitهای بعدی نیز Run #49150825702 را با موفقیت در مرحله classify گذرانده‌اند و shared code validation طبق سیاست docs-only skip شده است.
 - این تغییرات فقط مستندات هستند؛ runtime، Release، tag و artifact پلتفرمی تغییر نکرده‌اند.
+
+
+## پیاده‌سازی قرارداد نسخه Backup — شاخه PR #35 (2026-12-14)
+
+- ثابت مبهم `DB_SCHEMA_VERSION` از `db/db.ts` حذف و `BACKUP_SCHEMA_VERSION=1` در سرویس Backup تعریف شد؛ Dexie migration versionهای 1 و 2 بدون تغییر باقی ماندند.
+- تست‌ها اکنون تصریح می‌کنند نسخه Backup برابر 1 است، نسخه Dexie برابر 2 است، و internal Sync stores در Backup کسب‌وکار قرار نمی‌گیرند.
+- تست legacy بدون `schemaVersion` رفتار فعلی را مستند می‌کند: فقط با حضور همه جدول‌های جاری و ردیف‌های معتبر پذیرفته می‌شود و Warning دارد؛ حذف `notification_state` همچنان رد می‌شود.
+- تغییرات روی شاخه `docs/backup-compatibility-audit-2026-12-14` و PR #35 انجام شده‌اند؛ هنوز CI کامل نشده و هیچ نتیجه تستی برای این تغییرات اعلام نمی‌شود.
+- migration حدسی برای Backup قدیمی اضافه نشده است؛ fixture واقعی لازم است.
+- هیچ Release، tag یا platform build درخواست یا تولید نشده است.
