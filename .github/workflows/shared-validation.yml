@@ -95,10 +95,21 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      # Keep the coverage provider CI-only and pinned until it is added to the
-      # checked-in lockfile through a dependency update.
-      - name: Install pinned Vitest coverage provider
-        run: npm install --no-save --ignore-scripts --no-audit --no-fund @vitest/coverage-v8@5.1.2
+      - name: Generate locked Vitest coverage dependency
+        run: npm install --save-dev --save-exact --ignore-scripts --no-audit --no-fund @vitest/coverage-v8@5.1.2
+
+      # Temporary manifest export lets us commit the exact npm-generated lockfile
+      # without relying on a developer workstation or hand-editing dependency data.
+      - name: Export generated dependency manifests
+        run: |
+          echo "PACKAGE_JSON_B64_BEGIN"
+          base64 -w0 package.json
+          echo
+          echo "PACKAGE_JSON_B64_END"
+          echo "PACKAGE_LOCK_B64_BEGIN"
+          base64 -w0 package-lock.json
+          echo
+          echo "PACKAGE_LOCK_B64_END"
 
       - name: TypeScript typecheck
         run: npm run typecheck
