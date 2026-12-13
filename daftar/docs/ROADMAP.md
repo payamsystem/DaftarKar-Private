@@ -1,7 +1,7 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت Git فعلی در snapshot 2026-12-13: فقط شاخه عادی `main`؛ HEAD برابر `397121f00e2da806662709477513b297b2fa762c`؛ Tag و Release وجود ندارد. Workflow مشترک بازسازی شده و Runهای جدید ثبت شده‌اند.
+- وضعیت Git فعلی در snapshot 2026-12-13: فقط شاخه عادی `main`؛ HEAD برابر `4f04e9443bc2fea05352d14057e301d527df32dc`؛ Tag و Release وجود ندارد. Workflow مشترک بازسازی شده و Runهای جدید ثبت شده‌اند.
 - تنها Workflow فعال `.github/workflows/shared-validation.yml` است؛ classifier و shared validation روی Linux اجرا می‌شوند. این Workflow هیچ بسته پلتفرمی نمی‌سازد. Workflowهای مستقل build/release هنوز وجود ندارند.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
