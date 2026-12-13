@@ -18,6 +18,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.error('Usage: node classify-ci-changes.mjs <changed-files-list>');
     process.exit(2);
   }
-  const paths = readFileSync(file, 'utf8').split(/\\r?\\n/).filter(Boolean);
-  process.stdout.write(`${isDocumentationOnly(paths)}\\n`);
+  const paths = readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean);
+  process.stdout.write(String(isDocumentationOnly(paths)) + '\n');
 }
