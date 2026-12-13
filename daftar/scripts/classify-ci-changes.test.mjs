@@ -15,7 +15,7 @@ test('classifies the static download information site as documentation-only', ()
   assert.equal(isDocumentationOnly(['daftar/src/App.tsx']), false);
 });
 
-test('fails closed for mixed and empty diffs', () => {
+test('CLI prints true for a documentation-only diff', () => {\n  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');\n  const { tmpdir } = await import('node:os');\n  const { join } = await import('node:path');\n  const { spawnSync } = await import('node:child_process');\n  const { fileURLToPath } = await import('node:url');\n  const directory = mkdtempSync(join(tmpdir(), 'daftarkar-classifier-'));\n  try {\n    const input = join(directory, 'changed-files.txt');\n    writeFileSync(input, 'daftar/docs/ROADMAP.md\\n');\n    const script = fileURLToPath(new URL('./classify-ci-changes.mjs', import.meta.url));\n    const result = spawnSync(process.execPath, [script, input], { encoding: 'utf8' });\n    assert.equal(result.status, 0);\n    assert.equal(result.stdout.trim(), 'true');\n  } finally {\n    rmSync(directory, { recursive: true, force: true });\n  }\n});\n\ntest('fails closed for mixed and empty diffs', () => {
   assert.equal(isDocumentationOnly(['README.md', 'daftar/src/App.tsx']), false);
   assert.equal(isDocumentationOnly([]), false);
 });
