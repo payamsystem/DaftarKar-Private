@@ -97,8 +97,9 @@ export async function syncRelativeReminders(entityType: ReminderEntityType, enti
 }
 
 /**
- * Sets (or clears) the single relative reminder attached to an entity from a form's
- * "یادآوری" selector. offsetDays = null removes it.
+ * Sets (or clears) the single relative reminder attached to an entity.
+ * Runs in its own transaction and can also be nested inside an aggregate write.
+ * offsetDays = null removes the active relative reminder.
  */
 export async function setEntityReminder(
   entityType: ReminderEntityType,
@@ -109,19 +110,21 @@ export async function setEntityReminder(
   priority: Priority = 'medium',
 ) {
   const d = db();
-  const existing = (await d.reminders.where('[entityType+entityId]').equals([entityType, entityId]).toArray()).find(
-    (r) => r.offsetDays != null && !r.deletedAt && r.status === 'active',
-  );
-  if (offsetDays == null || !dueDate) {
-    if (existing) await d.reminders.update(existing.id, { deletedAt: now(), updatedAt: now() });
-    return;
-  }
-  const date = relativeReminderDate(dueDate, offsetDays);
-  if (existing) {
-    await d.reminders.update(existing.id, { title, date, offsetDays, priority, snoozedUntil: null, notifiedAt: null, updatedAt: now() });
-  } else {
-    await createReminder({ title, entityType, entityId, date, offsetDays, priority });
-  }
+  await d.transaction('rw', d.reminders, async () => {
+    const existing = (await d.reminders.where('[entityType+entityId]').equals([entityType, entityId]).toArray()).find(
+      (r) => r.offsetDays != null && !r.deletedAt && r.status === 'active',
+    );
+    if (offsetDays == null || !dueDate) {
+      if (existing) await d.reminders.update(existing.id, { deletedAt: now(), updatedAt: now() });
+      return;
+    }
+    const date = relativeReminderDate(dueDate, offsetDays);
+    if (existing) {
+      await d.reminders.update(existing.id, { title, date, offsetDays, priority, snoozedUntil: null, notifiedAt: null, updatedAt: now() });
+    } else {
+      await createReminder({ title, entityType, entityId, date, offsetDays, priority });
+    }
+  });
 }
 
 /**
@@ -136,10 +139,13 @@ async function nextUnpaidInstallment(planId: ID) {
   return insts.find((i) => (paid.get(i.id) ?? 0) < i.amount) ?? null;
 }
 
-/** Sets (or clears) the plan's "N days before the next unpaid installment" reminder from the plan form. */
+/** Sets (or clears) the plan's reminder against its next unpaid installment atomically. */
 export async function setPlanReminder(planId: ID, title: string, offsetDays: number | null) {
-  const next = await nextUnpaidInstallment(planId);
-  await setEntityReminder('installment_plan', planId, title, next?.dueDate ?? null, next ? offsetDays : null, 'high');
+  const d = db();
+  await d.transaction('rw', [d.installments, d.transactions, d.reminders], async () => {
+    const next = await nextUnpaidInstallment(planId);
+    await setEntityReminder('installment_plan', planId, title.slice(0, 200), next?.dueDate ?? null, next ? offsetDays : null, 'high');
+  });
 }
 
 export async function syncPlanReminder(planId: ID) {
