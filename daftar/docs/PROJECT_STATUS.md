@@ -345,3 +345,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - مستندات فنی Dexie 4.4.6 از طریق Context7 بررسی شد؛ nested transaction باید از نظر mode و مجموعه storeها با parent سازگار باشد و خطای فرزند parent را abort می‌کند.
 - Release/artifact جدیدی ساخته نشد؛ این مرحله تغییر داخلی داده و recovery است.
 - ادامه کار: نتیجه CI، سپس audit مربوط به exportBackupJson/snapshot retention/history، بعد AST کامل و تصمیم‌های Backup برای notification_state و app_settings.
+## اصلاحیه وضعیت زنده — Backup history، Snapshot retention و CI Run #83 (2026-12-13)
+
+- `exportBackupJson` اکنون فقط payload/metadata را تولید می‌کند؛ ثبت `backup_history` پس از آن انجام می‌شود که لایه ذخیره‌سازی موفقیت آغاز save/download را برگرداند. در مرورگر، این تأیید به معنی تکمیل قطعی دانلود نیست.
+- افزودن Snapshot و prune نسخه‌های قدیمی اکنون در یک transaction انجام می‌شود و سقف سه Snapshot حفظ می‌شود.
+- سه تست برای ترتیب ثبت export history، سقف Snapshot و rollback در شکست prune اضافه شدند.
+- Run #83 با شناسه `49121683317` روی SHA `1a12a47f8278870d367bbb2bb3a5b9ffc7e62821` کاملاً سبز است؛ TypeScript، ESLint، unit/integration، module/database audits، native config و Browser E2E موفق‌اند.
+- Run #75 در TypeScript به‌علت import بلااستفاده شکست خورد؛ Run #79 پس از اصلاح سبز شد. Run #82 یک type signature جاافتاده را یافت که پیش از Run #83 اصلاح شد.
+- گزارش اولیه نصب وابستگی‌ها ۲۱ آسیب‌پذیری (۱ critical، ۵ high، ۱۴ moderate، ۱ low) نشان داده؛ هنوز با `npm audit --json` و advisoryهای جزئی تأیید نشده است. هیچ ارتقای dependency یا audit fix انجام نشده است.
+- Context7 برای Dexie nested transactions و npm audit/fixability استفاده شد.
+- این تغییرات Release ندارند؛ هیچ artifact پلتفرمی تولید نشد.
+- گام بعدی: گزارش مستقل و غیرتغییردهنده npm audit، تحلیل هر advisory، سپس AST کامل write/read callsiteها و قرارداد device/workspace.
