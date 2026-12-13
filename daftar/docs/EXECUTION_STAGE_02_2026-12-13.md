@@ -98,6 +98,18 @@
 3. پیش از Sync شبکه‌ای، `app_settings` از نظر قرارداد به دو مدل device preferences و workspace settings تفکیک شود. لازم نیست فوراً جدول Dexie جدا ایجاد شود؛ ابتدا migration و سازگاری Backup طراحی شود.
 4. برای جلوگیری از تغییر ناخواسته رفتار فعلی، هیچ‌یک از این موارد در این مرحله runtime تغییر داده نشده است. ابتدا باید قرارداد Backup و migration نسخه‌ای طراحی و تست شود.
 
+## 4.5. Inventory مصرف‌کننده‌های UI
+یک سند مکمل بر پایه سورس صفحه‌ها، فرم‌ها، Store، Hookها و Domainها ایجاد شد:
+`MODULE_UI_CONSUMER_INVENTORY.md`.
+
+این سند ۳۰ جدول را به دو گروه ۲۴ جدول اصلی و ۶ جدول داخلی تفکیک می‌کند و مصرف‌کننده‌های صفحه‌ای مشاهده‌شده را ثبت می‌کند. مسیرهای مشترک مهم:
+- Store: `store/data.ts`؛ بارگذاری `DATA_TABLES` و `backup_history` با Dexie liveQuery.
+- Derived: `hooks/useDerived.ts`؛ موجودی، پرداخت‌ها، پیگیری‌ها، attention و ارتباط Reminderها.
+- Domain: `domain/calendar.ts` و `domain/search.ts`.
+- Shared UI: `components/layout/Overlays.tsx` و `components/forms/*`.
+
+**محدودیت:** این inventory در سطح صفحه و فرم‌های مشاهده‌شده است؛ ادعای فهرست کامل همه callsiteهای ۱۶۱ فایل یا شمارش تمام queryها ندارد. برای بستن ممیزی باید خروجی AST روی SHA جاری بازاجرا و هر read/write با این فهرست تطبیق داده شود.
+
 ## 5. کارهای اجرایی مرحله دوم
 ### 2.1 — طبقه‌بندی دسترسی‌های پویا
 برای ردیف‌های خروجی AST (با تفکیک callsiteهای تکراری و موارد test-only):
