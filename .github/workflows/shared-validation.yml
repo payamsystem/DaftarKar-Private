@@ -60,11 +60,10 @@ jobs:
 
           cat "$RUNNER_TEMP/changed-files.txt"
 
-          if awk '
-            BEGIN { invalid = 0 }
-            !(/\.md$/ || /^docs\// || /^daftar\/docs\//) { invalid = 1 }
-            END { exit invalid }
-          ' "$RUNNER_TEMP/changed-files.txt"; then
+          node --test daftar/scripts/classify-ci-changes.test.mjs
+          docs_only="$(node daftar/scripts/classify-ci-changes.mjs "$RUNNER_TEMP/changed-files.txt")"
+
+          if [[ "$docs_only" == "true" ]]; then
             git diff --check "$base_sha" "$GITHUB_SHA"
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
             echo "Documentation-only change: whitespace validation only."
