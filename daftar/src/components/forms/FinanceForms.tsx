@@ -538,7 +538,8 @@ export function InstallmentPlanForm({ req, close }: Props<'installment_plan'>) {
     if (Object.keys(errors).length) return;
     run(async () => {
       const input = { ...v, totalAmount: total, reminderOffsetDays: v.reminder };
-      const id = existing ? (await updateInstallmentPlan(existing.id, input), existing.id) : (await createInstallmentPlan(input)).id;
+      if (existing) await updateInstallmentPlan(existing.id, input);
+      else await createInstallmentPlan(input);
       close();
     }, existing ? 'طرح اقساط ویرایش شد' : 'طرح اقساط ایجاد شد و اقساط به‌طور خودکار ساخته شدند');
   }
