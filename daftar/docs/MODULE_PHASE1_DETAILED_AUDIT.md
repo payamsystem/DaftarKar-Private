@@ -49,3 +49,14 @@
 - یافته تازه F2-08: فرم‌های Finance/Work ابتدا موجودیت اصلی را ذخیره می‌کنند و سپس Reminder را در فراخوانی جداگانه می‌نویسند. شکست مرحله دوم می‌تواند partial-save بسازد. جزئیات، callsiteها و تست پیشنهادی در `MODULE_READ_WRITE_MATRIX.md` آمده است.
 
 این وضعیت، بازبینی دستی اولیه callsiteهاست؛ KAN-16 تا اجرای تست‌های جدید و تکمیل تمام exported Service functions و تمام روابط ۳۰ جدول بسته نمی‌شود.
+
+
+## اصلاحیه پس از PR #33 — وضعیت MA-01 تا MA-03 و F2-08/F2-09 (2026-12-13)
+
+وضعیت بازِ ثبت‌شده در بخش‌های قبلی، وضعیت پیش از اصلاح PR #33 است. PR #33 با commit 92e1c8979a4dd1f5ceada42bfb1003aa2fd66691 روی main ادغام شد و Post-merge Run #49146630128 کاملاً سبز است.
+
+- **F2-08 Fixed:** Reminder در عملیات aggregate سطح Service ذخیره می‌شود؛ فرم‌های Finance/Work دیگر entity را در یک commit و Reminder را در commit جداگانه نمی‌نویسند. Transactionهای Reminder و تست‌های rollback/regression اضافه شدند.
+- **F2-09 Fixed:** metadata تعهد در recordObligationPayment داخل transaction ثبت پرداخت خوانده می‌شود؛ pre-read قدیمی خارج transaction حذف شد.
+- **MA-01 Fixed، MA-02 در مسیرهای پرداخت بازبینی‌شده Fixed، MA-03 در مسیرهای طرح اقساط بازبینی‌شده Fixed.**
+- KAN-16 همچنان باز است؛ این اصلاحات جایگزین ممیزی کامل ownership، تمام service commandها، روابط ۳۰ جدول و قراردادهای device/workspace نیستند.
+- هیچ Release یا artifact پلتفرمی تولید نشد.
