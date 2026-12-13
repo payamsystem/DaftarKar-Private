@@ -74,6 +74,9 @@
     "serialize-javascript": "7.1.5",
     "source-map-js": "1.2.2",
     "terser": "5.51.4",
-    "undici": "8.14.1"
+    "undici": "8.14.1",
+    "workbox-build": {
+      "glob": "14.0.6"
+    }
   }
 }
