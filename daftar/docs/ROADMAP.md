@@ -261,3 +261,16 @@
 - [x] PR #31 ادغام شد: React Router به `^7.18.5` و Zod به `^4.6.7` با مسیر سازگاری `zod/v3` ارتقا یافت.
 - [x] Dedicated security validation و post-merge Shared Validation سبز شدند؛ full و production-only `npm audit` هر دو صفر آسیب‌پذیری گزارش کردند.
 - [x] PR #32 ادغام شد؛ typecheck، lint، unit/integration، production build، PWA precache، Browser E2E ۱۸/۱۸ و npm audit کامل موفق شدند. استثنای Workbox به‌صورت scoped override ثبت و برای بازبینی upstream نگهداری می‌شود.
+
+## Checkpoint — اتمیک‌سازی Reminder و پرداخت تعهد (2026-12-13)
+
+- [x] F2-08: انتقال تنظیم Reminder موجودیت‌های مالی و کاری به aggregate service commands؛ حذف write دوم Reminder از فرم‌ها.
+- [x] transaction-safe کردن setEntityReminder و اتمیک‌سازی read/derive/write در setPlanReminder.
+- [x] افزودن تست‌های rollback، fault injection و regression برای مسیرهای Reminder.
+- [x] F2-09: انتقال خواندن metadata تعهد به داخل transaction ثبت پرداخت در recordObligationPayment.
+- [x] ادغام PR #33 در commit 92e1c8979a4dd1f5ceada42bfb1003aa2fd66691.
+- [x] Post-merge Run #49146630128 سبز؛ typecheck، lint، unit/integration، architecture/database audits، native config و Browser E2E موفق.
+- [ ] تکمیل ماتریس مالکیت write/read و invariants همه ۳۰ جدول؛ KAN-16 تا این مرحله بسته نشود.
+- [ ] بازبینی تمام exported Service commands و callsiteهای غیرمستقیم، به‌ویژه Trash/Reset/Backup و قرارداد device/workspace.
+- [ ] تکمیل بررسی سازگاری Backup format v1 با migrationها و رفتار فایل‌های Backup قدیمی.
+- هیچ Release یا artifact پلتفرمی در این checkpoint تولید نشد.
