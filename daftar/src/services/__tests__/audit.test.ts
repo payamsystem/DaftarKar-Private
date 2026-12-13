@@ -260,6 +260,20 @@ describe('backup restore safety', () => {
     for (const t of DATA_TABLES) expect(await (db[t] as import('dexie').Table).count()).toBeGreaterThanOrEqual(0);
   });
 
+  it('rejects a backup that omits a current table before taking a snapshot or replacing data', async () => {
+    const accountsBefore = await db.accounts.toArray();
+    const raw = JSON.parse(JSON.stringify(await exportBackup()));
+    delete raw.tables.accounts;
+
+    const validated = validateBackup(raw);
+    expect(validated.ok).toBe(false);
+    expect(validated.errors.some((error) => error.includes('accounts'))).toBe(true);
+    await expect(importBackup(validated, 'replace')).rejects.toThrow('پشتیبان معتبر نیست');
+
+    expect(await db.accounts.toArray()).toEqual(accountsBefore);
+    expect(await db.snapshots.count()).toBe(0);
+  });
+
   it('replace with a backup that has no settings re-creates settings without duplicate categories', async () => {
     const b = JSON.parse(JSON.stringify(await exportBackup()));
     b.tables.app_settings = [];
