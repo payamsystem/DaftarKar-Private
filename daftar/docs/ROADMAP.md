@@ -1,13 +1,13 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت زنده پس از Merge PR #32: HEAD برابر `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ PR باز صفر؛ چهار شاخه قدیمی `security/*` هنوز باقی‌اند؛ GitHub Release صفر؛ آخرین Shared Validation موفق Run #99 / `49140847736` روی همین SHA است.
+- وضعیت زنده پس از Merge PR #32: کد مبنای ممیزی `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` (پس از آن فقط commitهای docs-only ثبت شده‌اند)؛ PR باز صفر؛ چهار شاخه قدیمی `security/*` هنوز باقی‌اند؛ GitHub Release صفر؛ آخرین Shared Validation موفق Run #99 / `49140847736` روی همین SHA است.
 - Workflow مشترک `.github/workflows/shared-validation.yml` برای validation کد و workflow مستقل `.github/workflows/dependency-audit.yml` برای npm audit read-only وجود دارند. Run #99 تمام shared checks و ۱۸/۱۸ Browser E2E را سبز کرد؛ هیچ بسته پلتفرمی نساخت.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
 - گزارش ممیزی هویت جاری: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md).
 
-گزارش اجرای مرحله اول و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). مرحله دوم ممیزی داده در حال اجراست؛ طبقه‌بندی اولیه AST، شکاف‌های آزمون بازیابی و تصمیم‌های پیشنهادی device/workspace در [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md) ثبت شده‌اند.
+گزارش اجرای مرحله اول و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). مرحله دوم ممیزی داده در حال اجراست؛ طبقه‌بندی دستی AST، شکاف‌های آزمون بازیابی و تصمیم‌های پیشنهادی device/workspace در [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md) ثبت شده‌اند.
 
 ## 1. قواعد قطعی توسعه و انتشار
 
@@ -32,7 +32,7 @@
 | حوزه | وضعیت واقعی | گام بعد |
 |---|---|---|
 | Git و سیاست شاخه | در API زنده فقط main عادی دیده شد | شاخه دائمی دیگری ایجاد نشود؛ بررسی مجدد فقط در صورت ایجاد شاخه جدید |
-| CI مشترک | `shared-validation.yml` فعال؛ Run #27 `49111112871` با native config validation و ۱۸/۱۸ Browser E2E موفق؛ classifier شش تست موفق؛ docs-only Run #42 `49111712718`، Run #45 `49111831349` و Run #49 `49111919387` روی SHAهای مستنداتی موفق و shared job Skip شدند | مرحله بعد: افزودن platform-only workflows در زمان نیاز؛ حفظ سیاست عدم اجرای buildهای نامرتبط |
+| CI مشترک | `shared-validation.yml` فعال؛ Run #99 `49140847736` روی commit کد `aec21c7e` موفق؛ TypeScript، ESLint، Unit/Integration، architecture/database audit، native config و Browser E2E برابر ۱۸/۱۸ سبز؛ docs-only Run #104 برای مستندات ممیزی در صف اجراست | پس از تکمیل docs-only، ادامه KAN-16؛ حفظ سیاست عدم اجرای buildهای پلتفرمی نامرتبط |
 | Web | Release/Artifact فعلی وجود ندارد؛ shared CI فقط app validation است و ZIP تولید نمی‌کند | بازسازی Web-only workflow، ZIP واحد cPanel از SHA ثابت، تست deploy/refresh/offline/persistence؛ سپس Release مستقل |
 | Windows | Release فعلی وجود ندارد؛ شواهد نصب قبلی تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و سپس تصمیم درباره MSIX |
 | Linux | Release فعلی وجود ندارد؛ نتایج نصب قبلی در گفتگو/اسناد تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و حفظ داده روی توزیع هدف |
