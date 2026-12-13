@@ -1,0 +1,74 @@
+# فهرست مصرف‌کننده‌های UI و Store برای جداول Dexie
+تاریخ ممیزی: 2026-12-13
+مبنای سورس: شاخه `main` در آغاز این ممیزی، commit `343e0b825d159dda3211071dc81c496febe78724`
+وضعیت: ممیزی ایستا از فایل‌های صفحه، فرم، Store، Hook و Domain؛ بدون تغییر runtime.
+
+## 1. روش و دامنه
+- schema از `src/db/db.ts` استخراج شد.
+- ۲۴ جدول کسب‌وکار/داده اصلی در `DATA_TABLES` قرار دارند و توسط `src/store/data.ts` با Dexie `liveQuery` به Zustand منتقل می‌شوند.
+- شش جدول داخلی دیگر عبارت‌اند از `backup_history`، `snapshots`، `sync_state`، `sync_outbox`، `sync_conflicts` و `sync_tombstones`.
+- صفحه‌های اصلی، فرم‌ها، لایه Overlay، Hookهای مشتق و Domainهای مصرف‌کننده به‌صورت ایستا بررسی شدند.
+- «مصرف‌کننده صفحه‌ای» یعنی فایل UI در selector خود مستقیماً جدول را از Store انتخاب کرده یا داده آن را از Hook/Domain مرتبط دریافت می‌کند. این فهرست، فهرست callsiteهای تمام کامپوننت‌های مشترک نیست و نباید به‌عنوان شمارش کامل read queryها تلقی شود.
+- همه مصرف‌های UI محلی‌اند؛ وجود Store/liveQuery به معنی Sync بین دستگاه‌ها نیست.
+
+## 2. مصرف‌کننده‌های صفحه‌ای ۲۴ جدول اصلی
+
+| جدول | صفحه‌ها/مصرف‌کننده‌های UI مشاهده‌شده | مسیرهای مشترک و نکته |
+|---|---|---|
+| `app_settings` | Dashboard، Reminders، FollowUps، Overlays، Settings | از `useSettings` در `store/data.ts` خوانده می‌شود؛ فرم‌های CRM، Finance و Work نیز تنظیمات را برای مقدارهای پیش‌فرض مصرف می‌کنند. |
+| `categories` | AiTools، Ideas، Notes، Customers، GrowthActivities، GrowthDashboard، Transactions، FinanceOverview، Transactions، Categories، Dashboard، CustomerDetail، ProjectDetail، Tasks، Projects، Campaigns، Channels، Forms | گزینه‌های دسته در فرم‌ها از `useCategoryOptions` و صفحات تنظیمات ساخته می‌شوند؛ گزارش‌ها نیز دسته را برای گروه‌بندی مالی مصرف می‌کنند. |
+| `accounts` | Accounts، FinanceOverview، Transactions، Dashboard، CustomerDetail، ProjectDetail، CampaignDetail، FinancialReport | FinanceForms و ViewModals برای انتخاب حساب و نمایش جزئیات نیز آن را می‌خوانند؛ محاسبه موجودی در `useDerived.ts` انجام می‌شود. |
+| `transactions` | Transactions، FinanceOverview، Dashboard، Accounts، CustomerDetail، ProjectDetail، CampaignDetail، AdOverview، CustomersReport، FinancialReport، MarketingReport، Backup | FinanceForms، ViewModals، `useDerived.ts` و Domainهای finance/advertising/reports مصرف‌کننده‌های مشترک‌اند. |
+| `obligations` | Obligations، CustomerDetail، ProjectDetail، FinanceOverview، Dashboard، FinancialReport | FinanceForms و ViewModals برای ویرایش/پرداخت و `useDerived.ts` برای محاسبه مانده‌ها آن را مصرف می‌کنند. |
+| `installment_plans` | Installments، CustomerDetail، ProjectDetail، Obligations، FinanceOverview، Dashboard، FinancialReport | FinanceForms و ViewModals؛ خلاصه طرح در `domain/obligations.ts` ساخته می‌شود. |
+| `installments` | Installments، CustomerDetail، ProjectDetail، Obligations، FinanceOverview، Dashboard، FinancialReport | FinanceForms و ViewModals؛ محاسبه پرداخت‌شده/مانده در `useDerived.ts` و `domain/obligations.ts`. |
+| `customers` | Customers، CustomerDetail، Leads/FollowUps، Dashboard، Tasks، Projects، Notes، Transactions، Campaigns، AdOverview، AdReports، CustomersReport، ProjectDetail | CRM/Finance/Work forms، Comboboxها و Domainهای CRM/Advertising/Reports نیز مصرف‌کننده‌اند. |
+| `leads` | Leads، LeadDetail، FollowUps، Dashboard، Customers، AdOverview، Campaigns، CustomerDetail | CrmForms، Overlay global search/attention و Hookهای پیگیری نیز آن را مصرف می‌کنند. |
+| `interactions` | CustomerDetail، LeadDetail | CrmForms برای ایجاد Interaction؛ CRM service و Trash برای نوشتن/حذف. |
+| `follow_ups` | FollowUps، CustomerDetail، LeadDetail، Leads، Customers، Dashboard، Calendar | CrmForms، `useLiveFollowUps` در `useDerived.ts` و Domainهای CRM/Calendar؛ Reminderهای مرتبط باید جداگانه از جدول reminders ردیابی شوند. |
+| `projects` | Projects، ProjectDetail، Dashboard، Tasks، CustomerDetail، Calendar، Notes، Transactions، Obligations، FinanceOverview، CustomersReport، ProjectsReport | WorkForms، FinanceForms، CRM forms، Domainهای projects/calendar/reports و Hookهای مشتق. |
+| `tasks` | Tasks، ProjectDetail، Dashboard، Calendar، CustomerDetail، Projects، Search Overlay | WorkForms، Domainهای tasks/calendar/search و Trash. |
+| `reminders` | Reminders، Dashboard، Calendar، Overlays | WorkForms، FinanceForms، CrmForms، `useReminderGuard` و Domainهای reminders/calendar/attention؛ اعلان سیستم نیز از Hook مربوط استفاده می‌کند. |
+| `growth_activities` | GrowthActivities، GrowthDashboard، GrowthHistory، GrowthReport، Dashboard، Calendar | MoreForms، Domainهای growth/calendar و Trash. |
+| `growth_occurrences` | GrowthActivities، GrowthDashboard، GrowthHistory، GrowthReport | MoreForms/سرویس Growth برای ثبت occurrence و Trash برای purge تاریخچه. |
+| `growth_goals` | GrowthDashboard | MoreForms و Growth service؛ جدول در داشبورد رشد مصرف مستقیم دارد. |
+| `advertising_channels` | Channels، Campaigns، CampaignDetail، AdOverview، Leads، Customers، LeadDetail، CustomerDetail، MarketingReport، CustomersReport | MoreForms و CrmForms؛ حذف/ویرایش از Marketing service. |
+| `advertising_campaigns` | Campaigns، CampaignDetail، AdOverview، Leads، LeadDetail، Customers، CustomerDetail، MarketingReport | MoreForms، FinanceForms و Domain advertising؛ تراکنش‌ها و CRM به کمپین ارجاع دارند. |
+| `ideas` | Ideas، ProjectDetail/Tasks در مسیرهای تبدیل و پیوند | MoreForms، Domain search و Content service؛ ارتباط Idea به Task/Project/Note باید هنگام Sync حفظ شود. |
+| `ai_tools` | AiTools، Global Search Overlay | MoreForms و Content service؛ دسته‌بندی از categories. |
+| `notes` | Notes، CustomerDetail، ProjectDetail، Global Search Overlay | MoreForms و Content service؛ یادداشت می‌تواند به مشتری، پروژه یا ایده متصل باشد. |
+| `activity_log` | CustomerDetail، LeadDetail، ProjectDetail (Timeline) | ثبت از Base/Domain serviceها؛ Timeline نمایش‌دهنده است. Activity log محلی، جایگزین Audit server-side نیست. |
+| `notification_state` | Overlays (وضعیت خوانده‌شدن اعلان‌ها) | `services/notificationState.ts` write را انجام می‌دهد؛ جدول در Store از DATA_TABLES می‌آید، پس در Backup فعلی هم قرار می‌گیرد. سیاست انتقال بین دستگاه‌ها هنوز باید نهایی شود. |
+
+## 3. شش جدول داخلی
+
+| جدول | مصرف‌کننده مشاهده‌شده | وضعیت |
+|---|---|---|
+| `backup_history` | صفحه Backup و Store | عضو `SYNCED` در `store/data.ts` است، اما عضو `DATA_TABLES` و فایل Backup اصلی نیست؛ فقط تاریخچه محلی عملیات. |
+| `snapshots` | Backup service و صفحه Backup از طریق `listSnapshots`/`restoreSnapshot` | محلی؛ snapshotهای خودکار برای بازیابی، در Store عمومی و Workspace Sync نیست. |
+| `sync_state` | schema و typeهای Sync | consumer عملیاتی UI یا مسیر Sync end-to-end در بررسی فعلی پیدا نشد. |
+| `sync_outbox` | `sync/commands.ts::executeLocalCommand` | فقط helper محلی command؛ سرویس‌های تجاری به آن متصل نیستند و dispatcher/transport مشاهده نشد. |
+| `sync_conflicts` | schema و typeهای Sync | صفحه یا جریان conflict resolution اجرایی مشاهده نشد. |
+| `sync_tombstones` | schema و typeهای Sync | صفحه یا write path تجاری متصل مشاهده نشد؛ hard-deleteهای فعلی به‌صورت خودکار tombstone نمی‌سازند. |
+
+## 4. مسیرهای سراسری و وابستگی‌های مشتق
+- `src/store/data.ts`: همه ۲۴ جدول `DATA_TABLES` و `backup_history` را با `liveQuery(...toArray())` در Zustand بارگذاری می‌کند؛ بنابراین تغییر جدول می‌تواند چند صفحه را هم‌زمان به‌روزرسانی کند.
+- `src/hooks/useDerived.ts`: موجودی حساب، پرداخت اقساط/تعهد، پیگیری‌های زنده، attention و reminder link guard را از چند جدول ترکیب می‌کند.
+- `src/domain/calendar.ts`: از `TablesState` برای ساخت رویدادهای تسک، پروژه، پیگیری، تعهد، قسط، فعالیت رشد و یادآوری استفاده می‌کند.
+- `src/domain/search.ts`: مشتری، سرنخ، پروژه، تسک، تراکنش، ابزار AI و داده‌های متصل را برای جست‌وجوی سراسری به مدل نتایج تبدیل می‌کند.
+- `src/components/layout/Overlays.tsx`: جست‌وجوی سراسری، attention، اعلان‌ها و notification_state را در یک نقطه ترکیب می‌کند.
+- `src/components/forms/*`: فرم‌ها مسیر مهم read-before-write هستند؛ مصرف‌کننده‌ها صرفاً به صفحه‌های فهرست محدود نیستند.
+
+## 5. موارد باز برای تکمیل قطعی
+1. استخراج callsiteهای کامل read/write از تمام ۱۶۱ فایل با AST روی SHA جاری؛ این سند inventory صفحه‌ای است و جایگزین آن نیست.
+2. ثبت مسیر هر فرم و هر عملیات مستقیم در ماتریس مالکیت write؛ به‌ویژه ViewModals، FormHost و helperهای مشترک.
+3. تطبیق دقیق read consumerهای ۳۰ جدول با مرزهای ماژول در `MODULE_BOUNDARIES.md` و `MODULE_DEPENDENCY_GRAPH.md`.
+4. بررسی اینکه بارگذاری کامل هر جدول با `toArray()` در Store برای رشد داده و حجم بزرگ، محدودیت عملکردی ایجاد می‌کند یا نه؛ این موضوع فعلاً ریسک بالقوه است نه باگ اثبات‌شده.
+5. تکمیل سیاست Backup و Sync برای `notification_state` و فیلدهای ترکیبی `app_settings` پیش از طراحی migration.
+
+## 6. معیار پذیرش این inventory
+- هر ۳۰ جدول دقیقاً یک ردیف دارد.
+- مصرف‌کننده‌های UI که مستقیماً در سورس مشاهده شدند نام برده شده‌اند.
+- شش جدول داخلی از ۲۴ جدول اصلی تفکیک شده‌اند.
+- مسیرهای Store/Hook/Domain مشترک جداگانه ثبت شده‌اند.
+- مواردی که هنوز نیازمند AST کامل هستند صریحاً باز مانده‌اند؛ سند ادعای تکمیل نهایی read/write audit نمی‌کند.
