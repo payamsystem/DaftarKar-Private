@@ -6,7 +6,7 @@
 
 دفتر کار ابزارهای مالی، مشتریان، پروژه‌ها، کارها و گزارش‌ها را در یک برنامه گرد هم می‌آورد. برنامه برای استفادهٔ یک نفر طراحی شده، بدون ثبت‌نام باز می‌شود و داده‌های اصلی را به‌صورت محلی نگه می‌دارد.
 
-[![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml)
+[![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml)
 ![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![macOS](https://img.shields.io/badge/macOS-Experimental-f59e0b) ![iOS](https://img.shields.io/badge/iOS-Personal%20Test-f59e0b) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
 
 ## قابلیت‌ها
@@ -25,16 +25,16 @@
 
 | پلتفرم | وضعیت فنی | نکتهٔ مهم |
 |---|---|---|
-| Web / PWA | قابل اجرا و مناسب استقرار روی هاست | بستهٔ استقرار وب یک ZIP واحد |
-| Windows | نصب‌کننده و آزمون برنامهٔ بسته‌بندی‌شده در CI موجود است | نصب برای کاربر فعلی ویندوز |
-| Linux | ساخت AppImage و Debian در CI انجام شده | فایل Release مورد انتظار AppImage |
-| Android | ساخت APK و آزمون Emulator در CI موجود است | انتشار فقط با کلید امضای production |
-| macOS | DMG آزمایشی در Artifactهای CI ساخته می‌شود | تا signing/notarization، Release عمومی ندارد |
-| iOS | ساخت و اجرای Simulator در CI موجود است | تست آیفون واقعی به Xcode و امضای Personal Team نیاز دارد |
+| Web / PWA | سورس برنامه و قابلیت کار آفلاین موجود است | بسته‌بندی ZIP برای cPanel فعلاً فعال نیست |
+| Windows | تنظیمات Tauri و سورس آزمون دسکتاپ باقی است | در حال حاضر CI نصب‌کننده یا Release تولید نمی‌کند |
+| Linux | تنظیمات Tauri و اسکریپت‌های بسته‌بندی باقی است | در حال حاضر Build یا Release فعال نیست |
+| Android | تنظیمات Tauri و سورس آزمون باقی است | Build فعلی APK نداریم؛ امضای production همچنان الزامی است |
+| macOS | تنظیمات Tauri باقی است | Build فعلی DMG نداریم؛ signing و notarization لازم است |
+| iOS | تنظیمات و زیرساخت اولیه Simulator باقی است | Artifact فعلی Simulator یا IPA نداریم؛ امضای دستگاه لازم است |
 
 ## دریافت نسخه‌ها
 
-[صفحهٔ راهنمای دریافت و نصب DaftarKar](site/downloads/index.html) · [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases) · [Artifactهای آزمایشی CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml)
+[صفحهٔ راهنمای دریافت و نصب DaftarKar](site/downloads/index.html) · [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases) · [وضعیت بررسی‌های مشترک CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml)
 
 | پلتفرم | نام فایل |
 |---|---|
@@ -45,7 +45,7 @@
 | macOS | macOS-DaftarKar-vX.Y.Z.dmg |
 | iOS | خروجی Simulator برای CI؛ بستهٔ دستگاه واقعی پس از امضای Xcode |
 
-هر Release فقط **یک فایل اصلی** برای همان پلتفرم دارد؛ checksum و metadata در متن Release درج می‌شوند، نه به‌عنوان دانلودهای جداگانه. توجه: مخزن عمومی است؛ بنابراین فایل‌های Release و Artifactهای CI برای دیگران نیز قابل دریافت خواهند بود. انتشار فقط با ورودی صریح و پس از عبور کنترل‌های لازم انجام می‌شود.
+قاعدهٔ هدف انتشار، یک فایل اصلی برای هر پلتفرم است. در وضعیت فعلی هیچ Release، Tag یا Artifact پلتفرمی در مخزن وجود ندارد. فقط اعتبارسنجی مشترک Linux فعال است و فایل نصب یا Artifact پلتفرمی تولید نمی‌کند. Workflow ساخت هر پلتفرم جداگانه و هنگام آمادگی همان پلتفرم بازسازی خواهد شد.
 
 ## حریم خصوصی و کار آفلاین
 
