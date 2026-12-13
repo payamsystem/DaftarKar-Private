@@ -1,7 +1,7 @@
 # ممیزی مسیرهای خواندن و نوشتن جداول — فاز دوم
 
-- وضعیت: پیش‌نویس ممیزی ایستا؛ بدون تغییر runtime
-- مبنای کد برای بازاجرای AST: شاخه `main` در commit `2158370ae7cf00fbd97a19addd112ff108c81fae`؛ shared validation Run #27 / `49111112871` برای همین SHA موفق شد.
+- وضعیت: طبقه‌بندی دستی AST روی HEAD فعلی تکمیل شده؛ ممیزی جامع ownership و semantics سرویس‌ها هنوز باز است؛ بدون تغییر runtime
+- مبنای فعلی AST: شاخه `main` در commit `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ Shared Validation Run #99 / `49140847736` موفق شد.
 - دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
 - محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
 
@@ -13,7 +13,7 @@
 
 ## بازاجرای ابزار AST روی main — 2026-12-13
 
-در Run #27، ابزار Dexie روی ۱۶۱ فایل TS/TSX و ۳۰ جدول اجرا شد: ۰ متد جدول ناشناخته و ۳۳ دسترسی پویا/ارجاع جدول/ایندکس نیازمند بررسی دستی گزارش شد. فهرست موارد و آمار کامل در `EXECUTION_STAGE_01_2026-12-13.md` ثبت شده است. این نتیجه به معنی تکمیل consumer inventory یا تصویب نهایی مالکیت جدول‌ها نیست؛ ۳۳ مورد باید دستی طبقه‌بندی شوند.
+در Run #99، ابزار Dexie روی ۱۶۱ فایل TS/TSX و ۳۰ جدول اجرا شد. ۳۹ ردیف پویا/ارجاع جدول/ایندکس به‌صورت دستی طبقه‌بندی شدند: ۳۷ مورد production همگی bounded به allowlist/typeهای ثابت و ۲ مورد test-only؛ ۸ متد ناشناخته نیز همگی subscriptionهای تست بودند. جزئیات و شواهد در بخش «بازبینی دستی AST روی HEAD فعلی» همین سند و `EXECUTION_STAGE_02_2026-12-13.md` ثبت شده‌اند. این نتیجه به‌تنهایی به معنی تکمیل تمام معیارهای KAN-16 نیست.
 
 
 این بازبینی، یافته‌های قدیمی را با فایل‌های فعلی `main` تطبیق داد. صرف وجود تست یا transaction به‌تنهایی به معنی فعال بودن Sync نیست.
@@ -159,3 +159,33 @@
 - بنابراین عدد ۳۳ را نباید ۳۳ دسترسی ناامن یا نامحدود تلقی کرد؛ در عین حال ابزار هنوز bounded dynamic access را به‌طور خودکار از dynamic نامحدود تفکیک نمی‌کند. این محدودیت در گزارش حفظ می‌شود تا نتیجه بیش از شواهد ادعا نشود.
 - اجرای Run #290: Shared checks و ممیزی دیتابیس موفق؛ تست‌های واحد، Browser E2E، Web build و ZIP واحد cPanel موفق؛ Windows، Linux و macOS build موفق. iOS Simulator، Android emulator و Release job در همان Run لغو شدند؛ پس این Run تأیید کامل همه پلتفرم‌ها نیست.
 - نتیجه ابزار یک inventory ایستا است، نه اثبات رفتار runtime یا atomicity. بررسی callsiteهای غیرمستقیم، UI consumerها و reset/backup/trash همچنان ادامه دارد.
+
+
+## بازبینی دستی AST روی HEAD فعلی — 2026-12-13
+
+- مبنای دقیق: `main` در commit `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ Shared Validation Run #99 / `49140847736` با نتیجه `success`.
+- ابزار `scripts/audit-database-access.mjs` روی ۱۶۱ فایل TS/TSX و ۳۰ جدول Dexie اجرا شد. ۰ خطای parse و ۰ متد ناشناخته در کد production مشاهده شد.
+- خروجی ابزار ۳۹ ردیف dynamic/table/DB access برای بررسی دستی داشت. این عدد به معنی ۳۹ مسیر unbounded یا ورودی قابل‌کنترل کاربر نیست.
+
+### طبقه‌بندی تمام ۳۹ ردیف
+
+| فایل / محدوده | تعداد ردیف | طبقه‌بندی و شواهد | نتیجه |
+|---|---:|---|---|
+| `services/__tests__/audit.test.ts:260` | ۲ | فقط تست؛ حلقه روی `DATA_TABLES` برای assertion پس از Restore ناموفق | test-only؛ مسیر runtime نیست. |
+| `services/backup.ts` | ۱۴ | `DATA_TABLES` در export/replace/wipe، `UNIQUE_KEYS` در merge، و `Table[]` صریح در transaction؛ همه از فهرست‌های ثابت و typeهای محدودشده می‌آیند. | bounded؛ ورودی نامطمئن نام جدول را انتخاب نمی‌کند. |
+| `services/base.ts:64` | ۱ | `requireRef(table: Table, ...)` یک Dexie Table تایپ‌شده را از caller می‌گیرد؛ سپس `table.get(id)` را اجرا می‌کند. | generic helper؛ انتخاب جدول در callsiteهای کد انجام می‌شود، نه از رشته ورودی کاربر. |
+| `services/finance.ts:54` | ۱ | helper داخلی `ref` یک `Table<T, string>` تایپ‌شده می‌گیرد و به `requireRef` واگذار می‌کند. | generic helper؛ bounded به Tableهای داده‌شده در کد. |
+| `services/trash.ts` | ۱۹ | `table(name)` ورودی `TrashTable` دارد؛ `TrashTable` union بسته ۱۶ نام ثابت است. `REFERENCES` یک map ثابت با کلیدهای `TrashTable` و مقادیر `keyof DaftarDB` است. transaction storeها از همین map و مجموعه ثابت ساخته می‌شوند. | bounded در callsiteهای TypeScript فعلی؛ هیچ index مبتنی بر داده شبکه/کاربر در این مسیر مشاهده نشد. اعتبارسنجی runtime جداگانه برای نام جدول در این ممیزی اضافه نشده است. |
+| `store/data.ts:41` | ۲ | `SYNCED` برابر `[...DATA_TABLES, 'backup_history']` است؛ liveQuery روی همین union ثابت اجرا می‌شود. | bounded؛ جدول آزاد/دلخواه انتخاب نمی‌شود. |
+| **جمع** | **۳۹** | **۳۷ ردیف production + ۲ ردیف test-only** | **۰ مورد unbounded مبتنی بر ورودی کاربر در این ۳۹ ردیف شناسایی شد.** |
+
+### متدهای ناشناخته و نتیجه
+
+- ۸ متد ناشناخته ابزار همگی در `services/__tests__/audit.test.ts` هستند: چهار جفت `subscribe/unsubscribe` برای `app_settings`، `backup_history`، `customers` و `snapshots`. این‌ها Subscriptionهای تست‌اند و هیچ متد ناشناخته‌ای در Service/UI production گزارش نشد.
+- Browser E2E در همین Run: ۱۸/۱۸ موفق؛ TypeScript، ESLint، Unit/Integration، Module Architecture، Database Access و Native Config نیز موفق شدند.
+- نتیجه: مرحله «طبقه‌بندی دستی ردیف‌های AST» بسته شد؛ اما این نتیجه به‌تنهایی معیار پذیرش کامل KAN-16 نیست. بازبینی تمام توابع exportشده Serviceها، تطبیق callsiteهای UI و semantics روابط/حذف/بازیابی باید در ماتریس و بخش‌های بعدی همین ممیزی تکمیل شود.
+
+### محدودیت و اقدام بعدی
+
+- شمارش AST، import graph و typeهای compile-time به‌تنهایی اثبات امنیت runtime نیستند؛ به‌ویژه `TrashTable` در زمان اجرا به union تبدیل نمی‌شود. در حال حاضر مسیرها داخلی‌اند و ورودی خارجی مستقیمی برای انتخاب جدول پیدا نشد؛ اگر API عمومی/پیام remote در آینده این تابع را فراخوانی کند، باید runtime allowlist اضافه شود.
+- هیچ کد runtime، schema، migration، dependency، Release یا artifact پلتفرمی در این بازبینی تغییر نکرد.
