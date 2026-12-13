@@ -337,3 +337,17 @@
 - **MA-03 — Fixed در مسیرهای بررسی‌شده:** `updateInstallmentPlan` و `updateInstallmentDueDate` تغییرات قسط/طرح و `syncPlanReminder` را در transaction مشترک اجرا می‌کنند؛ تست rollback شکست Reminder موجود است.
 
 این یافته‌ها هنوز نیازمند تست‌های جدید و اجرای CI پس از هر اصلاح runtime هستند. در این مرحله فقط مستندات به‌روزرسانی شده‌اند؛ هیچ کد اجرایی تغییر نکرده است.
+
+
+## Checkpoint — PR #33 اتمیک‌سازی Reminder و پرداخت تعهد (2026-12-13)
+
+- [x] F2-08: تنظیم Reminder برای obligation، installment plan، project و task از write دوم در فرم به aggregate command سطح Service منتقل شد.
+- [x] setEntityReminder برای transaction مستقل و nested transaction والد ایمن شد؛ setPlanReminder read/derive/write را در transaction واحد انجام می‌دهد.
+- [x] تست‌های rollback/fault injection و regression برای مسیرهای Reminder اضافه شدند؛ طول عنوان Reminder با محدودیت DB سازگار شد.
+- [x] F2-09: recordObligationPayment metadata تعهد را داخل transaction ثبت پرداخت می‌خواند؛ pre-read بیرون transaction حذف شد.
+- [x] PR #33 با Squash Merge در commit 92e1c8979a4dd1f5ceada42bfb1003aa2fd66691 ادغام شد.
+- [x] Post-merge Shared Validation Run #49146630128 سبز: TypeScript، ESLint، unit/integration، module architecture، database access، native config و Browser E2E.
+- [x] Jira KAN-16 با نتیجه Merge و CI به‌روزرسانی شد.
+- [ ] تکمیل ممیزی ownership و read/write semantics برای تمام ۳۰ جدول و exported service commands؛ KAN-16 باز می‌ماند.
+- [ ] ادامه بررسی Backup format/migrations، device-vs-workspace ownership و سایر مسیرهای recovery.
+- هیچ Release، tag یا artifact پلتفرمی تولید نشد.
