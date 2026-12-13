@@ -2,7 +2,7 @@
 
 > **وضعیت فعلی — 2026-12-13، پس از بازگرداندن CI مشترک:**
 >
-> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD فعلی هنگام ثبت این بخش `397121f00e2da806662709477513b297b2fa762c` است.
+> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD فعلی هنگام ثبت این بخش `4f04e9443bc2fea05352d14057e301d527df32dc` است.
 > - تنها شاخه عادی `main` است؛ Pull Request باز، Tag و GitHub Release در بررسی زنده وجود ندارد.
 > - Workflow مشترک `.github/workflows/shared-validation.yml` بازسازی شده و تنها Workflow فعال فعلی است. این مسیر classifier، typecheck، lint، تست‌های واحد، ممیزی معماری/دیتابیس و Browser E2E را روی Linux اجرا می‌کند؛ هیچ installer یا artifact پلتفرمی نمی‌سازد.
 > - اجرای پایه `49109310621` روی `fb9a514` موفق شد؛ ۱۸ تست Browser E2E از ۱۸ موفق بودند. اجرای تغییر Publisher در `49109543090` نیز موفق شد.
