@@ -1,0 +1,120 @@
+name: Shared Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel a running validation job just because another commit arrived.
+concurrency:
+  group: shared-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  classify:
+    name: Classify changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect documentation-only changes
+        id: classify
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base_sha="$PR_BASE_SHA"
+          else
+            base_sha="$BEFORE_SHA"
+          fi
+
+          # Unknown base, manual dispatch, or first push: fail closed and run checks.
+          if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]] || ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "No trustworthy base commit; full shared validation is required."
+            exit 0
+          fi
+
+          git diff --name-only "$base_sha" "$GITHUB_SHA" > "$RUNNER_TEMP/changed-files.txt"
+
+          if [[ ! -s "$RUNNER_TEMP/changed-files.txt" ]]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Empty diff; fail closed and run full shared validation."
+            exit 0
+          fi
+
+          cat "$RUNNER_TEMP/changed-files.txt"
+
+          if awk '
+            BEGIN { invalid = 0 }
+            !(/\.md$/ || /^docs\// || /^daftar\/docs\//) { invalid = 1 }
+            END { exit invalid }
+          ' "$RUNNER_TEMP/changed-files.txt"; then
+            git diff --check "$base_sha" "$GITHUB_SHA"
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Documentation-only change: whitespace validation only."
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Code, configuration, assets, or workflow changes: run shared checks."
+          fi
+
+  shared-checks:
+    name: Shared code validation
+    needs: classify
+    if: needs.classify.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: daftar
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Unit and integration tests
+        run: npm test
+
+      - name: Module architecture audit
+        run: npm run audit:modules
+        env:
+          MODULE_AUDIT_FAIL_ON_RUNTIME_CYCLE: '1'
+
+      - name: Database access audit
+        run: npm run audit:database
+
+      - name: Install Chromium for browser E2E
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser end-to-end tests
+        run: npm run test:e2e
