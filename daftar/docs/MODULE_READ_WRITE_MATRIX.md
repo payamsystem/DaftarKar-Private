@@ -220,3 +220,15 @@
 - **MA-03 — Fixed در مسیرهای بررسی‌شده:** `updateInstallmentPlan` و `updateInstallmentDueDate` تغییرات قسط/طرح و `syncPlanReminder` را در transaction مشترک اجرا می‌کنند؛ تست rollback شکست Reminder موجود است.
 
 این یافته‌ها هنوز نیازمند تست‌های جدید و اجرای CI پس از هر اصلاح runtime هستند. در این مرحله فقط مستندات به‌روزرسانی شده‌اند؛ هیچ کد اجرایی تغییر نکرده است.
+
+
+## وضعیت نهایی F2-08 و F2-09 پس از PR #33 — 2026-12-13
+
+یادداشت‌های «یافته‌های باز» بالا، snapshot پیش از اصلاح هستند و وضعیت جاری آن‌ها با این بخش جایگزین می‌شود.
+
+- **F2-08 — Fixed در PR #33:** تنظیم Reminder موجودیت‌های تعهد، طرح اقساط، پروژه و تسک به عملیات aggregate سطح Service منتقل شد؛ فرم‌ها دیگر پس از ذخیره موجودیت یک write مستقل Reminder انجام نمی‌دهند. setEntityReminder transaction-safe و قابل استفاده در transaction والد شد؛ setPlanReminder خواندن قسط بعدی و نوشتن Reminder را در transaction مشترک انجام می‌دهد. تست‌های rollback/fault-injection و مسیرهای regression اضافه شدند.
+- **F2-09 — Fixed در PR #33:** recordObligationPayment اکنون metadata تعهد را داخل همان read-write transaction می‌خواند که ثبت پرداخت را پوشش می‌دهد؛ تست regression برای metadata جاری اضافه شد.
+- **MA-01 — Fixed؛ MA-02 — Fixed در مسیرهای پرداخت بازبینی‌شده؛ MA-03 — Fixed در مسیرهای بازبینی‌شده.** برای MA-02 اصلاح F2-09 اکنون pre-read خارج transaction را نیز برطرف کرده است.
+- PR #33 با Squash Merge در commit 92e1c8979a4dd1f5ceada42bfb1003aa2fd66691 روی main ادغام شد. Post-merge Shared Validation Run #49146630128 سبز است: TypeScript، ESLint، unit/integration، module architecture، database access، native config و Browser E2E همگی موفق.
+- این اصلاحات KAN-16 را نمی‌بندند: مالکیت write، تمام exported service commands، روابط و invariants هر ۳۰ جدول، سیاست device/workspace و مسیرهای Backup/Trash/Reset هنوز باید کامل شوند.
+- هیچ Release، tag یا artifact پلتفرمی در این تغییر ساخته نشد.
