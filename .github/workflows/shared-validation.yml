@@ -95,14 +95,26 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      # Keep the coverage provider CI-only and pinned until it is added to the
+      # checked-in lockfile through a dependency update.
+      - name: Install pinned Vitest coverage provider
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund @vitest/coverage-v8@5.1.2
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
       - name: ESLint
         run: npm run lint
 
-      - name: Unit and integration tests
-        run: npm test
+      - name: Unit and integration tests with coverage
+        run: npm run test:coverage
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: ./daftar/coverage/lcov.info
+          disable_search: true
+          fail_ci_if_error: true
 
       - name: Module architecture audit
         run: npm run audit:modules
