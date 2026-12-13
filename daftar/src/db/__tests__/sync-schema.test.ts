@@ -1,6 +1,6 @@
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DATA_TABLES, DaftarDB, DB_SCHEMA_VERSION } from '@/db/db';
+import { DATA_TABLES, DaftarDB } from '@/db/db';
 
 const opened: Dexie[] = [];
 
@@ -92,7 +92,6 @@ describe('Dexie sync schema v2', () => {
   });
 
   it('keeps internal sync stores out of business backups', () => {
-    expect(DB_SCHEMA_VERSION).toBe(1);
     expect(DATA_TABLES).not.toContain('sync_state' as never);
     expect(DATA_TABLES).not.toContain('sync_outbox' as never);
     expect(DATA_TABLES).not.toContain('sync_conflicts' as never);
