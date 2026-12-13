@@ -356,3 +356,9 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Context7 برای Dexie nested transactions و npm audit/fixability استفاده شد.
 - این تغییرات Release ندارند؛ هیچ artifact پلتفرمی تولید نشد.
 - گام بعدی: گزارش مستقل و غیرتغییردهنده npm audit، تحلیل هر advisory، سپس AST کامل write/read callsiteها و قرارداد device/workspace.
+## ممیزی امنیت وابستگی‌ها — آماده‌سازی (2026-12-13)
+
+- Workflow مستقل `.github/workflows/dependency-audit.yml` اضافه شد؛ اجرای دستی و زمان‌بندی ماهانه دارد.
+- خروجی full و production-only را جداگانه گزارش می‌کند؛ `npm audit --fix`، نصب dependency، اجرای install scripts، تغییر lockfile و artifact upload در آن وجود ندارد.
+- اجرای دستی اول هنوز لازم است؛ نتیجه ۲۱ آسیب‌پذیری اولیه تا دریافت گزارش advisoryها قطعی تلقی نمی‌شود.
+- Run #88 / `49122341603` برای Shared Validation تغییر workflow در زمان ثبت pending است.
