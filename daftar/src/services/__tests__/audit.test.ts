@@ -20,7 +20,7 @@ import { convertLeadToCustomer, createCustomer, createFollowUp, createLead } fro
 import { createProject, createTask, setProjectStatus, setTaskStatus, updateProject, updateTask } from '../projects';
 import { completeReminder, setEntityReminder, setPlanReminder } from '../reminders';
 import { createGrowthActivity, resolveGrowthActivity } from '../growth';
-import { exportBackup, importBackup, validateBackup, wipeAllData } from '../backup';
+import { exportBackup, exportBackupJson, importBackup, recordBackupExport, takeSnapshot, validateBackup, wipeAllData } from '../backup';
 import { purge, softDelete, restore, emptyTrash } from '../trash';
 import { ensureDefaults } from '@/db/defaults';
 import { freshDb } from '@/test/helpers';
@@ -560,5 +560,48 @@ describe('atomic recovery batches', () => {
     expect((await db.customers.get(customer.id))?.deletedAt).not.toBeNull();
     expect((await db.transactions.get(transaction.id))?.projectId).toBe(project.id);
     expect((await db.transactions.get(transaction.id))?.customerId).toBe(customer.id);
+  });
+});
+
+
+describe('backup history and snapshot retention', () => {
+  it('records an export only after the caller confirms that saving was initiated', async () => {
+    const { json, fileName, records, size } = await exportBackupJson();
+    expect(JSON.parse(json).app).toBe('daftar-business-manager');
+    expect(size).toBe(new TextEncoder().encode(json).byteLength);
+    expect(await db.backup_history.count()).toBe(0);
+
+    await recordBackupExport(fileName, size, records);
+    const history = await db.backup_history.toArray();
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({ kind: 'export', fileName, size, recordCount: records });
+  });
+
+  it('keeps only the latest three snapshots', async () => {
+    for (let i = 0; i < 4; i++) await takeSnapshot(`snapshot-${i}`);
+    const snapshots = await db.snapshots.orderBy('at').toArray();
+    expect(snapshots).toHaveLength(3);
+    expect(snapshots.map((s) => s.reason)).toEqual(['snapshot-1', 'snapshot-2', 'snapshot-3']);
+  });
+
+  it('rolls back snapshot insertion when pruning an older snapshot fails', async () => {
+    for (let i = 0; i < 3; i++) {
+      await db.snapshots.add({
+        id: `existing-${i}`,
+        at: new Date(Date.UTC(2026, 0, i + 1)).toISOString(),
+        reason: `existing-${i}`,
+        data: '{}',
+      });
+    }
+    const before = await db.snapshots.toArray();
+    const failDelete = () => { throw new Error('forced snapshot prune failure'); };
+    const hook = db.snapshots.hook('deleting');
+    hook.subscribe(failDelete);
+    try {
+      await expect(takeSnapshot('new snapshot')).rejects.toThrow('forced snapshot prune failure');
+    } finally {
+      hook.unsubscribe(failDelete);
+    }
+    expect(await db.snapshots.toArray()).toEqual(before);
   });
 });
