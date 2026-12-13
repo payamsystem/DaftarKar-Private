@@ -2,7 +2,7 @@
 
 > **وضعیت فعلی — 2026-12-13، پس از بازگرداندن CI مشترک:**
 >
-> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD زنده در بازبینی 2026-12-13 برابر `15987afe7e0838c0745db799a0efd0149970f7f3` است؛ Run #57 / `49116890472` روی همین SHA با نتیجه success و مسیر docs-only پایان یافت.
+> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD زنده در بازبینی 2026-12-13 برابر `86c511972745ecb4d5edb467cf5b0e6ac907fcf6` است؛ Run #62 / `49117549675` روی همین SHA با نتیجه success و مسیر docs-only پایان یافت.
 > - تنها شاخه عادی `main` است؛ Pull Request باز، Tag و GitHub Release در بررسی زنده وجود ندارد.
 > - Workflow مشترک `.github/workflows/shared-validation.yml` بازسازی شده و تنها Workflow فعال فعلی است. این مسیر classifier، typecheck، lint، تست‌های واحد، ممیزی معماری/دیتابیس و Browser E2E را روی Linux اجرا می‌کند؛ هیچ installer یا artifact پلتفرمی نمی‌سازد.
 > - اجرای پایه `49109310621` روی `fb9a514` موفق شد؛ ۱۸ تست Browser E2E از ۱۸ موفق بودند. اجرای تغییر Publisher در `49109543090` نیز موفق شد.
@@ -315,3 +315,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - تست‌های موجود backup/restore/rollback/purge مرور شدند؛ شکاف‌های fault-injection برای reset/bootstrap، post-commit history و partial completion در emptyTrash ثبت شدند.
 - ناسازگاری مستندات `app_settings` و `notification_state` ثبت شد؛ هیچ تغییر runtime انجام نشده است.
 - معیار خروج مرحله دوم هنوز کامل نشده: consumer inventory همه ۳۰ جدول و transaction/recovery map باید تکمیل شود. Release ساخته نشده است.
+
+
+## مرحله دوم — inventory مصرف‌کننده‌های UI
+
+- فهرست مصرف‌کننده‌های صفحه‌ای برای ۳۰ جدول ایجاد شد: `daftar/docs/MODULE_UI_CONSUMER_INVENTORY.md`.
+- ۲۴ جدول اصلی از ۶ جدول داخلی تفکیک شدند؛ مسیرهای Store، Hook، Domain، Overlay و Forms نیز ثبت شدند.
+- این inventory هنوز جایگزین AST کامل تمام callsiteهای ۱۶۱ فایل نیست؛ اجرای مجدد ابزار روی HEAD جاری و تطبیق نهایی همچنان باز است.
+- CI docs-only Run #62 موفق است؛ تست کد/Build اجرا نشد.
