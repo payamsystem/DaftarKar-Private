@@ -60,3 +60,11 @@
 - **MA-01 Fixed، MA-02 در مسیرهای پرداخت بازبینی‌شده Fixed، MA-03 در مسیرهای طرح اقساط بازبینی‌شده Fixed.**
 - KAN-16 همچنان باز است؛ این اصلاحات جایگزین ممیزی کامل ownership، تمام service commandها، روابط ۳۰ جدول و قراردادهای device/workspace نیستند.
 - هیچ Release یا artifact پلتفرمی تولید نشد.
+
+
+## اصلاحیه F2-10 — PR #34 ادغام شد (2026-12-13)
+
+- **F2-10 Fixed در main:** PR #34 در commit `d5f799153f8200b96d0674d79c9333e4ef8ebfa8` با Squash Merge ادغام شد.
+- فایل Backup فاقد هر جدول جاری پیش از snapshot و write رد می‌شود؛ آرایه خالی صریح معتبر می‌ماند. تست regression حذف `accounts`، رد import، حفظ داده و عدم ایجاد snapshot را بررسی می‌کند.
+- Shared Validation پیش از merge موفق بود؛ post-merge workflow هنوز باید جداگانه تأیید شود.
+- این اصلاح سازگاری/مهاجرت خودکار فرمت‌های قدیمی را حل نمی‌کند. KAN-16 باز می‌ماند تا تمام ownership، service commands و invariants سی جدول بررسی شوند.
