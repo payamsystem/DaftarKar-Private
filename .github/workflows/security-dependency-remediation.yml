@@ -1,15 +1,15 @@
-name: Remediate Production Dependencies
+name: Remediate Development Dependencies
 
 on:
   push:
-    branches: [security/production-dependencies-clean-2026-12]
+    branches: [security/development-dependencies-2026-12]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: production-dependency-remediation
+  group: development-dependency-remediation
   cancel-in-progress: false
 
 jobs:
@@ -61,6 +61,24 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Verify generated PWA precache manifest
+        shell: bash
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const swPath = path.join('dist', 'sw.js');
+          if (!fs.existsSync(swPath)) throw new Error('Expected dist/sw.js was not generated.');
+          const sw = fs.readFileSync(swPath, 'utf8');
+          if (!sw.includes('precacheAndRoute')) throw new Error('Generated service worker has no precacheAndRoute call.');
+          if (!sw.includes('index.html')) throw new Error('Generated service worker does not precache index.html.');
+          const assets = fs.readdirSync(path.join('dist', 'assets')).filter((name) => /\\.(js|css)$/.test(name));
+          if (assets.length === 0) throw new Error('No built JS/CSS assets found to verify.');
+          const missing = assets.filter((name) => !sw.includes(name));
+          if (missing.length) throw new Error('PWA precache is missing built assets: ' + missing.join(', '));
+          console.log('PWA precache verified: index.html and ' + assets.length + ' JS/CSS assets are included.');
+          NODE
+
       - name: Install Chromium for browser E2E
         run: npx playwright install --with-deps chromium
 
@@ -100,7 +118,10 @@ jobs:
           const production = readReport(process.env.RUNNER_TEMP + '/npm-audit-production.json', 'PRODUCTION');
           const fullReport = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/npm-audit-full.json', 'utf8'));
           for (const [name, vuln] of Object.entries(fullReport.vulnerabilities ?? {})) {
-            console.log('- ' + name + ': severity=' + vuln.severity + '; direct=' + vuln.isDirect + '; range=' + vuln.range);
+            console.log('- ' + name + ': severity=' + vuln.severity + '; direct=' + vuln.isDirect + '; range=' + vuln.range + '; fixAvailable=' + JSON.stringify(vuln.fixAvailable));
+            for (const advisory of (vuln.via ?? []).filter((item) => typeof item === 'object')) {
+              console.log('  advisory: ' + advisory.title + ' | ' + advisory.url);
+            }
           }
           if ((production.total ?? 0) !== 0) {
             console.error('Production dependencies still contain known npm advisories.');
@@ -109,7 +130,7 @@ jobs:
           console.log('Production dependency audit is clean.');
           NODE
 
-      - name: Commit regenerated lockfile to remediation branch
+      - name: Commit regenerated lockfile to development remediation branch
         shell: bash
         run: |
           set -euo pipefail
@@ -121,5 +142,5 @@ jobs:
             exit 0
           fi
           git add daftar/package-lock.json
-          git commit -m "fix(security): regenerate production dependency lockfile"
+          git commit -m "fix(security): regenerate development dependency lockfile"
           git push origin HEAD:security/production-dependencies-2026-12
