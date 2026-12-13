@@ -42,8 +42,13 @@ export async function exportBackupJson(): Promise<{ json: string; fileName: stri
   const json = JSON.stringify(data, null, 1);
   const fileName = backupFileName();
   const records = Object.values(data.counts).reduce((a, b) => a + b, 0);
-  await db().backup_history.add({ id: newId(), at: now(), kind: 'export', fileName, size: json.length, recordCount: records, note: '' });
-  return { json, fileName, records };
+  const size = new TextEncoder().encode(json).byteLength;
+  return { json, fileName, records, size };
+}
+
+/** Records an export only after the platform confirms the save/download was initiated. */
+export async function recordBackupExport(fileName: string, size: number, records: number) {
+  await db().backup_history.add({ id: newId(), at: now(), kind: 'export', fileName, size, recordCount: records, note: '' });
 }
 
 export interface ValidationResult {
@@ -356,9 +361,15 @@ export function parseBackupText(text: string): ValidationResult {
 export async function takeSnapshot(reason: string) {
   const d = db();
   const data = await exportBackup();
-  await d.snapshots.add({ id: newId(), at: now(), reason, data: JSON.stringify(data) });
-  const all = await d.snapshots.orderBy('at').toArray();
-  for (const s of all.slice(0, Math.max(0, all.length - 3))) await d.snapshots.delete(s.id);
+  const serialized = JSON.stringify(data);
+  // Add the new snapshot and prune older ones atomically. A pruning failure must
+  // not leave an over-limit history or partially apply the retention policy.
+  await d.transaction('rw', d.snapshots, async () => {
+    await d.snapshots.add({ id: newId(), at: now(), reason, data: serialized });
+    const all = await d.snapshots.orderBy('at').toArray();
+    const expired = all.slice(0, Math.max(0, all.length - 3));
+    if (expired.length) await d.snapshots.bulkDelete(expired.map((s) => s.id));
+  });
 }
 
 /**
