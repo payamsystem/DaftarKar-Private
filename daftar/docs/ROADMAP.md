@@ -243,3 +243,11 @@
 - [ ] تعیین قرارداد device/workspace برای `app_settings` و `notification_state` پیش از شروع Sync.
 
 این checkpoint Release ندارد؛ artifact پلتفرمی جدیدی تولید نشده است.
+## نقطه کنترل امنیت زنجیره تأمین — آماده‌سازی npm audit (2026-12-13)
+
+- [x] Workflow مستقل read-only برای ممیزی npm ایجاد شد؛ full و production-only را جدا گزارش می‌کند.
+- [x] اجرای زمان‌بندی‌شده ماهانه و اجرای دستی تعریف شد.
+- [x] هیچ dependency، package-lock، Release یا artifactی در این تغییر تغییر نکرد.
+- [ ] اجرای دستی نخست از GitHub Actions و بررسی گزارش کامل advisoryها.
+- [ ] دسته‌بندی یافته‌ها بر اساس production/dev، direct/transitive، شدت، مسیر dependency و fixAvailable.
+- [ ] تهیه برنامه اصلاح حداقلی و اجرای جداگانه تست‌ها؛ بدون `npm audit fix --force` کورکورانه.
