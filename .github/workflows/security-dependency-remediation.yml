@@ -15,7 +15,7 @@ concurrency:
 jobs:
   regenerate-and-validate:
     name: Regenerate lockfile and validate security fixes
-    if: github.ref == 'refs/heads/security/production-dependencies-2026-12'
+    if: github.ref == 'refs/heads/security/development-dependencies-2026-12'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -25,7 +25,7 @@ jobs:
       - name: Checkout remediation branch
         uses: actions/checkout@v4
         with:
-          ref: security/production-dependencies-2026-12
+          ref: security/development-dependencies-2026-12
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
@@ -72,7 +72,7 @@ jobs:
           const sw = fs.readFileSync(swPath, 'utf8');
           if (!sw.includes('precacheAndRoute')) throw new Error('Generated service worker has no precacheAndRoute call.');
           if (!sw.includes('index.html')) throw new Error('Generated service worker does not precache index.html.');
-          const assets = fs.readdirSync(path.join('dist', 'assets')).filter((name) => /\\.(js|css)$/.test(name));
+          const assets = fs.readdirSync(path.join('dist', 'assets')).filter((name) => /\.(js|css)$/.test(name));
           if (assets.length === 0) throw new Error('No built JS/CSS assets found to verify.');
           const missing = assets.filter((name) => !sw.includes(name));
           if (missing.length) throw new Error('PWA precache is missing built assets: ' + missing.join(', '));
@@ -143,4 +143,4 @@ jobs:
           fi
           git add daftar/package-lock.json
           git commit -m "fix(security): regenerate development dependency lockfile"
-          git push origin HEAD:security/production-dependencies-2026-12
+          git push origin HEAD:security/development-dependencies-2026-12
