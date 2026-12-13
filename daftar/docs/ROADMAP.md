@@ -303,8 +303,9 @@
 - [x] رفتار validator ثبت شد: format/schema آینده رد می‌شود؛ نبود schemaVersion فعلاً با Warning پذیرفته می‌شود؛ جدول غایب رد می‌شود؛ Zod فیلد ناشناخته را strip می‌کند.
 - [x] محدودیت تاریخچه: از تاریخچه قابل‌مشاهده این مخزن fixture معتبر برای Backupهای قدیمی به دست نیامد؛ بنابراین migration حدسی یا پرکردن جدول غایب اجرا نمی‌شود.
 - [x] گزارش تفصیلی در `BACKUP_COMPATIBILITY_AUDIT_2026-12-14.md` ثبت شد.
-- [ ] تغییر نام ثابت به `BACKUP_SCHEMA_VERSION` بدون تغییر مقدار و بدون دست‌کاری Dexie versions.
-- [ ] افزودن تست قرارداد نسخه و migration؛ هر migration واقعی فقط پس از تهیه fixture معتبر از Backup منتشرشده.
+- [x] تغییر نام ثابت به `BACKUP_SCHEMA_VERSION` با حفظ مقدار 1 و بدون دست‌کاری Dexie versions؛ پیاده‌سازی روی شاخه PR #35، CI در انتظار است.
+- [x] افزودن تست استقلال نسخه Backup از Dexie (Backup schema=1 در برابر Dexie=2) و تثبیت رفتار legacy بدون schemaVersion؛ CI در انتظار است.
+- [ ] افزودن migration واقعی فقط پس از تهیه fixture معتبر از Backup منتشرشده.
 - [ ] حفظ fail-closed رفتار F2-10 و اثبات عدم snapshot/write در همه مسیرهای رد.
 - [ ] ادامه ممیزی KAN-16 برای ownership و invariants همه ۳۰ جدول.
 
