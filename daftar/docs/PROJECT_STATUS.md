@@ -334,3 +334,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - این تأیید مربوط به CI مشترک است و به‌معنی build/release تازه برای Windows/Android/iOS/macOS/Linux نیست.
 - هیچ Release یا artifact جدیدی ایجاد نشد.
 - مرحله دوم همچنان باز است: AST کامل، transaction/recovery map سایر عملیات Backup/Trash، و قرارداد device/workspace هنوز باید تکمیل شوند.
+
+## اصلاحیه وضعیت زنده — ممیزی Restore و Empty Trash (2026-12-13)
+
+- دو شکاف اتمیک بودن در importBackup و emptyTrash شناسایی و اصلاح کد آن‌ها روی main ثبت شد.
+- Restore اکنون جایگزینی/ادغام داده‌ها، بازسازی defaults و ثبت backup_history را در یک transaction انجام می‌دهد؛ snapshot حفاظتی پیش از Restore مستقل باقی می‌ماند.
+- خالی‌کردن سطل بازیافت اکنون یک batch اتمیک است؛ خطای هر purge داخلی باید کل عملیات و تغییرات FK قبلی را rollback کند.
+- دو fault-injection test به audit.test.ts افزوده شد؛ تست‌ها هنوز در انتظار نتیجه CI هستند.
+- Run #75 / 49120544930 روی SHA dd1a35c705514ff18fc9902228d3aa15da4f0446 در آخرین بررسی pending بود؛ تا دریافت نتیجه نباید این تغییرات را تأییدشده دانست.
+- مستندات فنی Dexie 4.4.6 از طریق Context7 بررسی شد؛ nested transaction باید از نظر mode و مجموعه storeها با parent سازگار باشد و خطای فرزند parent را abort می‌کند.
+- Release/artifact جدیدی ساخته نشد؛ این مرحله تغییر داخلی داده و recovery است.
+- ادامه کار: نتیجه CI، سپس audit مربوط به exportBackupJson/snapshot retention/history، بعد AST کامل و تصمیم‌های Backup برای notification_state و app_settings.
