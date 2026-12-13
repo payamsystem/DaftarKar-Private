@@ -32,7 +32,7 @@ jobs:
       - name: Regenerate lockfile and install dependencies
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ci
+          npm ci --ignore-scripts
       - name: Verify cross-spawn can launch Node on Windows
         shell: pwsh
         run: |
