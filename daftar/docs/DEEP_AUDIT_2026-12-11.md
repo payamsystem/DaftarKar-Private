@@ -44,8 +44,8 @@
 ## 3. DB schema و Backup
 
 - Dexie schema در `db.ts` نسخهٔ 1 و 2 دارد؛ نسخهٔ 2 جداول Sync را اضافه کرده و نسخهٔ 1 نباید بازنویسی شود.
-- ثابت `DB_SCHEMA_VERSION = 1` در همان فایل توسط `services/backup.ts` برای فیلد `schemaVersion` فایل پشتیبان استفاده می‌شود؛ این ثابت در عمل نسخهٔ فرمت Backup است، نه شمارهٔ migration داخلی Dexie.
-- بنابراین اختلاف عدد 1 با Dexie version 2 به‌تنهایی باگ migration اثبات‌شده نیست؛ اما نام `DB_SCHEMA_VERSION` مبهم است و باید در تغییر مستقل و همراه تست سازگاری به نامی مانند `BACKUP_SCHEMA_VERSION` تبدیل یا صریحاً مستند شود.
+- در snapshot تاریخی این ممیزی، ثابت `DB_SCHEMA_VERSION = 1` در `db.ts` برای فیلد `schemaVersion` فایل Backup استفاده می‌شد؛ این ثابت شماره migration داخلی Dexie نبود.
+- اصلاحیه 2026-12-14: در شاخه PR #35 ثابت به `BACKUP_SCHEMA_VERSION = 1` در `services/backup.ts` منتقل شد؛ Dexie versions 1 و 2 مستقل باقی ماندند. تست قراردادی این جدایی در انتظار CI است.
 - `DATA_TABLES` داده‌های کسب‌وکار و `notification_state` را برای Backup/reset فهرست می‌کند؛ جدول‌های Sync، `backup_history` و `snapshots` در آن نیستند.
 - در ماتریس موجودیت‌ها، `notification_state` Device Local طبقه‌بندی شده است؛ حضور آن در Backup محلی لزوماً به‌معنی Workspace Sync نیست و این دو سیاست باید جدا بمانند.
 
