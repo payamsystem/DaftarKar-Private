@@ -1,9 +1,9 @@
 # راهنمای کاربری نسخه لینوکس دفتر کار
 
-> وضعیت در 2026-12-12: هدف ساخت AppImage و Debian است؛ وضعیت آخرین Run باید از GitHub Actions تأیید شود.
+ > وضعیت زنده در 2026-12-13: پس از پاک‌سازی مخزن، AppImage/DEB یا Release فعلی وجود ندارد و Workflow ساخت Linux هنوز بازسازی نشده است.
 
 ## نصب و شروع
-برای Debian/Ubuntu: sudo apt install ./Daftar*.deb. برای AppImage: chmod +x فایل و سپس اجرا. در صورت خطا، وابستگی‌های WebKitGTK و FUSE را بررسی کنید.
+در حال حاضر بسته نصب Linux در Releases یا Actions artifacts موجود نیست. پس از انتشار نسخه تأییدشده، برای Debian/Ubuntu از بسته DEB و برای AppImage پس از chmod +x اجرا کنید. در صورت خطا، وابستگی‌های WebKitGTK و FUSE را بررسی کنید.
 
 ## داده‌ها و حریم خصوصی
 داده محلی است؛ محل دقیق را پیش از پاک‌سازی پروفایل حدس نزنید. پیش از حذف یا نصب مجدد Backup بگیرید.
@@ -20,4 +20,4 @@
 - فایل Backup حاوی اطلاعات کسب‌وکار است؛ محرمانه نگهش دارید.
 
 ## محدودیت‌ها
-تنظیم Linux در src-tauri/tauri.linux.conf.json است. CI ساخت، کنترل فایل و smoke test نصب Debian را انجام می‌دهد. سازگاری Ubuntu با همه توزیع‌ها تضمین نمی‌شود.
+تنظیم Linux در src-tauri/tauri.linux.conf.json است. Workflow مشترک فعلی ساخت Linux یا smoke test نصب Debian را اجرا نمی‌کند. سازگاری Ubuntu با همه توزیع‌ها تضمین نمی‌شود.
