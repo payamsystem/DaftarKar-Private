@@ -1,11 +1,13 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت Git فعلی در snapshot 2026-12-13: فقط شاخه عادی `main`؛ HEAD برابر `073ccfa871cb502b879b0f29b44989ab919346e4`؛ Tag و Release وجود ندارد. Workflow مشترک بازسازی شده و Runهای جدید ثبت شده‌اند.
+- وضعیت Git فعلی در snapshot 2026-12-13: فقط شاخه عادی `main`؛ HEAD برابر `2c81cef87b0f37cf5f8870320d1bdd0259fd2abe`؛ Tag و Release وجود ندارد. Workflow مشترک بازسازی شده و Runهای جدید ثبت شده‌اند.
 - تنها Workflow فعال `.github/workflows/shared-validation.yml` است؛ classifier و shared validation روی Linux اجرا می‌شوند. این Workflow هیچ بسته پلتفرمی نمی‌سازد. Workflowهای مستقل build/release هنوز وجود ندارند.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
 - گزارش ممیزی هویت جاری: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md).
+
+گزارش اجرای مرحله اول، نتایج CI و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md).
 
 ## 1. قواعد قطعی توسعه و انتشار
 
@@ -30,7 +32,7 @@
 | حوزه | وضعیت واقعی | گام بعد |
 |---|---|---|
 | Git و سیاست شاخه | در API زنده فقط main عادی دیده شد | شاخه دائمی دیگری ایجاد نشود؛ بررسی مجدد فقط در صورت ایجاد شاخه جدید |
-| CI مشترک | `shared-validation.yml` فعال؛ Runهای `49109310621`، `49109543090` و `49109829485` موفق؛ ۱۸/۱۸ Browser E2E و ۴/۴ classifier tests موفق | تکمیل راستی‌آزمایی docs-only روی HEAD جدید؛ افزودن native config validation؛ سپس ساخت workflowهای مستقل هر پلتفرم |
+| CI مشترک | `shared-validation.yml` فعال؛ Run #27 `49111112871` با native config validation و ۱۸/۱۸ Browser E2E موفق؛ classifier شش تست موفق؛ docs-only Run #42 `49111712718` روی HEAD فعلی موفق و shared job Skip شد | مرحله بعد: افزودن platform-only workflows در زمان نیاز؛ حفظ سیاست عدم اجرای buildهای نامرتبط |
 | Web | Release/Artifact فعلی وجود ندارد؛ shared CI فقط app validation است و ZIP تولید نمی‌کند | بازسازی Web-only workflow، ZIP واحد cPanel از SHA ثابت، تست deploy/refresh/offline/persistence؛ سپس Release مستقل |
 | Windows | Release فعلی وجود ندارد؛ شواهد نصب قبلی تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و سپس تصمیم درباره MSIX |
 | Linux | Release فعلی وجود ندارد؛ نتایج نصب قبلی در گفتگو/اسناد تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و حفظ داده روی توزیع هدف |
