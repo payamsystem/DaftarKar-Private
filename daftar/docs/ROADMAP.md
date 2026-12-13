@@ -208,3 +208,13 @@
 ## ممیزی هویت و دامنه — 2026-12-13
 
 گزارش مسیرها، شواهد تاریخی، وضعیت شاخه‌های باقی‌مانده و تصمیم‌های عدم حذف بدون بررسی در [گزارش ممیزی هویت و دامنه](IDENTITY_DOMAIN_AUDIT_2026-12-13.md) ثبت شده است. این گزارش بر فایل‌های فعلی main و تاریخچه قابل‌مشاهده متکی است؛ جست‌وجوی ایندکس GitHub به‌تنهایی مرجع قطعی نیست.
+
+
+## نقطه کنترل مرحله دوم — اصلاح Reset تأییدشده در CI (2026-12-13)
+
+- Reset اکنون پاک‌سازی داده‌ها و بازسازی defaults را در یک transaction انجام می‌دهد؛ snapshot پیش از transaction destructive تهیه می‌شود.
+- تست‌های موفقیت Reset و rollback در شکست بازسازی defaults اضافه شدند.
+- خطاهای TypeScript در commit بعدی اصلاح شدند.
+- Run #69 روی SHA `6c32903be2c4f4dc4f09ac1155aaf7ae3ed9d863` سبز شد؛ typecheck، lint، unit/integration، auditهای معماری و دیتابیس، native configuration و Browser E2E موفق‌اند.
+- این نقطه کنترل Release ندارد؛ هیچ artifact پلتفرمی تولید نشد.
+- کارهای باقی‌مانده مرحله دوم: AST کامل تمام callsiteها، ممیزی transaction/recovery برای import/restore/trash، و تصمیم نهایی device-local/workspace در settings و notification state.
