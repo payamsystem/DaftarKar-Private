@@ -40,6 +40,7 @@ import type { SyncConflict, SyncOutboxOperation, SyncState, SyncTombstone } from
  *
  * Migrations: add a new `this.version(n).stores({...}).upgrade(tx => …)` block —
  * never edit an existing version once released.
+ * Backup schema versioning is separate and lives in services/backup.ts.
  */
 export class DaftarDB extends Dexie {
   app_settings!: Table<AppSettings, string>;
@@ -146,7 +147,6 @@ export const DATA_TABLES = [
 
 export type DataTableName = (typeof DATA_TABLES)[number];
 
-export const DB_SCHEMA_VERSION = 1;
 
 export type AppMode = 'real' | 'demo';
 const MODE_KEY = 'daftar.mode';
