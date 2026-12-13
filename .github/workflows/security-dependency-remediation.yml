@@ -13,6 +13,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  windows-cross-spawn-smoke:
+    name: Windows cross-spawn compatibility smoke
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: daftar
+    steps:
+      - name: Checkout development remediation branch
+        uses: actions/checkout@v4
+        with:
+          ref: security/development-dependencies-2026-12
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate lockfile and install dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+      - name: Verify cross-spawn can launch Node on Windows
+        shell: pwsh
+        run: |
+          node -e "const spawn = require('cross-spawn'); const result = spawn.sync(process.execPath, ['-e', 'process.exit(0)'], { encoding: 'utf8' }); if (result.error) throw result.error; if (result.status !== 0) throw new Error('cross-spawn exited with status ' + result.status); console.log('cross-spawn ' + require('cross-spawn/package.json').version + ' launched Node successfully on Windows.');"
+
+
   regenerate-and-validate:
     name: Regenerate lockfile and validate security fixes
     if: github.ref == 'refs/heads/security/development-dependencies-2026-12'
