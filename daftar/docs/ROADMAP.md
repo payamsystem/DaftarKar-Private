@@ -47,7 +47,7 @@
 ### مرحله A — تکمیل ممیزی معماری و داده (اولویت فعلی)
 1. ابزار AST در Run #99 روی HEAD `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` برای ۱۶۱ فایل و ۳۰ جدول اجرا شد. هر ۳۹ ردیف dynamic/table/DB access دستی طبقه‌بندی شدند: ۳۷ ردیف production bounded به `DATA_TABLES`، `SYNCED`، `UNIQUE_KEYS`، `TrashTable` و `REFERENCES` یا helperهای Table-typed؛ ۲ ردیف test-only. ۸ متد ناشناخته فقط `subscribe/unsubscribe` در تست‌ها هستند. هیچ مورد unbounded مبتنی بر ورودی کاربر در این مجموعه دیده نشد. این گام طبقه‌بندی بسته است؛ تکمیل call graph، تمام exported Service functions و transaction/recovery semantics همچنان باز است. جزئیات در `MODULE_READ_WRITE_MATRIX.md`.
 2. اتصال هر یک از ۳۰ جدول به selectorهای Store، Domain consumerها، route/page/componentها و actionهای write.
-3. بررسی دقیق reset/backup/trash از نظر atomicity، rollback و recovery.
+3. بررسی دقیق reset/backup/trash از نظر atomicity، rollback و recovery؛ سپس رفع/آزمون دو مرز consistency جدید F2-08 (فرم→Reminder دو مرحله‌ای) و F2-09 (pre-read پرداخت تعهد بیرون transaction).
 4. تعیین تکلیف Backup portability برای `notification_state`.
 5. نهایی‌کردن Essential/Optional، module IDs، data ownership و dependency manifest.
 6. بازبینی همه findings قدیمی در برابر main و مشخص کردن fixed/open برای هر مورد.
