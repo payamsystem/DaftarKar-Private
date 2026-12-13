@@ -386,3 +386,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - اصلاح fail-closed در شاخه fix/reject-incomplete-backups انجام شده: فایل بدون هر جدول جاری validation failure می‌گیرد؛ [] صریح همچنان برای جدول واقعاً خالی پذیرفته می‌شود.
 - تست regression حفظ accounts و عدم ایجاد safety snapshot برای فایل ردشده را بررسی می‌کند.
 - وضعیت تا قبل از CI/merge: در حال اعتبارسنجی؛ main هنوز شامل این اصلاح نیست.
+
+
+## وضعیت زنده — PR #34 و F2-10 (2026-12-13)
+
+- PR #34 با عنوان `fix(backup): reject incomplete backup files` با Squash Merge ادغام شد؛ commit روی main: `d5f799153f8200b96d0674d79c9333e4ef8ebfa8`.
+- F2-10 رفع شد: Backup فاقد هر جدول جاری از `DATA_TABLES` پیش از snapshot/restore رد می‌شود؛ آرایه خالی صریح معتبر است. تست regression حفظ accounts و عدم ایجاد snapshot را بررسی می‌کند.
+- Shared Validation پیش از merge سبز بود؛ post-merge workflow در حال بررسی است.
+- KAN-16 همچنان In Progress است؛ ممیزی ownership و semantics تمام ۳۰ جدول و سازگاری Backup format v1 با migrationها هنوز باز است.
+- هیچ Release، tag یا artifact پلتفرمی ساخته نشد.
