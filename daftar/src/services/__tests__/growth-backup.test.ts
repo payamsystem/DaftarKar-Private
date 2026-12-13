@@ -9,7 +9,7 @@ import { createAccount, createTransaction, deleteTransaction } from '../finance'
 import { createInstallmentPlan, createObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
-import { exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
+import { BACKUP_SCHEMA_VERSION, exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
 import { purge, restore, softDelete } from '../trash';
 import { completeReminder, createReminder, setEntityReminder } from '../reminders';
 import { updateProject } from '../projects';
@@ -153,6 +153,24 @@ describe('recycle bin', () => {
 });
 
 describe('backup', () => {
+  it('uses an explicit backup schema version independent of the Dexie database version', async () => {
+    const backup = await exportBackup();
+    expect(BACKUP_SCHEMA_VERSION).toBe(1);
+    expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
+    expect(db.verno).toBe(2);
+    expect(validateBackup(backup).ok).toBe(true);
+  });
+
+  it('accepts a legacy file without schemaVersion only with a warning and full current table shape', async () => {
+    const legacy = JSON.parse(JSON.stringify(await exportBackup()));
+    delete legacy.schemaVersion;
+    const result = validateBackup(legacy);
+    expect(result.ok).toBe(true);
+    expect(result.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
+
+    delete legacy.tables.notification_state;
+    expect(validateBackup(legacy).ok).toBe(false);
+  });
   it('exports, validates and restores (replace) with identical numbers', async () => {
     await seedDemoData(db, today);
     const accounts = await db.accounts.toArray();
