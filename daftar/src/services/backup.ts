@@ -37,7 +37,7 @@ export function backupFileName(): string {
   return `daftar-backup-${toEnDigits(formatJalaliShort(todayISO())).replace(/\//g, '-')}.json`;
 }
 
-export async function exportBackupJson(): Promise<{ json: string; fileName: string; records: number }> {
+export async function exportBackupJson(): Promise<{ json: string; fileName: string; records: number; size: number }> {
   const data = await exportBackup();
   const json = JSON.stringify(data, null, 1);
   const fileName = backupFileName();
