@@ -1,7 +1,7 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت Git فعلی در snapshot 2026-12-13: فقط شاخه عادی `main`؛ HEAD برابر `4f04e9443bc2fea05352d14057e301d527df32dc`؛ Tag و Release وجود ندارد. Workflow مشترک بازسازی شده و Runهای جدید ثبت شده‌اند.
+- وضعیت Git در snapshot 2026-12-13: فقط شاخه عادی `main`؛ آخرین SHA مستنداتی که docs-only CI روی آن سبز شد `4418ca1fdb568a806f0895b12418b84079b4f7ba` است؛ Tag و Release وجود ندارد.
 - تنها Workflow فعال `.github/workflows/shared-validation.yml` است؛ classifier و shared validation روی Linux اجرا می‌شوند. این Workflow هیچ بسته پلتفرمی نمی‌سازد. Workflowهای مستقل build/release هنوز وجود ندارند.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
@@ -32,7 +32,7 @@
 | حوزه | وضعیت واقعی | گام بعد |
 |---|---|---|
 | Git و سیاست شاخه | در API زنده فقط main عادی دیده شد | شاخه دائمی دیگری ایجاد نشود؛ بررسی مجدد فقط در صورت ایجاد شاخه جدید |
-| CI مشترک | `shared-validation.yml` فعال؛ Run #27 `49111112871` با native config validation و ۱۸/۱۸ Browser E2E موفق؛ classifier شش تست موفق؛ docs-only Run #42 `49111712718` و Run #45 `49111831349` روی HEADهای مستنداتی موفق و shared job Skip شدند | مرحله بعد: افزودن platform-only workflows در زمان نیاز؛ حفظ سیاست عدم اجرای buildهای نامرتبط |
+| CI مشترک | `shared-validation.yml` فعال؛ Run #27 `49111112871` با native config validation و ۱۸/۱۸ Browser E2E موفق؛ classifier شش تست موفق؛ docs-only Run #42 `49111712718`، Run #45 `49111831349` و Run #49 `49111919387` روی SHAهای مستنداتی موفق و shared job Skip شدند | مرحله بعد: افزودن platform-only workflows در زمان نیاز؛ حفظ سیاست عدم اجرای buildهای نامرتبط |
 | Web | Release/Artifact فعلی وجود ندارد؛ shared CI فقط app validation است و ZIP تولید نمی‌کند | بازسازی Web-only workflow، ZIP واحد cPanel از SHA ثابت، تست deploy/refresh/offline/persistence؛ سپس Release مستقل |
 | Windows | Release فعلی وجود ندارد؛ شواهد نصب قبلی تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و سپس تصمیم درباره MSIX |
 | Linux | Release فعلی وجود ندارد؛ نتایج نصب قبلی در گفتگو/اسناد تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و حفظ داده روی توزیع هدف |
