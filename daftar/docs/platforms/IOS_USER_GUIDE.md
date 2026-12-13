@@ -1,6 +1,6 @@
 # راهنمای کاربری iOS — DaftarKar
 
-> وضعیت: CI ساخت و اجرای iOS Simulator را تأیید می‌کند. این Artifact شبیه‌ساز روی iPhone واقعی نصب نمی‌شود. برای تست شخصی روی گوشی، باید برنامه با Xcode برای دستگاه واقعی امضا شود.
+ > وضعیت زنده در 2026-12-13: پس از پاک‌سازی مخزن، Artifact فعلی Simulator یا IPA وجود ندارد و Workflow ساخت iOS هنوز بازسازی نشده است. خروجی Simulator در صورت تولید روی iPhone واقعی نصب نمی‌شود. برای تست شخصی روی گوشی، برنامه باید با Xcode امضا شود.
 
 ## تست روی iPhone شخصی بدون عضویت پولی Apple Developer
 
@@ -32,8 +32,8 @@ npm run tauri -- ios build --export-method debugging
 
 خروجی فقط در صورت موفقیت امضای Xcode و provisioning برای دستگاه قابل نصب است. مسیر دقیق فایل تولیدشده را از خروجی build و Organizer در Xcode بررسی کن؛ نام یا مسیر IPA را حدس نزن.
 
-## دریافت Artifact شبیه‌ساز CI
-Artifact با نام daftar-ios-simulator صرفاً برای iOS Simulator است. آن را به‌عنوان IPA آیفون نصب نکن.
+## وضعیت Artifact شبیه‌ساز CI
+در حال حاضر Artifact با نام daftar-ios-simulator در مخزن موجود نیست. اگر در آینده تولید شد، صرفاً برای iOS Simulator خواهد بود و نباید به‌عنوان IPA آیفون نصب شود.
 
 ## داده‌ها
 - داده‌های نصب‌های مختلف خودکار همگام نمی‌شوند.
