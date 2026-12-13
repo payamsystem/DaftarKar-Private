@@ -4,7 +4,8 @@ import { addDays, todayISO } from '@/lib/dates';
 import { freshDb } from '@/test/helpers';
 import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote, updateAiTool, updateIdea, updateNote } from '../content';
 import { createInstallmentPlan, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
-import { createProject } from '../projects';
+import { createProject, createTask, updateProject } from '../projects';
+import { createObligation, createInstallmentPlan } from '../obligations';
 import { createTransaction } from '../finance';
 import { createCategory, deleteCategory } from '../settings';
 import { createGrowthActivity, updateGrowthActivity } from '../growth';
@@ -140,6 +141,54 @@ describe('installment schedule and payment transactions', () => {
   });
 });
 
+
+describe('entity and reminder aggregate transactions', () => {
+  it('rolls back obligation creation when its reminder cannot be created', async () => {
+    db.reminders.hook('creating', () => { throw new Error('injected reminder create failure'); });
+    await expect(createObligation({
+      direction: 'receivable', counterpartyName: 'مشتری', amount: 1000, dueDate: date(3), reminderOffsetDays: 1,
+    })).rejects.toThrow('injected reminder create failure');
+    expect(await db.obligations.count()).toBe(0);
+    expect(await db.reminders.count()).toBe(0);
+  });
+
+  it('rolls back installment-plan creation and generated installments when reminder creation fails', async () => {
+    db.reminders.hook('creating', () => { throw new Error('injected reminder create failure'); });
+    await expect(createInstallmentPlan({
+      direction: 'payable', title: 'طرح آزمایشی', counterpartyName: 'فروشنده',
+      totalAmount: 200, count: 2, firstDueDate: date(5), recurrence: 'weekly', reminderOffsetDays: 1,
+    })).rejects.toThrow('injected reminder create failure');
+    expect(await db.installment_plans.count()).toBe(0);
+    expect(await db.installments.count()).toBe(0);
+    expect(await db.reminders.count()).toBe(0);
+  });
+
+  it('rolls back project creation when its reminder cannot be created', async () => {
+    db.reminders.hook('creating', () => { throw new Error('injected reminder create failure'); });
+    await expect(createProject({ name: 'پروژه آزمایشی', deadline: date(3), reminderOffsetDays: 1 }))
+      .rejects.toThrow('injected reminder create failure');
+    expect(await db.projects.count()).toBe(0);
+    expect(await db.reminders.count()).toBe(0);
+    expect(await db.activity_log.count()).toBe(0);
+  });
+
+  it('rolls back task creation when its reminder cannot be created', async () => {
+    db.reminders.hook('creating', () => { throw new Error('injected reminder create failure'); });
+    await expect(createTask({ title: 'تسک آزمایشی', dueDate: date(3), reminderOffsetDays: 1 }))
+      .rejects.toThrow('injected reminder create failure');
+    expect(await db.tasks.count()).toBe(0);
+    expect(await db.reminders.count()).toBe(0);
+  });
+
+  it('rolls back an entity update when updating its existing reminder fails', async () => {
+    const project = await createProject({ name: 'نام اولیه', deadline: date(3), reminderOffsetDays: 1 });
+    db.reminders.hook('updating', () => { throw new Error('injected reminder update failure'); });
+    await expect(updateProject(project.id, { name: 'نام جدید', deadline: date(4), reminderOffsetDays: 2 }))
+      .rejects.toThrow('injected reminder update failure');
+    expect((await db.projects.get(project.id))?.name).toBe('نام اولیه');
+    expect((await db.reminders.toArray())[0]?.offsetDays).toBe(1);
+  });
+});
 
 describe('reference validation write transactions', () => {
   it('serializes Idea creation against category deletion', async () => {
