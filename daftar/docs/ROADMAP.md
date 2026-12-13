@@ -231,3 +231,15 @@
 - [ ] ادامه AST audit و transaction/recovery map تمام ۳۰ جدول.
 
 این checkpoint Release ندارد؛ artifact قابل توزیع تولید نشده است.
+## نقطه کنترل مرحله دوم — Backup و Snapshot و CI نهایی (2026-12-13)
+
+- [x] تأخیر ثبت `backup_history` تا پس از اعلام موفقیت آغاز ذخیره/دانلود.
+- [x] اتمیک‌سازی افزودن Snapshot و prune با حفظ سه نسخه اخیر.
+- [x] تست عدم ثبت تاریخچه پیش از save، سقف سه Snapshot و rollback در شکست prune.
+- [x] Run #83 روی SHA `1a12a47f8278870d367bbb2bb3a5b9ffc7e62821` سبز شد؛ تمام shared validation و Browser E2E موفق‌اند.
+- [ ] اجرای npm audit مستقل با خروجی JSON و تحلیل advisoryهای گزارش اولیه ۲۱ آسیب‌پذیری؛ هیچ `npm audit fix` کورکورانه اجرا نشود.
+- [ ] بررسی Backup format version 1 در برابر schema migration و backupهای قدیمی.
+- [ ] تکمیل AST audit و transaction/recovery map تمام ۳۰ جدول.
+- [ ] تعیین قرارداد device/workspace برای `app_settings` و `notification_state` پیش از شروع Sync.
+
+این checkpoint Release ندارد؛ artifact پلتفرمی جدیدی تولید نشده است.
