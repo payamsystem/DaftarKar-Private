@@ -1,18 +1,18 @@
 # راهنمای توسعه و برنامه‌نویسی نسخه ویندوز
 
-> وضعیت در 2026-12-12: نصب‌کننده NSIS نسخه 1.0.0 در GitHub Release منتشر شده؛ نصب، E2E و مسیر داده در CI بررسی شده است.
+ > وضعیت زنده در 2026-12-13: Workflow مشترک فقط روی Linux اجرا می‌شود؛ ساخت installer و packaged-app E2E ویندوز فعلاً خودکار نیست.
 
 ## معماری مشترک
 Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاده می‌کند. منطق مشترک باید در services/domain بماند؛ کد اختصاصی سیستم‌عامل در src/platform و لایه native نگهداری شود.
 
 ## پیش‌نیازها و دستورات
-Node.js 22، npm، Rust stable و toolchain ویندوز/Tauri لازم است. در daftar: npm ci؛ cargo test --manifest-path src-tauri/Cargo.toml؛ npm run desktop:build؛ npm run test:desktop. خروجی NSIS در src-tauri/target/release/bundle/nsis است. CI نصب، میانبرها، E2E، persistence و upgrade را می‌سنجد.
+Node.js 22، npm، Rust stable و toolchain ویندوز/Tauri لازم است. در daftar: npm ci؛ cargo test --manifest-path src-tauri/Cargo.toml؛ npm run desktop:build؛ npm run test:desktop. خروجی NSIS در src-tauri/target/release/bundle/nsis است. این فرمان‌ها ساخت محلی را انجام می‌دهند. Workflow مشترک فعلی نصب، میانبرها، E2E بسته‌بندی‌شده یا upgrade ویندوز را نمی‌سنجد.
 
 ## تنظیمات مرجع
 - نسخه وب/دسکتاپ: daftar/package.json
 - تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
 - تنظیمات پلتفرم: daftar/src-tauri/tauri.conf.json
-- گردش‌کار CI: .github/workflows/daftar.yml
+- گردش‌کار CI: .github/workflows/shared-validation.yml
 
 ## قواعد برنامه‌نویسی
 1. UI مستقیماً جدول‌های Dexie را تغییر ندهد؛ مسیر نوشتن از serviceها عبور کند.
