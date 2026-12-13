@@ -255,3 +255,25 @@
 - workflow با وجود وجود advisoryها می‌تواند گزارش را کامل کند؛ در صورت خطای شبکه/JSON نامعتبر، job fail می‌شود.
 - Workflow هنوز یک بار دستی اجرا نشده است؛ باید از GitHub Actions > Dependency Security Audit > Run workflow اجرا شود. پس از آن log هر دو بخش ALL DEPENDENCIES و PRODUCTION ONLY را برای برنامه اصلاح تحلیل می‌کنیم.
 - تغییر workflow باعث Run #88 / `49122341603` در Shared Validation شد؛ در زمان ثبت این یادداشت pending است. این یک اعتبارسنجی Linux مشترک است و هیچ build پلتفرمی اجرا نمی‌کند.
+## 4.9 نتیجه ممیزی مستقل npm و تحلیل اولیه — 2026-12-13
+
+### اجرای ممیزی
+- Dependency Security Audit، اجرای دستی شماره 1، run id `49122620321` روی SHA `4f8d50d7349e5f5ed6083aaa1703235acec1658e` با conclusion=success تمام شد.
+- گزارش کامل lockfile: 21 package vulnerability entries شامل 1 critical، 5 high، 14 moderate و 1 low.
+- گزارش production-only: 2 مورد high و صفر مورد در severityهای دیگر؛ این دو مورد `react-router` و `zod` هستند. بنابراین 19 مورد دیگر در dependency tree توسعه/ساخت قرار دارند و production-only گزارش نشده‌اند.
+
+### جزئیات Production
+- `react-router@7.18.4` مستقیم و production است. GHSA-2rq8-3rm6-2w8f و GHSA-qhgm-jj2j-75wj در `7.18.5` رفع شده‌اند. مسیرهای برنامه از `createBrowserRouter` در Vite SPA استفاده می‌کنند و React Router Framework SSR را پیکربندی نکرده‌اند؛ بنابراین سناریوی SSR/framework advisories ظاهراً با معماری جاری منطبق نیست، اما package audit همچنان درست آن را affected علامت می‌زند. ارتقای patch به `7.18.5+` پیشنهاد می‌شود.
+- `zod@3.25.76` مستقیم و production است. GHSA-mrhx-c7xc-m3w5 نسخه‌های کمتر از `4.6.6` را affected می‌داند و patch در خط Zod 3 منتشر نشده است. تنها مصرف Zod در `src/services/backupSchema.ts` است؛ تمام آرایه‌های تعریف‌شده در این فایل دارای `.max(...)` هستند.
+- Context7 بررسی کرد که Zod 4 بستهٔ سازگاری API نسخه 3 را با import مسیر `zod/v3` ارائه می‌کند و backport رفع size-cap را نیز دارد. مسیر پیشنهادی برای حفظ API فعلی: ارتقا به `zod@4.6.7+` و استفاده موقت از `zod/v3`، سپس تست تمام backup schemaها و رفتار پیام‌های فارسی.
+- Advisoryهای React Router و Zod از GitHub Advisory Database نیز بررسی شدند. این ارزیابی، وجود آسیب‌پذیری در dependency را از exploitability واقعی در پیکربندی جاری جدا می‌کند؛ هیچ exploit یا compromise در پروژه مشاهده نشده است.
+
+### موارد Dev/Build
+- گزارش full، `cross-spawn` را critical (transitive، Windows command injection advisories)، `vite` و `undici` را high و مجموعه‌ای از ابزارهای ESLint/Vitest/Workbox/glob/minimatch/fast-uri/source-map-js/terser/serialize-javascript را moderate/low گزارش می‌کند.
+- `vite-plugin-pwa` و `workbox-build` در مسیرهای مرتبط با گزارش `glob`/`minimatch` قرار دارند؛ `fixAvailable` برای این زنجیره پیشنهاد `vite-plugin-pwa@1.1.0` با تغییر major نشان می‌دهد و نباید بدون بررسی downgrade/compatibility اعمال شود.
+- برای رفع production advisories و dev-only advisories دو مرحله جدا در نظر گرفته می‌شود؛ از ارتقای انبوه و `npm audit fix --force` پرهیز شود.
+
+### پیگیری
+- Jira Task `KAN-40` با اولویت High ساخته شد: ارتقای React Router و مهاجرت سازگار Zod، بازتولید lockfile با npm، تست schema و CI کامل.
+- هیچ dependency یا lockfile در این مرحله تغییر نکرده است. این یک ممیزی و برنامه remediation است، نه رفع آسیب‌پذیری.
+- هیچ Release یا artifact پلتفرمی ساخته نشد.
