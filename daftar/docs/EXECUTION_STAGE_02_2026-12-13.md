@@ -160,3 +160,25 @@
 - GitHub API محتوای فایل و وضعیت مخزن را تأیید می‌کند، اما اجرای محلی npm scripts یا نصب واقعی دستگاه را جایگزین نمی‌کند.
 - این گزارش ادعای اجرای مجدد ۳۳ مورد AST یا تست recovery را ندارد.
 - وضعیت انتشار عمومی Privacy Policy، مالکیت/منشأ کد موروثی و مجوز نهایی پروژه همچنان نیازمند بررسی مستقل است.
+
+
+## نتیجه اصلاح اتمیک Reset و اعتبارسنجی CI — 2026-12-13
+
+### تغییرات ثبت‌شده روی main
+- در `src/db/defaults.ts` تابع `ensureDefaultsInTransaction(db)` اضافه شد تا ایجاد پیش‌فرض‌ها بدون بازکردن transaction مستقل و در transaction فراخوان قابل اجرا باشد.
+- در `src/services/backup.ts` عملیات `wipeAllData()` اکنون ابتدا snapshot می‌گیرد و سپس پاک‌سازی داده‌ها و بازسازی defaults را در یک transaction انجام می‌دهد؛ در صورت شکست بازسازی defaults، transaction باید پاک‌سازی را rollback کند.
+- در `src/pages/settings/Settings.tsx` فراخوانی جداگانه و تکراری defaults پس از wipe حذف شد.
+- در `src/services/__tests__/audit.test.ts` دو تست اضافه شد: موفقیت Reset همراه snapshot پیش از Reset، و rollback کامل در صورت شکست ساخت settings. Hook تست در `finally` با `unsubscribe` برداشته می‌شود.
+- پس از شکست اولیه Run #67 به‌علت دو import بلااستفاده و پاک‌سازی نادرست Hook، این خطاها اصلاح شدند.
+
+### شواهد اعتبارسنجی
+- Commit کد نهایی این اصلاح: `6c32903be2c4f4dc4f09ac1155aaf7ae3ed9d863`.
+- GitHub Actions Run #69: موفق (success)، دقیقاً روی همین SHA.
+- تمام مراحل Shared code validation موفق شدند: TypeScript typecheck، ESLint، Unit and integration tests، Module architecture audit، Database access audit، Validate native platform configuration و Browser end-to-end tests.
+- نتیجه: اصلاح Reset از نظر مجموعه کنترل‌های CI فعلی سبز است. این نتیجه جای آزمون دستی روی تمام پلتفرم‌ها یا آزمون بازیابی پس از restart روی دستگاه واقعی را نمی‌گیرد.
+- Release یا artifact پلتفرمی ساخته نشد؛ این تغییر نیاز به توزیع نصب‌کننده ندارد.
+
+### موارد باز
+- شکاف‌های دیگر Backup/restore، `emptyTrash`، ثبت `backup_history` و snapshot cleanup در بخش 4.3 همچنان نیازمند بررسی‌اند.
+- AST audit کامل همه callsiteهای ۱۶۱ فایل هنوز انجام نشده است.
+- سیاست نهایی `notification_state` و تفکیک device/workspace در `app_settings` هنوز تصمیم اجرایی و migration-tested ندارد.
