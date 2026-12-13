@@ -66,10 +66,7 @@ npm run desktop:build   # on Windows, with Rust + the Tauri prerequisites instal
 # → src-tauri/target/release/bundle/nsis/دفتر کار_1.0.0_x64-setup.exe
 ```
 
-The GitHub Actions workflow (`.github/workflows/daftar.yml`) builds the installer on `windows-latest`, installs it
-silently, checks the shortcuts and uninstall entry, runs the packaged‑app tests (`desktop-e2e/`: launch, data kept
-after closing/reopening and after re‑installing, backup export + wipe + restore) and uploads
-the Windows installer as the sole `daftar-windows-installer` artifact; the Release asset is renamed to `Windows-DaftarKar-vX.Y.Z.exe`.
+The currently active workflow (`.github/workflows/shared-validation.yml`) runs shared Linux checks only: typecheck, lint, unit tests, architecture/database audits and browser E2E. It does **not** build or upload a Windows installer, run packaged Windows E2E, or publish a Release. The previous Windows workflow records below are historical until a Windows-only workflow is restored.
 
 * **Data** lives in WebView2's IndexedDB inside the user profile:
   `%LOCALAPPDATA%\ir.daftar.desktop\EBWebView\` — never in the install folder, so updates and re‑installs keep it.
@@ -97,8 +94,7 @@ npm run android:collect   # → android-release/Daftar-<version>-android.apk + .
   the app holds no storage permission and no `INTERNET` permission.
 * **Identity and versioning** — `src-tauri/tauri.android.conf.json` overrides the identifier (`ir.daftar.mobile`) and
   version (`1.1.2`) for Android only; the Windows app keeps `ir.daftar.desktop` and `1.0.0` from `tauri.conf.json`.
-* **CI** — `.github/workflows/daftar-android.yml` builds the APK, checks its identity and permissions, and runs
-  `android-e2e/` on an emulator. Windows and Android data are separate; moving between them is done with a backup file.
+* **CI** — the current shared workflow does not build an APK or run Android emulator tests. Android build/signing validation must be restored in a separate, explicitly selected Android workflow. Windows and Android data are separate; moving between them is done with a backup file.
 
 ## Architecture
 
@@ -145,15 +141,15 @@ Shortcuts also work with the Persian keyboard layout.
 
 ## Linux desktop app
 
-The Linux workflow builds AppImage and Debian packages for CI validation. The versioned GitHub Release contains one portable AppImage only: Linux-DaftarKar-vX.Y.Z.AppImage. The Debian package remains a CI validation input, not a second Release installer.
+No Linux-specific build workflow or current Release exists in the cleaned repository. The intended package policy remains one AppImage as the primary Release asset; earlier AppImage/DEB build records are historical, not current artifacts.
 
 ## macOS desktop app
 
-The workflow creates a universal DMG for controlled local testing: macOS-DaftarKar-vX.Y.Z.dmg. The current DMG is not signed with a Developer ID certificate and is not notarized. Do not present it as a generally distributable macOS release until signing and notarization are implemented and verified.
+No macOS build workflow or current DMG artifact exists in the cleaned repository. Any future public macOS Release requires Developer ID signing, Hardened Runtime and notarization.
 
 ## iOS personal-device testing
 
-CI currently builds and launches the iOS Simulator app. The simulator ZIP is not an iPhone IPA. To test on a personal iPhone without public distribution, use a Mac with Xcode, sign in with an Apple ID, select the Xcode Personal Team for automatic signing, and run the generated project on the connected device. A free Personal Team is for personal development/testing and is not an App Store or TestFlight distribution identity. See the iOS user and developer guides in docs/platforms/.
+The current shared CI does not build or launch an iOS Simulator app. The simulator ZIP is not an iPhone IPA; no current iOS artifact or IPA exists. To test on a personal iPhone without public distribution, use a Mac with Xcode, sign in with an Apple ID, select the Xcode Personal Team for automatic signing, and run the generated project on the connected device. A free Personal Team is for personal development/testing and is not an App Store or TestFlight distribution identity. See the iOS user and developer guides in docs/platforms/.
 
 ## Release asset policy
 
