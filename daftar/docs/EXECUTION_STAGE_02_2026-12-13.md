@@ -306,3 +306,34 @@
 
 - شمارش AST، import graph و typeهای compile-time به‌تنهایی اثبات امنیت runtime نیستند؛ به‌ویژه `TrashTable` در زمان اجرا به union تبدیل نمی‌شود. در حال حاضر مسیرها داخلی‌اند و ورودی خارجی مستقیمی برای انتخاب جدول پیدا نشد؛ اگر API عمومی/پیام remote در آینده این تابع را فراخوانی کند، باید runtime allowlist اضافه شود.
 - هیچ کد runtime، schema، migration، dependency، Release یا artifact پلتفرمی در این بازبینی تغییر نکرد.
+
+
+## بازبینی callsiteهای Service و فرم‌ها — یافته‌های باز 2026-12-13
+
+بازبینی دستی توابع و callsiteهای اصلی `obligations.ts`، `finance.ts`، `reminders.ts`، `projects.ts` و فرم‌های `FinanceForms.tsx` و `WorkForms.tsx` دو مرز consistency را برای آزمون و تصمیم اصلاحی ثبت می‌کند. این‌ها یافته‌های race/partial-save هستند، نه آسیب‌پذیری امنیتی اثبات‌شده.
+
+### F2-08 — ذخیره موجودیت و Reminder در دو commit جدا
+
+- `FinanceForms.tsx`: ابتدا `createObligation/updateObligation` یا `createInstallmentPlan/updateInstallmentPlan` اجرا می‌شود؛ سپس `setEntityReminder` یا `setPlanReminder` جداگانه فراخوانی می‌شود.
+- `WorkForms.tsx`: ابتدا `createProject/updateProject` یا `createTask/updateTask` اجرا می‌شود؛ سپس `setEntityReminder` جداگانه اجرا می‌شود.
+- `setEntityReminder` و `setPlanReminder` transaction مشترکی با mutation موجودیت والد ندارند. در صورت شکست Reminder پس از commit موجودیت، فرم می‌تواند خطا نشان دهد در حالی که موجودیت ذخیره شده است؛ retry کاربر می‌تواند عملیات create را تکرار کند.
+- `setPlanReminder` ابتدا اقساط و تراکنش‌ها را برای یافتن قسط بعدی می‌خواند و سپس Reminder را می‌نویسد؛ این read/derive/write نیز یک مرز اتمیک واحد ندارد.
+- schema جدول `reminders` برای `[entityType+entityId]` ایندکس دارد، اما این ایندکس unique نیست؛ بنابراین در رقابت چند writer باید رفتار upsert بررسی شود.
+
+**وضعیت:** باز؛ severity فعلاً Medium (یکپارچگی/تجربه ذخیره، نه دسترسی غیرمجاز). **اقدام:** انتقال تنظیم Reminder به command سطح Service/aggregate یا تعریف رفتار partial-success صریح و idempotent؛ سپس fault-injection تست برای شکست write Reminder و تست retry/double-submit.
+
+### F2-09 — pre-read بیرون transaction در ثبت پرداخت تعهد
+
+- `obligations.ts::recordObligationPayment` ابتدا `d.obligations.get(obligationId)` را بیرون transaction اجرا می‌کند و از همان snapshot، `direction`، `counterpartyName`، `customerId` و `projectId` را برای Transaction می‌سازد.
+- سپس `finance.ts::createTransaction` transaction خودش را باز می‌کند. `TX_TABLES` شامل `obligations` است و validation درون transaction، وجود، جهت، وضعیت و مانده پرداخت را دوباره بررسی می‌کند؛ بنابراین کنترل overpayment و لغو/حذف دوباره انجام می‌شود.
+- با این حال، اگر فیلدهای قابل‌تغییر تعهد بین pre-read و شروع transaction تغییر کنند، metadata تراکنش می‌تواند از snapshot قدیمی باشد، در حالی که validation تعهد جاری را می‌بیند. این یک race محدود در سازگاری اطلاعات مرتبط است.
+
+**وضعیت:** باز؛ severity فعلاً Low/Medium. **اقدام:** ساخت Transaction از تعهدی که داخل همان transaction خوانده شده، یا outer command با scope کامل `TX_TABLES` و nested create؛ افزودن تست race/consistency برای تغییر مشتری/پروژه/طرف حساب بین دو مرحله.
+
+### بازطبقه‌بندی یافته‌های تاریخی MA-01 تا MA-03
+
+- **MA-01 — Fixed در سورس جاری:** `convertIdeaToProject` و `convertIdeaToTask` transaction بیرونی دارند که Idea، مقصد، references، Activity Log و Reminderهای لازم را پوشش می‌دهد؛ تست‌های rollback در `write-path-regressions.test.ts` موجودند.
+- **MA-02 — Partially fixed:** `payInstallment` اکنون transaction بیرونی شامل جداول پرداخت و `reminders` دارد و `syncPlanReminder` را داخل آن اجرا می‌کند. اما `recordObligationPayment` همچنان pre-read بیرون transaction دارد؛ F2-09 ثبت شد.
+- **MA-03 — Fixed در مسیرهای بررسی‌شده:** `updateInstallmentPlan` و `updateInstallmentDueDate` تغییرات قسط/طرح و `syncPlanReminder` را در transaction مشترک اجرا می‌کنند؛ تست rollback شکست Reminder موجود است.
+
+این یافته‌ها هنوز نیازمند تست‌های جدید و اجرای CI پس از هر اصلاح runtime هستند. در این مرحله فقط مستندات به‌روزرسانی شده‌اند؛ هیچ کد اجرایی تغییر نکرده است.
