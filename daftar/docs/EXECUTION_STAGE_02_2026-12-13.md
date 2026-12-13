@@ -360,3 +360,13 @@
 - [x] تست regression اضافه شد که حذف جدول accounts را پیش از snapshot/restore رد می‌کند و حفظ داده را بررسی می‌کند.
 - [ ] اجرای Shared Validation و تأیید تست/Browser E2E پیش از ادغام.
 - این تغییر به format یا schema جدید Backup مهاجرت نمی‌دهد؛ فقط فایل ناقص را fail-closed رد می‌کند. هیچ Release یا artifact پلتفرمی در این checkpoint تولید نشده است.
+
+
+## Checkpoint — PR #34 محافظت از Backup ناقص (2026-12-13)
+
+- [x] Shared Validation پیش از ادغام سبز شد؛ TypeScript، ESLint، unit/integration، module architecture، database access، native config و Browser E2E موفق.
+- [x] PR #34 با Squash Merge در commit `d5f799153f8200b96d0674d79c9333e4ef8ebfa8` ادغام شد.
+- [x] فایل فاقد هر جدول جاری fail-closed رد می‌شود؛ `[]` صریح معتبر است؛ تست regression حفظ داده و عدم snapshot را بررسی می‌کند.
+- [ ] نتیجه post-merge workflow و ثبت آن در این checkpoint.
+- [ ] بررسی مستقل versioned migration و سازگاری Backup format قدیمی؛ این patch migration نیست.
+- KAN-16 همچنان برای ممیزی کامل ۳۰ جدول باز است. هیچ Release، tag یا artifact پلتفرمی تولید نشد.
