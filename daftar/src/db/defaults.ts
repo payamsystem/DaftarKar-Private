@@ -86,67 +86,80 @@ export function defaultSettings(): AppSettings {
   };
 }
 
-/** Creates settings, default categories, channels and starter accounts when the database is empty. Idempotent. */
+/**
+ * Creates settings, default categories, channels and starter accounts when the database is empty.
+ * Opens its own transaction for normal application bootstrap.
+ */
 export async function ensureDefaults(db: DaftarDB): Promise<void> {
   await db.transaction('rw', [db.app_settings, db.categories, db.advertising_channels, db.accounts], async () => {
-    const existing = await db.app_settings.get('app');
-    if (existing) return;
-    const now = new Date().toISOString();
-    const categories: Category[] = [];
-    (Object.keys(DEFAULT_CATEGORIES) as CategoryKind[]).forEach((kind) => {
-      DEFAULT_CATEGORIES[kind].forEach((name, i) => {
-        categories.push({
-          id: newId(),
-          kind,
-          name,
-          color: PALETTE[i % PALETTE.length],
-          order: i,
-          archived: false,
-          createdAt: now,
-          updatedAt: now,
-        });
+    await ensureDefaultsInTransaction(db);
+  });
+}
+
+/**
+ * Performs the defaults initialization inside the caller's active transaction.
+ * The caller must include app_settings, categories, advertising_channels and accounts
+ * in that transaction scope. This is used by destructive reset so clearing data and
+ * recreating a usable empty workspace either both commit or both roll back.
+ */
+export async function ensureDefaultsInTransaction(db: DaftarDB): Promise<void> {
+  const existing = await db.app_settings.get('app');
+  if (existing) return;
+  const now = new Date().toISOString();
+  const categories: Category[] = [];
+  (Object.keys(DEFAULT_CATEGORIES) as CategoryKind[]).forEach((kind) => {
+    DEFAULT_CATEGORIES[kind].forEach((name, i) => {
+      categories.push({
+        id: newId(),
+        kind,
+        name,
+        color: PALETTE[i % PALETTE.length],
+        order: i,
+        archived: false,
+        createdAt: now,
+        updatedAt: now,
       });
     });
-    const channels: AdChannel[] = DEFAULT_CHANNELS.map((name, i) => ({
-      id: newId(),
-      name,
-      color: PALETTE[(i + 3) % PALETTE.length],
-      isActive: true,
-      notes: '',
-      order: i,
-      createdAt: now,
-      updatedAt: now,
-    }));
-    const accounts: Account[] = [
-      { name: 'حساب بانکی اصلی', type: 'bank' as const },
-      { name: 'کیف پول نقدی', type: 'cash' as const },
-    ].map((a, i) => ({
-      id: newId(),
-      ...a,
-      openingBalance: 0,
-      description: '',
-      isActive: true,
-      order: i,
-      createdAt: now,
-      updatedAt: now,
-    }));
-    // Only add what is missing: settings can be absent while categories/channels/accounts exist
-    // (e.g. after restoring a backup without settings) and names are unique.
-    const existingCats = await db.categories.toArray();
-    const catKeys = new Set(existingCats.map((c) => `${c.kind}|${c.name}`));
-    const newCats = categories.filter((c) => !catKeys.has(`${c.kind}|${c.name}`));
-    const channelNames = new Set((await db.advertising_channels.toArray()).map((c) => c.name));
-    const newChannels = channels.filter((c) => !channelNames.has(c.name));
-    if (newCats.length) await db.categories.bulkAdd(newCats);
-    if (newChannels.length) await db.advertising_channels.bulkAdd(newChannels);
-    if ((await db.accounts.count()) === 0) await db.accounts.bulkAdd(accounts);
-    const allCats = [...existingCats, ...newCats];
-    const firstAccount = (await db.accounts.orderBy('order').first()) ?? null;
-    const settings = defaultSettings();
-    settings.defaultIncomeCategoryId = allCats.find((c) => c.kind === 'income' && c.name === DEFAULT_CATEGORIES.income[0])?.id ?? allCats.find((c) => c.kind === 'income')?.id ?? null;
-    settings.defaultExpenseCategoryId = null;
-    settings.defaultAccountId = firstAccount?.id ?? null;
-    settings.advertisingCategoryId = allCats.find((c) => c.kind === 'expense' && c.name === 'تبلیغات')?.id ?? null;
-    await db.app_settings.put(settings);
   });
+  const channels: AdChannel[] = DEFAULT_CHANNELS.map((name, i) => ({
+    id: newId(),
+    name,
+    color: PALETTE[(i + 3) % PALETTE.length],
+    isActive: true,
+    notes: '',
+    order: i,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  const accounts: Account[] = [
+    { name: 'حساب بانکی اصلی', type: 'bank' as const },
+    { name: 'کیف پول نقدی', type: 'cash' as const },
+  ].map((a, i) => ({
+    id: newId(),
+    ...a,
+    openingBalance: 0,
+    description: '',
+    isActive: true,
+    order: i,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  // Only add what is missing: settings can be absent while categories/channels/accounts exist
+  // (e.g. after restoring a backup without settings) and names are unique.
+  const existingCats = await db.categories.toArray();
+  const catKeys = new Set(existingCats.map((c) => `${c.kind}|${c.name}`));
+  const newCats = categories.filter((c) => !catKeys.has(`${c.kind}|${c.name}`));
+  const channelNames = new Set((await db.advertising_channels.toArray()).map((c) => c.name));
+  const newChannels = channels.filter((c) => !channelNames.has(c.name));
+  if (newCats.length) await db.categories.bulkAdd(newCats);
+  if (newChannels.length) await db.advertising_channels.bulkAdd(newChannels);
+  if ((await db.accounts.count()) === 0) await db.accounts.bulkAdd(accounts);
+  const allCats = [...existingCats, ...newCats];
+  const firstAccount = (await db.accounts.orderBy('order').first()) ?? null;
+  const settings = defaultSettings();
+  settings.defaultIncomeCategoryId = allCats.find((c) => c.kind === 'income' && c.name === DEFAULT_CATEGORIES.income[0])?.id ?? allCats.find((c) => c.kind === 'income')?.id ?? null;
+  settings.defaultExpenseCategoryId = null;
+  settings.defaultAccountId = firstAccount?.id ?? null;
+  settings.advertisingCategoryId = allCats.find((c) => c.kind === 'expense' && c.name === 'تبلیغات')?.id ?? null;
+  await db.app_settings.put(settings);
 }
