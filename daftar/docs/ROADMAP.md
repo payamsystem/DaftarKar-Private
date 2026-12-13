@@ -251,3 +251,13 @@
 - [ ] اجرای دستی نخست از GitHub Actions و بررسی گزارش کامل advisoryها.
 - [ ] دسته‌بندی یافته‌ها بر اساس production/dev، direct/transitive، شدت، مسیر dependency و fixAvailable.
 - [ ] تهیه برنامه اصلاح حداقلی و اجرای جداگانه تست‌ها؛ بدون `npm audit fix --force` کورکورانه.
+## نقطه کنترل امنیت npm — یافته‌ها و remediation (2026-12-13)
+
+- [x] اجرای دستی ممیزی مستقل؛ full: 21 مورد (1 critical، 5 high، 14 moderate، 1 low).
+- [x] ممیزی production-only؛ دو مورد High: `react-router@7.18.4` و `zod@3.25.76`.
+- [x] بررسی lockfile و کاربردها: React Router در SPA با `createBrowserRouter`؛ Zod فقط در `backupSchema.ts` و تمام آرایه‌ها دارای سقف max.
+- [x] بررسی Context7: React Router fix در 7.18.5+؛ Zod fix در 4.6.6+ و API سازگاری v3 از مسیر `zod/v3`.
+- [x] ایجاد Jira Task `KAN-40` برای remediation و آزمون سازگاری.
+- [ ] ارتقای React Router به 7.18.5+ و Zod به 4.6.7+ با `zod/v3`، بازتولید lockfile با npm و تست schema.
+- [ ] اجرای typecheck، lint، unit/integration، Browser E2E، production build و ممیزی full/production مجدد.
+- [ ] بررسی مرحله‌ای dev-only advisories، به‌خصوص `cross-spawn`، `vite`، `undici` و زنجیره `vite-plugin-pwa`/`workbox-build`.
