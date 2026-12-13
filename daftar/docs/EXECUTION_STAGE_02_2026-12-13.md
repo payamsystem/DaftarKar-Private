@@ -69,6 +69,23 @@
 - `trash.emptyTrash`: هر purge جداگانه و ترتیبی اجرا می‌شود؛ شکست در میانه batch می‌تواند باعث شود بخشی از موارد قبلاً پاک شده باشند. این رفتار باید به‌عنوان partial completion مستند و تست شود، نه اینکه کل batch اتمیک فرض شود.
 - `trash.restore`: برای بیشتر جدول‌ها یک update تک‌جدولی است؛ تراکنش‌ها مسیر restore اختصاصی دارند.
 
+## 4.3. پوشش تست موجود و شکاف‌های آزمون بازیابی
+بررسی نام و بدنه تست‌های موجود نشان می‌دهد:
+- `audit.test.ts`: merge تکراری، merge بین دو دستگاه با تعارض unique key، شکست restore و حفظ داده قبلی، replace بدون settings و اجرای idempotent `ensureDefaults` پوشش دارند.
+- `growth-backup.test.ts`: round-trip backup/replace، snapshot پیش از restore و بازیابی snapshot، اعتبارسنجی فایل و پاک‌سازی ارجاع‌های نامعتبر پوشش دارند.
+- `write-path-regressions.test.ts`: rollback حذف Category، تبدیل Idea، ایجاد Note، همگام‌سازی Reminder اقساط و چند race مربوط به reference/category/channel پوشش دارند.
+- `audit.test.ts`: purge و emptyTrash در مسیر موفق و حفظ رکوردهای مالی/تاریخچه وابسته را بررسی می‌کند.
+
+شکاف‌های محتمل که هنوز تست اختصاصی آن‌ها در فایل‌های مرورشده پیدا نشد:
+1. شکست `ensureDefaults` بعد از commit موفق `wipeAllData`؛ snapshot قبلی باید باقی بماند و مسیر بازیابی عملی قابل اجرا باشد.
+2. شکست `ensureDefaults` بعد از commit موفق `importBackup(replace)` بدون settings؛ رفتار تابع و بازیابی snapshot باید روشن باشد.
+3. شکست در میانه `emptyTrash`؛ باید partial completion و فهرست موارد باقی‌مانده قابل پیش‌بینی باشد.
+4. شکست ثبت `backup_history` بعد از commit موفق import؛ نباید نتیجه مبهمی برای کاربر ایجاد شود که داده restore شده ولی UI خطا نشان می‌دهد.
+5. شکست هنگام ثبت snapshot یا پاک‌سازی snapshotهای قدیمی؛ عملیات destructive نباید بدون snapshot موفق شروع شود.
+6. reset از مسیر واقعی UI و restart برنامه بعد از شکست bootstrap؛ تست service به‌تنهایی این مسیر را پوشش نمی‌دهد.
+
+این موارد فعلاً «نیازمند تأیید با بررسی کامل test suite و اجرای fault-injection» هستند، نه bug قطعی. پیش از هر اصلاح، باید تست failing/reproduction نوشته شود.
+
 ## 5. کارهای اجرایی مرحله دوم
 ### 2.1 — طبقه‌بندی دسترسی‌های پویا
 برای ردیف‌های خروجی AST (با تفکیک callsiteهای تکراری و موارد test-only):
@@ -90,10 +107,10 @@
 
 ### 2.3 — ممیزی بازیابی و اتمیک بودن
 به‌طور جداگانه:
-- Backup export/import/merge/replace/wipe
-- Trash softDelete/restore/purge/emptyTrash
+- Backup export/import/merge/replace/wipe و ثبت backup_history
+- Trash softDelete/restore/purge/emptyTrash، با تصریح رفتار partial completion در batch
 - reset و بازسازی defaults
-- خطا در میانه عملیات، rollback، retry و recovery پس از restart
+- خطا در میانه عملیات، rollback، retry و recovery پس از restart؛ ابتدا fault-injection برای شکاف‌های بند 4.3
 - سازگاری Backup format با Dexie schema و نسخه‌های قبلی
 
 ### 2.4 — تصمیم‌های داده
