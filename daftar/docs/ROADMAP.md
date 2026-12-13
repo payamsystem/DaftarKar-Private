@@ -218,3 +218,16 @@
 - Run #69 روی SHA `6c32903be2c4f4dc4f09ac1155aaf7ae3ed9d863` سبز شد؛ typecheck، lint، unit/integration، auditهای معماری و دیتابیس، native configuration و Browser E2E موفق‌اند.
 - این نقطه کنترل Release ندارد؛ هیچ artifact پلتفرمی تولید نشد.
 - کارهای باقی‌مانده مرحله دوم: AST کامل تمام callsiteها، ممیزی transaction/recovery برای import/restore/trash، و تصمیم نهایی device-local/workspace در settings و notification state.
+
+## نقطه کنترل مرحله دوم — اتمیک‌سازی Restore و Empty Trash (2026-12-13)
+
+- [x] شکاف transaction در importBackup شناسایی شد: defaults و backup_history پس از commit داده اصلی ثبت می‌شدند.
+- [x] importBackup اصلاح شد تا replace/merge، defaults در حالت لازم و backup_history در یک transaction باشند؛ snapshot حفاظتی قبل از transaction باقی می‌ماند.
+- [x] شکاف partial completion در emptyTrash شناسایی شد.
+- [x] emptyTrash اصلاح شد تا تمام purgeهای یک batch زیر transaction بیرونی و nested transactionهای سازگار Dexie اجرا شوند.
+- [x] دو تست fault-injection برای rollback کامل Restore و emptyTrash اضافه شد.
+- [ ] Run #75 روی SHA dd1a35c705514ff18fc9902228d3aa15da4f0446 باید سبز شود؛ وضعیت آخرین مشاهده pending است.
+- [ ] پس از CI، بررسی exportBackupJson، snapshot retention، backup_history و سازگاری Backup format با migrationهای آتی.
+- [ ] ادامه AST audit و transaction/recovery map تمام ۳۰ جدول.
+
+این checkpoint Release ندارد؛ artifact قابل توزیع تولید نشده است.
