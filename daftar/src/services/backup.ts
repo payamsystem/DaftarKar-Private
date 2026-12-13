@@ -167,7 +167,7 @@ export function validateBackup(raw: unknown): ValidationResult {
     const rows = (f.tables as Record<string, unknown>)[t];
     if (rows == null) {
       clean[t] = [];
-      warnings.push(`جدول «${t}» در فایل وجود ندارد و خالی در نظر گرفته می‌شود.`);
+      errors.push(`جدول «${t}» در فایل پشتیبان وجود ندارد؛ فایل ناقص است و برای جلوگیری از حذف ناخواسته داده‌ها قابل بازیابی نیست.`);
       continue;
     }
     if (!Array.isArray(rows)) {
