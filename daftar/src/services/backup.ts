@@ -1,6 +1,6 @@
 import type { Table } from 'dexie';
 import { DATA_TABLES, DB_SCHEMA_VERSION, getAppMode, type DataTableName } from '@/db/db';
-import { ensureDefaults, ensureDefaultsInTransaction } from '@/db/defaults';
+import { ensureDefaultsInTransaction } from '@/db/defaults';
 import { formatJalaliShort, todayISO } from '@/lib/dates';
 import { toEnDigits } from '@/lib/digits';
 import { UserError } from '@/lib/errors';
