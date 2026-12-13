@@ -1,18 +1,18 @@
 # راهنمای توسعه و برنامه‌نویسی نسخه macOS
 
-> وضعیت در 2026-12-12: Universal DMG در CI ساخته شده اما بدون امضای Developer ID و Notarization است؛ آزمایشی و غیرمناسب انتشار عمومی.
+ > وضعیت زنده در 2026-12-13: Workflow مشترک فعلی macOS build انجام نمی‌دهد. تنظیمات macOS باقی است؛ artifact یا Release جدید وجود ندارد.
 
 ## معماری مشترک
 Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاده می‌کند. منطق مشترک باید در services/domain بماند؛ کد اختصاصی سیستم‌عامل در src/platform و لایه native نگهداری شود.
 
 ## پیش‌نیازها و دستورات
-ساخت CI روی macos-15 برای aarch64-apple-darwin و x86_64-apple-darwin است. پیش‌نیاز: macOS، Xcode Command Line Tools، Node.js 22، npm و Rust stable. تنظیم bundle در src-tauri/tauri.macos.conf.json است. انتشار نیازمند Developer ID signing، notarization و stapling و تست مجدد CI است.
+برای build محلی، runner/محیط macOS سازگار با targetهای aarch64-apple-darwin و x86_64-apple-darwin لازم است؛ CI فعلی این build را اجرا نمی‌کند. پیش‌نیاز: macOS، Xcode Command Line Tools، Node.js 22، npm و Rust stable. تنظیم bundle در src-tauri/tauri.macos.conf.json است. انتشار نیازمند Developer ID signing، notarization و stapling و تست مجدد CI است.
 
 ## تنظیمات مرجع
 - نسخه وب/دسکتاپ: daftar/package.json
 - تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
 - تنظیمات پلتفرم: daftar/src-tauri/tauri.macos.conf.json
-- گردش‌کار CI: .github/workflows/daftar.yml
+- Workflow اعتبارسنجی مشترک: .github/workflows/shared-validation.yml (بدون macOS packaging)
 
 ## قواعد برنامه‌نویسی
 1. UI مستقیماً جدول‌های Dexie را تغییر ندهد؛ مسیر نوشتن از serviceها عبور کند.
