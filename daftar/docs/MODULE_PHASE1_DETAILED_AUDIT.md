@@ -32,3 +32,10 @@
 ### MA-03 — تغییر ساختاری طرح اقساط و Reminder دو commit منطقی دارد
 `updateInstallmentPlan` طرح و اقساط را در transaction تغییر می‌دهد، سپس خارج از transaction `syncPlanReminder` را اجرا می‌کند. شکست reminder می‌تواند داده ناسازگار بسازد.
 **پیشنهاد:** transaction واحد برای parent/children/reminder و تست rollback.
+
+
+## اصلاحیه وضعیت AST و مسیرهای DB — 2026-12-13
+
+بازبینی AST جاری در commit `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` و Run #99 / `49140847736` انجام شد. ابزار ۱۶۱ فایل TS/TSX و ۳۰ جدول را پوشش داد؛ ۳۹ ردیف dynamic/table/DB access دستی طبقه‌بندی شدند که ۳۷ مورد production bounded به فهرست‌ها و typeهای ثابت و ۲ مورد test-only هستند. ۸ متد ناشناخته همگی `subscribe/unsubscribe`های تست بودند. جزئیات موردبه‌مورد در `MODULE_READ_WRITE_MATRIX.md` آمده است.
+
+این نتیجه، یافته‌های MA-01 تا MA-03 این سند را خودبه‌خود Fixed اعلام نمی‌کند؛ آن یافته‌ها تاریخی‌اند و باید جداگانه با توابع فعلی `content.ts` و `obligations.ts` و تست‌های rollback تطبیق داده شوند. همچنین AST scan مسیرهای مستقیم را شناسایی می‌کند، اما به‌تنهایی تمام call graphهای غیرمستقیم UI→Form Registry→Service یا invariants دامنه‌ای را اثبات نمی‌کند.
