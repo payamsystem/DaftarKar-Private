@@ -1,5 +1,5 @@
 import type { Table } from 'dexie';
-import { DATA_TABLES, DB_SCHEMA_VERSION, getAppMode, type DataTableName } from '@/db/db';
+import { DATA_TABLES, getAppMode, type DataTableName } from '@/db/db';
 import { ensureDefaultsInTransaction } from '@/db/defaults';
 import { formatJalaliShort, todayISO } from '@/lib/dates';
 import { toEnDigits } from '@/lib/digits';
@@ -9,6 +9,8 @@ import { TABLE_SCHEMAS } from './backupSchema';
 
 export const BACKUP_APP_ID = 'daftar-business-manager';
 export const BACKUP_FORMAT = 1;
+/** Version of the business-data schema serialized in Backup files; independent of Dexie migrations. */
+export const BACKUP_SCHEMA_VERSION = 1;
 
 export interface BackupFile {
   app: typeof BACKUP_APP_ID;
@@ -30,7 +32,7 @@ export async function exportBackup(): Promise<BackupFile> {
       counts[t] = tables[t].length;
     }
   });
-  return { app: BACKUP_APP_ID, format: BACKUP_FORMAT, schemaVersion: DB_SCHEMA_VERSION, exportedAt: now(), mode: getAppMode(), counts, tables };
+  return { app: BACKUP_APP_ID, format: BACKUP_FORMAT, schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now(), mode: getAppMode(), counts, tables };
 }
 
 export function backupFileName(): string {
@@ -157,7 +159,7 @@ export function validateBackup(raw: unknown): ValidationResult {
     return { ok: false, errors: ['نسخه فایل پشتیبان معتبر نیست یا با این برنامه سازگار نیست.'], warnings, counts };
   if (f.schemaVersion != null && (typeof f.schemaVersion !== 'number' || !Number.isSafeInteger(f.schemaVersion) || f.schemaVersion < 1))
     return { ok: false, errors: ['نسخه ساختار پایگاه داده در فایل پشتیبان معتبر نیست.'], warnings, counts };
-  if (typeof f.schemaVersion === 'number' && f.schemaVersion > DB_SCHEMA_VERSION)
+  if (typeof f.schemaVersion === 'number' && f.schemaVersion > BACKUP_SCHEMA_VERSION)
     return { ok: false, errors: ['ساختار این فایل پشتیبان جدیدتر از این نسخه برنامه است. ابتدا برنامه را به‌روزرسانی کنید.'], warnings, counts };
   if (f.schemaVersion == null) warnings.push('نسخه ساختار پایگاه داده در فایل مشخص نیست؛ سازگاری آن کامل قابل تضمین نیست.');
   if (!f.tables || typeof f.tables !== 'object') return { ok: false, errors: ['جدول‌های داده در فایل پیدا نشد.'], warnings, counts };
