@@ -1,21 +1,18 @@
 # وضعیت واقعی پروژه DaftarKar
 
-> **وضعیت فعلی — 2026-12-13، پس از بازگرداندن CI مشترک:**
+> **وضعیت فعلی — 2026-12-13، پس از Merge شدن PR #32:**
 >
-> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD زنده در بازبینی 2026-12-13 برابر `86c511972745ecb4d5edb467cf5b0e6ac907fcf6` است؛ Run #62 / `49117549675` روی همین SHA با نتیجه success و مسیر docs-only پایان یافت.
-> - تنها شاخه عادی `main` است؛ Pull Request باز، Tag و GitHub Release در بررسی زنده وجود ندارد.
-> - Workflow مشترک `.github/workflows/shared-validation.yml` بازسازی شده و تنها Workflow فعال فعلی است. این مسیر classifier، typecheck، lint، تست‌های واحد، ممیزی معماری/دیتابیس و Browser E2E را روی Linux اجرا می‌کند؛ هیچ installer یا artifact پلتفرمی نمی‌سازد.
-> - اجرای پایه `49109310621` روی `fb9a514` موفق شد؛ ۱۸ تست Browser E2E از ۱۸ موفق بودند. اجرای تغییر Publisher در `49109543090` نیز موفق شد.
-> - اجرای `49109829485` روی `3653769` موفق شد؛ چهار تست classifier و همه shared checks و ۱۸ تست E2E سبز شدند. نسخه بعدی classifier شش تست از جمله اجرای CLI و مسیر سایت دانلود را با موفقیت گذراند.
-> - Publisher در `daftar/src-tauri/tauri.conf.json` برابر `Payam System` است؛ مقدار فعلی مستقیماً از فایل main تأیید شد.
-> - CLI classifier ابتدا newline را درست جدا نمی‌کرد؛ این اشکال در commitهای بعدی اصلاح و تست CLI اضافه شد. اجرای قدیمی #17 روی SHA پیش از اصلاح به‌علت همان اشکال، به‌اشتباه shared checks کامل را اجرا کرده است؛ نتیجه آن را برای تشخیص docs-only معتبر نمی‌دانیم.
-> - HEAD فعلی شامل اصلاحات راهنماها، صفحه دریافت، گزارش اجرای مرحله اول و بازتطبیق اسناد داده/Sync است؛ docs-only Runهای `49111712718`، `49111831349` و Runهای docs-only #42، #45 و #49 تا #57 موفق شدند و job بررسی کد عمداً Skip شد.
-> - هیچ Workflow ساخت/انتشار مستقل Web، Windows، Linux، Android، macOS یا iOS هنوز بازسازی نشده است؛ بنابراین هیچ خروجی نصب‌شدنی جدید یا Release رسمی موجود نیست.
-> - هویت نمایشی فعلی برنامه و ناشر «پیام سیستم / Payam System» است؛ دامنه ناشر `https://psqh.ir` است.
-> - `THIRD_PARTY_NOTICES.md` هنوز ناقص است و فایل ریشه `LICENSE` وجود ندارد؛ تعیین تکلیف مجوزها و منشأ کد همچنان مانع انتشار عمومی حقوقی است.
-> - refهای داخلی Pull Request ممکن است در GitHub باقی مانده باشند؛ آن‌ها شاخه عادی مخزن نیستند.
+> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD زنده برابر `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` است.
+> - PR باز: صفر. چهار شاخه قدیمی با پیشوند `security/` هنوز در GitHub وجود دارند و طبق سیاست D-010 باید پس از بررسی نهایی پاک‌سازی شوند؛ تنها شاخه توسعه دائمی `main` است.
+> - Shared Validation پس از Merge، Run #99 / `49140847736`، روی همین SHA با نتیجه `success` پایان یافت: TypeScript، ESLint، Unit/Integration، Module Architecture، Database Access، Native Config و Browser E2E همگی موفق؛ E2E برابر ۱۸/۱۸.
+> - PR #31 (Production dependencies) و PR #32 (Dev/Build dependencies) ادغام شده‌اند. KAN-40 و KAN-41 در Jira وضعیت Done دارند؛ ممیزی full و production-only npm پس از remediation صفر vulnerability گزارش کرده است.
+> - KAN-16 همچنان In Progress است. AST روی ۱۶۱ فایل و ۳۰ جدول اجرا شد؛ ۳۹ مورد دستی بررسی شدند (۳۷ production bounded و ۲ test-only)، ۸ متد ناشناخته همگی subscriptionهای تست بودند. این فقط یک بخش از معیار پذیرش KAN-16 است.
+> - workflow مشترک اعتبارسنجی و workflow مستقل read-only ممیزی وابستگی‌ها در مخزن موجودند. Run #99 هیچ artifact یا Release پلتفرمی نساخت.
+> - در بررسی زنده، GitHub Release وجود نداشت. این ممیزی هیچ Release، tag یا artifact پلتفرمی ایجاد نکرد.
+> - Publisher نمایشی در تنظیمات Tauri برابر `Payam System` است؛ دامنه رسمی `https://psqh.ir` است.
+> - وضعیت حقوقی/مجوزها همچنان نیازمند تکمیل `THIRD_PARTY_NOTICES.md` و بازبینی منشأ کد است؛ این موضوع مستقل از بسته‌شدن KAN-40/41 است.
 >
-> این بخش وضعیت زنده را بیان می‌کند. بخش‌های بعدی سند، snapshotهای تاریخی پیش از پاک‌سازی تاریخچه و بازسازی CI هستند و نباید به‌عنوان وضعیت فعلی GitHub یا CI تفسیر شوند.
+> این بخش snapshot زنده پس از PR #32 است. بخش‌های بعدی سند شامل snapshotهای تاریخی‌اند و باید با تاریخ و SHA خودشان خوانده شوند.
 
 گزارش اجرای مرحله اول: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). گزارش مرحله دوم در حال اجرا: [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md).
 
