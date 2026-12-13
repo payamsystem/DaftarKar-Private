@@ -1,5 +1,8 @@
 # بهینه‌سازی GitHub Actions
 
+> یادداشت تاریخی: Workflowهای توصیف‌شده در این سند (`daftar.yml` و `daftar-android.yml`) در پاک‌سازی مخزن حذف شده‌اند. وضعیت اجرایی زنده از 2026-12-13 فقط شامل `shared-validation.yml` است؛ این فایل مستندات طراحی قبلی را به‌عنوان Workflow فعال معرفی نمی‌کند.
+
+
 - آخرین بازبینی: 2026-12-09
 - مخزن مرجع: `payamsystem/DaftarKar-Private`
 - PR پیاده‌سازی: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8)
