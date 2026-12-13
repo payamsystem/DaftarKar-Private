@@ -13,7 +13,7 @@ import { newId } from '@/lib/id';
 import { PROJECT_STATUS, REMINDER_REPEAT, TASK_STATUS, options } from '@/domain/labels';
 import type { Attachment, Priority, ProjectStatus, ReminderRepeat, TaskStatus } from '@/db/types';
 import { createProject, createTask, updateProject, updateTask } from '@/services/projects';
-import { createReminder, setEntityReminder, updateReminder } from '@/services/reminders';
+import { createReminder, updateReminder } from '@/services/reminders';
 import { FormModal, Grid, MoreSection, PrioritySelect, ReminderOffsetSelect, useCategoryOptions, useCustomerOptions, useFormState, useProjectOptions, useSubmit } from './kit';
 import type { FormRequest } from './types';
 
@@ -53,9 +53,9 @@ export function ProjectForm({ req, close }: Props<'project'>) {
   function submit() {
     if (!v.name.trim()) return f.setErrors({ name: 'نام پروژه را وارد کنید.' });
     run(async () => {
-      const { reminder, ...input } = v;
+      const { reminder, ...fields } = v;
+      const input = { ...fields, reminderOffsetDays: reminder };
       const id = existing ? (await updateProject(existing.id, input), existing.id) : (await createProject(input)).id;
-      await setEntityReminder('project', id, `موعد تحویل: ${input.name}`, input.deadline, reminder, input.priority);
       req.onSaved?.(id);
       close();
     }, existing ? 'پروژه ذخیره شد' : 'پروژه جدید ایجاد شد');
@@ -185,10 +185,9 @@ export function TaskForm({ req, close }: Props<'task'>) {
   function submit() {
     if (!v.title.trim()) return f.setErrors({ title: 'عنوان تسک را وارد کنید.' });
     run(async () => {
-      const { reminder, ...input } = v;
-      const data = { ...input, dueTime: input.dueTime || null };
+      const { reminder, ...fields } = v;
+      const data = { ...fields, dueTime: fields.dueTime || null, reminderOffsetDays: reminder };
       const id = existing ? (await updateTask(existing.id, data), existing.id) : (await createTask(data)).id;
-      await setEntityReminder('task', id, `تسک: ${input.title}`, input.dueDate, reminder, input.priority);
       req.onSaved?.(id);
       close();
     }, existing ? 'تسک ذخیره شد' : 'تسک ثبت شد');

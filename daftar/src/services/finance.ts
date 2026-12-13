@@ -40,6 +40,9 @@ const TX_TABLES = () => {
   ];
 };
 
+/** Complete Dexie scope required by createTransaction; aggregate services may include it in a parent transaction. */
+export const getTransactionTableScope = TX_TABLES;
+
 /**
  * Validates a transaction. When editing/restoring (`existing` given), links that are unchanged are
  * accepted even if the linked customer/project/campaign is now in the recycle bin or the linked

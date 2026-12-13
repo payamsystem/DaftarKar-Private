@@ -16,8 +16,8 @@ import {
   requireRef,
   requireText,
 } from './base';
-import { createTransaction } from './finance';
-import { syncPlanReminder, syncRelativeReminders } from './reminders';
+import { createTransaction, getTransactionTableScope } from './finance';
+import { setEntityReminder, setPlanReminder, syncPlanReminder, syncRelativeReminders } from './reminders';
 
 export { syncPlanReminder };
 
@@ -30,6 +30,8 @@ export interface ObligationInput {
   amount: number;
   dueDate?: string | null;
   notes?: string;
+  /** When supplied, atomically creates/updates or clears the form's relative reminder. */
+  reminderOffsetDays?: number | null;
 }
 
 async function validateObligation(input: ObligationInput) {
@@ -53,11 +55,14 @@ async function validateObligation(input: ObligationInput) {
 
 export async function createObligation(input: ObligationInput): Promise<Obligation> {
   const d = db();
-  return d.transaction('rw', [d.obligations, d.customers, d.projects, d.activity_log], async () => {
+  return d.transaction('rw', [d.obligations, d.customers, d.projects, d.activity_log, d.reminders], async () => {
     const data = await validateObligation(input);
     const ts = now();
     const ob: Obligation = { id: newId(), ...data, cancelledAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.obligations.add(ob);
+    if (input.reminderOffsetDays !== undefined) {
+      await setEntityReminder('obligation', ob.id, `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}`.slice(0, 200), ob.dueDate, input.reminderOffsetDays, 'high');
+    }
     await logActivity({
       entityType: 'obligation',
       entityId: ob.id,
@@ -81,6 +86,9 @@ export async function updateObligation(id: ID, input: ObligationInput): Promise<
     assert(data.amount >= paid, `مبلغ کل نمی‌تواند کمتر از مبلغ پرداخت‌شده (${formatMoney(paid)}) باشد.`);
     await d.obligations.update(id, { ...data, updatedAt: now() });
     await syncRelativeReminders('obligation', id, data.dueDate);
+    if (input.reminderOffsetDays !== undefined) {
+      await setEntityReminder('obligation', id, `${data.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${data.counterpartyName}`.slice(0, 200), data.dueDate, input.reminderOffsetDays, 'high');
+    }
   });
 }
 
@@ -93,20 +101,22 @@ export async function recordObligationPayment(
   p: { amount: number; date: string; accountId: ID; categoryId?: ID | null; description?: string; referenceNumber?: string },
 ) {
   const d = db();
-  const ob = await d.obligations.get(obligationId);
-  if (!ob || ob.deletedAt) throw new UserError('مورد پیدا نشد.');
-  return createTransaction({
-    type: ob.direction === 'receivable' ? 'income' : 'expense',
-    amount: p.amount,
-    date: p.date,
-    accountId: p.accountId,
-    categoryId: p.categoryId ?? null,
-    description: p.description || `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}${ob.title ? ` — ${ob.title}` : ''}`,
-    counterparty: ob.counterpartyName,
-    customerId: ob.customerId,
-    projectId: ob.projectId,
-    obligationId: ob.id,
-    referenceNumber: p.referenceNumber,
+  return d.transaction('rw', getTransactionTableScope(), async () => {
+    const ob = await d.obligations.get(obligationId);
+    if (!ob || ob.deletedAt) throw new UserError('مورد پیدا نشد.');
+    return createTransaction({
+      type: ob.direction === 'receivable' ? 'income' : 'expense',
+      amount: p.amount,
+      date: p.date,
+      accountId: p.accountId,
+      categoryId: p.categoryId ?? null,
+      description: p.description || `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}${ob.title ? ` — ${ob.title}` : ''}`,
+      counterparty: ob.counterpartyName,
+      customerId: ob.customerId,
+      projectId: ob.projectId,
+      obligationId: ob.id,
+      referenceNumber: p.referenceNumber,
+    });
   });
 }
 
@@ -124,6 +134,8 @@ export interface InstallmentPlanInput {
   recurrence: InstallmentRecurrence;
   intervalDays?: number | null;
   notes?: string;
+  /** When supplied, atomically creates/updates or clears the plan's relative reminder. */
+  reminderOffsetDays?: number | null;
 }
 
 async function validatePlan(input: InstallmentPlanInput) {
@@ -153,12 +165,13 @@ async function validatePlan(input: InstallmentPlanInput) {
 
 export async function createInstallmentPlan(input: InstallmentPlanInput): Promise<InstallmentPlan> {
   const d = db();
-  return d.transaction('rw', [d.installment_plans, d.installments, d.customers, d.projects, d.activity_log], async () => {
+  return d.transaction('rw', [d.installment_plans, d.installments, d.customers, d.projects, d.activity_log, d.transactions, d.reminders], async () => {
     const data = await validatePlan(input);
     const ts = now();
     const plan: InstallmentPlan = { id: newId(), ...data, cancelledAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.installment_plans.add(plan);
     await d.installments.bulkAdd(buildInstallments(plan, newId, ts));
+    if (input.reminderOffsetDays !== undefined) await setPlanReminder(plan.id, `قسط: ${plan.title}`, input.reminderOffsetDays);
     await logActivity({
       entityType: 'installment_plan',
       entityId: plan.id,
@@ -199,6 +212,7 @@ export async function updateInstallmentPlan(id: ID, input: InstallmentPlanInput)
       await d.installments.bulkAdd(buildInstallments({ id, ...data }, newId, now()));
     }
     await syncPlanReminder(id);
+    if (input.reminderOffsetDays !== undefined) await setPlanReminder(id, `قسط: ${data.title}`, input.reminderOffsetDays);
   });
 }
 
