@@ -307,12 +307,17 @@ describe('backup restore safety', () => {
     const customer = await createCustomer({ fullName: 'باید حفظ شود' });
     const accountsBefore = await db.accounts.count();
     const categoriesBefore = await db.categories.count();
-    const removeHook = db.app_settings.hook('creating').subscribe((_key, value) => {
+    const failOnSettingsCreate = (_key: string, value: { id: string }) => {
       if (value.id === 'app') throw new Error('forced defaults failure');
-    });
+    };
+    const creatingHook = db.app_settings.hook('creating');
+    creatingHook.subscribe(failOnSettingsCreate);
 
-    await expect(wipeAllData()).rejects.toThrow('forced defaults failure');
-    removeHook();
+    try {
+      await expect(wipeAllData()).rejects.toThrow('forced defaults failure');
+    } finally {
+      creatingHook.unsubscribe(failOnSettingsCreate);
+    }
 
     expect((await db.customers.get(customer.id))?.fullName).toBe('باید حفظ شود');
     expect(await db.accounts.count()).toBe(accountsBefore);
