@@ -20,7 +20,7 @@ import { convertLeadToCustomer, createCustomer, createFollowUp, createLead } fro
 import { createProject, createTask, setProjectStatus, setTaskStatus, updateProject, updateTask } from '../projects';
 import { completeReminder, setEntityReminder, setPlanReminder } from '../reminders';
 import { createGrowthActivity, resolveGrowthActivity } from '../growth';
-import { exportBackup, importBackup, validateBackup } from '../backup';
+import { exportBackup, importBackup, validateBackup, wipeAllData } from '../backup';
 import { purge, softDelete, restore, emptyTrash } from '../trash';
 import { ensureDefaults } from '@/db/defaults';
 import { freshDb } from '@/test/helpers';
@@ -276,6 +276,49 @@ describe('backup restore safety', () => {
     await ensureDefaults(db);
     expect(await db.categories.count()).toBe(cats);
     expect((await db.app_settings.get('app'))!.defaultAccountId).toBeTruthy();
+  });
+
+  it('wipes business data, recreates defaults and keeps a pre-reset snapshot', async () => {
+    const customer = await createCustomer({ fullName: 'پیش از بازنشانی' });
+    await createTransaction({
+      type: 'income',
+      amount: 125_000,
+      date: today,
+      accountId: (await db.accounts.toArray())[0].id,
+      customerId: customer.id,
+    });
+
+    await wipeAllData();
+
+    expect(await db.customers.count()).toBe(0);
+    expect(await db.transactions.count()).toBe(0);
+    expect(await db.accounts.count()).toBe(2);
+    expect(await db.categories.count()).toBeGreaterThan(0);
+    expect(await db.advertising_channels.count()).toBeGreaterThan(0);
+    expect((await db.app_settings.get('app'))?.defaultAccountId).toBeTruthy();
+    const [snapshot] = await db.snapshots.toArray();
+    expect(snapshot).toBeTruthy();
+    const saved = JSON.parse(snapshot.data) as { tables: { customers: { id: string }[]; transactions: { customerId: string | null }[] } };
+    expect(saved.tables.customers.some((row) => row.id === customer.id)).toBe(true);
+    expect(saved.tables.transactions.some((row) => row.customerId === customer.id)).toBe(true);
+  });
+
+  it('rolls back the entire reset when default initialization fails', async () => {
+    const customer = await createCustomer({ fullName: 'باید حفظ شود' });
+    const accountsBefore = await db.accounts.count();
+    const categoriesBefore = await db.categories.count();
+    const removeHook = db.app_settings.hook('creating').subscribe((_key, value) => {
+      if (value.id === 'app') throw new Error('forced defaults failure');
+    });
+
+    await expect(wipeAllData()).rejects.toThrow('forced defaults failure');
+    removeHook();
+
+    expect((await db.customers.get(customer.id))?.fullName).toBe('باید حفظ شود');
+    expect(await db.accounts.count()).toBe(accountsBefore);
+    expect(await db.categories.count()).toBe(categoriesBefore);
+    expect((await db.app_settings.get('app'))?.defaultAccountId).toBeTruthy();
+    expect(await db.snapshots.count()).toBe(1);
   });
 });
 
