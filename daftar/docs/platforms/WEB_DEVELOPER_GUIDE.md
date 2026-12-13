@@ -1,18 +1,18 @@
 # راهنمای توسعه و برنامه‌نویسی نسخه وب / PWA
 
-> وضعیت در 2026-12-12: ZIP مخصوص cPanel به workflow افزوده شده؛ ZIP جدید هنوز باید در CI ساخته و بررسی شود.
+> وضعیت زنده در 2026-12-13: Workflow مشترک Linux، typecheck/lint/unit/AST/database audit و Browser E2E را اجرا می‌کند؛ ساخت ZIP و انتشار Web در آن وجود ندارد.
 
 ## معماری مشترک
 Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاده می‌کند. منطق مشترک باید در services/domain بماند؛ کد اختصاصی سیستم‌عامل در src/platform و لایه native نگهداری شود.
 
 ## پیش‌نیازها و دستورات
-Node.js 22 و npm؛ در daftar اجرا کنید: npm ci، npm run typecheck، npm run lint، npm test، npm run build. workflow، public/.htaccess را به dist کپی و dist را به Daftar-Web-Site.zip تبدیل می‌کند. ZIP تنها پس از اجرای workflow و بررسی Artifact تأییدشده است.
+Node.js 22 و npm؛ در پوشه `daftar` اجرا کنید: `npm ci`، `npm run typecheck`، `npm run lint`، `npm test`، `npm run build`. خروجی Web در `dist/` ساخته می‌شود. برای استقرار cPanel، محتویات dist و `public/.htaccess` را در یک ZIP واحد بسته‌بندی کنید؛ این بسته‌بندی فعلاً توسط CI انجام نمی‌شود.
 
 ## تنظیمات مرجع
-- نسخه وب/دسکتاپ: daftar/package.json
-- تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
-- تنظیمات پلتفرم: daftar/vite.config.ts
-- گردش‌کار CI: .github/workflows/daftar.yml
+- نسخه وب/دسکتاپ: `daftar/package.json`
+- تنظیم پایه Tauri: `daftar/src-tauri/tauri.conf.json`
+- تنظیمات پلتفرم: `daftar/vite.config.ts`
+- Workflow اعتبارسنجی مشترک: `.github/workflows/shared-validation.yml`
 
 ## قواعد برنامه‌نویسی
 1. UI مستقیماً جدول‌های Dexie را تغییر ندهد؛ مسیر نوشتن از serviceها عبور کند.
@@ -33,4 +33,4 @@ Node.js 22 و npm؛ در daftar اجرا کنید: npm ci، npm run typecheck، 
 - ../README.md
 - ../ARCHITECTURE_SYNC.md
 - ../PLATFORM_RELEASE_POLICY.md
-- ../../../.github/workflows/daftar.yml
+- ../../../.github/workflows/shared-validation.yml
