@@ -1,0 +1,34 @@
+# ممیزی تفصیلی فاز اول معماری DaftarKar
+
+این سند مسیرهای واقعی UI، Service، Domain، Store و DB را برای آماده‌سازی مرزبندی ماژول‌ها ثبت می‌کند. یافته‌های این سند تاریخی‌اند و باید با ماتریس جاری و وضعیت فعلی `main` تطبیق داده شوند؛ هرجا اصلاحی در main انجام شده، وضعیت فعلی بر گزارش تاریخی مقدم است.
+
+## 1. جریان کلی برنامه
+
+- Router و AppShell میزبان ثابت صفحات و Overlayهای سراسری‌اند.
+- صفحات عمدتاً از Zustand Store می‌خوانند؛ Store با Dexie liveQuery داده‌ها را mirror می‌کند.
+- فرم‌های Finance/CRM/Work/More از FormHost و registry فرم عبور می‌کنند و Serviceهای دامنه را فراخوانی می‌کنند.
+- برخی صفحات و actionها Serviceها را مستقیم import می‌کنند؛ پس inventory باید import graph و callsite واقعی را با هم بسنجد.
+
+## 2. مسیرهای UI و mutation
+
+- فرم‌های `CrmForms.tsx`, `FinanceForms.tsx`, `WorkForms.tsx` و `MoreForms.tsx` مستقیماً Serviceهای دامنه را فراخوانی می‌کنند؛ در نتیجه بسیاری از صفحه‌ها Service را مستقیم import نمی‌کنند، اما مسیر write از طریق FormHost و form registry به Service می‌رسد.
+- صفحه‌های Notes، Ideas و AI Tools مستقیماً بخشی از `content.ts` را import می‌کنند؛ Tasks مستقیماً `moveTask` را از Projects می‌گیرد؛ Reminders و Dashboard نیز عملیات Reminder را مستقیماً اجرا می‌کنند.
+- Dashboard همچنین `updateSettings` را صدا می‌زند؛ بنابراین Dashboard صرفاً read-only نیست و تعدادی action سریع دارد.
+- `AppShell` میزبان FormHost است و فرم‌های باز را به شکل stack نگه می‌دارد؛ بازکردن فرم تو در تو باید در طراحی module activation و lifecycle حفظ شود.
+- یافته تاریخی: `Overlays.tsx::markRead` قبلاً مستقیماً `getDb().notification_state.bulkPut` را اجرا می‌کرد. این مسیر در commit `de90065dba32002e5a08d9e0db39e7485c29ecb8` به `services/notificationState.ts::markNotificationsRead` منتقل شد و تست واحد آن در CI کامل Run #287 موفق شد. جدول Device Local است و Outbox لازم ندارد. مسیر reset در `Settings.tsx` (`wipeAllData()` سپس `ensureDefaults(getDb())`) همچنان دو مرز commit دارد و یک مورد جداگانه برای بررسی recovery است.
+
+**پیامد:** تحلیل وابستگی صرفاً از imports صفحات، write path واقعی را کامل نشان نمی‌دهد. برای Registry آینده، form typeها، form componentها و Service commandها باید از manifestهای ماژول‌ها جمع‌آوری شوند؛ FormHost باید فقط host مشترک باقی بماند.
+
+## 5. مسیرهای چندجدولی و یافته‌های مهم
+
+### MA-01 — تبدیل Idea به Project/Task اتمیک نیست
+در `content.ts`، `convertIdeaToProject` ابتدا `createProject` را اجرا می‌کند و سپس جداگانه `ideas.update` را انجام می‌دهد. `convertIdeaToTask` نیز همین الگو را دارد. شکست مرحله دوم می‌تواند Project/Task ایجادشده اما Idea تبدیل‌نشده باقی بگذارد؛ retry نیز امکان ساخت مورد تکراری دارد.
+**پیشنهاد:** application command واحد با transaction scope صریح روی ideas، projects/tasks و activity_log؛ یا طراحی جبران‌سازی idempotent در صورتی که مرز transaction واقعاً قابل اشتراک نباشد.
+
+### MA-02 — پرداخت تعهد/قسط چندمرحله‌ای است
+`recordObligationPayment` و `payInstallment` ابتدا اطلاعات والد را می‌خوانند و سپس `createTransaction` را فراخوانی می‌کنند. در پرداخت قسط، `syncPlanReminder` نیز بعد از ایجاد تراکنش اجرا می‌شود. در نتیجه همه مراحل در یک transaction دامنه‌ای واحد قرار ندارند.
+**پیشنهاد:** command پرداخت با اعتبارسنجی مجدد والد، ثبت تراکنش و ثبت وضعیت Outbox به‌صورت اتمیک؛ reminder مشتق‌شده یا داخل همان command با scope صریح، یا با job قابل retry و invariant قابل بازسازی مدیریت شود.
+
+### MA-03 — تغییر ساختاری طرح اقساط و Reminder دو commit منطقی دارد
+`updateInstallmentPlan` طرح و اقساط را در transaction تغییر می‌دهد، سپس خارج از transaction `syncPlanReminder` را اجرا می‌کند. شکست reminder می‌تواند داده ناسازگار بسازد.
+**پیشنهاد:** transaction واحد برای parent/children/reminder و تست rollback.

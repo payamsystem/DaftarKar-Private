@@ -1,0 +1,152 @@
+# ممیزی مسیرهای خواندن و نوشتن جداول — فاز دوم
+
+- وضعیت: پیش‌نویس ممیزی ایستا؛ بدون تغییر runtime
+- مبنای کد: شاخه `main` در commit `de90065dba32002e5a08d9e0db39e7485c29ecb8`؛ CI کامل Run #287 / `48957624532` برای همین SHA موفق شد.
+- دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
+- محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
+
+## وضعیت پس از بازبینی سورس جاری — 2026-12-12
+
+این بازبینی، یافته‌های قدیمی را با فایل‌های فعلی `main` تطبیق داد. صرف وجود تست یا transaction به‌تنهایی به معنی فعال بودن Sync نیست.
+
+| یافته | وضعیت فعلی در سورس | شواهد فعلی | نتیجه |
+|---|---|---|---|
+| F2-01 حذف Category | اصلاح شده | `settings.ts::deleteCategory` اکنون usage check، حذف/آرشیو و پاک‌سازی `app_settings` را در یک Dexie read-write transaction شامل تمام جدول‌های مرجع اجرا می‌کند. | متن قدیمی F2-01 دیگر توصیف کد فعلی نیست. تست rollback و رقابت create/update در `write-path-regressions.test.ts` موجود است. |
+| F2-02 همگام‌سازی Reminder اقساط | اصلاح شده در مسیرهای بررسی‌شده | `obligations.ts`: `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` هرکدام `reminders` را در scope تراکنش قرار می‌دهند و `syncPlanReminder` را داخل همان تراکنش اجرا می‌کنند. | تست‌های rollback برای شکست reminder در فایل regression موجودند. همه callsiteهای غیرمستقیم هنوز نیازمند AST audit هستند. |
+| F2-03 validation و write مرجع | نمونه‌های ثبت‌شده اصلاح شده‌اند؛ بررسی کامل باقی است | `growth.ts` create/update با `categories` و `growth_activities` transaction دارند؛ `marketing.ts` create/update کمپین با channel و campaign در transaction است؛ `content.ts` create/update Idea و AI tool نیز category و مقصد را در transaction بررسی می‌کنند. | ادعای رفع کامل تمام reference raceها نمی‌شود؛ direct DB access و مسیرهای update/delete باید در AST audit پوشش داده شوند. |
+| F2-04 Sync end-to-end | باز و مسدودکننده ادعای Sync | `executeLocalCommand` تنها helper محلی transactional است؛ سرویس‌های تجاری به آن متصل نیستند و transport/pull/conflict flow در محصول حاضر نیست. | Sync عملیاتی وجود ندارد؛ نباید روی دستگاه دوم یا سرور به‌عنوان قابلیت موجود معرفی شود. |
+| F2-05 notification_state | مصرف فعال؛ سیاست Backup/Sync حل‌نشده | `services/notificationState.ts::markNotificationsRead` اکنون write را انجام می‌دهد؛ `Overlays.tsx` از این service استفاده می‌کند و `useData` برای read باقی است؛ جدول در `DATA_TABLES` و Backup است. | جدول dead نیست؛ Device Local بودن Sync با قابل‌انتقال بودن Backup تناقض سیاستی دارد و باید تصمیم‌گیری شود. |
+| F2-06 تبدیل Idea و Note | اصلاح شده | `content.ts` اکنون تبدیل Idea به Project/Task را در transaction بیرونی شامل جدول‌های nested service انجام می‌دهد؛ `createNote` نیز Note و Activity Log را در یک transaction می‌نویسد. | تست rollback برای شکست log/back-reference در `write-path-regressions.test.ts` موجود است. |
+| F2-07 وابستگی Domain به Store | باز، کم‌اولویت | `domain/calendar.ts` و `domain/search.ts` هنوز type-only از `store/data.ts` نوع می‌گیرند. | refactor قرارداد read model پس از تکمیل AST و consumer inventory انجام شود. |
+
+### محدودیت اعتبار این بازبینی
+- این تطبیق، بررسی هدفمند فایل‌های مرتبط با F2-01 تا F2-07 است، نه اجرای کامل تست‌ها روی همین commit.
+- تست‌های regression در repository موجودند؛ اجرای آن‌ها باید در یک CI مربوط به تغییر کد انجام شود، نه با اجرای docs-only.
+- وضعیت F2-03 فقط درباره نمونه‌های نام‌برده‌شده در جدول است و جایگزین اسکن AST تمام مسیرهای write نیست.
+
+## ۱. روش و قواعد تفسیر
+
+1. schema واقعی از `src/db/db.ts` استخراج شد؛ نوع TypeScript به‌تنهایی وجود جدول را اثبات نمی‌کند.
+2. مسیرهای write از سرویس‌های `src/services`، bootstrap/defaults، seed و Backup بررسی شدند.
+3. تراکنش Dexie فقط وقتی اتمیک تلقی شده که تمام جدول‌های تغییرکرده در scope تراکنش حضور داشته باشند.
+4. خواندن‌های مشتق‌شده در `src/domain` و مصرف UI از Store باید در دور تکمیلی به صفحه و selector مشخص متصل شوند.
+5. جداول Sync داخلی از جداول کسب‌وکار جدا هستند و صرف وجود schema به معنی فعال بودن Sync نیست.
+
+## ۲. ماتریس ۳۰ جدول
+
+| جدول | مالک نوشتن اصلی / مسیرهای write شناسایی‌شده | خواندن و وابستگی‌های مهم | وضعیت / نکته |
+|---|---|---|---|
+| `app_settings` | `services/settings.ts`، `db/defaults.ts`؛ حذف حساب در `services/finance.ts` مقدار پیش‌فرض را اصلاح می‌کند؛ Backup import/replace | `store/data.ts` و `useSettings`؛ تنظیمات فرم‌ها، اعلان و ظاهر | جدول ترکیبی workspace/device؛ تفکیک فیلدها در Sync matrix پیشنهاد شده است. |
+| `categories` | `services/settings.ts`، `db/defaults.ts`، seed غیرمستقیم از defaults؛ Backup | اعتبارسنجی Finance، Projects/Tasks، Growth، Ideas/Notes/AI tools؛ گزارش‌ها و برچسب‌ها | `deleteCategory` در سورس جاری check استفاده، حذف/آرشیو و پاک‌سازی تنظیمات را در transaction واحد انجام می‌دهد؛ تست regression دارد. |
+| `accounts` | `services/finance.ts`، `db/defaults.ts`؛ seed حساب‌های نمایشی را update/create می‌کند؛ Backup | مانده و تراکنش‌ها، گزارش مالی، فرم‌های پرداخت | حذف حساب دارای تراکنش در تراکنش چندجدولی محافظت شده است. |
+| `transactions` | `services/finance.ts`؛ پرداخت تعهد و قسط از مسیر `obligations.ts` با فراخوانی finance؛ Backup | مانده حساب، تعهد/اقساط، پروژه/مشتری، کمپین و گزارش‌ها | soft-delete و restore از سرویس finance؛ تغییرات مرتبط با اقساط در بعضی مسیرها reminder را نیز sync می‌کند. |
+| `obligations` | `services/obligations.ts`؛ seed | `domain/obligations.ts`، پرداخت‌ها از `transactions`، مشتری/پروژه، Reminder و گزارش مالی | create/update چندجدولی؛ تغییر cancel فعلاً تک‌جدولی است. |
+| `installment_plans` | `services/obligations.ts`؛ seed | `installments`، `transactions`، مشتری/پروژه و Reminder | تغییر ساختاری پس از پرداخت محدود شده؛ حذف دائمی از مسیر Trash childها را پاک می‌کند. |
+| `installments` | `services/obligations.ts`؛ `services/trash.ts` در purge؛ seed | `transactions` از طریق installmentId، محاسبات پرداخت و Reminder طرح | شناسه قسط در تراکنش استفاده می‌شود؛ بازسازی ساختاری فقط وقتی پرداختی وجود ندارد مجاز است. |
+| `customers` | `services/crm.ts`؛ تبدیل Lead در همان سرویس؛ seed | CRM، پروژه، تراکنش، تعهد، یادداشت، پیگیری، تعامل و گزارش‌ها | تبدیل Lead به Customer در تراکنش چندجدولی انجام می‌شود؛ purge ارجاع‌ها را detach می‌کند. |
+| `leads` | `services/crm.ts`؛ seed | CRM، کمپین/کانال، تعامل، پیگیری و مشتری تبدیل‌شده | تبدیل به Customer چندجدولی و transactional است؛ campaign/channel deletion باید ارجاع را رعایت کند. |
+| `interactions` | `services/crm.ts`؛ seed | تاریخچه مشتری/سرنخ و Timeline | حذف نرم interaction یک update تک‌جدولی است؛ purge مشتری/سرنخ تاریخچه orphan را بررسی می‌کند. |
+| `follow_ups` | `services/crm.ts`؛ seed | صفحه پیگیری، مشتری/سرنخ، تاریخچه و سطل بازیافت | create/complete در تراکنش چندجدولی؛ snooze/cancel و برخی updateها تک‌جدولی‌اند. |
+| `projects` | `services/projects.ts`؛ seed | مشتری، دسته نوع خدمت، تسک، تراکنش، تعهد، یادداشت، Reminder و گزارش | create/update/status تراکنش چندجدولی دارند؛ progress و بعضی تغییرات ساده تک‌جدولی‌اند. |
+| `tasks` | `services/projects.ts`؛ seed | پروژه/مشتری/ایده/دسته، Reminder و گزارش | create/update و تغییرات وضعیت در تراکنش‌اند؛ priority تک‌جدولی است. |
+| `reminders` | `services/reminders.ts`؛ همگام‌سازی از finance/obligations/projects/tasks؛ Trash | `domain/notificationPlan.ts`، صفحه Reminder، تقویم و Dashboard | یک جدول با چند مالک فراخواننده؛ مسیرهای `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` به‌روزرسانی Reminder را در transaction والد انجام می‌دهند؛ تمام callsiteها هنوز ممیزی نشده‌اند. |
+| `growth_activities` | `services/growth.ts`؛ seed | دسته رشد، رخدادها و داشبورد/گزارش رشد | resolve/undo activity و occurrence اتمیک‌اند؛ create/update و active toggle تک‌جدولی‌اند. |
+| `growth_occurrences` | `services/growth.ts`؛ purge فعالیت در Trash | تاریخچه و محاسبات نرخ انجام/روند رشد | undo حذف فیزیکی دارد؛ برای Sync آینده tombstone/command لازم است. |
+| `growth_goals` | `services/growth.ts`؛ seed | داشبورد و گزارش رشد | increment داخل تراکنش انجام می‌شود؛ create/update تک‌جدولی‌اند. |
+| `advertising_channels` | `services/marketing.ts`، `db/defaults.ts`؛ seed | کمپین، Lead و Customer؛ صفحات کانال/بازاریابی | حذف کانال check usage و delete را در یک تراکنش انجام می‌دهد؛ حذف فیزیکی است. |
+| `advertising_campaigns` | `services/marketing.ts`؛ seed | تراکنش، Lead، Customer و گزارش بازاریابی | در Trash soft-delete/restore می‌شود؛ ارتباط هزینه و درآمد باید حفظ شود. |
+| `ideas` | `services/content.ts`؛ seed | Task، Project و Note از طریق ideaId/projectId/taskId | تبدیل Idea به Project/Task در transaction بیرونی شامل ساخت مقصد و back-reference انجام می‌شود؛ regression rollback موجود است. |
+| `ai_tools` | `services/content.ts`؛ seed | صفحه ابزارها، دسته AI و جست‌وجو | create/update و اعتبارسنجی category در transaction مشترک‌اند؛ URL duplicate check در validation است، اما unique index مستقل وجود ندارد. |
+| `notes` | `services/content.ts`؛ `services/projects.ts` برای یادداشت پروژه؛ seed | مشتری، پروژه، ایده، جست‌وجو و Knowledge UI | `createNote`، Note و Activity Log را در یک transaction می‌نویسد؛ یادداشت پروژه نیز با پروژه و activity log در transaction مربوط ساخته می‌شود. |
+| `activity_log` | `services/base.ts::logActivity`؛ فراخوانی از سرویس‌های CRM/Finance/Projects/Obligations/Trash | Timeline مشتری/پروژه/سرنخ و جزئیات موجودیت | نوشتن باید در scope تراکنش فراخواننده باشد؛ log محلی audit معتبر server-side نیست. |
+| `notification_state` | `services/notificationState.ts::markNotificationsRead`؛ فراخوانی از `Overlays.tsx` | وضعیت خواندن اعلان‌ها در پنل اعلان؛ `store/data.ts` آن را از `DATA_TABLES` به liveQuery متصل می‌کند | جدول فعال و Device Local از نظر Sync است، اما عضو `DATA_TABLES` و قابل‌انتقال در Backup فعلی است؛ تصمیم Backup portability باز است. |
+| `backup_history` | `services/backup.ts` در export/import | `store/data.ts` آن را برای نمایش وضعیت بارگذاری می‌کند | در schema ثبت شده و در `SYNCED` store است؛ عمداً عضو `DATA_TABLES` backup نیست. |
+| `snapshots` | `services/backup.ts` در take/list/restore و پاک‌سازی snapshotهای قدیمی | صفحه Backup و بازیابی محلی | Device Local؛ در `DATA_TABLES` و `SYNCED` نیست و نباید Workspace Sync شود. |
+| `sync_state` | schema داخلی؛ write path محصولی فعال در سرویس‌های تجاری پیدا نشد | metadata دستگاه/workspace و cursor طبق type | وجود schema به معنی فعال بودن Sync نیست. |
+| `sync_outbox` | فقط helper زیرساختی `sync/commands.ts::executeLocalCommand` | عملیات محلی منتظر ارسال؛ مصرف‌کننده شبکه‌ای/dispatcher در محصول پیدا نشد | helper transactional آماده است، اما سرویس‌های تجاری هنوز به آن متصل نیستند. |
+| `sync_conflicts` | schema/type؛ مسیر write فعال پیدا نشد | طراحی تعارض و snapshotهای محلی/remote | زیرساخت رزروشده؛ conflict resolution اجرایی وجود ندارد. |
+| `sync_tombstones` | schema/type؛ مسیر write فعال پیدا نشد | حذف معنایی موجودیت‌ها در Sync آینده | تا وقتی commandهای حذف به آن متصل نشوند، hard-deleteها برای Sync قابل مشاهده نیستند. |
+
+## ۳. یافته‌های write path و وضعیت اصلاحات
+
+### F2-01 — حذف Category (یافته تاریخی؛ اصلاح‌شده در main)
+
+در بررسی اولیه، usage check و پاک‌سازی تنظیمات بیرون از یک transaction مشترک بودند. این وضعیت در سورس فعلی اصلاح شده است.
+
+شواهد فعلی در `services/settings.ts::deleteCategory`:
+- یک read-write transaction شامل `categories`، `app_settings` و تمام جدول‌های مرجع مورد استفاده در usage check باز می‌شود.
+- خواندن دسته، محاسبه usage، archive یا delete و پاک‌سازی تنظیمات داخل همان transaction انجام می‌شوند.
+- تست‌های rollback و رقابت create/update در `write-path-regressions.test.ts` وجود دارند.
+
+**وضعیت فعلی:** ریسک ثبت‌شده F2-01 در مسیر نام‌برده رفع شده؛ سایر مسیرهای حذف دسته باید در inventory نهایی پوشش داده شوند.
+
+### F2-02 — به‌روزرسانی Reminder والد (یافته تاریخی؛ اصلاح‌شده در مسیرهای بررسی‌شده)
+
+در بررسی اولیه، بعضی عملیات قسط و پرداخت پس از commit اصلی، Reminder را جداگانه به‌روزرسانی می‌کردند. سورس فعلی این مرز را در مسیرهای بررسی‌شده یکپارچه کرده است.
+
+شواهد فعلی در `services/obligations.ts`:
+- `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` هرکدام transactionای دارند که جدول‌های اقساط/طرح، جدول‌های لازم برای ثبت پرداخت و `reminders` را دربر می‌گیرد.
+- `syncPlanReminder` داخل callback همان transaction اجرا می‌شود.
+- تست‌های rollback برای شکست reminder در `write-path-regressions.test.ts` موجودند.
+
+**وضعیت فعلی:** F2-02 در سه مسیر نام‌برده اصلاح شده است؛ تمام callsiteهای غیرمستقیم و عملیات لغو/حذف طرح هنوز باید در ممیزی نهایی مرور شوند.
+
+### F2-03 — اعتبارسنجی و نوشتن رکوردهای دارای reference (نمونه‌های اولیه اصلاح‌شده)
+
+یافته‌های اولیه شامل جدا بودن validation از write در چند سرویس بود. در سورس فعلی، مسیرهای نام‌برده‌شده transaction مشترک دارند:
+- Growth: create/update فعالیت، با بررسی category و جدول‌های مرتبط.
+- Marketing: create/update کمپین، با بررسی channel.
+- Content: create/update Idea و AI tool، با بررسی category و مقصد.
+
+**وضعیت فعلی:** این مسیرهای نمونه اصلاح شده‌اند؛ برای نتیجه قطعی، تمام writeهای مستقیم، update/deleteها و callsiteهای غیرمستقیم باید در inventory نهایی بررسی شوند.
+
+### F2-04 — نبود Sync عملیاتی end-to-end (باز)
+
+وجود schema، type و helper تراکنشی به معنی Sync فعال نیست:
+- `executeLocalCommand` mutation محلی و افزودن Outbox را در یک transaction انجام می‌دهد.
+- Serviceهای تجاری هنوز به آن متصل نشده‌اند.
+- transport شبکه‌ای، Pull، remote apply، retry/idempotency عملیاتی و conflict resolution وجود ندارند.
+
+**نتیجه:** Sync چنددستگاهی هنوز قابلیت محصول نیست.
+
+### F2-05 — notification_state مصرف فعال دارد، اما policy Backup/Sync متناقض است (باز)
+
+- read از `useData`/Store انجام می‌شود.
+- write از `services/notificationState.ts::markNotificationsRead` انجام می‌شود؛ `Overlays.tsx` دیگر مستقیماً DB را mutate نمی‌کند.
+- جدول در `DATA_TABLES` است و در Backup export/import شرکت می‌کند، اما Sync classification آن Device Local است.
+
+**تصمیم لازم:** یا notification_state از Backup قابل‌انتقال خارج شود، یا export/import برای این داده policy صریح و قابل انتخاب داشته باشد. این تغییر نباید بدون migration/compatibility و تست backup انجام شود.
+
+### F2-06 — تبدیل Idea و ایجاد Note اتمیک نبود (یافته تاریخی؛ اصلاح‌شده در main)
+
+در مسیرهای بررسی‌شده، ساخت مقصد و ثبت back-reference و نیز Note و Activity Log اکنون در transactionهای مناسب قرار دارند. تست rollback در `write-path-regressions.test.ts` موجود است.
+
+### F2-07 — وابستگی type-only Domain به Store (باز، کم‌اولویت)
+
+`domain/calendar.ts` و `domain/search.ts` برای بعضی typeها از `store/data.ts` import می‌کنند. این وابستگی runtime نیست، اما قرارداد read model و boundary ماژول‌ها را مبهم می‌کند.
+
+## ۴. مصرف‌کننده‌های UI و callsiteهای غیرمستقیم — کار باز
+
+- صفحات عمدتاً از `useData`/selectorهای Store برای خواندن استفاده می‌کنند.
+- فرم‌های Finance/CRM/Work/More از طریق `FormHost` به Serviceهای دامنه وصل‌اند؛ صفحات مستقیم import کردن Service شرط لازم برای write نیست.
+- صفحه‌های Notes/Ideas/AI Tools و بعضی actionهای Tasks/Reminders/Dashboard مسیر Service مستقیم دارند.
+- `Overlays.tsx` برای notification state از Service محلی استفاده می‌کند.
+- `Settings.tsx` بعد از `wipeAllData()`، `ensureDefaults(getDb())` را اجرا می‌کند؛ این reset/bootstrap orchestration دو مرز commit دارد و باید failure/recovery آن تست شود.
+- این فهرست inventory کامل همه selectorها، derived readها، actionها و consumerهای ۳۰ جدول نیست.
+
+## ۵. گام بعدی ممیزی
+
+1. برای هر جدول، تمام selectorهای Store و مصرف‌کننده‌های UI/Domain را به route/page/component متصل کن.
+2. تمام Dexie read/write callsiteها را از AST استخراج کن؛ dynamic table access، transaction scope، bulk operations، hooks و importهای type-only را جداگانه ثبت کن.
+3. writeهای چندجدولی و عملیات reset/backup/trash را از نظر atomicity، rollback، FK cleanup و recovery بررسی کن.
+4. سپس Essential/Optional، ownership، module IDs و dependency manifest را تصویب کن.
+5. تا پایان این مراحل Module Registry اجرایی و اتصال عمومی Serviceها به Outbox شروع نشود.
+
+## ابزار ممیزی دسترسی دیتابیس — اعتبارسنجی اولیه انجام شد
+
+- ابزار `scripts/audit-database-access.mjs` با TypeScript Compiler API و type checker، در اجرای Run #290 روی ۱۶۱ فایل TS/TSX، هر ۳۰ جدول تعریف‌شده در `DaftarDB` را شناسایی کرد.
+- اجرای `npm run audit:database` موفق بود؛ ۰ متد ناشناخته و ۰ خطای parse گزارش شد. گزارش تفکیک‌شده شامل عملیات خواندن اجراشده، سازنده‌های Query، نوشتن، lifecycle hook، transaction scope و فایل‌های مصرف‌کننده است.
+- ۳۳ مورد dynamic/indexed access برای بازبینی گزارش شد. بازبینی سورس نشان داد بخش عمده این موارد به مجموعه‌های محدود و قابل‌ردیابی متکی‌اند: `DATA_TABLES` در Backup، `SYNCED` در Store، نوع محدود `TrashTable` و نگاشت `REFERENCES` در Trash. چند مورد دیگر استفاده از helperهای generic با ورودی Dexie `Table` یا دسترسی پویا در تست هستند.
+- بنابراین عدد ۳۳ را نباید ۳۳ دسترسی ناامن یا نامحدود تلقی کرد؛ در عین حال ابزار هنوز bounded dynamic access را به‌طور خودکار از dynamic نامحدود تفکیک نمی‌کند. این محدودیت در گزارش حفظ می‌شود تا نتیجه بیش از شواهد ادعا نشود.
+- اجرای Run #290: Shared checks و ممیزی دیتابیس موفق؛ تست‌های واحد، Browser E2E، Web build و ZIP واحد cPanel موفق؛ Windows، Linux و macOS build موفق. iOS Simulator، Android emulator و Release job در همان Run لغو شدند؛ پس این Run تأیید کامل همه پلتفرم‌ها نیست.
+- نتیجه ابزار یک inventory ایستا است، نه اثبات رفتار runtime یا atomicity. بررسی callsiteهای غیرمستقیم، UI consumerها و reset/backup/trash همچنان ادامه دارد.

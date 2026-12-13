@@ -1,0 +1,15 @@
+{
+  "macos": {
+    "runner": "macos-15",
+    "rust_targets": ["aarch64-apple-darwin", "x86_64-apple-darwin"],
+    "bundle": "universal-apple-darwin DMG"
+  },
+  "ios": {
+    "runner": "macos-15",
+    "rust_target": "aarch64-apple-ios-sim",
+    "build": "Tauri iOS Simulator app",
+    "smoke_test": "install and launch with simctl",
+    "release_status": "simulator-validation-only",
+    "ci_test_matrix": "shared-apple-targets"
+  }
+}

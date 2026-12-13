@@ -1,0 +1,39 @@
+# تاریخچه تغییرات DaftarKar
+
+این سند تاریخچه تجمعی کارهای انجام‌شده در مخزن خصوصی است. هر ردیف باید با PR، commit یا شواهد قابل بررسی همراه باشد. این سند وضعیت لحظه‌ای نیست؛ برای وضعیت جاری به [PROJECT_STATUS.md](PROJECT_STATUS.md) مراجعه کنید.
+
+## تغییرات مهندسی
+
+### PR #7 — ممیزی تفصیلی ماژولار و ابزار AST
+- وضعیت: ادغام‌شده.
+- PR: [#7](https://github.com/payamsystem/DaftarKar-Private/pull/7).
+- head نهایی: `51b2d98c94f24dde289900f9c01570e5e413be18`.
+- Merge commit: `85fb3ed490255b52a1b19e140c8672aabb726af0`.
+- خروجی: ابزار `scripts/audit-module-architecture.mjs`، فرمان `npm run audit:modules` و گزارش تفصیلی ممیزی ماژولار؛ بدون تغییر runtime محصول، DB schema یا migration.
+- AST: ۱۵۸ فایل (۱۴۶ production و ۱۲ test)، ۱۲۲۹ edge داخلی؛ ۱۰۹۱ runtime، ۹۷ type-only، ۴۱ dynamic؛ گراف runtime تولید ۱۰۳۹ edge؛ بدون runtime cycle، parse error یا unresolved local import. هفت import asset/resource از گراف TS کنار گذاشته شدند.
+- CI نهایی: تصویر GitHub ارسالی مالک، checkهای Windows و Android را سبز نشان می‌داد؛ PR پس از آن با موفقیت Merge شد.
+- پس از Merge، شاخه `development` با Fast-forward امن به Merge commit منتقل شد؛ compare نهایی `main...development` برابر `identical` با ahead=0 و behind=0 بود.
+- [مشاهده Merge commit](https://github.com/payamsystem/DaftarKar-Private/commit/85fb3ed490255b52a1b19e140c8672aabb726af0)
+
+### PR #8 — بهینه‌سازی CI با job مشترک
+- وضعیت: ادغام‌شده.
+- PR: [#8 — Optimize CI with shared verification for Windows and Android](https://github.com/payamsystem/DaftarKar-Private/pull/8).
+- head نهایی: `a1fcedb264dc7b03cf92d66d47f642cf70ca077f`.
+- Merge commit: `ca6c306bd95282df7a0128a0df6b1ae0e4c722e5`.
+- تغییر: workflow مشترک `.github/workflows/daftar.yml`، یک job برای typecheck/AST/lint/unit/browser E2E/web build، دو مسیر platform موازی و Android device job پس از build/artifact.
+- Gradle cache فعال شد؛ Rust cache اندروید به‌دلیل ریسک فضای دیسک فعال نشد.
+- تمام چهار job در Run `48331939874` موفق شدند؛ Windows installer و packaged-app E2E و Android universal/debug APK، identity/signature و emulator suite حفظ و سبز ماندند.
+
+### 2026-12-12 — متمرکزسازی write وضعیت خواندن اعلان‌ها
+- commit: `de90065dba32002e5a08d9e0db39e7485c29ecb8`.
+- مسیر مستقیم `getDb().notification_state.bulkPut` از `Overlays.tsx` حذف شد و به `services/notificationState.ts::markNotificationsRead` منتقل شد.
+- برای service تست واحد اضافه شد: ثبت چند کلید، deduplicate، به‌روزرسانی timestamp و ورودی خالی.
+- خواندن از Store بدون تغییر باقی ماند؛ سیاست Device Local در برابر Backup portability هنوز باز است و عمداً تغییر داده نشد.
+- Run #287 / `48957624532` برای همین commit با نتیجه success کامل شد: typecheck، AST import audit، lint، unit tests، Browser E2E دسکتاپ/موبایل، Web build، cPanel rewrite verification و ساخت ZIP واحد cPanel.
+- ممیزی Read/Write و گزارش معماری به‌روزرسانی شدند تا M20 به‌عنوان یافته تاریخیِ رفع‌شده ثبت شود؛ مسیر reset داده در Settings به‌عنوان مورد جداگانه failure/recovery باقی ماند.
+
+
+### 2026-12-12 — افزودن تحلیل‌گر AST برای دسترسی‌های Dexie
+- ابزار `scripts/audit-database-access.mjs` با TypeScript Compiler API اضافه شد؛ جدول‌ها را از کلاس `DaftarDB` استخراج می‌کند و فراخوانی‌های read/write، aliasها، transaction scopeها و دسترسی‌های dynamic را inventory می‌کند.
+- فرمان `npm run audit:database` به shared CI اضافه شد.
+- این مرحله فقط تحلیل ایستا است؛ اولین CI باید تشخیص typeها را تأیید کند و خروجی dynamic/unknownها پیش از نتیجه‌گیری معماری دستی بازبینی شود.
