@@ -283,3 +283,14 @@
 - [x] افزودن regression test برای رد Backup ناقص قبل از snapshot و حفظ داده موجود.
 - [ ] دریافت Shared Validation سبز، بررسی PR و merge.
 - [ ] در مرحله بعد، قرارداد versioned migration برای Backup format/schema به‌صورت مستقل طراحی شود؛ این patch جایگزین migration نیست.
+
+
+## Checkpoint — F2-10 محافظت از Backup ناقص (2026-12-13)
+
+- [x] رد fail-closed فایل Backup فاقد هر جدول جاری از `DATA_TABLES`؛ آرایه خالی صریح معتبر می‌ماند.
+- [x] تست regression: رد فایل ناقص قبل از snapshot/replace و حفظ داده موجود.
+- [x] PR #34 با Squash Merge در commit `d5f799153f8200b96d0674d79c9333e4ef8ebfa8` ادغام شد؛ Shared Validation پیش از merge سبز بود.
+- [ ] تأیید post-merge workflow.
+- [ ] طراحی و تست مستقل versioned migration برای Backup format/schema و تعیین سیاست پذیرش فایل‌های قدیمی.
+- [ ] تکمیل ممیزی ownership و read/write semantics همه ۳۰ جدول؛ KAN-16 باز می‌ماند.
+- هیچ Release، tag یا artifact پلتفرمی تولید نشد.
