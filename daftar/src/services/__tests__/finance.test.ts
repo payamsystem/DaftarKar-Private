@@ -135,6 +135,15 @@ describe('receivables & payables', () => {
     expect(accountBalances(await db.accounts.toArray(), txs).get(a)).toBe(20_000_000);
   });
 
+  it('uses the current obligation metadata when recording a payment', async () => {
+    const customer = await (await import('../crm')).createCustomer({ fullName: 'مشتری جدید' });
+    const project = await (await import('../projects')).createProject({ name: 'پروژه جدید', customerId: customer.id });
+    const ob = await createObligation({ direction: 'receivable', counterpartyName: 'نام قدیمی', amount: 5000 });
+    await updateObligation(ob.id, { direction: 'receivable', counterpartyName: 'نام به‌روز', customerId: customer.id, projectId: project.id, amount: 5000 });
+    const tx = await recordObligationPayment(ob.id, { amount: 1000, date: today, accountId: a });
+    expect(tx).toMatchObject({ counterparty: 'نام به‌روز', customerId: customer.id, projectId: project.id, obligationId: ob.id });
+  });
+
   it('payable payments are expenses; overdue status is derived from date', async () => {
     const ob = await createObligation({ direction: 'payable', counterpartyName: 'هاستینگ', amount: 1_000_000, dueDate: '2026-09-20' });
     const s = obligationSummary(ob, 0, today);
