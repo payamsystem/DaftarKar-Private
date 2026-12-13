@@ -86,6 +86,18 @@
 
 این موارد فعلاً «نیازمند تأیید با بررسی کامل test suite و اجرای fault-injection» هستند، نه bug قطعی. پیش از هر اصلاح، باید تست failing/reproduction نوشته شود.
 
+## 4.4. طبقه‌بندی AppSettings و NotificationState
+بازخوانی `SYNC_ENTITY_MATRIX.md`، `MODULE_DATA_OWNERSHIP.md`، `db/types.ts` و `db/db.ts` یک ناسازگاری مستنداتی را نشان می‌دهد:
+- ماتریس Sync برای نسخه نخست، `currencyLabel`، `reminders` و `advertisingCategoryId` را Workspace و ترجیحات ظاهری/نمایش، اعلان سیستم، onboarding و default account/category را Device قرار داده است.
+- سند مالکیت داده هنوز تفکیک `app_settings` و default account/category را پرسش باز معرفی می‌کند.
+- `notification_state` در هر دو ماتریس Device Local است، اما در `DATA_TABLES` حضور دارد و در نتیجه در Backup export/import و wipe فعلی شرکت می‌کند.
+
+### پیشنهاد اجرایی
+1. `SYNC_ENTITY_MATRIX.md` به‌عنوان تصمیم محصولی نسخه نخست مرجع قرار گیرد: Workspace fields = `currencyLabel`, `reminders`, `advertisingCategoryId`; Device fields = `theme`, `digitStyle`, `dateFormat`, `density`, `fontScale`, `systemNotifications`, `onboardingDismissed`, `defaultAccountId`, `defaultIncomeCategoryId`, `defaultExpenseCategoryId`.
+2. `notification_state` کاملاً Device Local بماند و در Backup قابل‌انتقال بین دستگاه‌ها صادر/وارد نشود؛ در reset همان دستگاه پاک شود.
+3. پیش از Sync شبکه‌ای، `app_settings` از نظر قرارداد به دو مدل device preferences و workspace settings تفکیک شود. لازم نیست فوراً جدول Dexie جدا ایجاد شود؛ ابتدا migration و سازگاری Backup طراحی شود.
+4. برای جلوگیری از تغییر ناخواسته رفتار فعلی، هیچ‌یک از این موارد در این مرحله runtime تغییر داده نشده است. ابتدا باید قرارداد Backup و migration نسخه‌ای طراحی و تست شود.
+
 ## 5. کارهای اجرایی مرحله دوم
 ### 2.1 — طبقه‌بندی دسترسی‌های پویا
 برای ردیف‌های خروجی AST (با تفکیک callsiteهای تکراری و موارد test-only):
