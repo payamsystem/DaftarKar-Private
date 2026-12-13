@@ -182,3 +182,40 @@
 - شکاف‌های دیگر Backup/restore، `emptyTrash`، ثبت `backup_history` و snapshot cleanup در بخش 4.3 همچنان نیازمند بررسی‌اند.
 - AST audit کامل همه callsiteهای ۱۶۱ فایل هنوز انجام نشده است.
 - سیاست نهایی `notification_state` و تفکیک device/workspace در `app_settings` هنوز تصمیم اجرایی و migration-tested ندارد.
+
+## 4.6 ممیزی اتمیک بودن Restore و Empty Trash — 2026-12-13
+
+### بررسی مستندات فنی
+- نسخه پروژه از dexie برابر ^4.4.6 است.
+- مستندات رسمی Dexie از طریق Context7 بررسی شد (کتابخانه /websites/dexie، اعتبار منبع High).
+- قاعده مرتبط: transaction تو‌در‌تو فقط وقتی با transaction والد سازگار است که mode یکسان/سازگار باشد و تمام جدول‌های transaction فرزند در والد نیز حضور داشته باشند؛ شکست transaction فرزند، transaction والد را نیز abort می‌کند.
+- بنابراین برای اجرای batch اتمیک، transaction بیرونی باید اجتماع تمام storeهایی را پوشش دهد که هر purge() داخلی لمس می‌کند. در پیاده‌سازی فعلی emptyTrash این مجموعه از جدول اصلی هر مورد، تمام REFERENCES آن و جدول‌های مشترک purge ساخته می‌شود.
+
+### یافته‌های کد
+1. importBackup پیش از اصلاح:
+   - جایگزینی/ادغام جدول‌ها در transaction انجام می‌شد.
+   - بازسازی defaults در حالت replace با فایل فاقد app_settings بعد از commit انجام می‌شد.
+   - درج رکورد backup_history نیز بعد از commit بود.
+   - در نتیجه خطای بازسازی defaults یا ثبت تاریخچه می‌توانست promise را reject کند درحالی‌که داده‌های اصلی قبلاً commit شده بودند.
+2. emptyTrash پیش از اصلاح:
+   - هر مورد را با purge() و transaction مستقل حذف می‌کرد.
+   - خطای یک مورد می‌توانست پس از حذف دائمی موارد قبلی رخ دهد؛ batch به‌صورت all-or-nothing نبود.
+
+### اصلاحات ثبت‌شده روی main
+- src/services/backup.ts: عملیات replace/merge، بازسازی defaults در صورت نیاز و درج backup_history اکنون در یک transaction مشترک قرار دارند. Snapshot پیش از Restore عمداً بیرون transaction اصلی باقی می‌ماند تا در صورت شکست Restore نیز نسخه حفاظتی موجود باشد.
+- src/services/trash.ts: emptyTrash اکنون transaction بیرونی با اجتماع storeهای موردنیاز باز می‌کند؛ purgeهای داخلی از nested transaction سازگار Dexie استفاده می‌کنند تا خطای هر مورد کل batch را rollback کند.
+- src/services/__tests__/audit.test.ts: دو fault-injection test اضافه شد:
+  - شکست درج backup_history باید جایگزینی داده‌ها را rollback کند، درحالی‌که snapshot قبل از Restore باقی می‌ماند.
+  - شکست حذف دائمی مورد دوم در emptyTrash باید حذف مورد اول و detach شدن FKها را نیز rollback کند.
+
+### وضعیت اعتبارسنجی
+- Commitهای تغییر کد: bc81b56b15835a896a65b2afb3c75123d24996e4، 0e10cc6293f621247c7cf76f2a12903d50a9ef1d و dd1a35c705514ff18fc9902228d3aa15da4f0446.
+- GitHub Actions Run #75 با شناسه 49120544930 روی SHA تست نهایی dd1a35c705514ff18fc9902228d3aa15da4f0446 ایجاد شده است؛ آخرین مشاهده در زمان نگارش این بخش هنوز pending بود و jobها هنوز در دسترس نبودند.
+- تا زمان مشاهده نتیجه نهایی Run #75، این اصلاحات «ثبت‌شده، در انتظار CI» هستند و نه تأییدشده.
+- هیچ Release یا artifact پلتفرمی ساخته نشده است؛ تغییرات زیرساختی/داده‌ای هستند.
+
+### موارد باز پس از این ممیزی
+- مشاهده نتیجه کامل Run #75 و رفع هر خطای TypeScript/lint/test در صورت وجود.
+- بررسی مرز تراکنش و failure mode در exportBackupJson، snapshot retention و ثبت/نمایش backup_history.
+- بررسی سیاست Restore در برابر Backupهای قدیمی‌تر و schema migrationهای آتی؛ BACKUP_FORMAT فعلی 1 است.
+- تکمیل AST audit و transaction/recovery map برای تمام write/delete/restore مسیرهای ۳۰ جدول.
