@@ -25,7 +25,6 @@ import {
   updateInstallmentPlan,
   updateObligation,
 } from '@/services/obligations';
-import { setEntityReminder, setPlanReminder } from '@/services/reminders';
 import {
   FormModal,
   Grid,
@@ -310,9 +309,8 @@ export function ObligationForm({ req, close }: Props<'obligation'>) {
     f.setErrors(errors);
     if (Object.keys(errors).length) return;
     run(async () => {
-      const { reminder, ...input } = v;
+      const input = { ...v, reminderOffsetDays: v.reminder };
       const id = existing ? (await updateObligation(existing.id, input), existing.id) : (await createObligation(input)).id;
-      await setEntityReminder('obligation', id, `${isRec ? 'دریافت از' : 'پرداخت به'} ${input.counterpartyName || customers.find((c) => c.id === input.customerId)?.fullName}`, input.dueDate, reminder, 'high');
       req.onSaved?.(id);
       close();
     }, existing ? 'ویرایش شد' : isRec ? 'مطالبه ثبت شد' : 'بدهی ثبت شد');
@@ -539,10 +537,8 @@ export function InstallmentPlanForm({ req, close }: Props<'installment_plan'>) {
     f.setErrors(errors);
     if (Object.keys(errors).length) return;
     run(async () => {
-      const input = { ...v, totalAmount: total };
+      const input = { ...v, totalAmount: total, reminderOffsetDays: v.reminder };
       const id = existing ? (await updateInstallmentPlan(existing.id, input), existing.id) : (await createInstallmentPlan(input)).id;
-      // one relative reminder per plan, always pointing at the next unpaid installment (moves after each payment)
-      await setPlanReminder(id, `قسط: ${v.title}`, v.reminder);
       close();
     }, existing ? 'طرح اقساط ویرایش شد' : 'طرح اقساط ایجاد شد و اقساط به‌طور خودکار ساخته شدند');
   }
