@@ -1,8 +1,9 @@
 # ممیزی مسیرهای نوشتن داده برای اتصال Outbox
 
-- تاریخ: 2026-12-07
+- تاریخ ممیزی اولیه: 2026-12-07؛ بازتطبیق با main: 2026-12-13
 - شاخه: main
-- آخرین تطبیق مستند با سورس: 2026-12-12، commit `a9f1937d31d57844ed1fa29f17a6a007fa9c2d62`
+- Commit مبنای بازتطبیق: `2158370ae7cf00fbd97a19addd112ff108c81fae`
+- گزارش AST/DB access: `EXECUTION_STAGE_01_2026-12-13.md`
 - وضعیت: inventory معماری؛ در بازبینی 2026-12-12 همچنان هیچ Service تجاری به Outbox متصل نبود
 - اسناد مرتبط: `SYNC_ENTITY_MATRIX.md`، `SYNC_PROTOCOL.md`
 
