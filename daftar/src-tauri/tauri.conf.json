@@ -32,7 +32,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "publisher": "Daftar",
+    "publisher": "Payam System",
     "copyright": "دفتر کار",
     "category": "Business",
     "shortDescription": "مدیریت کسب‌وکار شخصی",
