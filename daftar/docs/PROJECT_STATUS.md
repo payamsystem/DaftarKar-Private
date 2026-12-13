@@ -362,3 +362,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - خروجی full و production-only را جداگانه گزارش می‌کند؛ `npm audit --fix`، نصب dependency، اجرای install scripts، تغییر lockfile و artifact upload در آن وجود ندارد.
 - اجرای دستی اول هنوز لازم است؛ نتیجه ۲۱ آسیب‌پذیری اولیه تا دریافت گزارش advisoryها قطعی تلقی نمی‌شود.
 - Run #88 / `49122341603` برای Shared Validation تغییر workflow در زمان ثبت pending است.
+## وضعیت امنیت وابستگی‌ها — نتیجه npm audit (2026-12-13)
+
+- اجرای دستی Dependency Security Audit موفق شد: run `49122620321` روی SHA `4f8d50d7349e5f5ed6083aaa1703235acec1658e`.
+- Full tree: 21 package vulnerability entries (1 critical, 5 high, 14 moderate, 1 low). Production-only: دو مورد High، `react-router@7.18.4` و `zod@3.25.76`؛ 19 مورد دیگر در dependencyهای غیر-production گزارش شده‌اند.
+- React Router دو advisory با نسخه اصلاحی `7.18.5+` دارد؛ برنامه در حال حاضر Vite SPA با `createBrowserRouter` است و React Router Framework SSR ندارد، پس مسیرهای exploit مربوط به SSR/framework ظاهراً فعال نیستند. ارتقای patch همچنان توصیه می‌شود.
+- Zod advisory در نسخه‌های زیر `4.6.6` است و نسخه 3 اصلاح‌شده‌ای منتشر نشده. تنها مصرف پروژه `backupSchema.ts` است و تمام آرایه‌های آن سقف `.max()` دارند. Zod 4 مسیر سازگاری API v3 (`zod/v3`) و backport fix را فراهم می‌کند؛ مهاجرت باید با تست schema انجام شود.
+- Jira Task `KAN-40` برای remediation ساخته شد. هنوز هیچ dependency/lockfile تغییر نکرده است.
+- Dev-only موارد شامل `cross-spawn` critical، `vite` و `undici` high و چند ابزار build/test moderate/low هستند؛ به‌صورت مرحله‌ای بررسی می‌شوند، نه با `npm audit fix --force`.
+- گام بعدی: تغییر dependencyها روی مسیر کنترل‌شده، بازتولید package-lock با npm و اجرای تمام تست‌ها + audit مجدد.
