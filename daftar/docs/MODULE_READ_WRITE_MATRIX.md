@@ -232,3 +232,13 @@
 - PR #33 با Squash Merge در commit 92e1c8979a4dd1f5ceada42bfb1003aa2fd66691 روی main ادغام شد. Post-merge Shared Validation Run #49146630128 سبز است: TypeScript، ESLint، unit/integration، module architecture، database access، native config و Browser E2E همگی موفق.
 - این اصلاحات KAN-16 را نمی‌بندند: مالکیت write، تمام exported service commands، روابط و invariants هر ۳۰ جدول، سیاست device/workspace و مسیرهای Backup/Trash/Reset هنوز باید کامل شوند.
 - هیچ Release، tag یا artifact پلتفرمی در این تغییر ساخته نشد.
+
+
+## F2-10 — پذیرش Backup ناقص و خطر حذف داده در Replace (2026-12-13)
+
+- در validateBackup، نبودن هر جدول از DATA_TABLES قبلاً به‌عنوان آرایه خالی تفسیر می‌شد و فقط warning تولید می‌کرد.
+- importBackup در حالت replace تمام DATA_TABLES را clear می‌کند و سپس آرایه‌های اعتبارسنجی‌شده را می‌نویسد؛ بنابراین یک فایل قدیمی/ناقص که یک جدول را ندارد می‌تواند داده‌های فعلی آن جدول را بی‌صدا حذف کند.
+- اصلاح پیشنهادی/در حال اعتبارسنجی: فایل فاقد هر جدول جاری باید پیش از takeSnapshot و پیش از هر write رد شود. آرایه خالی صریح همچنان به معنی خالی‌بودن واقعی جدول است.
+- ریسک: High از منظر یکپارچگی و از دست‌رفتن داده؛ exploit امنیتی یا دسترسی غیرمجاز نیست.
+- تست رگرسیون: حذف کلید accounts از یک backup، انتظار validation failure، عدم اجرای import و حفظ accounts و snapshot count.
+- PR مربوطه باید پس از CI و merge در همین بخش ثبت شود؛ تا آن زمان این مورد در حال اصلاح است.

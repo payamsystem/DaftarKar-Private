@@ -351,3 +351,12 @@
 - [ ] تکمیل ممیزی ownership و read/write semantics برای تمام ۳۰ جدول و exported service commands؛ KAN-16 باز می‌ماند.
 - [ ] ادامه بررسی Backup format/migrations، device-vs-workspace ownership و سایر مسیرهای recovery.
 - هیچ Release، tag یا artifact پلتفرمی تولید نشد.
+
+
+## Checkpoint — محافظت در برابر Backup ناقص (2026-12-13)
+
+- [x] خطر: جدول غایب در فایل Backup به‌صورت آرایه خالی تعبیر می‌شد؛ Replace جدول‌های جاری را clear می‌کند و می‌توانست داده‌های همان جدول را حذف کند.
+- [x] validator تغییر داده شد تا نبودن هر جدول جاری را خطای اعتبارسنجی کند؛ آرایه خالی صریح همچنان معتبر است.
+- [x] تست regression اضافه شد که حذف جدول accounts را پیش از snapshot/restore رد می‌کند و حفظ داده را بررسی می‌کند.
+- [ ] اجرای Shared Validation و تأیید تست/Browser E2E پیش از ادغام.
+- این تغییر به format یا schema جدید Backup مهاجرت نمی‌دهد؛ فقط فایل ناقص را fail-closed رد می‌کند. هیچ Release یا artifact پلتفرمی در این checkpoint تولید نشده است.

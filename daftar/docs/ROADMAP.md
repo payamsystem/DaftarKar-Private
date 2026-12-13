@@ -274,3 +274,12 @@
 - [ ] بازبینی تمام exported Service commands و callsiteهای غیرمستقیم، به‌ویژه Trash/Reset/Backup و قرارداد device/workspace.
 - [ ] تکمیل بررسی سازگاری Backup format v1 با migrationها و رفتار فایل‌های Backup قدیمی.
 - هیچ Release یا artifact پلتفرمی در این checkpoint تولید نشد.
+
+
+## Backup integrity — F2-10 (2026-12-13)
+
+- [x] شناسایی مسیر خطر: missing table → empty array → replace clear → حذف داده محلی.
+- [x] fail-closed کردن validation برای هر جدول غایب از DATA_TABLES؛ آرایه خالی صریح معتبر می‌ماند.
+- [x] افزودن regression test برای رد Backup ناقص قبل از snapshot و حفظ داده موجود.
+- [ ] دریافت Shared Validation سبز، بررسی PR و merge.
+- [ ] در مرحله بعد، قرارداد versioned migration برای Backup format/schema به‌صورت مستقل طراحی شود؛ این patch جایگزین migration نیست.
