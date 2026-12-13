@@ -40,9 +40,38 @@
 - `app_settings` داده ترکیبی دستگاه/workspace دارد و مرزبندی فیلدهای آن برای Sync باید تعیین شود.
 - Outbox و helper محلی وجود دارند، اما Serviceهای تجاری به آن متصل نیستند؛ Push/Pull، remote apply و conflict resolution عملیاتی وجود ندارند.
 
+## 4.1. نتیجه بازبینی اولیه فهرست AST
+لاگ کامل Database access audit از Run #27 / `49111112871` بازیابی و ۳۳ ردیف خروجی با سورس همان مبنای کد تطبیق داده شد. مقایسه commitها نشان می‌دهد از SHA کد `2158370ae7cf00fbd97a19addd112ff108c81fae` تا HEAD زمان ثبت این گزارش، تغییرات فقط مستنداتی بوده‌اند؛ بنابراین سورس مورد بازبینی تغییر نکرده است.
+
+نکته مهم در تفسیر عدد:
+- ۳۳، تعداد ردیف‌های گزارش AST است؛ نه ۳۳ ورودی مستقل و ناامن یا ۳۳ جدول ناشناخته.
+- دو ردیف مربوط به یک callsite در تست `services/__tests__/audit.test.ts:260` هستند و production نیستند.
+- صفر متد جدول ناشناخته گزارش شده است.
+- ردیف‌های production به این گروه‌ها تقسیم می‌شوند:
+
+| گروه | محل | تفسیر اولیه | مبنای محدود بودن |
+|---|---|---|---|
+| Backup export/import/wipe | `services/backup.ts` | bounded | حلقه‌ها و transaction scope بر پایه `DATA_TABLES` ثابت و نوع `DataTableName` هستند. |
+| Backup merge | `services/backup.ts::prepareMerge` | bounded | کلیدهای جدول از نگاشت ثابت `UNIQUE_KEYS` می‌آیند؛ داده ورودی فقط ردیف‌هاست و نام جدول از فایل کاربر خوانده نمی‌شود. |
+| Trash table resolver | `services/trash.ts::table` و `purge` | bounded با نیاز به تست runtime | نام ورودی از union محدود `TrashTable` می‌آید؛ نگاشت ارجاع‌ها از `REFERENCES` ثابت و کلیدهای کمکی در purge ثابت‌اند. |
+| Store liveQuery | `store/data.ts::startDataSync` | bounded | فهرست `SYNCED` فقط از `DATA_TABLES` به‌علاوه `backup_history` ساخته می‌شود. |
+| Generic reference helper | `services/base.ts::requireRef` | generic، نه انتخاب نام جدول | تابع یک Dexie `Table` دریافت می‌کند؛ callsiteهای بررسی‌شده جدول‌های مشخص مانند customers/projects را صریحاً پاس می‌دهند. |
+| Finance reference helper | `services/finance.ts::validate/ref` | generic، نه انتخاب نام جدول | ورودی Table از `d.customers`، `d.projects` و `d.advertising_campaigns` انتخاب می‌شود؛ key ورودی فقط نام فیلد reference است. |
+| Audit test | `services/__tests__/audit.test.ts:260` | test-only و bounded | حلقه روی `DATA_TABLES` ثابت اجرا می‌شود. |
+
+**نتیجه موقت:** در موارد بررسی‌شده، دسترسی مبتنی بر نام جدولِ دلخواه کاربر یا منبع بیرونی مشاهده نشد؛ موارد علامت‌خورده عمدتاً bounded یا helperهای generic با ورودی Table مشخص‌اند. این نتیجه جایگزین اجرای تست یا اثبات امنیت runtime نیست. برای نهایی‌کردن این طبقه‌بندی باید callsiteهای کامل، به‌ویژه Trash و تمام ورودی‌های helperها، با تست و type-check روی SHA جاری پوشش داده شوند.
+
+## 4.2. نقاط حساس تراکنش که برای آزمون شکست ثبت شدند
+- `exportBackup`: خواندن همه `DATA_TABLES` در یک read transaction.
+- `importBackup`: snapshot قبل از تغییر؛ سپس replace/merge در یک read-write transaction روی `DATA_TABLES`. بازسازی default settings در حالت replace بدون تنظیمات، و ثبت `backup_history` بعد از transaction انجام می‌شود؛ این مرزهای پس از commit باید در سناریوی خطا جداگانه بررسی شوند.
+- `wipeAllData`: snapshot قبل از clear؛ پاک‌سازی جدول‌ها در transaction واحد. مسیر فراخوانی UI و بازسازی defaults در مرز بعدی باید با هم تست شود.
+- `trash.purge`: پاک‌سازی و detach ارجاعات هر رکورد در transaction چندجدولی واحد.
+- `trash.emptyTrash`: هر purge جداگانه و ترتیبی اجرا می‌شود؛ شکست در میانه batch می‌تواند باعث شود بخشی از موارد قبلاً پاک شده باشند. این رفتار باید به‌عنوان partial completion مستند و تست شود، نه اینکه کل batch اتمیک فرض شود.
+- `trash.restore`: برای بیشتر جدول‌ها یک update تک‌جدولی است؛ تراکنش‌ها مسیر restore اختصاصی دارند.
+
 ## 5. کارهای اجرایی مرحله دوم
 ### 2.1 — طبقه‌بندی دسترسی‌های پویا
-برای هر یک از ۳۳ مورد ثبت‌شده:
+برای ردیف‌های خروجی AST (با تفکیک callsiteهای تکراری و موارد test-only):
 - مسیر فایل و تابع را با سورس فعلی تطبیق بده.
 - مشخص کن دسترسی bounded است یا واقعاً dynamic/unbounded.
 - مشخص کن production است یا test-only.
