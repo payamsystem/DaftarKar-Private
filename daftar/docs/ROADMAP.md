@@ -294,3 +294,18 @@
 - [ ] طراحی و تست مستقل versioned migration برای Backup format/schema و تعیین سیاست پذیرش فایل‌های قدیمی.
 - [ ] تکمیل ممیزی ownership و read/write semantics همه ۳۰ جدول؛ KAN-16 باز می‌ماند.
 - هیچ Release، tag یا artifact پلتفرمی تولید نشد.
+
+
+## ممیزی سازگاری Backup — 2026-12-14
+
+- [x] تفکیک قرارداد `BACKUP_FORMAT` از نسخه schema داده Backup و نسخه migration داخلی Dexie.
+- [x] تأیید شد `DB_SCHEMA_VERSION=1` نسخه Dexie نیست؛ Dexie schema نسخه 2 جداول داخلی Sync را اضافه می‌کند و آن‌ها عمداً خارج از `DATA_TABLES` هستند.
+- [x] رفتار validator ثبت شد: format/schema آینده رد می‌شود؛ نبود schemaVersion فعلاً با Warning پذیرفته می‌شود؛ جدول غایب رد می‌شود؛ Zod فیلد ناشناخته را strip می‌کند.
+- [x] محدودیت تاریخچه: از تاریخچه قابل‌مشاهده این مخزن fixture معتبر برای Backupهای قدیمی به دست نیامد؛ بنابراین migration حدسی یا پرکردن جدول غایب اجرا نمی‌شود.
+- [x] گزارش تفصیلی در `BACKUP_COMPATIBILITY_AUDIT_2026-12-14.md` ثبت شد.
+- [ ] تغییر نام ثابت به `BACKUP_SCHEMA_VERSION` بدون تغییر مقدار و بدون دست‌کاری Dexie versions.
+- [ ] افزودن تست قرارداد نسخه و migration؛ هر migration واقعی فقط پس از تهیه fixture معتبر از Backup منتشرشده.
+- [ ] حفظ fail-closed رفتار F2-10 و اثبات عدم snapshot/write در همه مسیرهای رد.
+- [ ] ادامه ممیزی KAN-16 برای ownership و invariants همه ۳۰ جدول.
+
+**محدوده این checkpoint:** فقط مستندات ممیزی تغییر کرده‌اند؛ هیچ runtime code، دیتابیس کاربر، dependency، Release، tag یا artifact پلتفرمی تغییر نکرده است.
