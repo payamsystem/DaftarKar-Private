@@ -368,3 +368,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Jira Task `KAN-40` برای remediation ساخته شد. هنوز هیچ dependency/lockfile تغییر نکرده است.
 - Dev-only موارد شامل `cross-spawn` critical، `vite` و `undici` high و چند ابزار build/test moderate/low هستند؛ به‌صورت مرحله‌ای بررسی می‌شوند، نه با `npm audit fix --force`.
 - گام بعدی: تغییر dependencyها روی مسیر کنترل‌شده، بازتولید package-lock با npm و اجرای تمام تست‌ها + audit مجدد.
+
+## وضعیت زنده — PR #33 و ممیزی تراکنش‌ها (2026-12-13)
+
+- PR #33 با عنوان fix(data): make entity reminders and obligation payments atomic با Squash Merge ادغام شد؛ commit روی main: 92e1c8979a4dd1f5ceada42bfb1003aa2fd66691.
+- F2-08 رفع شد: ذخیره Reminder برای تعهد، طرح اقساط، پروژه و تسک به aggregate service منتقل شد؛ فرم‌ها دیگر دو مرحله مستقل و مستعد partial-save ندارند.
+- F2-09 رفع شد: خواندن metadata تعهد در recordObligationPayment اکنون داخل transaction ثبت پرداخت انجام می‌شود.
+- MA-01 تا MA-03 بر اساس مسیرهای بازبینی‌شده به‌روزرسانی شدند؛ جزئیات و محدودیت دامنه در MODULE_READ_WRITE_MATRIX.md و MODULE_PHASE1_DETAILED_AUDIT.md آمده است.
+- Post-merge Shared Validation Run #49146630128 سبز است: TypeScript، ESLint، unit/integration، module architecture، database access، native config و Browser E2E.
+- Jira KAN-16 به‌روزرسانی شده و همچنان In Progress است؛ ممیزی کامل ownership و semantics تمام ۳۰ جدول هنوز باز است.
+- این تغییر runtime بود، اما هیچ Release، tag یا artifact پلتفرمی ساخته نشد.
