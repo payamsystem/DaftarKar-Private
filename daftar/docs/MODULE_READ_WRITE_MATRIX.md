@@ -242,3 +242,12 @@
 - ریسک: High از منظر یکپارچگی و از دست‌رفتن داده؛ exploit امنیتی یا دسترسی غیرمجاز نیست.
 - تست رگرسیون: حذف کلید accounts از یک backup، انتظار validation failure، عدم اجرای import و حفظ accounts و snapshot count.
 - PR مربوطه باید پس از CI و merge در همین بخش ثبت شود؛ تا آن زمان این مورد در حال اصلاح است.
+
+
+## نتیجه نهایی F2-10 پس از PR #34 — 2026-12-13
+
+- **Fixed در main:** PR #34 با Squash Merge در commit `d5f799153f8200b96d0674d79c9333e4ef8ebfa8` ادغام شد.
+- `validateBackup` اکنون نبود هر جدول جاری از `DATA_TABLES` را خطا می‌گیرد؛ آرایه خالی صریح همچنان معتبر است. `importBackup` فایل نامعتبر را پیش از safety snapshot و هرگونه write رد می‌کند.
+- تست regression حذف `accounts` را رد می‌کند و حفظ داده‌های موجود و صفرماندن snapshot count را بررسی می‌کند.
+- CI پیش از ادغام سبز بود؛ نتیجه post-merge در حال بررسی/دریافت است. KAN-16 همچنان باز می‌ماند؛ ممیزی کامل ownership و semantics هر ۳۰ جدول تکمیل نشده است.
+- این تغییر format migration یا سازگاری خودکار Backupهای قدیمی را اضافه نمی‌کند؛ هیچ Release، tag یا artifact پلتفرمی ساخته نشد.
