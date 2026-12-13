@@ -1,6 +1,6 @@
 import type { Table } from 'dexie';
 import { DATA_TABLES, DB_SCHEMA_VERSION, getAppMode, type DataTableName } from '@/db/db';
-import { ensureDefaults } from '@/db/defaults';
+import { ensureDefaults, ensureDefaultsInTransaction } from '@/db/defaults';
 import { formatJalaliShort, todayISO } from '@/lib/dates';
 import { toEnDigits } from '@/lib/digits';
 import { UserError } from '@/lib/errors';
@@ -478,5 +478,6 @@ export async function wipeAllData() {
   await takeSnapshot('پیش از پاک‌کردن همه داده‌ها');
   await d.transaction('rw', DATA_TABLES.map((t) => d[t] as Table), async () => {
     for (const t of DATA_TABLES) await (d[t] as Table).clear();
+    await ensureDefaultsInTransaction(d);
   });
 }
