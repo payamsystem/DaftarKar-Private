@@ -5,8 +5,6 @@ import { Bell, Database, FlaskConical, Info, Monitor, Moon, Palette, RotateCcw, 
 import { useData, useSettings } from '@/store/data';
 import { askConfirm } from '@/store/ui';
 import { getAppMode } from '@/db/db';
-import { ensureDefaults } from '@/db/defaults';
-import { getDb } from '@/db/db';
 import { cn } from '@/lib/cn';
 import { faDigits, formatNumber } from '@/lib/digits';
 import { logger } from '@/lib/logger';
