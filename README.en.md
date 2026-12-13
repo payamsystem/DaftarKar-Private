@@ -6,7 +6,7 @@
 
 DaftarKar brings everyday finance, customer relationships, projects, tasks, reminders, growth activities and reports into one application. It is designed for a single user, opens without an account, and keeps core business data locally.
 
-[![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml)
+[![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml)
 ![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![macOS](https://img.shields.io/badge/macOS-Experimental-f59e0b) ![iOS](https://img.shields.io/badge/iOS-Personal%20Test-f59e0b) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
 
 ## What it helps you manage
@@ -25,16 +25,16 @@ DaftarKar brings everyday finance, customer relationships, projects, tasks, remi
 
 | Platform | Current state | Important note |
 |---|---|---|
-| Web / PWA | Runs and is suitable for static hosting | Deployment package is one ZIP |
-| Windows | Installer and packaged-app CI checks exist | Per-user installation |
-| Linux | AppImage and Debian packages build in CI | AppImage is the intended single Release asset |
-| Android | APK and emulator checks exist in CI | Release requires the production signing key |
-| macOS | Experimental DMG is built as a CI artifact | No public Release until signed and notarized |
-| iOS | Simulator build and launch checks exist in CI | Real-device testing requires Xcode signing with a personal Apple ID |
+| Web / PWA | App source and offline behavior are present | cPanel ZIP automation is not currently active |
+| Windows | Tauri configuration and desktop E2E sources remain | No current CI installer build or Release |
+| Linux | Tauri configuration and packaging scripts remain | No current CI build or Release |
+| Android | Tauri Android configuration and E2E sources remain | No current CI APK build; production signing still required |
+| macOS | Tauri configuration remains | No current DMG build; signing and notarization required |
+| iOS | iOS configuration and simulator test scaffolding remain | No current Simulator artifact or IPA; device signing required |
 
 ## Downloads
 
-Open the [DaftarKar download guide](site/downloads/index.html) for platform notes and installation guidance, or browse [CI test artifacts](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/daftar.yml) for personal test builds.
+Open the [DaftarKar download guide](site/downloads/index.html) for platform notes and installation guidance, or view [shared CI validation](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml) for personal test builds.
 
 | Platform | Release asset name |
 |---|---|
@@ -45,7 +45,7 @@ Open the [DaftarKar download guide](site/downloads/index.html) for platform note
 | macOS | macOS-DaftarKar-vX.Y.Z.dmg |
 | iOS | Simulator CI artifact; a real-device package requires Xcode signing |
 
-Each platform Release contains **one primary package only**. Checksums and build metadata are included in the Release description, not uploaded as extra assets. [Browse GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases). Note: this repository is public, so Release assets and Actions artifacts may be downloaded by others. Builds and test artifacts are enabled; publishing a Release still requires an explicit workflow input and successful platform checks.
+The one-primary-package-per-platform rule remains the release target. At present, the repository has no Releases, tags, or platform Actions artifacts. Only shared Linux validation is active; it does not build installers or publish files. Platform-specific build/release workflows will be restored independently when each platform is ready.
 
 ## Offline-first and privacy
 
