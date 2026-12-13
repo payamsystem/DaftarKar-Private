@@ -7,7 +7,7 @@
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
 - گزارش ممیزی هویت جاری: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md).
 
-گزارش اجرای مرحله اول، نتایج CI و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). گزارش آغاز مرحله دوم و بازبینی وضعیت زنده: [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md).
+گزارش اجرای مرحله اول و خط مبنای AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). مرحله دوم ممیزی داده در حال اجراست؛ طبقه‌بندی اولیه AST، شکاف‌های آزمون بازیابی و تصمیم‌های پیشنهادی device/workspace در [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md) ثبت شده‌اند.
 
 ## 1. قواعد قطعی توسعه و انتشار
 

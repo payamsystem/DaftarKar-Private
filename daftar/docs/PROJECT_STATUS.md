@@ -2,14 +2,14 @@
 
 > **وضعیت فعلی — 2026-12-13، پس از بازگرداندن CI مشترک:**
 >
-> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD زنده در بازبینی 2026-12-13 برابر `ad376c032333b5ad33eadb92d3b067cac27399ce` است؛ Run #51 / `49111993242` روی همین SHA با نتیجه success و مسیر docs-only پایان یافت.
+> - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ HEAD زنده در بازبینی 2026-12-13 برابر `15987afe7e0838c0745db799a0efd0149970f7f3` است؛ Run #57 / `49116890472` روی همین SHA با نتیجه success و مسیر docs-only پایان یافت.
 > - تنها شاخه عادی `main` است؛ Pull Request باز، Tag و GitHub Release در بررسی زنده وجود ندارد.
 > - Workflow مشترک `.github/workflows/shared-validation.yml` بازسازی شده و تنها Workflow فعال فعلی است. این مسیر classifier، typecheck، lint، تست‌های واحد، ممیزی معماری/دیتابیس و Browser E2E را روی Linux اجرا می‌کند؛ هیچ installer یا artifact پلتفرمی نمی‌سازد.
 > - اجرای پایه `49109310621` روی `fb9a514` موفق شد؛ ۱۸ تست Browser E2E از ۱۸ موفق بودند. اجرای تغییر Publisher در `49109543090` نیز موفق شد.
 > - اجرای `49109829485` روی `3653769` موفق شد؛ چهار تست classifier و همه shared checks و ۱۸ تست E2E سبز شدند. نسخه بعدی classifier شش تست از جمله اجرای CLI و مسیر سایت دانلود را با موفقیت گذراند.
 > - Publisher در `daftar/src-tauri/tauri.conf.json` برابر `Payam System` است؛ مقدار فعلی مستقیماً از فایل main تأیید شد.
 > - CLI classifier ابتدا newline را درست جدا نمی‌کرد؛ این اشکال در commitهای بعدی اصلاح و تست CLI اضافه شد. اجرای قدیمی #17 روی SHA پیش از اصلاح به‌علت همان اشکال، به‌اشتباه shared checks کامل را اجرا کرده است؛ نتیجه آن را برای تشخیص docs-only معتبر نمی‌دانیم.
-> - HEAD فعلی شامل اصلاحات راهنماها، صفحه دریافت، گزارش اجرای مرحله اول و بازتطبیق اسناد داده/Sync است؛ docs-only Runهای `49111712718`، `49111831349` و Runهای docs-only #42، #45، #49، #50 و #51 موفق شدند و job بررسی کد عمداً Skip شد.
+> - HEAD فعلی شامل اصلاحات راهنماها، صفحه دریافت، گزارش اجرای مرحله اول و بازتطبیق اسناد داده/Sync است؛ docs-only Runهای `49111712718`، `49111831349` و Runهای docs-only #42، #45 و #49 تا #57 موفق شدند و job بررسی کد عمداً Skip شد.
 > - هیچ Workflow ساخت/انتشار مستقل Web، Windows، Linux، Android، macOS یا iOS هنوز بازسازی نشده است؛ بنابراین هیچ خروجی نصب‌شدنی جدید یا Release رسمی موجود نیست.
 > - هویت نمایشی فعلی برنامه و ناشر «پیام سیستم / Payam System» است؛ دامنه ناشر `https://psqh.ir` است.
 > - `THIRD_PARTY_NOTICES.md` هنوز ناقص است و فایل ریشه `LICENSE` وجود ندارد؛ تعیین تکلیف مجوزها و منشأ کد همچنان مانع انتشار عمومی حقوقی است.
@@ -17,7 +17,7 @@
 >
 > این بخش وضعیت زنده را بیان می‌کند. بخش‌های بعدی سند، snapshotهای تاریخی پیش از پاک‌سازی تاریخچه و بازسازی CI هستند و نباید به‌عنوان وضعیت فعلی GitHub یا CI تفسیر شوند.
 
-گزارش اجرای مرحله اول و شواهد CI/AST/DB: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). گزارش شروع مرحله دوم: [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md).
+گزارش اجرای مرحله اول: [EXECUTION_STAGE_01_2026-12-13.md](EXECUTION_STAGE_01_2026-12-13.md). گزارش مرحله دوم در حال اجرا: [EXECUTION_STAGE_02_2026-12-13.md](EXECUTION_STAGE_02_2026-12-13.md).
 
 ## آخرین تطبیق شاخه‌ها و وضعیت مخزن — Snapshot تاریخی 2026-12-12
 
@@ -306,3 +306,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - اجرای build/test در این snapshot انجام نشده؛ وجود تست‌ها یا نتایج CI قدیمی به‌معنی CI فعال امروز نیست.
 
 بخش‌های پایین‌تر این فایل که به Runها، Releaseها یا شاخه‌های پیش از پاک‌سازی اشاره دارند، snapshot تاریخی‌اند و وضعیت زنده محسوب نمی‌شوند.
+
+
+## وضعیت مرحله دوم — 2026-12-13
+
+- Jira `KAN-16` به وضعیت In Progress منتقل شد.
+- گزارش Run #27 بازیابی شد؛ ۳۳ ردیف AST به‌صورت اولیه به bounded/generic/test-only دسته‌بندی شدند. دو ردیف test-only است و مورد unbounded مبتنی بر ورودی کاربر در بازبینی اولیه پیدا نشد.
+- تست‌های موجود backup/restore/rollback/purge مرور شدند؛ شکاف‌های fault-injection برای reset/bootstrap، post-commit history و partial completion در emptyTrash ثبت شدند.
+- ناسازگاری مستندات `app_settings` و `notification_state` ثبت شد؛ هیچ تغییر runtime انجام نشده است.
+- معیار خروج مرحله دوم هنوز کامل نشده: consumer inventory همه ۳۰ جدول و transaction/recovery map باید تکمیل شود. Release ساخته نشده است.
