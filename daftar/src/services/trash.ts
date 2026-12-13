@@ -203,6 +203,24 @@ export interface TrashItem {
 }
 
 export async function emptyTrash(items: TrashItem[]) {
-  // an item may already have been removed as a dependency of an earlier one
-  for (const it of items) await purge(it.table, it.id, { ignoreMissing: true });
+  // Purge each item in a nested transaction under one outer transaction. Dexie
+  // reuses compatible nested transactions, so a failure rolls back the whole batch.
+  // Include the union of every store that purge() may touch for these items.
+  const d = db();
+  const stores = new Set<Table>([
+    d.installments,
+    d.transactions,
+    d.reminders,
+    d.growth_occurrences,
+    d.follow_ups,
+    d.interactions,
+  ]);
+  for (const it of items) {
+    stores.add(table(it.table));
+    for (const [name] of REFERENCES[it.table] ?? []) stores.add(d[name] as Table);
+  }
+  await d.transaction('rw', Array.from(stores), async () => {
+    // an item may already have been removed as a dependency of an earlier one
+    for (const it of items) await purge(it.table, it.id, { ignoreMissing: true });
+  });
 }
