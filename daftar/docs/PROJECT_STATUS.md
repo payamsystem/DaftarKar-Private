@@ -6,7 +6,7 @@
 > - PR باز: صفر. چهار شاخه قدیمی با پیشوند `security/` هنوز در GitHub وجود دارند و طبق سیاست D-010 باید پس از بررسی نهایی پاک‌سازی شوند؛ تنها شاخه توسعه دائمی `main` است.
 > - Shared Validation پس از Merge، Run #99 / `49140847736`، روی همین SHA با نتیجه `success` پایان یافت: TypeScript، ESLint، Unit/Integration، Module Architecture، Database Access، Native Config و Browser E2E همگی موفق؛ E2E برابر ۱۸/۱۸.
 > - PR #31 (Production dependencies) و PR #32 (Dev/Build dependencies) ادغام شده‌اند. KAN-40 و KAN-41 در Jira وضعیت Done دارند؛ ممیزی full و production-only npm پس از remediation صفر vulnerability گزارش کرده است.
-> - KAN-16 همچنان In Progress است. AST روی ۱۶۱ فایل و ۳۰ جدول اجرا شد؛ ۳۹ مورد دستی بررسی شدند (۳۷ production bounded و ۲ test-only)، ۸ متد ناشناخته همگی subscriptionهای تست بودند. این فقط یک بخش از معیار پذیرش KAN-16 است.
+> - KAN-16 همچنان In Progress است. AST روی ۱۶۱ فایل و ۳۰ جدول اجرا شد؛ ۳۹ مورد دستی بررسی شدند (۳۷ production bounded و ۲ test-only)، ۸ متد ناشناخته همگی subscriptionهای تست بودند. بازبینی Service/Form دو مرز consistency باز F2-08 و F2-09 را نیز شناسایی کرده است؛ جزئیات در ماتریس ثبت شده‌اند.
 > - workflow مشترک اعتبارسنجی و workflow مستقل read-only ممیزی وابستگی‌ها در مخزن موجودند. Run #99 هیچ artifact یا Release پلتفرمی نساخت.
 > - در بررسی زنده، GitHub Release وجود نداشت. این ممیزی هیچ Release، tag یا artifact پلتفرمی ایجاد نکرد.
 > - Publisher نمایشی در تنظیمات Tauri برابر `Payam System` است؛ دامنه رسمی `https://psqh.ir` است.
