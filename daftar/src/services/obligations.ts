@@ -61,7 +61,7 @@ export async function createObligation(input: ObligationInput): Promise<Obligati
     const ob: Obligation = { id: newId(), ...data, cancelledAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.obligations.add(ob);
     if (input.reminderOffsetDays !== undefined) {
-      await setEntityReminder('obligation', ob.id, `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}`, ob.dueDate, input.reminderOffsetDays, 'high');
+      await setEntityReminder('obligation', ob.id, `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}`.slice(0, 200), ob.dueDate, input.reminderOffsetDays, 'high');
     }
     await logActivity({
       entityType: 'obligation',
@@ -87,7 +87,7 @@ export async function updateObligation(id: ID, input: ObligationInput): Promise<
     await d.obligations.update(id, { ...data, updatedAt: now() });
     await syncRelativeReminders('obligation', id, data.dueDate);
     if (input.reminderOffsetDays !== undefined) {
-      await setEntityReminder('obligation', id, `${data.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${data.counterpartyName}`, data.dueDate, input.reminderOffsetDays, 'high');
+      await setEntityReminder('obligation', id, `${data.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${data.counterpartyName}`.slice(0, 200), data.dueDate, input.reminderOffsetDays, 'high');
     }
   });
 }
@@ -105,17 +105,17 @@ export async function recordObligationPayment(
     const ob = await d.obligations.get(obligationId);
     if (!ob || ob.deletedAt) throw new UserError('مورد پیدا نشد.');
     return createTransaction({
-    type: ob.direction === 'receivable' ? 'income' : 'expense',
-    amount: p.amount,
-    date: p.date,
-    accountId: p.accountId,
-    categoryId: p.categoryId ?? null,
-    description: p.description || `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}${ob.title ? ` — ${ob.title}` : ''}`,
-    counterparty: ob.counterpartyName,
-    customerId: ob.customerId,
-    projectId: ob.projectId,
-    obligationId: ob.id,
-    referenceNumber: p.referenceNumber,
+      type: ob.direction === 'receivable' ? 'income' : 'expense',
+      amount: p.amount,
+      date: p.date,
+      accountId: p.accountId,
+      categoryId: p.categoryId ?? null,
+      description: p.description || `${ob.direction === 'receivable' ? 'دریافت از' : 'پرداخت به'} ${ob.counterpartyName}${ob.title ? ` — ${ob.title}` : ''}`,
+      counterparty: ob.counterpartyName,
+      customerId: ob.customerId,
+      projectId: ob.projectId,
+      obligationId: ob.id,
+      referenceNumber: p.referenceNumber,
     });
   });
 }
