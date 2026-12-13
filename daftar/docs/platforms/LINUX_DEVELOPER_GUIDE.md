@@ -1,6 +1,6 @@
 # راهنمای توسعه و برنامه‌نویسی نسخه لینوکس
 
-> وضعیت در 2026-12-12: هدف ساخت AppImage و Debian است؛ وضعیت آخرین Run باید از GitHub Actions تأیید شود.
+ > وضعیت زنده در 2026-12-13: Workflow مشترک فعلی AppImage یا DEB نمی‌سازد. تنظیمات و دستورهای build محلی باقی‌اند؛ artifact یا Release جدید Linux وجود ندارد.
 
 ## معماری مشترک
 Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاده می‌کند. منطق مشترک باید در services/domain بماند؛ کد اختصاصی سیستم‌عامل در src/platform و لایه native نگهداری شود.
@@ -12,7 +12,7 @@ Node.js 22+، npm، Rust stable و بسته‌های build-essential، libayatan
 - نسخه وب/دسکتاپ: daftar/package.json
 - تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
 - تنظیمات پلتفرم: daftar/src-tauri/tauri.linux.conf.json
-- گردش‌کار CI: .github/workflows/daftar.yml
+- Workflow اعتبارسنجی مشترک: .github/workflows/shared-validation.yml (بدون Linux packaging)
 
 ## قواعد برنامه‌نویسی
 1. UI مستقیماً جدول‌های Dexie را تغییر ندهد؛ مسیر نوشتن از serviceها عبور کند.
