@@ -501,3 +501,64 @@ describe('relative reminders follow optional due dates', () => {
     reminders.forEach((r) => expect(guard(r)).toBe(true));
   });
 });
+
+
+describe('atomic recovery batches', () => {
+  it('rolls back a complete backup replacement if recording its history fails', async () => {
+    const customer = await createCustomer({ fullName: 'داده فعلی' });
+    const raw = JSON.parse(JSON.stringify(await exportBackup()));
+    raw.tables.customers = [];
+    const validated = validateBackup(raw);
+    expect(validated.ok).toBe(true);
+
+    const failHistory = () => {
+      throw new Error('forced history failure');
+    };
+    const creatingHook = db.backup_history.hook('creating');
+    creatingHook.subscribe(failHistory);
+    try {
+      await expect(importBackup(validated, 'replace', 'failure-test.json')).rejects.toThrow('forced history failure');
+    } finally {
+      creatingHook.unsubscribe(failHistory);
+    }
+
+    expect((await db.customers.get(customer.id))?.fullName).toBe('داده فعلی');
+    expect(await db.backup_history.count()).toBe(0);
+    // The pre-restore safety snapshot is intentionally committed before the restore transaction.
+    expect(await db.snapshots.count()).toBe(1);
+  });
+
+  it('rolls back every purge in emptyTrash when a later item fails', async () => {
+    const customer = await createCustomer({ fullName: 'مشتری' });
+    const project = await createProject({ name: 'پروژه', customerId: customer.id });
+    const transaction = await createTransaction({
+      type: 'income',
+      amount: 500,
+      date: today,
+      accountId: (await db.accounts.toArray())[0].id,
+      customerId: customer.id,
+      projectId: project.id,
+    });
+    await softDelete('projects', project.id);
+    await softDelete('customers', customer.id);
+
+    const failCustomerDelete = () => {
+      throw new Error('forced purge failure');
+    };
+    const deletingHook = db.customers.hook('deleting');
+    deletingHook.subscribe(failCustomerDelete);
+    try {
+      await expect(emptyTrash([
+        { table: 'projects', id: project.id, title: 'پروژه', deletedAt: today },
+        { table: 'customers', id: customer.id, title: 'مشتری', deletedAt: today },
+      ])).rejects.toThrow('forced purge failure');
+    } finally {
+      deletingHook.unsubscribe(failCustomerDelete);
+    }
+
+    expect((await db.projects.get(project.id))?.deletedAt).not.toBeNull();
+    expect((await db.customers.get(customer.id))?.deletedAt).not.toBeNull();
+    expect((await db.transactions.get(transaction.id))?.projectId).toBe(project.id);
+    expect((await db.transactions.get(transaction.id))?.customerId).toBe(customer.id);
+  });
+});
