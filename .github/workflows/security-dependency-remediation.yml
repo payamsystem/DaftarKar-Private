@@ -1,6 +1,8 @@
 name: Remediate Production Dependencies
 
 on:
+  push:
+    branches: [security/production-dependencies-clean-2026-12]
   workflow_dispatch:
 
 permissions:
