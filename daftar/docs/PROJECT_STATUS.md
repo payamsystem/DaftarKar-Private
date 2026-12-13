@@ -378,3 +378,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Post-merge Shared Validation Run #49146630128 سبز است: TypeScript، ESLint، unit/integration، module architecture، database access، native config و Browser E2E.
 - Jira KAN-16 به‌روزرسانی شده و همچنان In Progress است؛ ممیزی کامل ownership و semantics تمام ۳۰ جدول هنوز باز است.
 - این تغییر runtime بود، اما هیچ Release، tag یا artifact پلتفرمی ساخته نشد.
+
+
+## ممیزی Backup — جلوگیری از Replace با فایل ناقص (2026-12-13)
+
+- F2-10 شناسایی شد: validator جدول‌های غایب را خالی فرض می‌کرد، در حالی که Replace همه DATA_TABLES را clear می‌کند؛ این ترکیب خطر حذف داده داشت.
+- اصلاح fail-closed در شاخه fix/reject-incomplete-backups انجام شده: فایل بدون هر جدول جاری validation failure می‌گیرد؛ [] صریح همچنان برای جدول واقعاً خالی پذیرفته می‌شود.
+- تست regression حفظ accounts و عدم ایجاد safety snapshot برای فایل ردشده را بررسی می‌کند.
+- وضعیت تا قبل از CI/merge: در حال اعتبارسنجی؛ main هنوز شامل این اصلاح نیست.
