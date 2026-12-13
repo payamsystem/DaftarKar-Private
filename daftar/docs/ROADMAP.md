@@ -1,8 +1,8 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت Git فعلی: فقط شاخه `main` با commit ریشه `ceffdc922bd766c59843f62191bce3d27cc21cb6`؛ Tag، Release و Workflow Run باقی نمانده است.
-- پوشه `.github` و Workflowها در main فعلی وجود ندارند؛ بازسازی CI باید به‌عنوان کار مستقل و پس از تثبیت پاک‌سازی انجام شود.
+- وضعیت Git فعلی در snapshot 2026-12-13: فقط شاخه عادی `main`؛ HEAD برابر `9890403137106dbc3a513604df7592eae4389a22`؛ Tag، Release و Workflow Run باقی نمانده است.
+- پوشه `.github` و Workflowها در main فعلی وجود ندارند؛ تا بازسازی و اجرای موفق CI، هیچ ادعای CI فعال یا آمادگی انتشار مجاز نیست. snapshot زنده و ناسازگاری اسناد در `EXECUTION_BASELINE_2026-12-13.md` ثبت شده است.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
 - گزارش ممیزی هویت جاری: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md).
@@ -29,14 +29,14 @@
 
 | حوزه | وضعیت واقعی | گام بعد |
 |---|---|---|
-| Git و سیاست شاخه | main تنها شاخه دائمی مورد توافق؛ ۷ شاخه فعلی شامل main و شش شاخه موضوعی | بررسی محتوای منحصربه‌فرد و حذف فقط پس از اطمینان؛ ابزار متصل فعلی حذف ref را پشتیبانی نمی‌کند |
-| CI مشترک | Run #363 همه buildهای شش پلتفرم و Android Emulator و Shared checks را موفق گذراند؛ Release Skip شد. Run #368 / `49032082575` مستنداتی و موفق بود | آزمایش دستی دستگاه‌ها هنوز شروع نشده؛ نصب واقعی و امضای Production جداگانه اثبات شوند |
-| Web | web/v1.0.0 منتشر؛ Run #289 ساخت ZIP واحد cPanel را موفق اعتبارسنجی کرد؛ Release موجود immutable=false | فعال‌سازی release immutability در تنظیمات GitHub پیش از انتشار بعدی؛ تطبیق استقرار دامنه با SHA |
-| Windows | windows/v1.0.0 منتشر؛ Run #289 نصب، E2E و نصب روی نسخه موجود با حفظ داده را موفق گذراند | آزمون دستی روی دستگاه مالک و انتخاب بسته MSIX برای Microsoft Store |
-| Linux | linux/v1.0.0 منتشر و immutable=true؛ Run #280 موفق؛ AppImage و DEB و Debian smoke test موفق؛ مالک نصب و persistence پس از بستن/بازکردن را روی دستگاه واقعی تأیید کرد | ثبت توزیع و نوع بسته، آزمون ارتقا و اجرای روزمره روی توزیع‌های هدف |
-| Android | APK و emulator CI در Run #289 موفق؛ شناسه `ir.daftar.mobile`، نسخه 1.1.2 و targetSdk 37 | خواندن گواهی خروجی و اثبات تطبیق با کلید production؛ سپس AAB/APK فروشگاهی و Release مستقل |
-| macOS | Universal DMG در Run #289 ساخته شده؛ unsigned و بدون notarization | Developer ID signing، Hardened Runtime، notarization؛ یا مسیر جداگانه Mac App Store با Sandbox |
-| iOS | build/install/launch روی Simulator در Run #289 موفق؛ IPA تولید نشده | Apple Team، signing/provisioning، archive/export IPA و آزمون دستگاه واقعی؛ سپس TestFlight/App Store |
+| Git و سیاست شاخه | در API زنده فقط main عادی دیده شد | شاخه دائمی دیگری ایجاد نشود؛ بررسی مجدد فقط در صورت ایجاد شاخه جدید |
+| CI مشترک | در وضعیت زنده هیچ workflow و run وجود ندارد؛ پوشه `.github` حذف شده است | بازسازی CI و اجرای validation؛ تا آن زمان ساخت خودکار/انتشار متوقف |
+| Web | Release و artifact فعلی در مخزن وجود ندارد؛ سوابق قبلی پاک شده‌اند | بازسازی CI، تولید ZIP واحد از SHA مشخص و آزمون cPanel؛ سپس Release مستقل در صورت نیاز |
+| Windows | Release فعلی وجود ندارد؛ شواهد نصب قبلی تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و سپس تصمیم درباره MSIX |
+| Linux | Release فعلی وجود ندارد؛ نتایج نصب قبلی در گفتگو/اسناد تاریخی‌اند | ساخت مجدد از SHA ثابت، تست نصب/ارتقا و حفظ داده روی توزیع هدف |
+| Android | شناسه `ir.daftar.mobile` و نسخه پیکربندی 1.1.2 در سورس؛ Release/CI فعلی وجود ندارد | بازسازی CI، اثبات production signing و ساخت بسته فروشگاهی از SHA ثابت |
+| macOS | تنظیمات پلتفرم باقی است؛ artifact/Release فعلی وجود ندارد | build مجدد و Developer ID signing/notarization پیش از انتشار عمومی |
+| iOS | تنظیمات و ساختار E2E اولیه باقی است؛ artifact/IPA فعلی وجود ندارد | Apple Team، signing/provisioning، archive/export IPA و آزمون دستگاه واقعی |
 | ممیزی ماژولار | AST graph موفق؛ ماتریس Read/Write و مرزبندی ماژول‌ها هنوز کامل نیست | تکمیل consumer inventory، ownership و قرارداد Essential/Optional |
 | Sync محلی | Dexie schema v2 و executeLocalCommand موجود؛ Serviceهای تجاری به آن متصل نیستند | Notes pilot با commandهای واقعی و remote apply مستقل |
 
