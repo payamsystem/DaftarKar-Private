@@ -37,7 +37,7 @@ Keep feedback fast and avoid rebuilding unrelated platform installers on every c
 
 ## Current implementation note
 
-The GitHub Actions workflow `.github/workflows/daftar.yml` contains a changed-path classifier in `.github/scripts/classify-ci-changes.mjs` with regression tests. Changes under `.github/` deliberately trigger full validation as a safety measure. After editing classifier/workflow logic, validate that full run once, then use targeted execution for subsequent unrelated changes.
+The live workflow is `.github/workflows/shared-validation.yml`. It uses `daftar/scripts/classify-ci-changes.mjs` with regression tests in `daftar/scripts/classify-ci-changes.test.mjs`. Markdown-only changes skip application checks; code, configuration, workflow, empty, or unknown diffs fail closed to shared validation. The current workflow does not build platform installers or publish Releases; platform-specific workflows must be restored separately and must require an explicit platform selection. After editing classifier/workflow logic, validate that full run once, then use targeted execution for subsequent unrelated changes.
 
 ## Assistant operating rule
 
