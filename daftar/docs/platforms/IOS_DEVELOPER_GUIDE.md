@@ -1,6 +1,6 @@
 # راهنمای توسعه iOS — DaftarKar
 
-> وضعیت فعلی CI: ساخت و اجرای iOS Simulator. خروجی Simulator با IPA دستگاه واقعی متفاوت است.
+ > وضعیت زنده در 2026-12-13: Workflow مشترک فعلی iOS Simulator را نمی‌سازد. تنظیمات و دستورهای build محلی باقی‌اند؛ Simulator artifact و IPA جدیدی در مخزن وجود ندارد.
 
 ## پشتهٔ فنی
 React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2؛ منطق مشترک در services/domain و کد native در Tauri و adapterهای platform نگهداری می‌شود.
@@ -21,7 +21,7 @@ npm run tauri -- ios init --ci
 npm run tauri -- ios build --target aarch64-sim --ci
 ~~~
 
-CI همین مسیر را روی runner مک اجرا می‌کند، برنامه را در Simulator نصب و launch می‌کند و Artifact با نام daftar-ios-simulator ذخیره می‌کند. این فایل ZIP یک برنامهٔ Simulator است، نه IPA.
+این دستورها مسیر build محلی روی Mac را نشان می‌دهند. Workflow فعلی این مسیر را اجرا نمی‌کند و Artifact ذخیره نمی‌کند. ZIP شبیه‌ساز، در صورت تولید، IPA دستگاه واقعی نیست.
 
 ## تست روی دستگاه شخصی
 1. در Xcode با Apple ID وارد شو.
@@ -46,10 +46,10 @@ npm run tauri -- ios build --export-method debugging
 ## پیکربندی مرجع
 - نسخه وب و دسکتاپ: package.json و src-tauri/tauri.conf.json
 - iOS: src-tauri/tauri.ios.conf.json
-- Workflow: .github/workflows/daftar.yml
+- Workflow اعتبارسنجی مشترک: .github/workflows/shared-validation.yml
 
 ## معیار پذیرش
-- CI Simulator build، install و launch موفق باشد.
+- پس از بازسازی iOS workflow، Simulator build، install و launch روی SHA مشخص موفق باشد.
 - تست دستگاه واقعی فقط با signing معتبر و روی دستگاه متصل انجام شود.
 - Bundle ID، نسخه، build number و source SHA ثبت شوند.
 - خروجی Simulator، IPA آزمایشی و بستهٔ عمومی سه وضعیت جدا هستند.
