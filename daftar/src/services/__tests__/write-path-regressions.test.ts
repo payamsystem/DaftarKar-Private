@@ -182,7 +182,7 @@ describe('entity and reminder aggregate transactions', () => {
   it('rolls back an entity update when updating its existing reminder fails', async () => {
     const project = await createProject({ name: 'نام اولیه', deadline: date(3), reminderOffsetDays: 1 });
     db.reminders.hook('updating', () => { throw new Error('injected reminder update failure'); });
-    await expect(updateProject(project.id, { name: 'نام جدید', deadline: date(4), reminderOffsetDays: 2 }))
+    await expect(updateProject(project.id, { name: 'نام جدید', deadline: date(3), reminderOffsetDays: 2 }))
       .rejects.toThrow('injected reminder update failure');
     expect((await db.projects.get(project.id))?.name).toBe('نام اولیه');
     expect((await db.reminders.toArray())[0]?.offsetDays).toBe(1);
