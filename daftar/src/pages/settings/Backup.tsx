@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, Database, Download, FileJson, FileSpreadsheet, History, RotateCcw, ShieldCheck, Upload } from 'lucide-react';
 import { useData } from '@/store/data';
 import { askConfirm } from '@/store/ui';
-import { exportBackupJson, importBackup, listSnapshots, parseBackupText, restoreSnapshot, type ValidationResult } from '@/services/backup';
+import { exportBackupJson, importBackup, listSnapshots, parseBackupText, recordBackupExport, restoreSnapshot, type ValidationResult } from '@/services/backup';
 import { downloadFile, toCsv } from '@/lib/csv';
 import { BACKUP_FILE_ACCEPT } from '@/platform/files';
 import { formatDateTime, formatJalaliShort, localDateOf, todayISO } from '@/lib/dates';
@@ -30,8 +30,13 @@ export function BackupSettings() {
   async function doExport() {
     setBusy(true);
     try {
-      const { json, fileName, records } = await exportBackupJson();
+      const { json, fileName, records, size } = await exportBackupJson();
       if (!(await downloadFile(json, fileName, 'application/json'))) return; // save dialog cancelled
+      try {
+        await recordBackupExport(fileName, size, records);
+      } catch {
+        toast.warning('فایل پشتیبان ذخیره شد، اما ثبت آن در تاریخچه انجام نشد.');
+      }
       toast.success(`فایل پشتیبان با ${faDigits(records)} رکورد ساخته شد`);
     } catch (e) {
       toast.error(toUserMessage(e, 'ساخت فایل پشتیبان ممکن نشد.'));
