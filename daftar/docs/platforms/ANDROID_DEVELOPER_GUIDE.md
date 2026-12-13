@@ -1,18 +1,18 @@
 # راهنمای توسعه و برنامه‌نویسی نسخه اندروید
 
-> وضعیت در 2026-12-12: نسخه تنظیم‌شده 1.1.2؛ انتشار عمومی فقط پس از اثبات امضای production مجاز است.
+ > وضعیت زنده در 2026-12-13: نسخه تنظیم‌شده در سورس 1.1.2 است؛ Workflow ساخت APK و آزمون Emulator در مخزن فعلی وجود ندارد. انتشار عمومی همچنان فقط پس از اثبات امضای production مجاز است.
 
 ## معماری مشترک
 Daftar از React، TypeScript، Vite، Dexie/IndexedDB و Tauri 2 استفاده می‌کند. منطق مشترک باید در services/domain بماند؛ کد اختصاصی سیستم‌عامل در src/platform و لایه native نگهداری شود.
 
 ## پیش‌نیازها و دستورات
-Node.js 22، npm، Rust stable، Android SDK/NDK و JDK مطابق Tauri لازم‌اند. در daftar: npm ci؛ npm run android:build؛ npm run test:android (با emulator و تنظیمات E2E). انتشار رسمی فقط با تأیید signing production؛ APK آزمایشی را Release عمومی نکنید.
+Node.js 22، npm، Rust stable، Android SDK/NDK و JDK مطابق Tauri لازم‌اند. در daftar: npm ci؛ npm run android:build؛ npm run test:android (با emulator و تنظیمات E2E). Workflow مشترک فعلی APK یا Emulator را نمی‌سازد. انتشار رسمی فقط با تأیید signing production؛ APK آزمایشی را Release عمومی نکنید.
 
 ## تنظیمات مرجع
 - نسخه وب/دسکتاپ: daftar/package.json
 - تنظیم پایه Tauri: daftar/src-tauri/tauri.conf.json
 - تنظیمات پلتفرم: daftar/src-tauri/tauri.android.conf.json
-- گردش‌کار CI: .github/workflows/daftar.yml
+- گردش‌کار CI: .github/workflows/shared-validation.yml
 
 ## قواعد برنامه‌نویسی
 1. UI مستقیماً جدول‌های Dexie را تغییر ندهد؛ مسیر نوشتن از serviceها عبور کند.
