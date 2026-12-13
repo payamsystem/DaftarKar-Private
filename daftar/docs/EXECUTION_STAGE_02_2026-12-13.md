@@ -245,3 +245,13 @@
 - تکمیل AST audit و transaction/recovery map تمام write/delete/restore callsiteهای ۳۰ جدول.
 - تعیین سیاست `app_settings` و `notification_state` برای device/workspace و Backup/Sync؛ تا آن زمان Sync شبکه‌ای شروع نشود.
 - هیچ Release یا artifact پلتفرمی ساخته نشد.
+## 4.8 آماده‌سازی ممیزی مستقل وابستگی‌های npm
+
+- Workflow مستقل `.github/workflows/dependency-audit.yml` روی main اضافه شد.
+- این workflow فقط با `workflow_dispatch` و برنامه ماهانه اجرا می‌شود؛ به workflow مشترک validation یا buildهای پلتفرمی وابسته نیست.
+- دو گزارش می‌گیرد: تمام dependencyها و production-only با `npm audit --omit=dev`.
+- طبق مستندات npm بررسی audit از virtual tree در `package-lock.json` انجام می‌شود؛ workflow عمداً `npm ci`، install lifecycle scripts، `npm audit fix`، تغییر lockfile و artifact upload ندارد.
+- خروجی JSON در log خلاصه می‌شود: severity counts، package، direct/transitive، affected range، fixAvailable و advisory title/link.
+- workflow با وجود وجود advisoryها می‌تواند گزارش را کامل کند؛ در صورت خطای شبکه/JSON نامعتبر، job fail می‌شود.
+- Workflow هنوز یک بار دستی اجرا نشده است؛ باید از GitHub Actions > Dependency Security Audit > Run workflow اجرا شود. پس از آن log هر دو بخش ALL DEPENDENCIES و PRODUCTION ONLY را برای برنامه اصلاح تحلیل می‌کنیم.
+- تغییر workflow باعث Run #88 / `49122341603` در Shared Validation شد؛ در زمان ثبت این یادداشت pending است. این یک اعتبارسنجی Linux مشترک است و هیچ build پلتفرمی اجرا نمی‌کند.
