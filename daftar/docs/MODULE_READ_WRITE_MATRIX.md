@@ -7,9 +7,9 @@
 
 ## تکمیل inventory مصرف‌کننده‌های UI — 2026-12-13
 
-مصرف‌کننده‌های صفحه‌ای، فرم‌ها و مسیرهای مشترک Store/Hook/Domain در [MODULE_UI_CONSUMER_INVENTORY.md](MODULE_UI_CONSUMER_INVENTORY.md) ثبت شده‌اند. این سند مکمل ماتریس مالکیت write است و جایگزین AST audit کامل ۱۶۱ فایل نمی‌شود.
+مصرف‌کننده‌های صفحه‌ای، فرم‌ها و مسیرهای مشترک Store/Hook/Domain در [MODULE_UI_CONSUMER_INVENTORY.md](MODULE_UI_CONSUMER_INVENTORY.md) ثبت شده‌اند. AST روی ۱۶۱ فایل TS/TSX در Run #99 اجرا شده است؛ inventory صفحه‌ای همچنان جایگزین بازبینی دستی تمام call graphهای غیرمستقیم و semantics دامنه‌ای نیست.
 
-## وضعیت پس از بازبینی سورس جاری — 2026-12-12
+## وضعیت پس از بازبینی سورس جاری — سابقه بازبینی 2026-12-12
 
 ## بازاجرای ابزار AST روی main — 2026-12-13
 
@@ -21,7 +21,7 @@
 | یافته | وضعیت فعلی در سورس | شواهد فعلی | نتیجه |
 |---|---|---|---|
 | F2-01 حذف Category | اصلاح شده | `settings.ts::deleteCategory` اکنون usage check، حذف/آرشیو و پاک‌سازی `app_settings` را در یک Dexie read-write transaction شامل تمام جدول‌های مرجع اجرا می‌کند. | متن قدیمی F2-01 دیگر توصیف کد فعلی نیست. تست rollback و رقابت create/update در `write-path-regressions.test.ts` موجود است. |
-| F2-02 همگام‌سازی Reminder اقساط | اصلاح شده در مسیرهای بررسی‌شده | `obligations.ts`: `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` هرکدام `reminders` را در scope تراکنش قرار می‌دهند و `syncPlanReminder` را داخل همان تراکنش اجرا می‌کنند. | تست‌های rollback برای شکست reminder در فایل regression موجودند. همه callsiteهای غیرمستقیم هنوز نیازمند AST audit هستند. |
+| F2-02 همگام‌سازی Reminder اقساط | اصلاح شده در مسیرهای بررسی‌شده | `obligations.ts`: `updateInstallmentPlan`، `updateInstallmentDueDate` و `payInstallment` هرکدام `reminders` را در scope تراکنش قرار می‌دهند و `syncPlanReminder` را داخل همان تراکنش اجرا می‌کنند. | تست‌های rollback برای شکست reminder در فایل regression موجودند. AST کامل روی ۱۶۱ فایل اجرا شده؛ تطبیق معنایی call graphهای غیرمستقیم و تمام مسیرهای لغو/حذف طرح هنوز باید در ممیزی سرویس‌ها تکمیل شود. |
 | F2-03 validation و write مرجع | نمونه‌های ثبت‌شده اصلاح شده‌اند؛ بررسی کامل باقی است | `growth.ts` create/update با `categories` و `growth_activities` transaction دارند؛ `marketing.ts` create/update کمپین با channel و campaign در transaction است؛ `content.ts` create/update Idea و AI tool نیز category و مقصد را در transaction بررسی می‌کنند. | ادعای رفع کامل تمام reference raceها نمی‌شود؛ direct DB access و مسیرهای update/delete باید در AST audit پوشش داده شوند. |
 | F2-04 Sync end-to-end | باز و مسدودکننده ادعای Sync | `executeLocalCommand` تنها helper محلی transactional است؛ سرویس‌های تجاری به آن متصل نیستند و transport/pull/conflict flow در محصول حاضر نیست. | Sync عملیاتی وجود ندارد؛ نباید روی دستگاه دوم یا سرور به‌عنوان قابلیت موجود معرفی شود. |
 | F2-05 notification_state | مصرف فعال؛ سیاست Backup/Sync حل‌نشده | `services/notificationState.ts::markNotificationsRead` اکنون write را انجام می‌دهد؛ `Overlays.tsx` از این service استفاده می‌کند و `useData` برای read باقی است؛ جدول در `DATA_TABLES` و Backup است. | جدول dead نیست؛ Device Local بودن Sync با قابل‌انتقال بودن Backup تناقض سیاستی دارد و باید تصمیم‌گیری شود. |
