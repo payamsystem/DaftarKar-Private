@@ -277,3 +277,32 @@
 - Jira Task `KAN-40` با اولویت High ساخته شد: ارتقای React Router و مهاجرت سازگار Zod، بازتولید lockfile با npm، تست schema و CI کامل.
 - هیچ dependency یا lockfile در این مرحله تغییر نکرده است. این یک ممیزی و برنامه remediation است، نه رفع آسیب‌پذیری.
 - هیچ Release یا artifact پلتفرمی ساخته نشد.
+
+## بازبینی دستی AST روی HEAD فعلی — 2026-12-13
+
+- مبنای دقیق: `main` در commit `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ Shared Validation Run #99 / `49140847736` با نتیجه `success`.
+- ابزار `scripts/audit-database-access.mjs` روی ۱۶۱ فایل TS/TSX و ۳۰ جدول Dexie اجرا شد. ۰ خطای parse و ۰ متد ناشناخته در کد production مشاهده شد.
+- خروجی ابزار ۳۹ ردیف dynamic/table/DB access برای بررسی دستی داشت. این عدد به معنی ۳۹ مسیر unbounded یا ورودی قابل‌کنترل کاربر نیست.
+
+### طبقه‌بندی تمام ۳۹ ردیف
+
+| فایل / محدوده | تعداد ردیف | طبقه‌بندی و شواهد | نتیجه |
+|---|---:|---|---|
+| `services/__tests__/audit.test.ts:260` | ۲ | فقط تست؛ حلقه روی `DATA_TABLES` برای assertion پس از Restore ناموفق | test-only؛ مسیر runtime نیست. |
+| `services/backup.ts` | ۱۴ | `DATA_TABLES` در export/replace/wipe، `UNIQUE_KEYS` در merge، و `Table[]` صریح در transaction؛ همه از فهرست‌های ثابت و typeهای محدودشده می‌آیند. | bounded؛ ورودی نامطمئن نام جدول را انتخاب نمی‌کند. |
+| `services/base.ts:64` | ۱ | `requireRef(table: Table, ...)` یک Dexie Table تایپ‌شده را از caller می‌گیرد؛ سپس `table.get(id)` را اجرا می‌کند. | generic helper؛ انتخاب جدول در callsiteهای کد انجام می‌شود، نه از رشته ورودی کاربر. |
+| `services/finance.ts:54` | ۱ | helper داخلی `ref` یک `Table<T, string>` تایپ‌شده می‌گیرد و به `requireRef` واگذار می‌کند. | generic helper؛ bounded به Tableهای داده‌شده در کد. |
+| `services/trash.ts` | ۱۹ | `table(name)` ورودی `TrashTable` دارد؛ `TrashTable` union بسته ۱۶ نام ثابت است. `REFERENCES` یک map ثابت با کلیدهای `TrashTable` و مقادیر `keyof DaftarDB` است. transaction storeها از همین map و مجموعه ثابت ساخته می‌شوند. | bounded در callsiteهای TypeScript فعلی؛ هیچ index مبتنی بر داده شبکه/کاربر در این مسیر مشاهده نشد. اعتبارسنجی runtime جداگانه برای نام جدول در این ممیزی اضافه نشده است. |
+| `store/data.ts:41` | ۲ | `SYNCED` برابر `[...DATA_TABLES, 'backup_history']` است؛ liveQuery روی همین union ثابت اجرا می‌شود. | bounded؛ جدول آزاد/دلخواه انتخاب نمی‌شود. |
+| **جمع** | **۳۹** | **۳۷ ردیف production + ۲ ردیف test-only** | **۰ مورد unbounded مبتنی بر ورودی کاربر در این ۳۹ ردیف شناسایی شد.** |
+
+### متدهای ناشناخته و نتیجه
+
+- ۸ متد ناشناخته ابزار همگی در `services/__tests__/audit.test.ts` هستند: چهار جفت `subscribe/unsubscribe` برای `app_settings`، `backup_history`، `customers` و `snapshots`. این‌ها Subscriptionهای تست‌اند و هیچ متد ناشناخته‌ای در Service/UI production گزارش نشد.
+- Browser E2E در همین Run: ۱۸/۱۸ موفق؛ TypeScript، ESLint، Unit/Integration، Module Architecture، Database Access و Native Config نیز موفق شدند.
+- نتیجه: مرحله «طبقه‌بندی دستی ردیف‌های AST» بسته شد؛ اما این نتیجه به‌تنهایی معیار پذیرش کامل KAN-16 نیست. بازبینی تمام توابع exportشده Serviceها، تطبیق callsiteهای UI و semantics روابط/حذف/بازیابی باید در ماتریس و بخش‌های بعدی همین ممیزی تکمیل شود.
+
+### محدودیت و اقدام بعدی
+
+- شمارش AST، import graph و typeهای compile-time به‌تنهایی اثبات امنیت runtime نیستند؛ به‌ویژه `TrashTable` در زمان اجرا به union تبدیل نمی‌شود. در حال حاضر مسیرها داخلی‌اند و ورودی خارجی مستقیمی برای انتخاب جدول پیدا نشد؛ اگر API عمومی/پیام remote در آینده این تابع را فراخوانی کند، باید runtime allowlist اضافه شود.
+- هیچ کد runtime، schema، migration، dependency، Release یا artifact پلتفرمی در این بازبینی تغییر نکرد.
