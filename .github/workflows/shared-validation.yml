@@ -112,6 +112,26 @@ jobs:
       - name: Database access audit
         run: npm run audit:database
 
+      - name: Validate native platform configuration
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const files = [
+            'src-tauri/tauri.conf.json',
+            'src-tauri/tauri.android.conf.json',
+            'src-tauri/tauri.ios.conf.json',
+          ];
+          const configs = Object.fromEntries(files.map((file) => [
+            file,
+            JSON.parse(fs.readFileSync(file, 'utf8')),
+          ]));
+          const publisher = configs['src-tauri/tauri.conf.json'].bundle?.publisher;
+          if (publisher !== 'Payam System') {
+            throw new Error(`Unexpected desktop bundle publisher: ${publisher}`);
+          }
+          console.log('Native configuration JSON is valid; desktop publisher is Payam System.');
+          NODE
+
       - name: Install Chromium for browser E2E
         run: npx playwright install --with-deps chromium
 
