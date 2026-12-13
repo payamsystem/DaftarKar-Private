@@ -1,8 +1,8 @@
 # نقشه راه اجرایی DaftarKar
 
 - آخرین بازبینی: 2026-12-13
-- وضعیت زنده در بازبینی 2026-12-13: HEAD برابر `ad376c032333b5ad33eadb92d3b067cac27399ce`؛ تنها شاخه عادی `main` است؛ PR باز، Tag و GitHub Release صفر است. آخرین CI موفق Run #51 / `49111993242` روی همین SHA است (docs-only).
-- تنها Workflow فعال `.github/workflows/shared-validation.yml` است؛ classifier و shared validation روی Linux اجرا می‌شوند. این Workflow هیچ بسته پلتفرمی نمی‌سازد. Workflowهای مستقل build/release هنوز وجود ندارند.
+- وضعیت زنده پس از Merge PR #32: HEAD برابر `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ PR باز صفر؛ چهار شاخه قدیمی `security/*` هنوز باقی‌اند؛ GitHub Release صفر؛ آخرین Shared Validation موفق Run #99 / `49140847736` روی همین SHA است.
+- Workflow مشترک `.github/workflows/shared-validation.yml` برای validation کد و workflow مستقل `.github/workflows/dependency-audit.yml` برای npm audit read-only وجود دارند. Run #99 تمام shared checks و ۱۸/۱۸ Browser E2E را سبز کرد؛ هیچ بسته پلتفرمی نساخت.
 - مرجع کد: مخزن `payamsystem/DaftarKar-Private`، شاخه `main`.
 - هویت محصول: DaftarKar؛ ناشر نمایشی: Payam System؛ دامنه ناشر درج‌شده در مستندات: `https://psqh.ir`.
 - گزارش ممیزی هویت جاری: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md).
@@ -45,7 +45,7 @@
 ## 4. ترتیب اجرای کارها
 
 ### مرحله A — تکمیل ممیزی معماری و داده (اولویت فعلی)
-1. ابزار AST در Run #290 برای ۱۶۱ فایل و ۳۰ جدول اجرا شد؛ ۰ متد ناشناخته و ۰ parse error داشت. ۳۳ dynamic/indexed access گزارش شد که بخش زیادی از آن‌ها bounded به DATA_TABLES/SYNCED/TrashTable/REFERENCES هستند؛ بهبود تفکیک bounded از unbounded و بررسی دستی موارد باقی‌مانده ادامه یابد.
+1. ابزار AST در Run #99 روی HEAD `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` برای ۱۶۱ فایل و ۳۰ جدول اجرا شد. هر ۳۹ ردیف dynamic/table/DB access دستی طبقه‌بندی شدند: ۳۷ ردیف production bounded به `DATA_TABLES`، `SYNCED`، `UNIQUE_KEYS`، `TrashTable` و `REFERENCES` یا helperهای Table-typed؛ ۲ ردیف test-only. ۸ متد ناشناخته فقط `subscribe/unsubscribe` در تست‌ها هستند. هیچ مورد unbounded مبتنی بر ورودی کاربر در این مجموعه دیده نشد. این گام طبقه‌بندی بسته است؛ تکمیل call graph، تمام exported Service functions و transaction/recovery semantics همچنان باز است. جزئیات در `MODULE_READ_WRITE_MATRIX.md`.
 2. اتصال هر یک از ۳۰ جدول به selectorهای Store، Domain consumerها، route/page/componentها و actionهای write.
 3. بررسی دقیق reset/backup/trash از نظر atomicity، rollback و recovery.
 4. تعیین تکلیف Backup portability برای `notification_state`.
@@ -258,6 +258,6 @@
 - [x] بررسی lockfile و کاربردها: React Router در SPA با `createBrowserRouter`؛ Zod فقط در `backupSchema.ts` و تمام آرایه‌ها دارای سقف max.
 - [x] بررسی Context7: React Router fix در 7.18.5+؛ Zod fix در 4.6.6+ و API سازگاری v3 از مسیر `zod/v3`.
 - [x] ایجاد Jira Task `KAN-40` برای remediation و آزمون سازگاری.
-- [ ] ارتقای React Router به 7.18.5+ و Zod به 4.6.7+ با `zod/v3`، بازتولید lockfile با npm و تست schema.
-- [ ] اجرای typecheck، lint، unit/integration، Browser E2E، production build و ممیزی full/production مجدد.
-- [ ] بررسی مرحله‌ای dev-only advisories، به‌خصوص `cross-spawn`، `vite`، `undici` و زنجیره `vite-plugin-pwa`/`workbox-build`.
+- [x] PR #31 ادغام شد: React Router به `^7.18.5` و Zod به `^4.6.7` با مسیر سازگاری `zod/v3` ارتقا یافت.
+- [x] Dedicated security validation و post-merge Shared Validation سبز شدند؛ full و production-only `npm audit` هر دو صفر آسیب‌پذیری گزارش کردند.
+- [x] PR #32 ادغام شد؛ typecheck، lint، unit/integration، production build، PWA precache، Browser E2E ۱۸/۱۸ و npm audit کامل موفق شدند. استثنای Workbox به‌صورت scoped override ثبت و برای بازبینی upstream نگهداری می‌شود.
