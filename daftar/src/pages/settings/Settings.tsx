@@ -302,7 +302,6 @@ function DataSettings() {
                 tone: 'danger',
                 onConfirm: async () => {
                   await wipeAllData();
-                  await ensureDefaults(getDb());
                   setConfirmText('');
                   toast.success('همه داده‌ها پاک شد');
                 },
