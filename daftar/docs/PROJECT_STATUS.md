@@ -323,3 +323,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - ۲۴ جدول اصلی از ۶ جدول داخلی تفکیک شدند؛ مسیرهای Store، Hook، Domain، Overlay و Forms نیز ثبت شدند.
 - این inventory هنوز جایگزین AST کامل تمام callsiteهای ۱۶۱ فایل نیست؛ اجرای مجدد ابزار روی HEAD جاری و تطبیق نهایی همچنان باز است.
 - CI docs-only Run #62 موفق است؛ تست کد/Build اجرا نشد.
+
+
+## اصلاحیه وضعیت زنده — نتیجه Reset و CI در 2026-12-13
+
+- اصلاح اتمیک Reset روی main ثبت شد؛ snapshot قبل از عملیات destructive گرفته می‌شود و پاک‌سازی داده‌ها همراه بازسازی defaults در یک transaction اجرا می‌شود.
+- تست موفق Reset و تست rollback در صورت شکست ساخت defaults به `audit.test.ts` اضافه شدند.
+- خطاهای TypeScript اولیه در Run #67 اصلاح شدند؛ importهای بلااستفاده Settings حذف و Hook تست با `unsubscribe` صحیح پاک‌سازی شد.
+- Run #69 با نتیجه success روی SHA `6c32903be2c4f4dc4f09ac1155aaf7ae3ed9d863` تأیید شد. TypeScript، ESLint، unit/integration، معماری ماژول، دسترسی دیتابیس، native config و Browser E2E همگی موفق‌اند.
+- این تأیید مربوط به CI مشترک است و به‌معنی build/release تازه برای Windows/Android/iOS/macOS/Linux نیست.
+- هیچ Release یا artifact جدیدی ایجاد نشد.
+- مرحله دوم همچنان باز است: AST کامل، transaction/recovery map سایر عملیات Backup/Trash، و قرارداد device/workspace هنوز باید تکمیل شوند.
