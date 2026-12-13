@@ -8,7 +8,7 @@ export function isDocumentationOnly(paths) {
     paths.every((path) =>
       typeof path === 'string' &&
       path.length > 0 &&
-      (path.endsWith('.md') || path.startsWith('docs/') || path.startsWith('daftar/docs/')),
+      (path.endsWith('.md') || path.startsWith('docs/') || path.startsWith('daftar/docs/') || path.startsWith('site/')),
     );
 }
 
