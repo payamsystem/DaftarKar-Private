@@ -1,20 +1,18 @@
 # وضعیت واقعی پروژه DaftarKar
 
-> **Snapshot جدیدتر — 2026-12-13، پس از ممیزی شاخه‌ها:** این snapshot در موارد تعارض بر بخش‌های تاریخی پایین سند اولویت دارد.
+> **وضعیت فعلی — 2026-12-13، پس از پاک‌سازی تاریخچه Git:**
 >
-> - آخرین commit مستنداتی ثبت‌شده: `536ba8b1e150df334fbdb3148ae43037145ff8c4`؛ مبنای مقایسه شاخه‌ها `4260f07dff4a92b9f7cdfe68f9665947c5c509c6` است. PR #29 ادغام شده و تعداد PRهای باز صفر است.
-> - CI Run #363 / [49014310869](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49014310869): Shared checks، Web، Windows، Linux، Android، macOS، iOS Simulator و Android Emulator موفق؛ Release عمداً Skip شد.
-> - CI Run #366 / [49031472700](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49031472700): موفق؛ تغییرات مستنداتی بود، Shared checks موفق و buildهای پلتفرمی به‌درستی Skip شدند.
-> - CI Run #367 / [49032047080](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49032047080): موفق؛ تغییرات مستنداتی branch audit.
-> - CI Run #368 / [49032082575](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49032082575): موفق؛ اصلاح Snapshot و Roadmap، Shared checks موفق و buildهای پلتفرمی به‌درستی Skip شدند.
-> - هیچ تست دستی دستگاهی در این مرحله شروع نشده است؛ CI موفق معادل نصب و آزمون واقعی نیست.
-> - ۷ شاخه در GitHub وجود دارد: `main` و ۶ شاخه موضوعی. مقایسه فایل‌به‌فایل انجام شده؛ چهار شاخه موقت منسوخ یا قابل حذف‌اند، دو شاخه Branding/Docs حاوی ادعاهای مجوزی تأییدنشده‌اند و نباید ادغام شوند.
-> - گزارش جزئی: [IDENTITY_DOMAIN_AUDIT_2026-12-13.md](IDENTITY_DOMAIN_AUDIT_2026-12-13.md). هویت نمایشی فعلی Payam System است؛ نام‌های تاریخی در Commitها باقی‌اند و بازنویسی تاریخچه توصیه نمی‌شود.
-> - `psqh.ir` مقصد برنامه‌ریزی‌شده Privacy Policy است، نه URL عمومی تأییدشده؛ `donyayeshabakeh.ir` و `hmasnavi.ir` در سورس فعلی تأیید نشدند.
-> - `THIRD_PARTY_NOTICES.md` ناقص است؛ `LICENSE` در main وجود ندارد. ادغام LICENSE/AGPL از شاخه قدیمی Branding با شواهد فعلی مجاز نیست.
-> - اتصال GitHub امکان حذف branch ref را در اختیار این جلسه نمی‌گذارد؛ هیچ شاخه‌ای حذف نشده است.
+> - شاخه اصلی `main` اکنون روی commit ریشه `ceffdc922bd766c59843f62191bce3d27cc21cb6` قرار دارد؛ تاریخچه قبلی شاخه با یک commit جدید جایگزین شده است.
+> - فایل‌های برنامه و مستندات از نسخه قبلی main به commit جدید منتقل شده‌اند؛ پوشه `.github` در نسخه فعلی وجود ندارد.
+> - تنها شاخه عادی مخزن `main` است؛ Tagها و Releaseهای GitHub حذف شده‌اند و تعداد Workflow Runها صفر شده است.
+> - چون فایل‌های Workflow حذف شده‌اند، GitHub Actions در وضعیت فعلی workflow قابل اجرا از مخزن ندارد. پیوندها و badgeهای قدیمی CI در READMEها باید پیش از راه‌اندازی مجدد CI اصلاح شوند.
+> - هویت نمایشی فعلی برنامه و ناشر «پیام سیستم / Payam System» است. جزئیات وضعیت جاری در [گزارش ممیزی هویت جاری](IDENTITY_DOMAIN_AUDIT_2026-12-13.md) آمده است.
+> - نشانی `psqh.ir` به‌عنوان وب‌سایت ناشر درج شده؛ صفحه عمومی Privacy Policy هنوز از این بررسی تأیید نشده است.
+> - `THIRD_PARTY_NOTICES.md` هنوز نیازمند تکمیل است و فایل ریشه `LICENSE` در main وجود ندارد؛ وضعیت حقوقی مجوزها باید جداگانه تعیین تکلیف شود.
+> - refهای داخلی Pull Request ممکن است در GitHub باقی مانده باشند؛ آن‌ها شاخه عادی مخزن نیستند.
 >
-
+> این بخش وضعیت فعلی را بیان می‌کند. بخش‌های بعدی سند، snapshotهای تاریخی پیش از بازنشانی تاریخچه‌اند و نباید به‌عنوان وضعیت زنده GitHub یا CI تفسیر شوند.
+>
 ## آخرین تطبیق شاخه‌ها و وضعیت مخزن — Snapshot تاریخی 2026-12-12
 
 این بخش پس از ادغام PRهای #27 و #28 و بازبینی شاخه‌های باقی‌مانده افزوده شده و بر snapshotهای قدیمی‌تر همین سند اولویت دارد.
