@@ -373,7 +373,10 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
   const d = db();
   const tables = result.data.tables;
   // One transaction: if anything fails, IndexedDB rolls back and the current data is untouched.
-  await d.transaction('rw', DATA_TABLES.map((t) => d[t] as Table), async () => {
+  const records = Object.values(result.counts).reduce((a, b) => a + b, 0);
+  // Keep data replacement/merge, default recreation and its history entry atomic.
+  // The pre-restore snapshot intentionally remains outside this transaction.
+  await d.transaction('rw', [...DATA_TABLES.map((t) => d[t] as Table), d.backup_history], async () => {
     if (mode === 'replace') {
       for (const t of DATA_TABLES) {
         const tbl = d[t] as Table;
@@ -381,19 +384,18 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
         await tbl.clear();
         if (rows.length) await tbl.bulkAdd(rows);
       }
-      return;
+      if (!(tables.app_settings ?? []).length) await ensureDefaultsInTransaction(d);
+    } else {
+      const incoming = await prepareMerge(tables as Record<DataTableName, Row[]>);
+      for (const t of DATA_TABLES) {
+        // merging never overwrites the current preferences
+        if (t === 'app_settings') continue;
+        const rows = incoming[t];
+        if (rows.length) await (d[t] as Table).bulkPut(rows);
+      }
     }
-    const incoming = await prepareMerge(tables as Record<DataTableName, Row[]>);
-    for (const t of DATA_TABLES) {
-      // merging never overwrites the current preferences
-      if (t === 'app_settings') continue;
-      const rows = incoming[t];
-      if (rows.length) await (d[t] as Table).bulkPut(rows);
-    }
+    await d.backup_history.add({ id: newId(), at: now(), kind: 'import', fileName, size: 0, recordCount: records, note: mode === 'replace' ? 'جایگزینی کامل' : 'ادغام' });
   });
-  if (mode === 'replace' && !(tables.app_settings ?? []).length) await ensureDefaults(d);
-  const records = Object.values(result.counts).reduce((a, b) => a + b, 0);
-  await d.backup_history.add({ id: newId(), at: now(), kind: 'import', fileName, size: 0, recordCount: records, note: mode === 'replace' ? 'جایگزینی کامل' : 'ادغام' });
 }
 
 type Row = Record<string, unknown> & { id?: string };
