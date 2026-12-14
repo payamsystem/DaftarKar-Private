@@ -1,28 +1,16 @@
-> **به‌روزرسانی زنده — 2026-12-14، آماده‌سازی امن بسته Android:**
+> **به‌روزرسانی زنده — 2026-12-14، وضعیت پس از Merge سیاست حریم خصوصی و آماده‌سازی Android:**
 >
-> - خط مبنای main: `86a7a5471f6c94a6b9ce7a6494acb52ed3e83c7e` (پس از Merge شدن PR #43). Shared Validation پس از Merge در Run #49244642995 موفق شد.
-> - شاخه کاری جاری: `fix/android-market-signing-guard`؛ PR #44 هنوز ادغام نشده است.
-> - امضای Android: Release هرگز به کلید Debug برنمی‌گردد؛ هر task از نوع Release بدون کلید معتبر پیش از ساخت متوقف می‌شود و Release debuggable نیست. تست داخلی با variant واقعی Debug و نام `-debug.apk` انجام می‌شود.
-> - رمز و alias انتشار فقط از environment خوانده می‌شوند؛ پشتیبانی از ذخیره رمز در `keystore.properties` حذف شده است. فایل کلید بیرون از مخزن نگه‌داری می‌شود.
-> - Workflow دستی و مستقل `.github/workflows/android-market-release.yml` دو حالت test/market دارد؛ شناسه بسته، نسخه، versionCode، امضای APK و SHA-256 گواهی را بررسی می‌کند. اکشن‌های خارجی به SHA ثابت pin شده‌اند و ورودی حالت داخل Shell تزریق نمی‌شود.
-> - هیچ کلید یا رمزی در مخزن قرار نگرفته است. secretهای انتشار هنوز از اینجا قابل مشاهده یا تأیید نیستند؛ حالت market تا تنظیم آن‌ها عمداً متوقف می‌ماند.
-> - CI شاخه PR #44 و بررسی نهایی Sonar در حال اجراست؛ تا سبز شدن Quality Gate، Merge انجام نمی‌شود.
-> - ساخت واقعی Android و نصب/ارتقا روی دستگاه هنوز انجام نشده؛ این تغییر زیرساخت انتشار را آماده می‌کند، نه تأیید نهایی مارکت را.
+> - HEAD شاخه `main`: `7c29ed2811de02676bb53a5a92d9b4aab9d7ac23`. PR #45 ادغام شده است؛ Shared Validation پس از Merge در Run #49251960866 و CodeQL در Run #49251959258 هر دو موفق شدند.
+> - صفحه عمومی فارسی حریم خصوصی در `site/privacy/index.html` و پیوندهای آن در برنامه و صفحه دریافت‌ها قرار دارند. صفحه هنوز روی سایت Live تأیید نشده؛ بارگذاری `site/privacy/` در ریشه cPanel و بررسی HTTPS باقی است.
+> - PR #44 در شاخه `fix/android-market-signing-guard` باز است و هنوز Merge نشده؛ SonarQubeCloud همچنان C Security Rating گزارش می‌کند. تا مشاهده و رفع finding دقیق، ادغام متوقف می‌ماند.
+> - در شاخه PR #44، Release فقط با کلید production ساخته می‌شود؛ taskهای Release بدون کلید معتبر متوقف می‌شوند و Release debuggable نیست. تست داخلی از variant واقعی Debug با نام `-debug.apk` استفاده می‌کند.
+> - رمزهای امضا فقط از environment خوانده می‌شوند؛ فایل کلید در مسیر ثابت `~/.android/daftar-release.jks` خارج از مخزن است. Workflow دستی Android دو حالت test/market دارد و شناسه، نسخه، versionCode تولیدشده، امضای APK و SHA-256 گواهی را بررسی می‌کند.
+> - هیچ کلید یا رمزی در مخزن قرار نگرفته است. وضعیت secretهای مخزن از اینجا قابل مشاهده نیست؛ حالت market تا تنظیم و پشتیبان‌گیری امن کلید قابل اجرا نیست.
+> - ساخت واقعی APK و نصب/ارتقا روی دستگاه Android هنوز انجام نشده است. آماده‌شدن workflow به معنی تأیید نهایی بازار یا مایکت نیست.
+> - هیچ build برای Windows، Linux، Web، macOS یا iOS در این مرحله اجرا نشده است.
 >
-> این snapshot بر snapshotهای تاریخی پایین‌تر اولویت دارد.
-
-> **به‌روزرسانی زنده — 2026-12-14، آماده‌سازی امن بسته Android:**
+> گزارش‌ها: `daftar/docs/IRAN_MARKET_RELEASE_READINESS_2026-12-14.md`، `daftar/docs/ANDROID_MARKET_SIGNING_HARDENING_2026-12-14.md` و `daftar/docs/PUBLIC_PRIVACY_POLICY_2026-12-14.md`.
 >
-> - خط مبنای main: `86a7a5471f6c94a6b9ce7a6494acb52ed3e83c7e` (پس از Merge شدن PR #43). Shared Validation پس از Merge در Run #49244642995 موفق شد؛ همه jobهای گزارش‌شده از جمله Browser E2E سبز شدند.
-> - شاخه کاری جاری: `fix/android-market-signing-guard`؛ تغییرات هنوز در PR ادغام نشده‌اند.
-> - اصلاح Gradle: مسیر market با `DAFTAR_REQUIRE_RELEASE_SIGNING=true` بدون چهار مقدار کامل keystore و فایل واقعی کلید fail-closed می‌شود؛ ساخت آزمایشی محلی همچنان می‌تواند از debug signing استفاده کند.
-> - اصلاح collector: وجود صرف فایل keystore.properties دیگر برای نام‌گذاری APK به‌عنوان نسخه فروشگاهی کافی نیست؛ چهار مقدار لازم و وجود فایل keystore بررسی می‌شود. APK فاقد کلید با پسوند `-test-signed` مشخص می‌شود.
-> - Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی و فقط برای Android اجرا می‌شود؛ دو حالت test و market دارد، شناسه بسته/نسخه/versionCode/امضا را بررسی و APK و SHA-256 را به‌عنوان artifact موقت ذخیره می‌کند. هیچ انتشار خودکار در بازار/مایکت یا GitHub Release انجام نمی‌دهد.
-> - secretهای انتشار در GitHub هنوز از اینجا قابل مشاهده یا تأیید نیستند؛ تا زمانی که مالک آن‌ها را تنظیم نکند، حالت market عمداً شکست می‌خورد. هیچ کلید یا رمزی در مخزن قرار نگرفته است.
-> - آزمون ساخت واقعی Android و نصب روی دستگاه هنوز انجام نشده؛ پس این تغییر زیرساخت انتشار را آماده می‌کند، نه اینکه APK را قابل انتشار نهایی اعلام کند.
->
-> این snapshot بر snapshotهای تاریخی پایین‌تر اولویت دارد.
-
 # وضعیت واقعی پروژه DaftarKar
 
 

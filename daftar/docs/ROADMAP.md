@@ -1,18 +1,12 @@
-> **به‌روزرسانی زنده — 2026-12-14، گام بعدی Android:**
+> **به‌روزرسانی زنده — 2026-12-14، گام‌های بعدی انتشار ایرانی:**
 >
-> - PR #43 روی main ادغام شده و post-merge Shared Validation در Run #49244642995 موفق است.
-> - PR #44 در شاخه `fix/android-market-signing-guard` در حال بررسی است: Release فقط با کلید production امضا می‌شود؛ تست داخلی از variant واقعی Debug استفاده می‌کند؛ رمزها فقط در environment هستند؛ workflow دستی Android امضا و نسخه را کنترل می‌کند.
-> - ورودی حالت workflow از طریق environment به Shell می‌رسد و در متن script تزریق نمی‌شود. اکشن‌ها به SHA ثابت pin شده‌اند.
-> - پس از سبز شدن CI و Sonar و Merge: اجرای دستی workflow در حالت test برای اثبات toolchain؛ سپس پس از تنظیم و پشتیبان‌گیری امن کلید، حالت market؛ در پایان نصب/ارتقا روی دستگاه واقعی و تکمیل مواد صفحه فروشگاه.
-> - هیچ build یا release برای Windows، Linux، Web، macOS یا iOS در این مرحله اجرا نمی‌شود.
->
-> **به‌روزرسانی زنده — 2026-12-14، گام بعدی Android:**
->
-> - PR #43 روی main ادغام شده و post-merge Shared Validation در Run #49244642995 موفق است.
-> - شاخه `fix/android-market-signing-guard` مسیر انتشار Android را ایمن می‌کند: امضای production اجباری در حالت market، تشخیص دقیق‌تر keystore، workflow دستی و مستقل Android و کنترل شناسه بسته، نسخه، versionCode و گواهی.
-> - حالت test برای APK آزمایشی باقی می‌ماند؛ حالت market بدون secretهای کامل fail-closed است. ارسال خودکار به بازار/مایکت انجام نمی‌شود.
-> - پس از Merge و سبز شدن CI: اجرای دستی workflow در حالت test برای اثبات toolchain؛ سپس پس از تنظیم امن کلید، حالت market؛ در پایان نصب/ارتقا روی دستگاه واقعی و تکمیل مواد صفحه فروشگاه.
-> - هیچ build یا release برای Windows، Linux، Web، macOS یا iOS در این مرحله اجرا نمی‌شود.
+> - PR #45 سیاست حریم خصوصی عمومی را روی main ادغام کرد؛ post-merge Shared Validation و CodeQL سبز هستند. بارگذاری صفحه در cPanel و تأیید `https://psqh.ir/privacy/` هنوز باقی است.
+> - PR #44 سخت‌سازی Android را در شاخه مستقل نگه داشته است: جداسازی Debug/Release، الزام کلید production برای همه taskهای Release، نگهداری رمزها فقط در environment، keystore در مسیر ثابت پروفایل کاربر، workflow دستی و اعتبارسنجی APK.
+> - PR #44 تا زمانی که finding مربوط به C Security Rating در SonarQubeCloud مشخص و رفع نشود، Merge نمی‌شود. گزارش خلاصه Sonar در GitHub comment، کلید و خط finding را نشان نمی‌دهد.
+> - پس از رفع Sonar و Merge: اجرای workflow Android در حالت test، سپس پس از تنظیم secretها و پشتیبان‌گیری امن کلید اجرای حالت market، و بعد نصب/ارتقا روی دستگاه واقعی.
+> - انتشار بازار/مایکت فقط پس از تأیید امضای production، versionCode، مجوزها، نصب/ارتقا و مواد صفحه فروشگاه انجام می‌شود. هیچ ارسال خودکاری به مارکت‌ها وجود ندارد.
+> - iOS همچنان نیازمند تأیید روش امضا/توزیع توسط سیب‌اپ/سیبچه و تست روی دستگاه واقعی است.
+> - برای تغییرات Android فقط Android build می‌شود؛ build جامع همه پلتفرم‌ها فقط در مرحله انتشار جامع با درخواست مالک پروژه انجام می‌شود.
 >
 # نقشه راه اجرایی DaftarKar
 
