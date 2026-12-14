@@ -24,11 +24,28 @@ function apksIn(dir) {
 }
 
 function readReleaseSigning() {
+  const envSigning = {
+    storeFile: process.env.ANDROID_KEYSTORE_FILE,
+    storePassword: process.env.ANDROID_KEYSTORE_PASSWORD,
+    keyAlias: process.env.ANDROID_KEY_ALIAS,
+    keyPassword: process.env.ANDROID_KEY_PASSWORD,
+  };
+  const envHasAny = Object.values(envSigning).some(Boolean);
+  if (envHasAny) {
+    const missing = Object.entries(envSigning).filter(([, value]) => !value).map(([key]) => key);
+    if (missing.length) {
+      throw new Error('Android signing environment is incomplete; missing: ' + missing.join(', '));
+    }
+    const storeFile = resolve(envSigning.storeFile);
+    if (!existsSync(storeFile)) throw new Error('Configured release keystore does not exist: ' + storeFile);
+    return { configured: true, storeFile };
+  }
+
   const propertiesPath = join(androidProject, 'keystore.properties');
   if (!existsSync(propertiesPath)) return { configured: false };
   const properties = Object.fromEntries(
     readFileSync(propertiesPath, 'utf8')
-      .split(/\r?\n/)
+      .split(/\\r?\\n/)
       .map((line) => line.trim())
       .filter((line) => line && !line.startsWith('#') && !line.startsWith('!'))
       .map((line) => {
