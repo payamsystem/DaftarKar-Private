@@ -60,7 +60,7 @@ describe('about page', () => {
 });
 
 describe('privacy policy page', () => {
-  it('has every required section, a dated header and no external contact link', () => {
+  it('has every required section, a dated header and only the public policy link', () => {
     const { container } = renderAt('/privacy');
     const sections = screen.getAllByRole('region').map((r) => within(r).getByRole('heading', { level: 2 }).textContent);
     expect(sections).toEqual([
@@ -77,7 +77,8 @@ describe('privacy policy page', () => {
       '۱۱. تغییرات این سیاست',
     ]);
     expect(container).toHaveTextContent('آخرین به‌روزرسانی');
-    expect(container.querySelectorAll('a[href^="http"]')).toHaveLength(0);
+    const publicLinks = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="http"]')];
+    expect(publicLinks.map((link) => link.href)).toEqual(['https://psqh.ir/privacy/']);
     expect(container.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]')).toHaveLength(0);
   });
 });
