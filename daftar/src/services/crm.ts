@@ -422,25 +422,34 @@ export async function completeFollowUp(id: ID, opts: { result?: string; nextDate
   return d.transaction('rw', [d.follow_ups, d.leads, d.customers, d.activity_log], async () => {
     const f = await d.follow_ups.get(id);
     assert(f && !f.deletedAt, 'پیگیری پیدا نشد.');
-    if (f.customerId) await requireRef(d.customers, f.customerId, 'مشتری');
-    if (f.leadId) await requireRef(d.leads, f.leadId, 'سرنخ');
+    const customer = f.customerId ? await d.customers.get(f.customerId) : undefined;
+    const lead = f.leadId ? await d.leads.get(f.leadId) : undefined;
+    const hasActiveCustomer = !!customer && !customer.deletedAt;
+    const hasActiveLead = !!lead && !lead.deletedAt;
+    assert(hasActiveCustomer || hasActiveLead, 'مشتری یا سرنخ پیگیری پیدا نشد یا حذف شده است.');
     const today = todayISO();
     await d.follow_ups.update(id, { status: 'done', completedAt: now(), result: optText(opts.result, 2000), updatedAt: now() });
-    if (f.customerId) await d.customers.update(f.customerId, { lastContactDate: today });
-    if (f.leadId) {
-      const l = await d.leads.get(f.leadId);
-      if (l) await d.leads.update(l.id, { lastContactDate: today, status: l.status === 'new' ? 'contacted' : l.status, updatedAt: now() });
+    if (hasActiveCustomer) await d.customers.update(customer!.id, { lastContactDate: today });
+    if (hasActiveLead) {
+      const patch: Partial<Lead> = { lastContactDate: today, updatedAt: now() };
+      if (lead!.status === 'new') patch.status = 'contacted';
+      await d.leads.update(lead!.id, patch);
     }
     await logActivity({
       entityType: 'follow_up',
       entityId: id,
       action: 'completed',
       message: `پیگیری انجام شد${opts.result ? `: ${opts.result.slice(0, 80)}` : ''}`,
-      customerId: f.customerId,
-      leadId: f.leadId,
+      customerId: hasActiveCustomer ? f.customerId : null,
+      leadId: hasActiveLead ? f.leadId : null,
     });
     if (opts.nextDate) {
-      await insertFollowUp({ customerId: f.customerId, leadId: f.leadId, dueDate: opts.nextDate, reason: opts.nextReason ?? f.reason });
+      await insertFollowUp({
+        customerId: hasActiveCustomer ? f.customerId : null,
+        leadId: hasActiveLead ? f.leadId : null,
+        dueDate: opts.nextDate,
+        reason: opts.nextReason ?? f.reason,
+      });
     }
   });
 }
