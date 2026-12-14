@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const androidProject = join(root, 'src-tauri', 'gen', 'android');
@@ -25,7 +26,6 @@ function apksIn(dir) {
 
 function readReleaseSigning() {
   const envSigning = {
-    storeFile: process.env.ANDROID_KEYSTORE_FILE,
     storePassword: process.env.ANDROID_KEYSTORE_PASSWORD,
     keyAlias: process.env.ANDROID_KEY_ALIAS,
     keyPassword: process.env.ANDROID_KEY_PASSWORD,
@@ -37,8 +37,8 @@ function readReleaseSigning() {
   if (missing.length) {
     throw new Error('Android signing environment is incomplete; missing: ' + missing.join(', '));
   }
-  const storeFile = resolve(envSigning.storeFile);
-  if (!existsSync(storeFile)) throw new Error('Configured release keystore does not exist: ' + storeFile);
+  const storeFile = join(homedir(), '.android', 'daftar-release.jks');
+  if (!existsSync(storeFile)) throw new Error('Production Android keystore is missing from the secure user profile location.');
   return { configured: true, storeFile };
 }
 
