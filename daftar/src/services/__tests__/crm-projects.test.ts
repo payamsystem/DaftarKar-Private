@@ -57,6 +57,24 @@ describe('leads & customers', () => {
     await expect(convertLeadToCustomer(lead.id)).rejects.toThrow('قبلاً');
   });
 
+  it('rejects interactions linked to missing or recycled customers and leads', async () => {
+    const before = await db.interactions.count();
+    await expect(logInteraction({ customerId: 'missing-customer', date: today, channel: 'call', summary: 'نباید ثبت شود' }))
+      .rejects.toThrow('مشتری');
+    expect(await db.interactions.count()).toBe(before);
+
+    const customer = await createCustomer({ fullName: 'مشتری برای تست ارجاع نامعتبر' });
+    await db.customers.update(customer.id, { deletedAt: new Date().toISOString() });
+    await expect(logInteraction({ customerId: customer.id, date: today, channel: 'call', summary: 'مشتری حذف‌شده' }))
+      .rejects.toThrow('مشتری');
+
+    const lead = await createLead({ name: 'سرنخ برای تست ارجاع نامعتبر' });
+    await db.leads.update(lead.id, { deletedAt: new Date().toISOString() });
+    await expect(logInteraction({ leadId: lead.id, date: today, channel: 'call', summary: 'سرنخ حذف‌شده' }))
+      .rejects.toThrow('سرنخ');
+    expect(await db.interactions.count()).toBe(before);
+  });
+
   it('"no follow-up needed" cancels pending follow-ups and blocks new ones', async () => {
     const lead = await createLead({ name: 'امید', nextFollowUpDate: d(2) });
     await setLeadStatus(lead.id, 'no_followup');
