@@ -77,9 +77,11 @@ android {
             }
         }
         getByName("release") {
-            // Local test builds may use the debug key. The dedicated market workflow sets
-            // DAFTAR_REQUIRE_RELEASE_SIGNING=true and therefore fails closed without a real key.
-            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            // Never sign a release variant with the debug key. With no production key the APK
+            // remains unsigned; the market workflow also fails early via DAFTAR_REQUIRE_RELEASE_SIGNING.
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                enable = true
             }
