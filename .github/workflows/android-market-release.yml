@@ -119,7 +119,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
-          if [[ "${{ inputs.mode }}" == "test" ]]; then
+          if [[ "$BUILD_MODE" == "test" ]]; then
             npm run android:collect -- --debug
           else
             npm run android:collect
