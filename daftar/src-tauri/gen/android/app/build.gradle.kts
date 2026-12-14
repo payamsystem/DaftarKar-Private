@@ -1,4 +1,3 @@
-import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -14,19 +13,13 @@ val tauriProperties = Properties().apply {
     }
 }
 
-// Release signing key: read from keystore.properties next to this project (git-ignored, never committed).
-// See daftar/docs/ANDROID.md for how to create it.
-val keystoreFile = rootProject.file("keystore.properties")
-val keystoreProperties = Properties().apply {
-    if (keystoreFile.exists()) {
-        keystoreFile.inputStream().use { load(it) }
-    }
-}
+// Production signing values are supplied through environment variables.
+// Do not persist passwords in keystore.properties or any other plaintext file.
 val signingValues = mapOf(
-    "storeFile" to (System.getenv("ANDROID_KEYSTORE_FILE") ?: keystoreProperties.getProperty("storeFile")),
-    "storePassword" to (System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")),
-    "keyAlias" to (System.getenv("ANDROID_KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")),
-    "keyPassword" to (System.getenv("ANDROID_KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")),
+    "storeFile" to System.getenv("ANDROID_KEYSTORE_FILE"),
+    "storePassword" to System.getenv("ANDROID_KEYSTORE_PASSWORD"),
+    "keyAlias" to System.getenv("ANDROID_KEY_ALIAS"),
+    "keyPassword" to System.getenv("ANDROID_KEY_PASSWORD"),
 )
 val missingSigningProperties = signingValues.filterValues { it.isNullOrBlank() }.keys
 val configuredStoreFile = signingValues["storeFile"]
