@@ -31,34 +31,13 @@ function readReleaseSigning() {
     keyPassword: process.env.ANDROID_KEY_PASSWORD,
   };
   const envHasAny = Object.values(envSigning).some(Boolean);
-  if (envHasAny) {
-    const missing = Object.entries(envSigning).filter(([, value]) => !value).map(([key]) => key);
-    if (missing.length) {
-      throw new Error('Android signing environment is incomplete; missing: ' + missing.join(', '));
-    }
-    const storeFile = resolve(envSigning.storeFile);
-    if (!existsSync(storeFile)) throw new Error('Configured release keystore does not exist: ' + storeFile);
-    return { configured: true, storeFile };
-  }
+  if (!envHasAny) return { configured: false };
 
-  const propertiesPath = join(androidProject, 'keystore.properties');
-  if (!existsSync(propertiesPath)) return { configured: false };
-  const properties = Object.fromEntries(
-    readFileSync(propertiesPath, 'utf8')
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('#') && !line.startsWith('!'))
-      .map((line) => {
-        const separator = line.indexOf('=');
-        return separator < 0 ? [line, ''] : [line.slice(0, separator).trim(), line.slice(separator + 1).trim()];
-      }),
-  );
-  const required = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'];
-  const missing = required.filter((key) => !properties[key]);
+  const missing = Object.entries(envSigning).filter(([, value]) => !value).map(([key]) => key);
   if (missing.length) {
-    throw new Error('keystore.properties exists but is incomplete; missing: ' + missing.join(', '));
+    throw new Error('Android signing environment is incomplete; missing: ' + missing.join(', '));
   }
-  const storeFile = resolve(androidProject, properties.storeFile);
+  const storeFile = resolve(envSigning.storeFile);
   if (!existsSync(storeFile)) throw new Error('Configured release keystore does not exist: ' + storeFile);
   return { configured: true, storeFile };
 }
