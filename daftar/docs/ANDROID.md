@@ -177,7 +177,7 @@ keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA
 Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد:
 
 - **test:** بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-test-signed.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
-- **market:** وجود هر چهار secret اصلی را اجباری می‌کند، کلید را موقتاً در runner می‌سازد و با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت را fail-closed می‌کند. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
+- **market:** وجود هر چهار secret اصلی را اجباری می‌کند، فایل کلید را موقتاً در runner می‌سازد و رمز/alias را فقط از environment به Gradle می‌دهد؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
 
 هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode غیرپیش‌فرض، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اگر `ANDROID_SIGNING_CERT_SHA256` تنظیم شده باشد، اثر انگشت باید دقیقاً با آن برابر باشد.
 
