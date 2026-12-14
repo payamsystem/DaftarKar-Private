@@ -4,6 +4,7 @@ import { freshDb } from '@/test/helpers';
 import { todayISO } from '@/lib/dates';
 import {
   createGrowthActivity,
+  updateGrowthActivity,
   createGrowthGoal,
   incrementGoal,
   resolveGrowthActivity,
