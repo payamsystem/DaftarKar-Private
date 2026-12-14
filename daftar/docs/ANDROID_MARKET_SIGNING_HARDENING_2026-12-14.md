@@ -19,7 +19,7 @@ Working branch: `fix/android-market-signing-guard`
 
 - Gradle now checks all four signing values and the actual keystore file; release variants never fall back to debug signing.
 - The production workflow sets `DAFTAR_REQUIRE_RELEASE_SIGNING=true`; Gradle stops before building if production signing is not configured correctly.
-- Signing passwords and alias are passed to Gradle through step-scoped environment variables. CI does not write those values to a properties file; only the temporary keystore binary and its path exist on the ephemeral runner.
+- Signing passwords and alias are passed to Gradle through step-scoped environment variables. Neither CI nor local release builds use a plaintext keystore properties file; the key file is kept outside the repository and passwords stay in the current process environment.
 - Local/test builds keep the existing debug-signing fallback.
 - The collector checks all required properties and the keystore file. A release-profile APK without a configured production key is named with `-test-signed`.
 - A new manual-only workflow, `.github/workflows/android-market-release.yml`, provides:
@@ -39,7 +39,7 @@ Working branch: `fix/android-market-signing-guard`
 - `ANDROID_KEY_PASSWORD`
 - `ANDROID_SIGNING_CERT_SHA256` (optional but recommended)
 
-The signing key must be generated and backed up by the project owner. The workflow intentionally fails if required secrets are absent. Their current configured state cannot be inferred from repository source.
+The signing key must be generated and backed up by the project owner. The workflow intentionally fails if required secrets are absent. Their current configured state cannot be inferred from repository source. Local release builds also use environment variables rather than a plaintext properties file.
 
 ## Validation boundary
 
