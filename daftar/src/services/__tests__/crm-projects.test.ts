@@ -12,12 +12,15 @@ import {
   convertLeadToCustomer,
   createCustomer,
   createFollowUp,
+  deleteInteraction,
   createLead,
   logInteraction,
+  setCustomerArchived,
   setLeadStatus,
   snoozeFollowUp,
+  updateFollowUp,
 } from '../crm';
-import { createProject, createTask, setProjectStatus, setTaskStatus, snoozeTask, updateProject, updateTask } from '../projects';
+import { addProjectNote, createProject, createTask, moveTask, setProjectArchived, setProjectProgress, setProjectStatus, setTaskPriority, setTaskStatus, snoozeTask, updateProject, updateTask } from '../projects';
 import { convertIdeaToProject, convertIdeaToTask, createIdea } from '../content';
 import { freshDb } from '@/test/helpers';
 import { addDays, todayISO } from '@/lib/dates';
@@ -195,6 +198,65 @@ describe('projects & tasks', () => {
     const t = await convertIdeaToTask(idea.id);
     expect(t.ideaId).toBe(idea.id);
     await expect(convertIdeaToProject(idea.id)).rejects.toThrow('قبلاً');
+  });
+});
+
+describe('active-record mutation guards', () => {
+  it('rejects CRM mutations on missing or recycled customers, interactions and follow-ups', async () => {
+    const customer = await createCustomer({ fullName: 'مشتری در سطل بازیافت' });
+    await db.customers.update(customer.id, { deletedAt: new Date().toISOString() });
+    const activityCount = await db.activity_log.count();
+    await expect(setCustomerArchived(customer.id, true)).rejects.toThrow('مشتری پیدا نشد');
+    expect(await db.activity_log.count()).toBe(activityCount);
+    await expect(setCustomerArchived('missing-customer', true)).rejects.toThrow('مشتری پیدا نشد');
+
+    const activeCustomer = await createCustomer({ fullName: 'مشتری سابقه ارتباط' });
+    const interaction = await logInteraction({ customerId: activeCustomer.id, date: today, channel: 'call', summary: 'تماس' });
+    await db.interactions.update(interaction.id, { deletedAt: new Date().toISOString() });
+    await expect(deleteInteraction(interaction.id)).rejects.toThrow('سابقه ارتباط');
+    await expect(deleteInteraction('missing-interaction')).rejects.toThrow('سابقه ارتباط');
+
+    const followUp = await createFollowUp({ customerId: activeCustomer.id, dueDate: d(2) });
+    await db.follow_ups.update(followUp.id, { deletedAt: new Date().toISOString() });
+    const input = { customerId: activeCustomer.id, dueDate: d(3), reason: 'ویرایش' };
+    await expect(updateFollowUp(followUp.id, input)).rejects.toThrow('پیگیری پیدا نشد');
+    await expect(snoozeFollowUp(followUp.id, d(4))).rejects.toThrow('پیگیری پیدا نشد');
+    await expect(cancelFollowUp(followUp.id)).rejects.toThrow('پیگیری پیدا نشد');
+    await expect(completeFollowUp(followUp.id)).rejects.toThrow('پیگیری پیدا نشد');
+  });
+
+  it('does not complete a follow-up whose linked customer is in the recycle bin', async () => {
+    const customer = await createCustomer({ fullName: 'مشتری حذف‌شده پیگیری' });
+    const followUp = await createFollowUp({ customerId: customer.id, dueDate: today });
+    await db.customers.update(customer.id, { deletedAt: new Date().toISOString() });
+    await expect(completeFollowUp(followUp.id)).rejects.toThrow('مشتری');
+    expect((await db.follow_ups.get(followUp.id))?.status).toBe('pending');
+  });
+
+  it('rejects project and task mutations on recycled records', async () => {
+    const project = await createProject({ name: 'پروژه حذف‌شده' });
+    await db.projects.update(project.id, { deletedAt: new Date().toISOString() });
+    const notesBefore = await db.notes.count();
+    const logsBefore = await db.activity_log.count();
+    await expect(setProjectArchived(project.id, true)).rejects.toThrow('پروژه پیدا نشد');
+    await expect(setProjectProgress(project.id, 50)).rejects.toThrow('پروژه پیدا نشد');
+    await expect(addProjectNote(project.id, 'نباید اضافه شود')).rejects.toThrow('پروژه پیدا نشد');
+    expect(await db.notes.count()).toBe(notesBefore);
+    expect(await db.activity_log.count()).toBe(logsBefore);
+
+    const task = await createTask({ title: 'تسک حذف‌شده' });
+    await db.tasks.update(task.id, { deletedAt: new Date().toISOString() });
+    await expect(setTaskPriority(task.id, 'high')).rejects.toThrow('تسک پیدا نشد');
+    await expect(snoozeTask(task.id)).rejects.toThrow('تسک پیدا نشد');
+    await expect(moveTask(task.id, 'done')).rejects.toThrow('تسک پیدا نشد');
+  });
+
+  it('rejects inheriting a recycled customer through an otherwise active project', async () => {
+    const customer = await createCustomer({ fullName: 'مشتری حذف‌شده پروژه' });
+    const project = await createProject({ name: 'پروژه فعال', customerId: customer.id });
+    await db.customers.update(customer.id, { deletedAt: new Date().toISOString() });
+    await expect(createTask({ title: 'تسک پروژه', projectId: project.id })).rejects.toThrow('مشتری');
+    expect(await db.tasks.where('projectId').equals(project.id).count()).toBe(0);
   });
 });
 
