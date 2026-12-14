@@ -85,23 +85,15 @@ jobs:
           key_path="${ANDROID_HOME}/daftar-release.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key_path"
           test -s "$key_path"
-          cat > src-tauri/gen/android/keystore.properties <<EOF
-          storeFile=$key_path
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
-          EOF
-          chmod 600 "$key_path" src-tauri/gen/android/keystore.properties
+          echo "ANDROID_KEYSTORE_FILE=$key_path" >> "$GITHUB_ENV"
+          chmod 600 "$key_path"
 
       - name: Verify release signing configuration
         if: inputs.mode == 'market'
         run: |
           set -euo pipefail
-          test -s src-tauri/gen/android/keystore.properties
-          grep -q '^storeFile=' src-tauri/gen/android/keystore.properties
-          grep -q '^storePassword=' src-tauri/gen/android/keystore.properties
-          grep -q '^keyAlias=' src-tauri/gen/android/keystore.properties
-          grep -q '^keyPassword=' src-tauri/gen/android/keystore.properties
+          test -n "$ANDROID_KEYSTORE_FILE"
+          test -s "$ANDROID_KEYSTORE_FILE"
 
       - name: Build Android APK
         env:
@@ -109,6 +101,10 @@ jobs:
         run: npm run android:build
 
       - name: Collect APK and checksum
+        env:
+          ANDROID_KEYSTORE_PASSWORD: \${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: \${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: \${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: npm run android:collect
 
       - name: Verify APK package, version and signature
