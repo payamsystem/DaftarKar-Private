@@ -44,18 +44,21 @@ describe('growth mutation guards', () => {
     expect(await db.growth_occurrences.count()).toBe(0);
   });
 
-  it('rejects undoing an occurrence after its activity is recycled', async () => {
+  it('allows correcting history while keeping a recycled activity out of live scheduling', async () => {
     const activity = await createGrowthActivity({ title: 'فعالیت', frequency: 'weekly', nextDueDate: today });
     await resolveGrowthActivity(activity.id);
     const occurrence = (await db.growth_occurrences.toArray())[0];
     await db.growth_activities.update(activity.id, { deletedAt: recycledAt });
 
-    await expect(undoOccurrence(occurrence.id)).rejects.toThrow('فعالیت پیدا نشد');
-    expect(await db.growth_occurrences.get(occurrence.id)).toBeTruthy();
+    await undoOccurrence(occurrence.id);
+    expect(await db.growth_occurrences.get(occurrence.id)).toBeUndefined();
+    expect(await db.growth_occurrences.count()).toBe(0);
+    expect(await db.growth_activities.get(activity.id)).toMatchObject({ deletedAt: recycledAt, isActive: true, nextDueDate: today });
   });
 
-  it('rejects invalid goal statuses', async () => {
+  it('rejects invalid and inherited goal statuses', async () => {
     await expect(createGrowthGoal({ title: 'هدف نامعتبر', targetValue: 10, status: 'invalid' as never })).rejects.toThrow('وضعیت هدف نامعتبر');
+    await expect(createGrowthGoal({ title: 'هدف نامعتبر', targetValue: 10, status: 'toString' as never })).rejects.toThrow('وضعیت هدف نامعتبر');
   });
 
   it('rejects updates and increments for recycled goals', async () => {
@@ -77,6 +80,8 @@ describe('content mutation guards', () => {
     await expect(setIdeaStatus(idea.id, 'planned')).rejects.toThrow('ایده پیدا نشد');
     await expect(setIdeaStatus('missing-idea', 'planned')).rejects.toThrow('ایده پیدا نشد');
     await expect(setIdeaStatus(idea.id, 'not-a-status' as never)).rejects.toThrow('وضعیت ایده نامعتبر');
+    await expect(setIdeaStatus(idea.id, 'toString' as never)).rejects.toThrow('وضعیت ایده نامعتبر');
+    await expect(updateIdea(idea.id, { title: 'ویرایش', status: 'toString' as never })).rejects.toThrow('وضعیت ایده نامعتبر');
   });
 
   it('rejects updates and favorite toggles for recycled AI tools', async () => {
