@@ -100,12 +100,13 @@ jobs:
 
       - name: Build Android APK
         env:
+          BUILD_MODE: ${{ inputs.mode }}
           DAFTAR_REQUIRE_RELEASE_SIGNING: ${{ inputs.mode == 'market' && 'true' || 'false' }}
           ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: |
-          if [[ "${{ inputs.mode }}" == "test" ]]; then
+          if [[ "$BUILD_MODE" == "test" ]]; then
             npm run android:build -- --debug
           else
             npm run android:build
@@ -113,6 +114,7 @@ jobs:
 
       - name: Collect APK and checksum
         env:
+          BUILD_MODE: ${{ inputs.mode }}
           ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
@@ -165,16 +167,18 @@ jobs:
           echo "APK_CERT_SHA256=$cert_digest" >> "$GITHUB_ENV"
 
       - name: Write build summary
+        env:
+          BUILD_MODE: ${{ inputs.mode }}
         run: |
           {
             echo "## Android package verification"
-            echo "- Mode: ${{ inputs.mode }}"
+            echo "- Mode: $BUILD_MODE"
             echo "- APK: $(basename "$APK_FILE")"
             echo "- Application ID: ir.daftar.mobile"
             echo "- Version: 1.1.2"
             echo "- versionCode: $ANDROID_VERSION_CODE"
             echo "- Certificate SHA-256: $APK_CERT_SHA256"
-            if [[ "${{ inputs.mode }}" == "market" ]]; then
+            if [[ "$BUILD_MODE" == "market" ]]; then
               echo "- Status: production-signing checks passed; this artifact is ready for manual device QA, not automatic store submission."
             else
               echo "- Status: TEST ONLY — do not upload to a marketplace."
