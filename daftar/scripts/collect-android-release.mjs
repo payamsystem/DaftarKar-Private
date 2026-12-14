@@ -69,4 +69,4 @@ console.log('APK      ' + target);
 console.log('from     ' + source);
 console.log('size     ' + (statSync(target).size / 1024 / 1024).toFixed(1) + ' MB');
 console.log('SHA-256  ' + sha256);
-console.log('signing  ' + (profile === 'debug' ? 'debug profile' : signing.configured ? 'production keystore configured (certificate verification remains mandatory)' : 'debug key — TEST ONLY, NOT FOR PUBLISHING'));
+console.log('signing  ' + (profile === 'debug' ? 'debug profile' : signing.configured ? 'production keystore configured (certificate verification remains mandatory)' : 'production signing environment not detected'));
