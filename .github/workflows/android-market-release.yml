@@ -99,92 +99,36 @@ jobs:
           test -n "$ANDROID_KEYSTORE_FILE"
           test -s "$ANDROID_KEYSTORE_FILE"
 
-      - name: Build Android APK
-        env:
-          BUILD_MODE: ${{ inputs.mode }}
-          DAFTAR_REQUIRE_RELEASE_SIGNING: ${{ inputs.mode == 'market' && 'true' || 'false' }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
-          ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
-        run: |
-          if [[ "$BUILD_MODE" == "test" ]]; then
-            npm run android:build -- --debug
-          else
-            npm run android:build
-          fi
+      - name: Build Android Debug test APK
+        if: inputs.mode == 'test'
+        run: npm run android:build -- --debug
 
-      - name: Collect APK and checksum
+      - name: Build production-signed market APK
+        if: inputs.mode == 'market'
         env:
-          BUILD_MODE: ${{ inputs.mode }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
-          ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
-        run: |
-          if [[ "$BUILD_MODE" == "test" ]]; then
-            npm run android:collect -- --debug
-          else
-            npm run android:collect
-          fi
+          DAFTAR_REQUIRE_RELEASE_SIGNING: 'true'
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: npm run android:build
+
+      - name: Collect Debug test APK and checksum
+        if: inputs.mode == 'test'
+        run: npm run android:collect -- --debug
+
+      - name: Collect production market APK and checksum
+        if: inputs.mode == 'market'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: npm run android:collect
 
       - name: Verify APK package, version and signature
         env:
-          BUILD_MODE: ${{ inputs.mode }}
-          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          apks=(android-release/*.apk)
-          if [[ "${#apks[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one collected universal APK, found ${#apks[@]}"
-            printf '%s\n' "${apks[@]}"
-            exit 1
-          fi
-          apk="${apks[0]}"
-          metadata="$(aapt dump badging "$apk")"
-          badging="$(printf '%s\n' "$metadata" | sed -n '1p')"
-          echo "$badging"
-          [[ "$badging" == *"name='ir.daftar.mobile'"* ]] || { echo "::error::Unexpected Android applicationId"; exit 1; }
-          [[ "$badging" == *"versionName='1.1.2'"* ]] || { echo "::error::Unexpected Android versionName"; exit 1; }
-          version_code="$(sed -n "s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" <<< "$badging")"
-          if [[ -z "$version_code" || "$version_code" -lt 1001002 ]]; then
-            echo "::error::Android versionCode is below the documented release baseline 1001002: ${version_code:-missing}"
-            exit 1
-          fi
-          apksigner verify --verbose "$apk"
-          cert_output="$(apksigner verify --print-certs "$apk")"
-          cert_digest="$(printf '%s\n' "$cert_output" | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n '1p' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
-          [[ -n "$cert_digest" ]] || { echo "::error::Could not read APK signing certificate"; exit 1; }
-          if [[ "$BUILD_MODE" == "market" ]]; then
-            [[ "$apk" != *"-debug.apk" && "$apk" != *"-test-signed.apk" ]] || { echo "::error::Debug/test APK cannot be published"; exit 1; }
-            if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
-              expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
-              [[ "$cert_digest" == "$expected" ]] || { echo "::error::Signing certificate fingerprint mismatch"; exit 1; }
-            fi
-          else
-            [[ "$apk" == *"-debug.apk" ]] || { echo "::error::Test mode must produce a clearly marked debug APK"; exit 1; }
-          fi
-          echo "APK_FILE=$apk" >> "$GITHUB_ENV"
-          echo "ANDROID_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
-          echo "APK_CERT_SHA256=$cert_digest" >> "$GITHUB_ENV"
-
-      - name: Write build summary
-        env:
-          BUILD_MODE: ${{ inputs.mode }}
-        run: |
-          {
-            echo "## Android package verification"
-            echo "- Mode: $BUILD_MODE"
-            echo "- APK: $(basename "$APK_FILE")"
-            echo "- Application ID: ir.daftar.mobile"
-            echo "- Version: 1.1.2"
-            echo "- versionCode: $ANDROID_VERSION_CODE"
-            echo "- Certificate SHA-256: $APK_CERT_SHA256"
-            if [[ "$BUILD_MODE" == "market" ]]; then
-              echo "- Status: production-signing checks passed; this artifact is ready for manual device QA, not automatic store submission."
-            else
-              echo "- Status: TEST ONLY — do not upload to a marketplace."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+          DAFTAR_ANDROID_MODE: ${{ inputs.mode }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: node scripts/verify-android-release.mjs
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
