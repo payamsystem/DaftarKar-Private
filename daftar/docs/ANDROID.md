@@ -110,15 +110,15 @@ npm ci
 $env:JAVA_HOME    = "C:\path\to\jdk-17"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:NDK_HOME     = "$env:ANDROID_HOME\ndk\<version>"
-npm run android:build      # tauri android build --apk  (APK یکپارچه)
-npm run android:collect    # کپی در android-release\ به‌همراه فایل SHA-256
+npm run android:build -- --debug      # ساخت نسخه آزمایشی Debug
+npm run android:collect -- --debug    # کپی در android-release\ با نام مشخص -debug و SHA-256
 ```
 
 در لینوکس/مک همان دستورها با `export`. خروجی:
 
 ```
-daftar/android-release/Daftar-1.1.2-android.apk
-daftar/android-release/Daftar-1.1.2-android.sha256
+daftar/android-release/Daftar-1.1.2-android-debug.apk
+daftar/android-release/Daftar-1.1.2-android-debug.sha256
 ```
 
 پوشه `android-release/` در git ثبت نمی‌شود.
@@ -127,7 +127,7 @@ daftar/android-release/Daftar-1.1.2-android.sha256
 
 اندروید فقط APK امضاشده را نصب می‌کند و **هر به‌روزرسانی باید با همان کلید نسخه قبلی امضا شده باشد**. اگر کلید یا رمز آن را گم کنید، دیگر نمی‌توانید به‌روزرسانی منتشر کنید: کاربران باید برنامه را حذف و دوباره نصب کنند (و داده‌ها را از پشتیبان برگردانند). کلید انتشار را فقط **یک بار** بسازید و برای همیشه نگه دارید.
 
-تا وقتی کلید انتشار تنظیم نشده، هر APK ساخته‌شده با کلید آزمایشی (debug) امضا می‌شود، نامش `…-android-test-signed.apk` است و **فقط برای آزمایش** است. آن را منتشر نکنید.
+نسخه Debug با کلید آزمایشی اندروید امضا می‌شود و نامش `…-android-debug.apk` است؛ این خروجی **فقط برای آزمایش** است. نوع Release هرگز به کلید Debug برنمی‌گردد: اگر کلید انتشار تنظیم نباشد، خروجی Release بدون امضا می‌ماند و collector آن را رد می‌کند.
 
 #### ۱. ساخت کلید (یک بار، روی کامپیوتر خودتان)
 
@@ -176,14 +176,16 @@ keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA
 
 Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد:
 
-- **test:** بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-test-signed.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
+- **test:** با variant واقعی Debug و بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-debug.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
 - **market:** وجود هر چهار secret اصلی را اجباری می‌کند، فایل کلید را موقتاً در runner می‌سازد و رمز/alias را فقط از environment به Gradle می‌دهد؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
 
 هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode غیرپیش‌فرض، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اگر `ANDROID_SIGNING_CERT_SHA256` تنظیم شده باشد، اثر انگشت باید دقیقاً با آن برابر باشد.
 
 artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شود. حتی در حالت market، موفقیت CI به معنی تأیید نهایی مارکت نیست: نصب و ارتقا روی دستگاه واقعی، کنترل نسخه و تکمیل صفحه فروشگاه هنوز لازم است. هیچ artifact به‌طور خودکار منتشر یا در GitHub Release قرار نمی‌گیرد.
 
-#### ۵. ساخت امضاشده روی کامپیوتر خودتان (اختیاری)
+برای ساخت نسخه Release روی کامپیوتر خودتان، پس از تنظیم فایل زیر، دستورهای معمول `npm run android:build` و `npm run android:collect` را اجرا کنید. اگر کلید یا مسیر آن اشتباه باشد، build یا جمع‌آوری متوقف می‌شود.
+
+#### ۵. تنظیم امضای محلی (اختیاری)
 
 `src-tauri/gen/android/keystore.properties` را بسازید (در `.gitignore` است):
 
