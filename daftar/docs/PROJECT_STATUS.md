@@ -2,7 +2,7 @@
 >
 > - خط مبنای main: `86a7a5471f6c94a6b9ce7a6494acb52ed3e83c7e` (پس از Merge شدن PR #43). Shared Validation پس از Merge در Run #49244642995 موفق شد.
 > - شاخه کاری جاری: `fix/android-market-signing-guard`؛ PR #44 هنوز ادغام نشده است.
-> - امضای Android: Release هرگز به کلید Debug برنمی‌گردد؛ بدون کلید معتبر خروجی Release بدون امضا می‌ماند و collector آن را رد می‌کند. تست داخلی با variant واقعی Debug و نام `-debug.apk` انجام می‌شود.
+> - امضای Android: Release هرگز به کلید Debug برنمی‌گردد؛ هر task از نوع Release بدون کلید معتبر پیش از ساخت متوقف می‌شود و Release debuggable نیست. تست داخلی با variant واقعی Debug و نام `-debug.apk` انجام می‌شود.
 > - رمز و alias انتشار فقط از environment خوانده می‌شوند؛ پشتیبانی از ذخیره رمز در `keystore.properties` حذف شده است. فایل کلید بیرون از مخزن نگه‌داری می‌شود.
 > - Workflow دستی و مستقل `.github/workflows/android-market-release.yml` دو حالت test/market دارد؛ شناسه بسته، نسخه، versionCode، امضای APK و SHA-256 گواهی را بررسی می‌کند. اکشن‌های خارجی به SHA ثابت pin شده‌اند و ورودی حالت داخل Shell تزریق نمی‌شود.
 > - هیچ کلید یا رمزی در مخزن قرار نگرفته است. secretهای انتشار هنوز از اینجا قابل مشاهده یا تأیید نیستند؛ حالت market تا تنظیم آن‌ها عمداً متوقف می‌ماند.
