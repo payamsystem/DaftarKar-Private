@@ -134,9 +134,8 @@ daftar/android-release/Daftar-1.1.2-android-debug.sha256
 `keytool` همراه JDK است. پوشه‌ای **بیرون از مخزن** بسازید و کلید را آنجا بسازید (PowerShell):
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\daftar-signing" | Out-Null
-cd "$env:USERPROFILE\daftar-signing"
-keytool -genkeypair -v -keystore daftar-release.jks -storetype PKCS12 -alias daftar -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Daftar, O=Daftar, C=IR"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.android" | Out-Null
+keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -storetype PKCS12 -alias daftar -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Daftar, O=Daftar, C=IR"
 ```
 
 `keytool` رمز را از خودتان می‌پرسد (چیزی در خط فرمان یا تاریخچه نمی‌ماند). یک رمز قوی و تصادفی از نرم‌افزار مدیریت رمز انتخاب کنید. در قالب PKCS12 رمز کلید همان رمز keystore است.
@@ -144,7 +143,7 @@ keytool -genkeypair -v -keystore daftar-release.jks -storetype PKCS12 -alias daf
 اثر انگشت گواهی را یادداشت کنید:
 
 ```powershell
-keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA256"
+keytool -list -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -alias daftar | Select-String "SHA256"
 ```
 
 #### ۲. نگه‌داری امن
@@ -157,7 +156,7 @@ keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA
 متن base64 فایل کلید را در کلیپ‌بورد بگذارید (روی دیسک نوشته نمی‌شود):
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\daftar-signing\daftar-release.jks")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\daftar-release.jks")) | Set-Clipboard
 ```
 
 در GitHub: **Settings ← Secrets and variables ← Actions ← New repository secret** و این موارد را بسازید:
