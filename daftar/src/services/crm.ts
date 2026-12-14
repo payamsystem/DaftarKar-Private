@@ -105,6 +105,8 @@ export async function updateCustomer(id: ID, input: CustomerInput): Promise<void
 export async function setCustomerArchived(id: ID, archived: boolean) {
   const d = db();
   await d.transaction('rw', [d.customers, d.activity_log], async () => {
+    const customer = await d.customers.get(id);
+    assert(customer && !customer.deletedAt, 'مشتری پیدا نشد.');
     await d.customers.update(id, { archivedAt: archived ? now() : null, updatedAt: now() });
     await logActivity({
       entityType: 'customer',
@@ -171,7 +173,12 @@ export async function logInteraction(input: {
 }
 
 export async function deleteInteraction(id: ID) {
-  await db().interactions.update(id, { deletedAt: now(), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.interactions, async () => {
+    const interaction = await d.interactions.get(id);
+    assert(interaction && !interaction.deletedAt, 'سابقه ارتباط پیدا نشد.');
+    await d.interactions.update(id, { deletedAt: now(), updatedAt: now() });
+  });
 }
 
 // ------------------------------------------------------------------ leads
@@ -396,12 +403,16 @@ export async function createFollowUp(input: FollowUpInput): Promise<FollowUp> {
 
 export async function updateFollowUp(id: ID, input: FollowUpInput) {
   const d = db();
-  await d.follow_ups.update(id, {
-    dueDate: requireDate(input.dueDate, 'تاریخ پیگیری'),
-    dueTime: optTime(input.dueTime),
-    reason: optText(input.reason, 300),
-    notes: optText(input.notes, 2000),
-    updatedAt: now(),
+  await d.transaction('rw', d.follow_ups, async () => {
+    const existing = await d.follow_ups.get(id);
+    assert(existing && !existing.deletedAt, 'پیگیری پیدا نشد.');
+    await d.follow_ups.update(id, {
+      dueDate: requireDate(input.dueDate, 'تاریخ پیگیری'),
+      dueTime: optTime(input.dueTime),
+      reason: optText(input.reason, 300),
+      notes: optText(input.notes, 2000),
+      updatedAt: now(),
+    });
   });
 }
 
@@ -411,6 +422,8 @@ export async function completeFollowUp(id: ID, opts: { result?: string; nextDate
   return d.transaction('rw', [d.follow_ups, d.leads, d.customers, d.activity_log], async () => {
     const f = await d.follow_ups.get(id);
     assert(f && !f.deletedAt, 'پیگیری پیدا نشد.');
+    if (f.customerId) await requireRef(d.customers, f.customerId, 'مشتری');
+    if (f.leadId) await requireRef(d.leads, f.leadId, 'سرنخ');
     const today = todayISO();
     await d.follow_ups.update(id, { status: 'done', completedAt: now(), result: optText(opts.result, 2000), updatedAt: now() });
     if (f.customerId) await d.customers.update(f.customerId, { lastContactDate: today });
@@ -433,9 +446,19 @@ export async function completeFollowUp(id: ID, opts: { result?: string; nextDate
 }
 
 export async function snoozeFollowUp(id: ID, newDate: string) {
-  await db().follow_ups.update(id, { dueDate: requireDate(newDate, 'تاریخ جدید'), status: 'snoozed', updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.follow_ups, async () => {
+    const followUp = await d.follow_ups.get(id);
+    assert(followUp && !followUp.deletedAt, 'پیگیری پیدا نشد.');
+    await d.follow_ups.update(id, { dueDate: requireDate(newDate, 'تاریخ جدید'), status: 'snoozed', updatedAt: now() });
+  });
 }
 
 export async function cancelFollowUp(id: ID) {
-  await db().follow_ups.update(id, { status: 'cancelled', updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.follow_ups, async () => {
+    const followUp = await d.follow_ups.get(id);
+    assert(followUp && !followUp.deletedAt, 'پیگیری پیدا نشد.');
+    await d.follow_ups.update(id, { status: 'cancelled', updatedAt: now() });
+  });
 }
