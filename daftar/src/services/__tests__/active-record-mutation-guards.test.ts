@@ -81,7 +81,11 @@ describe('content mutation guards', () => {
     await expect(setIdeaStatus('missing-idea', 'planned')).rejects.toThrow('ایده پیدا نشد');
     await expect(setIdeaStatus(idea.id, 'not-a-status' as never)).rejects.toThrow('وضعیت ایده نامعتبر');
     await expect(setIdeaStatus(idea.id, 'toString' as never)).rejects.toThrow('وضعیت ایده نامعتبر');
-    await expect(updateIdea(idea.id, { title: 'ویرایش', status: 'toString' as never })).rejects.toThrow('وضعیت ایده نامعتبر');
+
+    const activeIdea = await createIdea({ title: 'ایده فعال' });
+    await expect(setIdeaStatus(activeIdea.id, 'planned')).resolves.toBeUndefined();
+    await expect(setIdeaStatus(activeIdea.id, 'toString' as never)).rejects.toThrow('وضعیت ایده نامعتبر');
+    await expect(updateIdea(activeIdea.id, { title: 'ویرایش', status: 'toString' as never })).rejects.toThrow('وضعیت ایده نامعتبر');
   });
 
   it('rejects updates and favorite toggles for recycled AI tools', async () => {
