@@ -1,5 +1,6 @@
 import type { GrowthActivity, GrowthGoal, GrowthOccurrence, ID, Priority } from '@/db/types';
 import { resolveOccurrence } from '@/domain/growth';
+import { GOAL_STATUS } from '@/domain/labels';
 import { todayISO } from '@/lib/dates';
 import type { Frequency } from '@/lib/recurrence';
 import { assert, clampInt, db, newId, now, optDate, optText, requireDate, requireText } from './base';
@@ -129,6 +130,8 @@ export interface GrowthGoalInput {
 }
 
 function validateGoal(input: GrowthGoalInput) {
+  const status = input.status ?? 'active';
+  assert(status in GOAL_STATUS, 'وضعیت هدف نامعتبر است.');
   assert(Number.isFinite(input.targetValue) && input.targetValue > 0, 'مقدار هدف باید بزرگ‌تر از صفر باشد.');
   const current = input.currentValue ?? 0;
   assert(Number.isFinite(current) && current >= 0, 'مقدار فعلی نامعتبر است.');
@@ -139,7 +142,7 @@ function validateGoal(input: GrowthGoalInput) {
     currentValue: current,
     unit: optText(input.unit, 50),
     dueDate: optDate(input.dueDate, 'موعد هدف'),
-    status: input.status ?? 'active',
+    status,
   };
 }
 
