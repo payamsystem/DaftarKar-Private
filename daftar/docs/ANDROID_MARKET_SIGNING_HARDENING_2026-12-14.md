@@ -30,6 +30,7 @@ Working branch: `fix/android-market-signing-guard`
   - temporary Actions artifact retention for 14 days.
 - No secret, keystore, or password is committed.
 - The workflow input is no longer interpolated into shell source; it is passed through `BUILD_MODE` and read as a shell variable, following GitHub's documented mitigation for script injection.
+- External actions are pinned to immutable commit SHAs and updated to current patched releases: checkout v5.0.1, setup-node v7.1.0, setup-java v6.3.0, setup-android v4.0.4, and upload-artifact v7.0.2.
 - No GitHub Release, tag, or marketplace upload is created automatically.
 
 ## Required repository secrets for market mode
