@@ -127,14 +127,16 @@ export async function logInteraction(input: {
 }): Promise<Interaction> {
   const d = db();
   return d.transaction('rw', [d.interactions, d.customers, d.leads, d.activity_log], async () => {
-    assert(input.customerId || input.leadId, 'مشتری یا سرنخ مشخص نشده است.');
+    const customerId = await requireRef(d.customers, input.customerId, 'مشتری');
+    const leadId = await requireRef(d.leads, input.leadId, 'سرنخ');
+    assert(customerId || leadId, 'مشتری یا سرنخ مشخص نشده است.');
     const date = requireDate(input.date);
     const summary = requireText(input.summary, 'خلاصه ارتباط', 2000);
     const ts = now();
     const it: Interaction = {
       id: newId(),
-      customerId: input.customerId ?? null,
-      leadId: input.leadId ?? null,
+      customerId,
+      leadId,
       date,
       channel: input.channel,
       summary,
