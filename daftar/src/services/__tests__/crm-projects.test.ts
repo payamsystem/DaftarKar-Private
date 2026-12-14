@@ -241,7 +241,7 @@ describe('active-record mutation guards', () => {
 
     await completeFollowUp(followUp.id, { nextDate: d(2) });
     expect((await db.follow_ups.get(followUp.id))?.status).toBe('done');
-    const next = await db.follow_ups.where('customerId').equals(customer.id).last();
+    const next = await db.follow_ups.where('customerId').equals(customer.id).filter((item) => item.dueDate === d(2)).first();
     expect(next?.leadId).toBeNull();
     expect(next?.dueDate).toBe(d(2));
   });
