@@ -1,0 +1,58 @@
+# Android market signing hardening — 2026-12-14
+
+## Scope
+
+This change prepares an isolated Android package path for the first Iranian marketplace phase (Cafe Bazaar and Myket). It does not publish to either marketplace and does not build other platforms.
+
+Base branch at start: `main`  
+Base commit: `86a7a5471f6c94a6b9ce7a6494acb52ed3e83c7e`  
+Working branch: `fix/android-market-signing-guard`
+
+## Findings corrected
+
+1. The Gradle release build could silently fall back to the Android debug key when the production keystore was absent. That remains useful for local/test builds, but it is unsafe for a store package.
+2. The APK collector previously treated the mere existence of `keystore.properties` as proof of production signing. An incomplete file or missing keystore could therefore produce a misleading artifact filename.
+3. `ANDROID.md` described a workflow named `daftar-android.yml`, but no such workflow existed in the current default branch. The documentation overstated what CI was actually doing.
+
+## Implemented safeguards
+
+- Gradle now checks all four signing properties and the actual keystore file.
+- The production workflow sets `DAFTAR_REQUIRE_RELEASE_SIGNING=true`; Gradle stops before building if production signing is not configured correctly.
+- Local/test builds keep the existing debug-signing fallback.
+- The collector checks all required properties and the keystore file. A release-profile APK without a configured production key is named with `-test-signed`.
+- A new manual-only workflow, `.github/workflows/android-market-release.yml`, provides:
+  - `test`: a clearly marked test-signed APK;
+  - `market`: requires all four Android signing secrets and production signing;
+  - checks for application ID `ir.daftar.mobile`, version `1.1.2`, documented versionCode baseline `1001002`, APK signature validity, and optional pinned certificate SHA-256;
+  - temporary Actions artifact retention for 14 days.
+- No secret, keystore, or password is committed.
+- No GitHub Release, tag, or marketplace upload is created automatically.
+
+## Required repository secrets for market mode
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+- `ANDROID_SIGNING_CERT_SHA256` (optional but recommended)
+
+The signing key must be generated and backed up by the project owner. The workflow intentionally fails if required secrets are absent. Their current configured state cannot be inferred from repository source.
+
+## Validation boundary
+
+The branch CI must validate the code and workflow. A successful CI run proves that the configured build and static checks passed; it does not prove installation, upgrade compatibility, marketplace acceptance, or successful operation on a physical phone.
+
+Next acceptance steps after merge:
+
+1. Run the workflow in `test` mode and inspect the APK artifact.
+2. Configure and securely back up the permanent signing key, then run `market` mode.
+3. Install on a physical Android device; test first install, update over the previous signed build, offline use, backup/restore, notifications, and data persistence.
+4. Only then prepare the Persian store listing and submit manually to Cafe Bazaar/Myket.
+
+## Tooling and integrations
+
+- GitHub integration: source inspection, branch/file changes, PR and CI review.
+- Context7: current Tauri v2 Android CLI documentation checked before defining the build invocation.
+- Shared Validation, Codecov, SonarQubeCloud, CodeRabbit and CodeQL: review through their actual PR checks; their results are reported separately and are not assumed in advance.
+- Jira: KAN-30 / KAN-27 / KAN-39 remain the release-readiness tracking context; this Android implementation is added as an execution update.
+
