@@ -16,13 +16,28 @@ val tauriProperties = Properties().apply {
 
 // Release signing key: read from keystore.properties next to this project (git-ignored, never committed).
 // See daftar/docs/ANDROID.md for how to create it.
+val keystoreFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
-    val propFile = rootProject.file("keystore.properties")
-    if (propFile.exists()) {
-        propFile.inputStream().use { load(it) }
+    if (keystoreFile.exists()) {
+        keystoreFile.inputStream().use { load(it) }
     }
 }
-val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
+val requiredSigningProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val missingSigningProperties = requiredSigningProperties.filter {
+    keystoreProperties.getProperty(it).isNullOrBlank()
+}
+val configuredStoreFile = keystoreProperties.getProperty("storeFile")
+val releaseStoreFile = configuredStoreFile?.let { rootProject.file(it) }
+val hasReleaseKey = missingSigningProperties.isEmpty() &&
+    releaseStoreFile != null && releaseStoreFile.isFile
+val requireProductionSigning = System.getenv("DAFTAR_REQUIRE_RELEASE_SIGNING") == "true"
+
+if (requireProductionSigning && !hasReleaseKey) {
+    throw GradleException(
+        "Production Android release signing is required, but keystore.properties is missing, incomplete, " +
+            "or its storeFile does not exist. Configure all: ${requiredSigningProperties.joinToString()}."
+    )
+}
 
 android {
     compileSdk = 37
@@ -38,7 +53,7 @@ android {
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storeFile = releaseStoreFile
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -59,9 +74,8 @@ android {
             }
         }
         getByName("release") {
-            // Without a release key (a local test build, CI without secrets) the APK is signed with the
-            // debug key so it can still be installed and tested. Such an APK must not be published: an
-            // update signed with a different key cannot be installed over it.
+            // Local test builds may use the debug key. The dedicated market workflow sets
+            // DAFTAR_REQUIRE_RELEASE_SIGNING=true and therefore fails closed without a real key.
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
             optimization {
                enable = true
