@@ -14,6 +14,7 @@ Working branch: `fix/android-market-signing-guard`
 2. The APK collector previously treated the mere existence of `keystore.properties` as proof of production signing. An incomplete file or missing keystore could therefore produce a misleading artifact filename.
 3. `ANDROID.md` described a workflow named `daftar-android.yml`, but no such workflow existed in the current default branch. The documentation overstated what CI was actually doing.
 4. SonarQubeCloud reported a C Security Rating. The workflow had interpolated `inputs.mode` directly into inline shell scripts; this is a script-injection pattern. All shell steps now read the value through a step-scoped `BUILD_MODE` environment variable.
+5. The local signing configuration had allowed plaintext passwords in `keystore.properties`. That file-based password path has been removed; local and CI release signing now use process environment variables, while the keystore binary remains outside the repository.
 
 ## Implemented safeguards
 
