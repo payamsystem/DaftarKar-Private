@@ -56,7 +56,7 @@ if (/unsigned/i.test(source)) {
 const conf = JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.android.conf.json'), 'utf8'));
 const version = conf.version ?? JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).version;
 const signing = readReleaseSigning();
-const suffix = profile === 'debug' ? '-debug' : signing.configured ? '' : '-test-signed';
+const suffix = profile === 'debug' ? '-debug' : '';
 const name = 'Daftar-' + version + '-android' + suffix + '.apk';
 const outDir = join(root, 'android-release');
 mkdirSync(outDir, { recursive: true });
