@@ -1,5 +1,21 @@
 # وضعیت واقعی پروژه DaftarKar
 
+
+> **به‌روزرسانی زنده — 2026-12-14، خط مبنای آماده‌سازی مارکت ایرانی:**
+>
+> - HEAD شاخه `main`: `ecf3cef6e609f7ee61a53d72cf738eb021c9d335` (ادغام PR #41).
+> - دامنه جاری انتشار: بازار و مایکت برای Android؛ سیب‌اپ/سیبچه و سایر کانال‌های معتبر ایرانی برای iOS؛ وب‌سایت رسمی برای Web/PWA و کانال مستقیم Windows/Linux. مارکت‌های خارجی به فاز آینده موکول شده‌اند.
+> - در بررسی زنده GitHub API هیچ Release یا Actions artifact فعالی برنگشت. در `.github/workflows` فقط `dependency-audit.yml`، `security-dependency-remediation.yml` و `shared-validation.yml` وجود دارند؛ workflow ساخت/انتشار پلتفرمی در main دیده نشد.
+> - Android: شناسه `ir.daftar.mobile`، نسخه تنظیمی 1.1.2، minSdk 24 و targetSdk 37. کد Gradle در نبود keystore به debug signing برمی‌گردد؛ تا اثبات امضای production، APK قابل ارسال به مارکت نیست. versionCode نهایی نیز باید در خروجی واقعی کنترل شود.
+> - iOS: تنظیمات نسخه 1.1.2 وجود دارد، اما IPA امضاشده و تست دستگاه واقعی اثبات نشده؛ Simulator-only تاریخی معادل بسته قابل انتشار نیست.
+> - سیاست حریم خصوصی درون‌برنامه‌ای وجود دارد، اما صفحه مستقل عمومی در سایت مخزن شناسایی نشد. صفحه دانلود سایت نیز به Releases خالی لینک می‌دهد؛ باید پیش از معرفی عمومی به‌روزرسانی شود.
+> - جزئیات موانع، شواهد، ابزارهای بررسی‌شده و معیار پذیرش در [IRAN_MARKET_RELEASE_READINESS_2026-12-14.md](IRAN_MARKET_RELEASE_READINESS_2026-12-14.md) ثبت شده است.
+> - PR #42 روی شاخه جداگانه باز است؛ Shared Validation، Codecov، SonarQubeCloud و CodeQL موفق‌اند، اما CodeRabbit هنوز findingهای inline حل‌نشده/قدیمی دارد؛ در این snapshot جزو main یا مبنای انتشار محسوب نمی‌شود.
+> - این مرحله audit و مستندسازی بود؛ هیچ build، tag یا Release ساخته نشده است.
+>
+> این snapshot بر وضعیت زنده 2026-12-14 اولویت دارد؛ بخش‌های پایین‌تر سند snapshotهای تاریخی هستند.
+
+
 > **وضعیت فعلی — 2026-12-13، پس از Merge شدن PR #32:**
 >
 > - مخزن فعال `payamsystem/DaftarKar-Private` و شاخه مرجع `main` است؛ کد مبنای ممیزی برابر `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` است؛ commitهای بعدی صرفاً مستنداتی‌اند.
