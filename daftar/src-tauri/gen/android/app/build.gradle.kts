@@ -17,22 +17,20 @@ val tauriProperties = Properties().apply {
 // Production signing values are supplied through environment variables.
 // Do not persist passwords in keystore.properties or any other plaintext file.
 val signingValues = mapOf(
-    "storeFile" to System.getenv("ANDROID_KEYSTORE_FILE"),
     "storePassword" to System.getenv("ANDROID_KEYSTORE_PASSWORD"),
     "keyAlias" to System.getenv("ANDROID_KEY_ALIAS"),
     "keyPassword" to System.getenv("ANDROID_KEY_PASSWORD"),
 )
 val missingSigningProperties = signingValues.filterValues { it.isNullOrBlank() }.keys
-val configuredStoreFile = signingValues["storeFile"]
-val releaseStoreFile = configuredStoreFile?.let { rootProject.file(it) }
-val hasReleaseKey = missingSigningProperties.isEmpty() &&
-    releaseStoreFile != null && releaseStoreFile.isFile
+val releaseStoreFile = File(System.getProperty("user.home"), ".android/daftar-release.jks")
+val hasReleaseKey = missingSigningProperties.isEmpty() && releaseStoreFile.isFile
+
 val requireProductionSigning = System.getenv("DAFTAR_REQUIRE_RELEASE_SIGNING") == "true"
 
 if (requireProductionSigning && !hasReleaseKey) {
     throw GradleException(
         "Production Android release signing is required, but the keystore file or signing environment is missing/incomplete. " +
-            "Configure ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
+            "Place the keystore at ~/.android/daftar-release.jks and configure ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
     )
 }
 
