@@ -104,14 +104,24 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
-        run: npm run android:build
+        run: |
+          if [[ "${{ inputs.mode }}" == "test" ]]; then
+            npm run android:build -- --debug
+          else
+            npm run android:build
+          fi
 
       - name: Collect APK and checksum
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
           ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
           ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
-        run: npm run android:collect
+        run: |
+          if [[ "${{ inputs.mode }}" == "test" ]]; then
+            npm run android:collect -- --debug
+          else
+            npm run android:collect
+          fi
 
       - name: Verify APK package, version and signature
         env:
@@ -142,13 +152,13 @@ jobs:
           cert_digest="$(printf '%s\n' "$cert_output" | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n '1p' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
           [[ -n "$cert_digest" ]] || { echo "::error::Could not read APK signing certificate"; exit 1; }
           if [[ "$BUILD_MODE" == "market" ]]; then
-            [[ "$apk" != *"-test-signed.apk" ]] || { echo "::error::Test-signed APK cannot be published"; exit 1; }
+            [[ "$apk" != *"-debug.apk" && "$apk" != *"-test-signed.apk" ]] || { echo "::error::Debug/test APK cannot be published"; exit 1; }
             if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
               expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
               [[ "$cert_digest" == "$expected" ]] || { echo "::error::Signing certificate fingerprint mismatch"; exit 1; }
             fi
           else
-            [[ "$apk" == *"-test-signed.apk" ]] || { echo "::error::Test mode must produce a clearly marked test-signed APK"; exit 1; }
+            [[ "$apk" == *"-debug.apk" ]] || { echo "::error::Test mode must produce a clearly marked debug APK"; exit 1; }
           fi
           echo "APK_FILE=$apk" >> "$GITHUB_ENV"
           echo "ANDROID_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
