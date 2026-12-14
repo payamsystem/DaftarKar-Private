@@ -106,7 +106,9 @@ export async function undoOccurrence(occurrenceId: ID) {
     const o = await d.growth_occurrences.get(occurrenceId);
     assert(o, 'رکورد پیدا نشد.');
     const a = await d.growth_activities.get(o.activityId);
-    assert(a && !a.deletedAt, 'فعالیت پیدا نشد.');
+    assert(a, 'فعالیت پیدا نشد.');
+    // Undo is a history correction, not a restore: a recycled activity stays recycled
+    // and therefore remains excluded from dashboards and system notifications.
     await d.growth_occurrences.delete(occurrenceId);
     // roll the schedule back if this was the most recent resolution
     if (a && o.status !== 'missed') {
@@ -131,7 +133,7 @@ export interface GrowthGoalInput {
 
 function validateGoal(input: GrowthGoalInput) {
   const status = input.status ?? 'active';
-  assert(status in GOAL_STATUS, 'وضعیت هدف نامعتبر است.');
+  assert(Object.prototype.hasOwnProperty.call(GOAL_STATUS, status), 'وضعیت هدف نامعتبر است.');
   assert(Number.isFinite(input.targetValue) && input.targetValue > 0, 'مقدار هدف باید بزرگ‌تر از صفر باشد.');
   const current = input.currentValue ?? 0;
   assert(Number.isFinite(current) && current >= 0, 'مقدار فعلی نامعتبر است.');
