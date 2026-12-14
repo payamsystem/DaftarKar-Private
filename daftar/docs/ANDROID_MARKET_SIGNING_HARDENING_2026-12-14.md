@@ -10,7 +10,7 @@ Working branch: `fix/android-market-signing-guard`
 
 ## Findings corrected
 
-1. The Gradle release build could silently fall back to the Android debug key when the production keystore was absent. This was removed: release variants now use only the production key; without it they remain unsigned and the collector rejects them. Local/device testing uses the actual Debug variant.
+1. The Gradle release build could silently fall back to the Android debug key when the production keystore was absent. This was removed: release variants now use only the production key; every Release task stops before building if that key is missing. Local/device testing uses the actual Debug variant.
 2. The APK collector previously treated the mere existence of `keystore.properties` as proof of production signing. An incomplete file or missing keystore could therefore produce a misleading artifact filename.
 3. `ANDROID.md` described a workflow named `daftar-android.yml`, but no such workflow existed in the current default branch. The documentation overstated what CI was actually doing.
 4. SonarQubeCloud reported a C Security Rating. The workflow had interpolated `inputs.mode` directly into inline shell scripts; this is a script-injection pattern. All shell steps now read the value through a step-scoped `BUILD_MODE` environment variable.
