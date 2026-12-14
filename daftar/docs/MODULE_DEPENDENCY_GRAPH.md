@@ -119,9 +119,9 @@ flowchart LR
 این بخش بر وضعیت فعلی main اولویت دارد؛ بخش‌های پیشین این فایل‌ها، گزارش تاریخی زمان نگارش خود هستند.
 
 - یافته F2-08 و F2-09 در PR #33 رفع شده‌اند؛ شرح قدیمی «دو commit مستقل فرم و Reminder» و «pre-read تعهد خارج transaction» دیگر وضعیت فعلی سورس نیست.
-- `wipeAllData` در `services/backup.ts` ابتدا Snapshot محلی می‌گیرد و سپس پاک‌سازی همه `DATA_TABLES` و ساخت defaults را در یک transaction انجام می‌دهد. تست `rolls back the entire reset when default initialization fails` در `services/__tests__/audit.test.ts` rollback را اثبات می‌کند؛ snapshot پیشین عمداً بیرون transaction باقی می‌ماند.
+- `wipeAllData` در `services/backup.ts` ابتدا Snapshot محلی می‌گیرد و سپس پاک‌سازی همه `DATA_TABLES` و ساخت defaults را در یک transaction انجام می‌دهد. تست `rolls back the entire reset when default initialization fails` در `services/__tests__/audit.test.ts` بازگشت نام مشتری seedشده، تعداد حساب‌ها و دسته‌بندی‌ها، وجود defaultAccountId در تنظیمات app و باقی‌ماندن یک snapshot را بررسی می‌کند؛ این assertionها به‌تنهایی rollback تمام ۲۴ جدول را اثبات نمی‌کنند؛ snapshot پیشین عمداً بیرون transaction باقی می‌ماند.
 - `importBackup` نیز در transaction واحد خود، Replace/Merge، بازسازی defaults در حالت Replace بدون تنظیمات و درج `backup_history` را انجام می‌دهد. Snapshot پیش از restore جداگانه است و برای undo باقی می‌ماند.
-- `emptyTrash` همه purgeهای batch را زیر transaction بیرونی اجرا می‌کند؛ failure وسط batch باید کل batch را rollback کند. این رفتار در کد پیاده شده، اما تست fault-injection اختصاصی برای شکست میانهٔ batch در شواهد بررسی‌شده پیدا نشد؛ بنابراین این مورد همچنان تست تکمیلی می‌خواهد.
+- `emptyTrash` همه purgeهای batch را زیر transaction بیرونی اجرا می‌کند؛ failure وسط batch باید کل batch را rollback کند. این رفتار با تست `rolls back every purge in emptyTrash when a later item fails` در `services/__tests__/audit.test.ts` پوشش داده شده است: شکست حذف مورد دوم باید soft-delete مورد اول و FKهای تراکنش را rollback کند.
 - `Overlays.tsx` دیگر مستقیماً `notification_state` را نمی‌نویسد؛ write از `services/notificationState.ts::markNotificationsRead` انجام می‌شود و Store مسیر read است.
 - Sync همچنان صرفاً زیرساخت محلی است؛ هیچ Service تجاری از `executeLocalCommand` استفاده نمی‌کند.
 
