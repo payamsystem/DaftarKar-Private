@@ -3,7 +3,8 @@ import type { DaftarDB } from '@/db/db';
 import { accountBalances, categoryBreakdown, periodSummary, totalBalance } from '@/domain/finance';
 import { obligationSummary, paidByInstallment, paidByObligation, planSummary } from '@/domain/obligations';
 import { cashFlowSeries, monthlySeries } from '@/domain/reports';
-import { createAccount, createTransaction, deleteAccount, deleteTransaction, restoreTransaction, updateTransaction } from '../finance';
+import { createAccount, createTransaction, deleteAccount, deleteTransaction, restoreTransaction, updateAccount, updateTransaction, setAccountActive } from '../finance';
+import { createReminder, updateReminder, completeReminder, dismissReminder, reactivateReminder, snoozeReminder, markReminderNotified, deleteReminder } from '../reminders';
 import {
   createInstallmentPlan,
   createObligation,
@@ -73,6 +74,19 @@ describe('transactions & accounts', () => {
     expect((await balances()).map.get(a)).toBe(7_000_000);
   });
 
+  it('rejects repeated transaction deletion and missing account mutations', async () => {
+    const tx = await createTransaction({ type: 'expense', amount: 100, date: today, accountId: a });
+    await deleteTransaction(tx.id);
+    const activityCount = await db.activity_log.count();
+    await expect(deleteTransaction(tx.id)).rejects.toThrow('تراکنش پیدا نشد');
+    expect(await db.activity_log.count()).toBe(activityCount);
+
+    const input = { name: 'نام جدید', type: 'card' as const, openingBalance: 0 };
+    await expect(updateAccount('missing-account', input)).rejects.toThrow('حساب پیدا نشد');
+    await expect(setAccountActive('missing-account', false)).rejects.toThrow('حساب پیدا نشد');
+    await expect(deleteAccount('missing-account')).rejects.toThrow('حساب پیدا نشد');
+  });
+
   it('editing a transaction updates all derived numbers', async () => {
     const t = await createTransaction({ type: 'income', amount: 1_000_000, date: today, accountId: a });
     await updateTransaction(t.id, { type: 'income', amount: 4_000_000, date: today, accountId: b });
@@ -116,6 +130,36 @@ describe('transactions & accounts', () => {
     const series = cashFlowSeries(accounts, await db.transactions.toArray(), { from: '2026-09-01', to: today });
     expect(series.at(-1)!.balance).toBe(total);
     expect(series[0].balance).toBe(10_000_000);
+  });
+});
+
+describe('reminder mutation guards', () => {
+  const input = { title: 'یادآوری تست', date: today };
+
+  it('rejects mutations of missing reminders', async () => {
+    await expect(updateReminder('missing', input)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(completeReminder('missing')).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(dismissReminder('missing')).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(reactivateReminder('missing')).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(snoozeReminder('missing', 60)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(markReminderNotified('missing')).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(deleteReminder('missing')).rejects.toThrow('یادآوری پیدا نشد');
+  });
+
+  it('keeps recycled reminders immutable until restored', async () => {
+    const reminder = await createReminder(input);
+    await deleteReminder(reminder.id);
+    const recycled = await db.reminders.get(reminder.id);
+    const activeCount = await db.reminders.count();
+    await expect(updateReminder(reminder.id, { ...input, title: 'تغییر نام' })).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(completeReminder(reminder.id)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(dismissReminder(reminder.id)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(reactivateReminder(reminder.id)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(snoozeReminder(reminder.id, 60)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(markReminderNotified(reminder.id)).rejects.toThrow('یادآوری پیدا نشد');
+    await expect(deleteReminder(reminder.id)).rejects.toThrow('یادآوری پیدا نشد');
+    expect(await db.reminders.get(reminder.id)).toEqual(recycled);
+    expect(await db.reminders.count()).toBe(activeCount);
   });
 });
 

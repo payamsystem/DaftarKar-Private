@@ -48,7 +48,12 @@ export async function createReminder(input: ReminderInput): Promise<Reminder> {
 }
 
 export async function updateReminder(id: ID, input: ReminderInput) {
-  await db().reminders.update(id, { ...validate(input), snoozedUntil: null, notifiedAt: null, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.reminders, async () => {
+    const r = await d.reminders.get(id);
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
+    await d.reminders.update(id, { ...validate(input), snoozedUntil: null, notifiedAt: null, updatedAt: now() });
+  });
 }
 
 /** Completes a reminder. Repeating reminders roll forward to their next date instead. */
@@ -56,7 +61,7 @@ export async function completeReminder(id: ID, today = todayISO()) {
   const d = db();
   await d.transaction('rw', d.reminders, async () => {
     const r = await d.reminders.get(id);
-    assert(r, 'یادآوری پیدا نشد.');
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
     const next = nextRepeatDate(r.date, r.repeat, today);
     if (next) await d.reminders.update(id, { date: next, snoozedUntil: null, notifiedAt: null, updatedAt: now() });
     else await d.reminders.update(id, { status: 'done', completedAt: now(), updatedAt: now() });
@@ -64,25 +69,50 @@ export async function completeReminder(id: ID, today = todayISO()) {
 }
 
 export async function dismissReminder(id: ID) {
-  await db().reminders.update(id, { status: 'dismissed', updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.reminders, async () => {
+    const r = await d.reminders.get(id);
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
+    await d.reminders.update(id, { status: 'dismissed', updatedAt: now() });
+  });
 }
 
 export async function reactivateReminder(id: ID) {
-  await db().reminders.update(id, { status: 'active', completedAt: null, notifiedAt: null, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.reminders, async () => {
+    const r = await d.reminders.get(id);
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
+    await d.reminders.update(id, { status: 'active', completedAt: null, notifiedAt: null, updatedAt: now() });
+  });
 }
 
 /** Snooze by minutes (e.g. 60 = one hour, 1440 = one day). */
 export async function snoozeReminder(id: ID, minutes: number) {
   const until = new Date(Date.now() + minutes * 60000).toISOString();
-  await db().reminders.update(id, { snoozedUntil: until, notifiedAt: null, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.reminders, async () => {
+    const r = await d.reminders.get(id);
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
+    await d.reminders.update(id, { snoozedUntil: until, notifiedAt: null, updatedAt: now() });
+  });
 }
 
 export async function markReminderNotified(id: ID) {
-  await db().reminders.update(id, { notifiedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.reminders, async () => {
+    const r = await d.reminders.get(id);
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
+    await d.reminders.update(id, { notifiedAt: now() });
+  });
 }
 
 export async function deleteReminder(id: ID) {
-  await db().reminders.update(id, { deletedAt: now(), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.reminders, async () => {
+    const r = await d.reminders.get(id);
+    assert(r && !r.deletedAt, 'یادآوری پیدا نشد.');
+    await d.reminders.update(id, { deletedAt: now(), updatedAt: now() });
+  });
 }
 
 /** Keeps relative reminders ("N days before the deadline") aligned when an entity's due date changes. */

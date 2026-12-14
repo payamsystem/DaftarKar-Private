@@ -188,7 +188,7 @@ export async function deleteTransaction(id: ID): Promise<void> {
   const d = db();
   await d.transaction('rw', [d.transactions, d.activity_log, d.installments, d.reminders], async () => {
     const t = await d.transactions.get(id);
-    assert(t, 'تراکنش پیدا نشد.');
+    assert(t && !t.deletedAt, 'تراکنش پیدا نشد.');
     await d.transactions.update(id, { deletedAt: now(), updatedAt: now() });
     await syncInstallmentReminders(t.installmentId);
     await logActivity({
@@ -265,19 +265,25 @@ export async function updateAccount(id: ID, input: AccountInput): Promise<void> 
   const d = db();
   const data = validateAccount(input);
   await d.transaction('rw', d.accounts, async () => {
+    assert(await d.accounts.get(id), 'حساب پیدا نشد.');
     await assertUniqueAccountName(data.name, id);
     await d.accounts.update(id, { ...data, updatedAt: now() });
   });
 }
 
 export async function setAccountActive(id: ID, isActive: boolean) {
-  await db().accounts.update(id, { isActive, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.accounts, async () => {
+    assert(await d.accounts.get(id), 'حساب پیدا نشد.');
+    await d.accounts.update(id, { isActive, updatedAt: now() });
+  });
 }
 
 /** Accounts with any transaction history cannot be deleted (it would corrupt balances) — deactivate instead. */
 export async function deleteAccount(id: ID): Promise<void> {
   const d = db();
   await d.transaction('rw', [d.accounts, d.transactions, d.app_settings], async () => {
+    assert(await d.accounts.get(id), 'حساب پیدا نشد.');
     const used =
       (await d.transactions.where('accountId').equals(id).count()) + (await d.transactions.where('toAccountId').equals(id).count());
     if (used > 0)
