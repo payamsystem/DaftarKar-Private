@@ -1,0 +1,178 @@
+name: Android market package
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build a test APK or a production-signed market APK
+        required: true
+        type: choice
+        options:
+          - test
+          - market
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-market-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android ${{ inputs.mode }} package
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: daftar
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "${ANDROID_HOME}/build-tools/37.0.0" >> "$GITHUB_PATH"
+
+      - name: Set up Rust Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Install locked JavaScript dependencies
+        run: npm ci
+
+      - name: Configure production signing key
+        if: inputs.mode == 'market'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required repository secret: ${name}"
+              exit 1
+            fi
+          done
+          key_path="${ANDROID_HOME}/daftar-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          test -s "$key_path"
+          cat > src-tauri/gen/android/keystore.properties <<EOF
+          storeFile=$key_path
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          chmod 600 "$key_path" src-tauri/gen/android/keystore.properties
+
+      - name: Verify release signing configuration
+        if: inputs.mode == 'market'
+        run: |
+          set -euo pipefail
+          test -s src-tauri/gen/android/keystore.properties
+          grep -q '^storeFile=' src-tauri/gen/android/keystore.properties
+          grep -q '^storePassword=' src-tauri/gen/android/keystore.properties
+          grep -q '^keyAlias=' src-tauri/gen/android/keystore.properties
+          grep -q '^keyPassword=' src-tauri/gen/android/keystore.properties
+
+      - name: Build Android APK
+        env:
+          DAFTAR_REQUIRE_RELEASE_SIGNING: ${{ inputs.mode == 'market' && 'true' || 'false' }}
+        run: npm run android:build
+
+      - name: Collect APK and checksum
+        run: npm run android:collect
+
+      - name: Verify APK package, version and signature
+        env:
+          BUILD_MODE: ${{ inputs.mode }}
+          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(android-release/*.apk)
+          if [[ "${#apks[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one collected universal APK, found ${#apks[@]}"
+            printf '%s\n' "${apks[@]}"
+            exit 1
+          fi
+          apk="${apks[0]}"
+          badging="$(aapt dump badging "$apk" | head -n 1)"
+          echo "$badging"
+          [[ "$badging" == *"name='ir.daftar.mobile'"* ]] || { echo "::error::Unexpected Android applicationId"; exit 1; }
+          [[ "$badging" == *"versionName='1.1.2'"* ]] || { echo "::error::Unexpected Android versionName"; exit 1; }
+          version_code="$(sed -n "s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" <<< "$badging")"
+          if [[ -z "$version_code" || "$version_code" -le 1 ]]; then
+            echo "::error::Invalid/fallback Android versionCode: ${version_code:-missing}"
+            exit 1
+          fi
+          apksigner verify --verbose "$apk"
+          cert_digest="$(apksigner verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          [[ -n "$cert_digest" ]] || { echo "::error::Could not read APK signing certificate"; exit 1; }
+          if [[ "$BUILD_MODE" == "market" ]]; then
+            [[ "$apk" != *"-test-signed.apk" ]] || { echo "::error::Test-signed APK cannot be published"; exit 1; }
+            if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
+              expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+              [[ "$cert_digest" == "$expected" ]] || { echo "::error::Signing certificate fingerprint mismatch"; exit 1; }
+            fi
+          else
+            [[ "$apk" == *"-test-signed.apk" ]] || { echo "::error::Test mode must produce a clearly marked test-signed APK"; exit 1; }
+          fi
+          echo "APK_FILE=$apk" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "APK_CERT_SHA256=$cert_digest" >> "$GITHUB_ENV"
+
+      - name: Write build summary
+        run: |
+          {
+            echo "## Android package verification"
+            echo "- Mode: ${{ inputs.mode }}"
+            echo "- APK: $(basename "$APK_FILE")"
+            echo "- Application ID: ir.daftar.mobile"
+            echo "- Version: 1.1.2"
+            echo "- versionCode: $ANDROID_VERSION_CODE"
+            echo "- Certificate SHA-256: $APK_CERT_SHA256"
+            if [[ "${{ inputs.mode }}" == "market" ]]; then
+              echo "- Status: production-signing checks passed; this artifact is ready for manual device QA, not automatic store submission."
+            else
+              echo "- Status: TEST ONLY — do not upload to a marketplace."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftar-android-${{ inputs.mode }}-${{ github.run_number }}
+          path: |
+            daftar/android-release/*.apk
+            daftar/android-release/*.sha256
+          if-no-files-found: error
+          retention-days: 14
