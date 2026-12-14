@@ -54,6 +54,10 @@ describe('growth mutation guards', () => {
     expect(await db.growth_occurrences.get(occurrence.id)).toBeTruthy();
   });
 
+  it('rejects invalid goal statuses', async () => {
+    await expect(createGrowthGoal({ title: 'هدف نامعتبر', targetValue: 10, status: 'invalid' as never })).rejects.toThrow('وضعیت هدف نامعتبر');
+  });
+
   it('rejects updates and increments for recycled goals', async () => {
     const goal = await createGrowthGoal({ title: 'هدف', targetValue: 10 });
     await db.growth_goals.update(goal.id, { deletedAt: recycledAt });
