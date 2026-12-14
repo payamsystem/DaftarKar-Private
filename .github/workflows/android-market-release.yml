@@ -131,8 +131,8 @@ jobs:
           [[ "$badging" == *"name='ir.daftar.mobile'"* ]] || { echo "::error::Unexpected Android applicationId"; exit 1; }
           [[ "$badging" == *"versionName='1.1.2'"* ]] || { echo "::error::Unexpected Android versionName"; exit 1; }
           version_code="$(sed -n "s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p" <<< "$badging")"
-          if [[ -z "$version_code" || "$version_code" -le 1 ]]; then
-            echo "::error::Invalid/fallback Android versionCode: ${version_code:-missing}"
+          if [[ -z "$version_code" || "$version_code" -lt 1001002 ]]; then
+            echo "::error::Android versionCode is below the documented release baseline 1001002: ${version_code:-missing}"
             exit 1
           fi
           apksigner verify --verbose "$apk"
