@@ -125,7 +125,7 @@ tasks.configureEach {
             if (!hasReleaseKey) {
                 throw GradleException(
                     "Release tasks require the fixed ~/.android/daftar-release.jks keystore and " +
-                        "ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and an existing keystore file."
+                        "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and the keystore file."
                 )
             }
         }
