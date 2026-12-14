@@ -98,13 +98,16 @@ jobs:
       - name: Build Android APK
         env:
           DAFTAR_REQUIRE_RELEASE_SIGNING: ${{ inputs.mode == 'market' && 'true' || 'false' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: npm run android:build
 
       - name: Collect APK and checksum
         env:
-          ANDROID_KEYSTORE_PASSWORD: \${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          ANDROID_KEY_ALIAS: \${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
-          ANDROID_KEY_PASSWORD: \${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ inputs.mode == 'market' && secrets.ANDROID_KEY_PASSWORD || '' }}
         run: npm run android:collect
 
       - name: Verify APK package, version and signature
