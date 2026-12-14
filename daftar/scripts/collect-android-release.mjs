@@ -45,7 +45,7 @@ function readReleaseSigning() {
   if (!existsSync(propertiesPath)) return { configured: false };
   const properties = Object.fromEntries(
     readFileSync(propertiesPath, 'utf8')
-      .split(/\\r?\\n/)
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .filter((line) => line && !line.startsWith('#') && !line.startsWith('!'))
       .map((line) => {
