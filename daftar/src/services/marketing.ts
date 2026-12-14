@@ -35,6 +35,8 @@ export async function updateChannel(id: ID, input: ChannelInput) {
   const d = db();
   const name = requireText(input.name, 'نام کانال', 100);
   await d.transaction('rw', d.advertising_channels, async () => {
+    const current = await d.advertising_channels.get(id);
+    assert(current, 'کانال تبلیغاتی پیدا نشد.');
     const same = await d.advertising_channels.where('name').equals(name).first();
     assert(!same || same.id === id, 'کانالی با این نام وجود دارد.');
     await d.advertising_channels.update(id, { name, color: input.color ?? null, isActive: input.isActive ?? true, notes: optText(input.notes, 2000), updatedAt: now() });
@@ -45,6 +47,7 @@ export async function updateChannel(id: ID, input: ChannelInput) {
 export async function deleteChannel(id: ID) {
   const d = db();
   await d.transaction('rw', [d.advertising_channels, d.advertising_campaigns, d.leads, d.customers], async () => {
+    assert(await d.advertising_channels.get(id), 'کانال تبلیغاتی پیدا نشد.');
     const used =
       (await d.advertising_campaigns.where('channelId').equals(id).count()) +
       (await d.leads.where('sourceChannelId').equals(id).count()) +
@@ -99,6 +102,8 @@ export async function createCampaign(input: CampaignInput): Promise<Campaign> {
 export async function updateCampaign(id: ID, input: CampaignInput) {
   const d = db();
   await d.transaction('rw', [d.advertising_channels, d.advertising_campaigns], async () => {
+    const current = await d.advertising_campaigns.get(id);
+    assert(current && !current.deletedAt, 'کمپین پیدا نشد.');
     await d.advertising_campaigns.update(id, { ...(await validateCampaign(input)), updatedAt: now() });
   });
 }
