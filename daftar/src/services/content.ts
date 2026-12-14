@@ -32,7 +32,7 @@ function validateLinks(links: string[] | undefined): string[] {
 
 async function validateIdea(input: IdeaInput) {
   const status = input.status ?? 'idea';
-  assert(status in IDEA_STATUS, 'وضعیت ایده نامعتبر است.');
+  assert(Object.prototype.hasOwnProperty.call(IDEA_STATUS, status), 'وضعیت ایده نامعتبر است.');
   if (input.categoryId) {
     const c = await db().categories.get(input.categoryId);
     assert(c && c.kind === 'idea', 'دسته ایده نامعتبر است.');
