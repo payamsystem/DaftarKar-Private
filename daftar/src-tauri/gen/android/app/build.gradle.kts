@@ -71,8 +71,8 @@ android {
             }
         }
         getByName("release") {
-            // Never sign a release variant with the debug key. With no production key the APK
-            // remains unsigned; the market workflow also fails early via DAFTAR_REQUIRE_RELEASE_SIGNING.
+            // A release variant is never debug-signed or debuggable.
+            isDebuggable = false
             if (hasReleaseKey) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -119,6 +119,19 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
+}
+
+tasks.configureEach {
+    if (name.contains("Release", ignoreCase = true)) {
+        doFirst {
+            if (!hasReleaseKey) {
+                throw GradleException(
+                    "Release tasks require ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, " +
+                        "ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and an existing keystore file."
+                )
+            }
+        }
+    }
 }
 
 apply(from = file("tauri.build.gradle.kts"))
