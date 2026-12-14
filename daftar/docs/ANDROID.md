@@ -174,7 +174,7 @@ keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA
 
 #### ۴. رفتار مسیر انتشار در CI
 
-Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد:
+Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد. ورودی حالت به‌صورت environment variable به shell داده می‌شود و داخل متن script تزریق نمی‌شود.
 
 - **test:** با variant واقعی Debug و بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-debug.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
 - **market:** وجود هر چهار secret اصلی را اجباری می‌کند، فایل کلید را موقتاً در runner می‌سازد و رمز/alias را فقط از environment به Gradle می‌دهد؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
