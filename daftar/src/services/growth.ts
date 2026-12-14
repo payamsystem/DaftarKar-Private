@@ -51,6 +51,8 @@ export async function createGrowthActivity(input: GrowthActivityInput): Promise<
 export async function updateGrowthActivity(id: ID, input: GrowthActivityInput) {
   const d = db();
   await d.transaction('rw', [d.categories, d.growth_activities], async () => {
+    const current = await d.growth_activities.get(id);
+    assert(current && !current.deletedAt, 'فعالیت پیدا نشد.');
     const data = await validate(input);
     await d.growth_activities.update(id, { ...data, updatedAt: now() });
   });
@@ -58,13 +60,15 @@ export async function updateGrowthActivity(id: ID, input: GrowthActivityInput) {
 
 export async function setGrowthActivityActive(id: ID, isActive: boolean) {
   const d = db();
-  const a = await d.growth_activities.get(id);
-  assert(a, 'فعالیت پیدا نشد.');
-  const today = todayISO();
-  // re-activating a long-paused activity should not produce a pile of overdue work
-  const patch: Partial<GrowthActivity> = { isActive, updatedAt: now() };
-  if (isActive && a.nextDueDate < today) patch.nextDueDate = today;
-  await d.growth_activities.update(id, patch);
+  await d.transaction('rw', d.growth_activities, async () => {
+    const a = await d.growth_activities.get(id);
+    assert(a && !a.deletedAt, 'فعالیت پیدا نشد.');
+    const today = todayISO();
+    // re-activating a long-paused activity should not produce a pile of overdue work
+    const patch: Partial<GrowthActivity> = { isActive, updatedAt: now() };
+    if (isActive && a.nextDueDate < today) patch.nextDueDate = today;
+    await d.growth_activities.update(id, patch);
+  });
 }
 
 /**
@@ -101,6 +105,7 @@ export async function undoOccurrence(occurrenceId: ID) {
     const o = await d.growth_occurrences.get(occurrenceId);
     assert(o, 'رکورد پیدا نشد.');
     const a = await d.growth_activities.get(o.activityId);
+    assert(a && !a.deletedAt, 'فعالیت پیدا نشد.');
     await d.growth_occurrences.delete(occurrenceId);
     // roll the schedule back if this was the most recent resolution
     if (a && o.status !== 'missed') {
@@ -146,14 +151,19 @@ export async function createGrowthGoal(input: GrowthGoalInput): Promise<GrowthGo
 }
 
 export async function updateGrowthGoal(id: ID, input: GrowthGoalInput) {
-  await db().growth_goals.update(id, { ...validateGoal(input), updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.growth_goals, async () => {
+    const current = await d.growth_goals.get(id);
+    assert(current && !current.deletedAt, 'هدف پیدا نشد.');
+    await d.growth_goals.update(id, { ...validateGoal(input), updatedAt: now() });
+  });
 }
 
 export async function incrementGoal(id: ID, delta: number) {
   const d = db();
   await d.transaction('rw', d.growth_goals, async () => {
     const g = await d.growth_goals.get(id);
-    assert(g, 'هدف پیدا نشد.');
+    assert(g && !g.deletedAt, 'هدف پیدا نشد.');
     const currentValue = Math.max(0, g.currentValue + delta);
     await d.growth_goals.update(id, {
       currentValue,
