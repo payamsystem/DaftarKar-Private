@@ -1,3 +1,11 @@
+> **به‌روزرسانی زنده — 2026-12-14، گام بعدی Android:**
+>
+> - PR #43 روی main ادغام شده و post-merge Shared Validation در Run #49244642995 موفق است.
+> - شاخه `fix/android-market-signing-guard` مسیر انتشار Android را ایمن می‌کند: امضای production اجباری در حالت market، تشخیص دقیق‌تر keystore، workflow دستی و مستقل Android و کنترل شناسه بسته، نسخه، versionCode و گواهی.
+> - حالت test برای APK آزمایشی باقی می‌ماند؛ حالت market بدون secretهای کامل fail-closed است. ارسال خودکار به بازار/مایکت انجام نمی‌شود.
+> - پس از Merge و سبز شدن CI: اجرای دستی workflow در حالت test برای اثبات toolchain؛ سپس پس از تنظیم امن کلید، حالت market؛ در پایان نصب/ارتقا روی دستگاه واقعی و تکمیل مواد صفحه فروشگاه.
+> - هیچ build یا release برای Windows، Linux، Web، macOS یا iOS در این مرحله اجرا نمی‌شود.
+>
 # نقشه راه اجرایی DaftarKar
 
 
