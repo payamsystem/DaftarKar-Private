@@ -10,19 +10,19 @@ Working branch: `fix/android-market-signing-guard`
 
 ## Findings corrected
 
-1. The Gradle release build could silently fall back to the Android debug key when the production keystore was absent. That remains useful for local/test builds, but it is unsafe for a store package.
+1. The Gradle release build could silently fall back to the Android debug key when the production keystore was absent. This was removed: release variants now use only the production key; without it they remain unsigned and the collector rejects them. Local/device testing uses the actual Debug variant.
 2. The APK collector previously treated the mere existence of `keystore.properties` as proof of production signing. An incomplete file or missing keystore could therefore produce a misleading artifact filename.
 3. `ANDROID.md` described a workflow named `daftar-android.yml`, but no such workflow existed in the current default branch. The documentation overstated what CI was actually doing.
 
 ## Implemented safeguards
 
-- Gradle now checks all four signing properties and the actual keystore file.
+- Gradle now checks all four signing values and the actual keystore file; release variants never fall back to debug signing.
 - The production workflow sets `DAFTAR_REQUIRE_RELEASE_SIGNING=true`; Gradle stops before building if production signing is not configured correctly.
 - Signing passwords and alias are passed to Gradle through step-scoped environment variables. CI does not write those values to a properties file; only the temporary keystore binary and its path exist on the ephemeral runner.
 - Local/test builds keep the existing debug-signing fallback.
 - The collector checks all required properties and the keystore file. A release-profile APK without a configured production key is named with `-test-signed`.
 - A new manual-only workflow, `.github/workflows/android-market-release.yml`, provides:
-  - `test`: a clearly marked test-signed APK;
+  - `test`: a clearly marked Debug APK (`-debug.apk`);
   - `market`: requires all four Android signing secrets and production signing;
   - checks for application ID `ir.daftar.mobile`, version `1.1.2`, documented versionCode baseline `1001002`, APK signature validity, and optional pinned certificate SHA-256;
   - temporary Actions artifact retention for 14 days.
