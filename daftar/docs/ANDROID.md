@@ -187,10 +187,9 @@ artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شو�
 
 #### ۵. امضای محلی Release (اختیاری)
 
-برای ساخت نسخه Release روی کامپیوتر خودتان، متغیرهای محیطی را فقط در همان نشست PowerShell تنظیم کنید؛ رمز در فایل پروژه ذخیره نمی‌شود:
+برای ساخت نسخه Release روی کامپیوتر خودتان، فایل keystore را در مسیر ثابت پروفایل کاربر قرار دهید و فقط رمزها را در همان نشست PowerShell تنظیم کنید؛ هیچ فایل properties حاوی رمز ساخته نمی‌شود:
 
 ```powershell
-$env:ANDROID_KEYSTORE_FILE = "$env:USERPROFILE\daftar-signing\daftar-release.jks"
 $env:ANDROID_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
 $env:ANDROID_KEY_ALIAS = "daftar"
 $env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
@@ -201,7 +200,7 @@ npm run android:collect
 Remove-Item Env:ANDROID_KEYSTORE_FILE, Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD
 ```
 
-در لینوکس/مک همین چهار متغیر را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
+در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک فقط سه متغیر رمز/alias را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
 
 ### اجرای توسعه روی گوشی یا شبیه‌ساز
 
