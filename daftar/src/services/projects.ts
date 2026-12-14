@@ -140,14 +140,19 @@ export async function setProjectStatus(id: ID, status: ProjectStatus) {
 }
 
 export async function setProjectProgress(id: ID, progress: number) {
-  await db().projects.update(id, { progress: clampInt(progress, 0, 100, 0), progressMode: 'manual', updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.projects, async () => {
+    const project = await d.projects.get(id);
+    assert(project && !project.deletedAt, 'پروژه پیدا نشد.');
+    await d.projects.update(id, { progress: clampInt(progress, 0, 100, 0), progressMode: 'manual', updatedAt: now() });
+  });
 }
 
 export async function setProjectArchived(id: ID, archived: boolean) {
   const d = db();
   await d.transaction('rw', [d.projects, d.activity_log], async () => {
     const p = await d.projects.get(id);
-    assert(p, 'پروژه پیدا نشد.');
+    assert(p && !p.deletedAt, 'پروژه پیدا نشد.');
     await d.projects.update(id, { archivedAt: archived ? now() : null, updatedAt: now() });
     await logActivity({
       entityType: 'project',
@@ -164,7 +169,7 @@ export async function addProjectNote(projectId: ID, text: string) {
   const d = db();
   await d.transaction('rw', [d.notes, d.projects, d.activity_log], async () => {
     const p = await d.projects.get(projectId);
-    assert(p, 'پروژه پیدا نشد.');
+    assert(p && !p.deletedAt, 'پروژه پیدا نشد.');
     const content = requireText(text, 'متن یادداشت', 20000);
     const ts = now();
     await d.notes.add({
@@ -217,7 +222,10 @@ async function validateTask(input: TaskInput, existing?: Task) {
   assert(priority in PRIORITY, 'اولویت نامعتبر است.');
   const projectId = await requireRef(d.projects, input.projectId, 'پروژه');
   let customerId = await requireRef(d.customers, input.customerId, 'مشتری');
-  if (projectId && !customerId) customerId = (await d.projects.get(projectId))?.customerId ?? null;
+  if (projectId && !customerId) {
+    const project = await d.projects.get(projectId);
+    customerId = await requireRef(d.customers, project?.customerId, 'مشتری');
+  }
   if (input.categoryId) {
     const c = await d.categories.get(input.categoryId);
     assert(c && c.kind === 'task', 'دسته تسک نامعتبر است.');
@@ -299,7 +307,12 @@ export async function setTaskStatus(id: ID, status: TaskStatus) {
 }
 
 export async function setTaskPriority(id: ID, priority: Priority) {
-  await db().tasks.update(id, { priority, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.tasks, async () => {
+    const task = await d.tasks.get(id);
+    assert(task && !task.deletedAt, 'تسک پیدا نشد.');
+    await d.tasks.update(id, { priority, updatedAt: now() });
+  });
 }
 
 /** Snooze = move the due date forward (default: to tomorrow). */
@@ -307,7 +320,7 @@ export async function snoozeTask(id: ID, days = 1) {
   const d = db();
   await d.transaction('rw', [d.tasks, d.reminders], async () => {
     const t = await d.tasks.get(id);
-    assert(t, 'تسک پیدا نشد.');
+    assert(t && !t.deletedAt, 'تسک پیدا نشد.');
     const today = todayISO();
     const base = t.dueDate && t.dueDate > today ? t.dueDate : today;
     const dueDate = addDays(base, days);
@@ -320,7 +333,7 @@ export async function moveTask(id: ID, status: TaskStatus, order?: number) {
   const d = db();
   await d.transaction('rw', [d.tasks, d.activity_log], async () => {
     const t = await d.tasks.get(id);
-    assert(t, 'تسک پیدا نشد.');
+    assert(t && !t.deletedAt, 'تسک پیدا نشد.');
     const patch: Partial<Task> = { status, updatedAt: now() };
     if (order != null) patch.order = order;
     if (status !== t.status) patch.completedAt = status === 'done' ? now() : null;
