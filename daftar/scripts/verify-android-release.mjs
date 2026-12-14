@@ -49,7 +49,7 @@ if (!packageLine) fail('APK package metadata is missing.');
 const packageName = /name='([^']+)'/.exec(packageLine)?.[1];
 const versionCode = Number(/versionCode='(\d+)'/.exec(packageLine)?.[1]);
 const versionName = /versionName='([^']+)'/.exec(packageLine)?.[1];
-if (packageName !== expectedPackage) fail('Unexpected Android application ID: ' + (packageName ?? 'missing'));
+if (packageName !== expectedPackage) fail('Unexpected Android application ID.');
 if (versionName !== expectedVersion) fail('APK versionName does not match tauri.android.conf.json.');
 if (versionCode !== expectedVersionCode) {
   fail('APK versionCode does not match generated tauri.properties (APK=' + versionCode + ', expected=' + expectedVersionCode + ').');
@@ -77,12 +77,14 @@ if (mode === 'market') {
   }
 }
 
+const safePackageName = String(packageName).replace(/[\\r\\n]/g, ' ');
+const safeVersionName = String(versionName).replace(/[\\r\\n]/g, ' ');
 const summary = [
   '## Android package verification',
   '- Mode: ' + mode,
   '- APK: ' + basename(apk),
-  '- Application ID: ' + packageName,
-  '- Version: ' + versionName,
+  '- Application ID: ' + safePackageName,
+  '- Version: ' + safeVersionName,
   '- versionCode: ' + versionCode,
   '- Certificate SHA-256: ' + certificateDigest,
   mode === 'market'
