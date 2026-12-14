@@ -233,6 +233,19 @@ describe('active-record mutation guards', () => {
     expect((await db.follow_ups.get(followUp.id))?.status).toBe('pending');
   });
 
+  it('keeps converted follow-ups usable when the old lead is recycled', async () => {
+    const lead = await createLead({ name: 'سرنخ تبدیل‌شده' });
+    const followUp = await createFollowUp({ leadId: lead.id, dueDate: today });
+    const customer = await convertLeadToCustomer(lead.id);
+    await db.leads.update(lead.id, { deletedAt: new Date().toISOString() });
+
+    await completeFollowUp(followUp.id, { nextDate: d(2) });
+    expect((await db.follow_ups.get(followUp.id))?.status).toBe('done');
+    const next = await db.follow_ups.where('customerId').equals(customer.id).last();
+    expect(next?.leadId).toBeNull();
+    expect(next?.dueDate).toBe(d(2));
+  });
+
   it('rejects project and task mutations on recycled records', async () => {
     const project = await createProject({ name: 'پروژه حذف‌شده' });
     await db.projects.update(project.id, { deletedAt: new Date().toISOString() });
