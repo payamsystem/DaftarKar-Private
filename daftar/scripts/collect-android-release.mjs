@@ -55,7 +55,11 @@ if (/unsigned/i.test(source)) {
 
 const conf = JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.android.conf.json'), 'utf8'));
 const version = conf.version ?? JSON.parse(readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')).version;
-const signing = readReleaseSigning();
+const signing = profile === 'release' ? readReleaseSigning() : { configured: false };
+if (profile === 'release' && !signing.configured) {
+  console.error('Release APK collection requires a valid production keystore and all signing environment variables. Refusing to label an unverified APK as production-signed.');
+  process.exit(1);
+}
 const suffix = profile === 'debug' ? '-debug' : '';
 const name = 'Daftar-' + version + '-android' + suffix + '.apk';
 const outDir = join(root, 'android-release');
