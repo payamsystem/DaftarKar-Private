@@ -137,12 +137,12 @@ jobs:
           fi
           apksigner verify --verbose "$apk"
           cert_output="$(apksigner verify --print-certs "$apk")"
-          cert_digest="$(printf '%s\n' "$cert_output" | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n '1p' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          cert_digest="$(printf '%s\n' "$cert_output" | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n '1p' | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
           [[ -n "$cert_digest" ]] || { echo "::error::Could not read APK signing certificate"; exit 1; }
           if [[ "$BUILD_MODE" == "market" ]]; then
             [[ "$apk" != *"-test-signed.apk" ]] || { echo "::error::Test-signed APK cannot be published"; exit 1; }
             if [[ -n "$EXPECTED_CERT_SHA256" ]]; then
-              expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+              expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
               [[ "$cert_digest" == "$expected" ]] || { echo "::error::Signing certificate fingerprint mismatch"; exit 1; }
             fi
           else
