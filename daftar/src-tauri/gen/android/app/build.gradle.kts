@@ -22,11 +22,14 @@ val keystoreProperties = Properties().apply {
         keystoreFile.inputStream().use { load(it) }
     }
 }
-val requiredSigningProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
-val missingSigningProperties = requiredSigningProperties.filter {
-    keystoreProperties.getProperty(it).isNullOrBlank()
-}
-val configuredStoreFile = keystoreProperties.getProperty("storeFile")
+val signingValues = mapOf(
+    "storeFile" to (System.getenv("ANDROID_KEYSTORE_FILE") ?: keystoreProperties.getProperty("storeFile")),
+    "storePassword" to (System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")),
+    "keyAlias" to (System.getenv("ANDROID_KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")),
+    "keyPassword" to (System.getenv("ANDROID_KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")),
+)
+val missingSigningProperties = signingValues.filterValues { it.isNullOrBlank() }.keys
+val configuredStoreFile = signingValues["storeFile"]
 val releaseStoreFile = configuredStoreFile?.let { rootProject.file(it) }
 val hasReleaseKey = missingSigningProperties.isEmpty() &&
     releaseStoreFile != null && releaseStoreFile.isFile
@@ -34,8 +37,8 @@ val requireProductionSigning = System.getenv("DAFTAR_REQUIRE_RELEASE_SIGNING") =
 
 if (requireProductionSigning && !hasReleaseKey) {
     throw GradleException(
-        "Production Android release signing is required, but keystore.properties is missing, incomplete, " +
-            "or its storeFile does not exist. Configure all: ${requiredSigningProperties.joinToString()}."
+        "Production Android release signing is required, but the keystore file or signing environment is missing/incomplete. " +
+            "Configure ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
     )
 }
 
@@ -54,9 +57,9 @@ android {
         if (hasReleaseKey) {
             create("release") {
                 storeFile = requireNotNull(releaseStoreFile)
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storePassword = signingValues["storePassword"]
+                keyAlias = signingValues["keyAlias"]
+                keyPassword = signingValues["keyPassword"]
             }
         }
     }
