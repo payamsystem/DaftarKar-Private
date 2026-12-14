@@ -77,8 +77,8 @@ if (mode === 'market') {
   }
 }
 
-const safePackageName = String(packageName).replace(/[\\r\\n]/g, ' ');
-const safeVersionName = String(versionName).replace(/[\\r\\n]/g, ' ');
+const safePackageName = String(packageName).replace(/[\r\n]/g, ' ');
+const safeVersionName = String(versionName).replace(/[\r\n]/g, ' ');
 const summary = [
   '## Android package verification',
   '- Mode: ' + mode,
