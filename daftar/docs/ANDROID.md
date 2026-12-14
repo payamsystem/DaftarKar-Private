@@ -185,16 +185,23 @@ artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شو�
 
 برای ساخت نسخه Release روی کامپیوتر خودتان، پس از تنظیم فایل زیر، دستورهای معمول `npm run android:build` و `npm run android:collect` را اجرا کنید. اگر کلید یا مسیر آن اشتباه باشد، build یا جمع‌آوری متوقف می‌شود.
 
-#### ۵. تنظیم امضای محلی (اختیاری)
+#### ۵. امضای محلی Release (اختیاری)
 
-`src-tauri/gen/android/keystore.properties` را بسازید (در `.gitignore` است):
+برای ساخت نسخه Release روی کامپیوتر خودتان، متغیرهای محیطی را فقط در همان نشست PowerShell تنظیم کنید؛ رمز در فایل پروژه ذخیره نمی‌شود:
 
-```properties
-storeFile=C:/Users/<you>/daftar-signing/daftar-release.jks
-storePassword=<رمز keystore>
-keyAlias=daftar
-keyPassword=<رمز keystore>
+```powershell
+$env:ANDROID_KEYSTORE_FILE = "$env:USERPROFILE\daftar-signing\daftar-release.jks"
+$env:ANDROID_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
+$env:ANDROID_KEY_ALIAS = "daftar"
+$env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
+
+npm run android:build
+npm run android:collect
+
+Remove-Item Env:ANDROID_KEYSTORE_FILE, Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD
 ```
+
+در لینوکس/مک همین چهار متغیر را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
 
 ### اجرای توسعه روی گوشی یا شبیه‌ساز
 
