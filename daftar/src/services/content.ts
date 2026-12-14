@@ -71,7 +71,7 @@ export async function updateIdea(id: ID, input: IdeaInput) {
 }
 
 export async function setIdeaStatus(id: ID, status: IdeaStatus) {
-  assert(status in IDEA_STATUS, 'وضعیت ایده نامعتبر است.');
+  assert(Object.prototype.hasOwnProperty.call(IDEA_STATUS, status), 'وضعیت ایده نامعتبر است.');
   const d = db();
   await d.transaction('rw', d.ideas, async () => {
     const current = await d.ideas.get(id);
