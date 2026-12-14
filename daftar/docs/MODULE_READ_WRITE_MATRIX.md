@@ -251,3 +251,12 @@
 - تست regression حذف `accounts` را رد می‌کند و حفظ داده‌های موجود و صفرماندن snapshot count را بررسی می‌کند.
 - CI پیش از ادغام سبز بود؛ نتیجه post-merge در حال بررسی/دریافت است. KAN-16 همچنان باز می‌ماند؛ ممیزی کامل ownership و semantics هر ۳۰ جدول تکمیل نشده است.
 - این تغییر format migration یا سازگاری خودکار Backupهای قدیمی را اضافه نمی‌کند؛ هیچ Release، tag یا artifact پلتفرمی ساخته نشد.
+
+
+## بازتطبیق تکمیلی ممیزی KAN-16 — 2026-12-14
+
+- بازخوانی مستقیم `db.ts` و `store/data.ts` شمارش را تأیید کرد: ۳۰ جدول در Dexie؛ ۲۴ جدول در `DATA_TABLES`؛ دو جدول محلی `backup_history` و `snapshots`؛ چهار جدول داخلی Sync. `backup_history` عضو mirror فروشگاهی است، اما `snapshots` و چهار جدول Sync نیستند.
+- جست‌وجوی سراسری `executeLocalCommand` در سورس main فقط تعریف helper و تست‌های آن را نشان می‌دهد؛ هیچ Service تجاری آن را فراخوانی نمی‌کند. Outbox dispatcher، transport، pull/apply و جریان اجرایی حل تعارض نیز در مسیرهای محصولی بررسی‌شده مشاهده نشد. Sync بین دستگاه‌ها همچنان قابلیت عملیاتی نیست.
+- بازبینی مجدد `wipeAllData` نشان داد پاک‌سازی ۲۴ جدول و بازسازی defaults از طریق `ensureDefaultsInTransaction` در **یک transaction واحد** انجام می‌شود. snapshot قبل از آن عمداً در transaction جداگانه ثبت می‌شود تا امکان بازیابی باقی بماند.
+- تست‌های موجود در `services/__tests__/audit.test.ts` هم موفقیت reset، حفظ snapshot پیش از reset و rollback کامل داده‌ها در صورت شکست ایجاد defaults را پوشش می‌دهند. بنابراین یادداشت‌های قدیمی درباره اجرای `ensureDefaults(getDb())` پس از `wipeAllData()` و دو commit برای reset، با سورس فعلی منطبق نیستند و باید به‌عنوان یافته تاریخی/منسوخ خوانده شوند.
+- این مرحله فقط بازبینی سورس و تست‌های موجود بود؛ تست جدید یا تغییر runtime انجام نشد. هنوز تمام ۳۰ جدول و همه call graphهای فرم/صفحه به‌صورت نهایی تأیید نشده‌اند.
