@@ -1,5 +1,18 @@
 # نقشه راه اجرایی DaftarKar
 
+
+> **بازبینی زنده — 2026-12-14: اولویت انتشار ایرانی**
+>
+> - خط مبنای کد: `main` / `ecf3cef6e609f7ee61a53d72cf738eb021c9d335`.
+> - اولویت انتشار: Android در بازار و مایکت؛ iOS در سیب‌اپ/سیبچه پس از تأیید روش امضا؛ Web/PWA از `https://psqh.ir`؛ Windows و Linux از کانال مستقیم سایت. مارکت‌های خارجی در فاز بعدی هستند.
+> - وضعیت واقعی مخزن در این snapshot: صفر GitHub Release و صفر Actions artifact؛ سه workflow موجود و بدون workflow build/release پلتفرمی.
+> - موانع P0: pipeline انتشار انتخابی پلتفرم، امضای production و versionCode اندروید، سیاست حریم خصوصی عمومی، و تعیین روش IPA قابل قبول برای مارکت‌های ایرانی.
+> - P1: مواد صفحه فروشگاه، تست نصب/ارتقا روی دستگاه واقعی و ساخت Web ZIP واحد cPanel از SHA ثابت.
+> - نسخه‌های پلتفرمی مستقل می‌مانند؛ برای تغییر کوچک build همه پلتفرم‌ها اجرا نمی‌شود. build جامع فقط با درخواست انتشار جامع مالک پروژه انجام می‌شود.
+> - گزارش کامل و شواهد: [IRAN_MARKET_RELEASE_READINESS_2026-12-14.md](IRAN_MARKET_RELEASE_READINESS_2026-12-14.md).
+> - این بررسی build یا انتشار انجام نداده است؛ آمادگی ارسال به مارکت هنوز تأیید نشده است.
+
+
 - آخرین بازبینی: 2026-12-13
 - وضعیت زنده پس از Merge PR #32: کد مبنای ممیزی `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d` (پس از آن فقط commitهای docs-only ثبت شده‌اند)؛ PR باز صفر؛ چهار شاخه قدیمی `security/*` هنوز باقی‌اند؛ GitHub Release صفر؛ آخرین Shared Validation موفق Run #99 / `49140847736` روی همین SHA است.
 - Workflow مشترک `.github/workflows/shared-validation.yml` برای validation کد و workflow مستقل `.github/workflows/dependency-audit.yml` برای npm audit read-only وجود دارند. Run #99 تمام shared checks و ۱۸/۱۸ Browser E2E را سبز کرد؛ هیچ بسته پلتفرمی نساخت.
