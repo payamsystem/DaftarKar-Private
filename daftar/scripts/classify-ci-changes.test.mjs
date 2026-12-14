@@ -28,7 +28,7 @@ test('CLI prints true for a documentation-only diff', () => {
   const directory = mkdtempSync(join(tmpdir(), 'daftarkar-classifier-'));
   try {
     const input = join(directory, 'changed-files.txt');
-    writeFileSync(input, 'daftar/docs/ROADMAP.md\\n');
+    writeFileSync(input, 'daftar/docs/ROADMAP.md\n');
     const script = fileURLToPath(new URL('./classify-ci-changes.mjs', import.meta.url));
     const result = spawnSync(process.execPath, [script, input], { encoding: 'utf8' });
     assert.equal(result.status, 0);
