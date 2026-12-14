@@ -174,16 +174,14 @@ keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA
 
 #### ۴. رفتار مسیر انتشار در CI
 
-Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد. ورودی حالت به‌صورت environment variable به shell داده می‌شود و داخل متن script تزریق نمی‌شود.
+Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد. حالت اجرا به‌عنوان متغیر محیطی به اسکریپت بررسی Node داده می‌شود؛ هیچ ورودی workflow مستقیماً داخل متن Shell قرار نمی‌گیرد.
 
 - **test:** با variant واقعی Debug و بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-debug.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
 - **market:** وجود هر چهار secret اصلی را اجباری می‌کند، فایل کلید را موقتاً در runner می‌سازد و رمز/alias را فقط از environment به Gradle می‌دهد؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
 
-هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode غیرپیش‌فرض، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اگر `ANDROID_SIGNING_CERT_SHA256` تنظیم شده باشد، اثر انگشت باید دقیقاً با آن برابر باشد.
+هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode مطابق مقدار تولیدشده در `tauri.properties` و بزرگ‌تر از مقدار fallback، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اگر `ANDROID_SIGNING_CERT_SHA256` تنظیم شده باشد، اثر انگشت باید دقیقاً با آن برابر باشد.
 
 artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شود. حتی در حالت market، موفقیت CI به معنی تأیید نهایی مارکت نیست: نصب و ارتقا روی دستگاه واقعی، کنترل نسخه و تکمیل صفحه فروشگاه هنوز لازم است. هیچ artifact به‌طور خودکار منتشر یا در GitHub Release قرار نمی‌گیرد.
-
-برای ساخت نسخه Release روی کامپیوتر خودتان، پس از تنظیم فایل زیر، دستورهای معمول `npm run android:build` و `npm run android:collect` را اجرا کنید. اگر کلید یا مسیر آن اشتباه باشد، build یا جمع‌آوری متوقف می‌شود.
 
 #### ۵. امضای محلی Release (اختیاری)
 
@@ -197,7 +195,7 @@ $env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
 npm run android:build
 npm run android:collect
 
-Remove-Item Env:ANDROID_KEYSTORE_FILE, Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD
+Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD
 ```
 
 در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک فقط سه متغیر رمز/alias را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
