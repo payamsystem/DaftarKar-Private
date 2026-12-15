@@ -115,11 +115,14 @@ $env:DAFTAR_ANDROID_RUN_ID = [guid]::NewGuid().ToString("N")
 $env:DAFTAR_ANDROID_MODE = "test"
 npm run android:build -- --debug
 npm run android:collect -- --debug
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$buildTools = Get-ChildItem "$env:ANDROID_HOME\build-tools" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+$env:PATH = "$($buildTools.FullName);$env:PATH"
 node scripts/verify-android-release.mjs
 Remove-Item Env:DAFTAR_ANDROID_RUN_ID, Env:DAFTAR_ANDROID_MODE
 ```
 
-در لینوکس/مک همان دستورها را پس از `export DAFTAR_ANDROID_RUN_ID="$(node -p 'require("crypto").randomUUID()')"` و `export DAFTAR_ANDROID_MODE=test` اجرا کنید؛ مقدار run ID باید در collect و verify یکسان بماند. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
+در لینوکس/مک همان دستورها را پس از `export DAFTAR_ANDROID_RUN_ID="$(node -p 'require("crypto").randomUUID()')"` و `export DAFTAR_ANDROID_MODE=test` اجرا کنید؛ مقدار run ID باید در collect و verify یکسان بماند. مسیر آخرین پوشه Build-Tools را نیز به `PATH` اضافه کنید تا `aapt` در verifier پیدا شود. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
 
 ```
 daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.apk
@@ -206,7 +209,7 @@ node scripts/verify-android-release.mjs
 Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE, Env:DAFTAR_ANDROID_RUN_ID
 ```
 
-در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftarkar-upload.p12` و در لینوکس/مک در `~/.android/daftarkar-upload.p12` باشد. در لینوکس/مک پیش از build/collect/verify این متغیرها را در همان نشست export کنید: `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS=daftarkar-upload`، `ANDROID_KEY_PASSWORD`، `ANDROID_SIGNING_CERT_SHA256`، `DAFTAR_ANDROID_MODE=market` و `DAFTAR_ANDROID_RUN_ID` یکتا. همان run ID باید در هر سه مرحله ثابت بماند؛ پس از پایان همه متغیرها را unset کنید. verifier ابزارهای SDK را مستقیماً از `ANDROID_HOME`/`ANDROID_SDK_ROOT` پیدا می‌کند و `apksigner.jar` را با Java اجرا می‌کند. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
+در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftarkar-upload.p12` و در لینوکس/مک در `~/.android/daftarkar-upload.p12` باشد. در لینوکس/مک پیش از build/collect/verify این متغیرها را در همان نشست export کنید: `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS=daftarkar-upload`، `ANDROID_KEY_PASSWORD`، `ANDROID_SIGNING_CERT_SHA256`، `DAFTAR_ANDROID_MODE=market` و `DAFTAR_ANDROID_RUN_ID` یکتا. مسیر آخرین پوشه `build-tools` را نیز به `PATH` اضافه کنید تا `aapt` پیدا شود. همان run ID باید در هر سه مرحله ثابت بماند؛ پس از پایان همه متغیرها را unset کنید. verifier ابزارهای SDK را مستقیماً از `ANDROID_HOME`/`ANDROID_SDK_ROOT` پیدا می‌کند و `apksigner.jar` را با Java اجرا می‌کند. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
 
 ### اجرای توسعه روی گوشی یا شبیه‌ساز
 
@@ -221,7 +224,7 @@ npm run android:dev
 | `npm test` | منطق برنامه، از جمله `src/services/__tests__/android.test.ts`: برنامه‌ریزی اعلان‌ها، هماهنگ‌سازی با سیستم، دکمه بازگشت، خروجی CSV |
 | `npm run test:e2e` | مرورگر: پروژه `mobile` صفحه‌های ۳۲۰ و ۳۶۰ پیکسلی، ناوبری پایین، RTL و فونت، محافظت از فرم نیمه‌کاره، کار آفلاین، ذخیره نشدن دوباره با دو بار لمس |
 | `npm run test:android` | روی شبیه‌ساز/گوشی متصل: اجرا، گردش‌کار مالی، ماندگاری پس از توقف اجباری/راه‌اندازی مجدد/به‌روزرسانی، آفلاین، دکمه بازگشت، اعلان‌ها، خروجی و بازیابی پشتیبان |
-| `bash android-e2e/release-smoke.sh <apk>` | نصب و اجرای APK نسخه release و بررسی مجوزها |
+| `bash android-e2e/release-smoke.sh <apk>` | نصب و اجرای APK نسخه release و بررسی مجوزها؛ مسیر باید خروجی همان اجرای فعلی باشد، مانند `android-release/<run-id>/Daftar-1.1.2-android.apk`، نه مسیر قدیمی و تخت |
 
 `npm run test:android` داده‌های برنامه را روی دستگاه متصل تغییر می‌دهد و فقط روی شبیه‌ساز اجرا می‌شود؛ برای گوشی واقعیِ آزمایشی باید `DAFTAR_ANDROID_E2E_ALLOW_PHYSICAL=1` را تنظیم کنید. هرگز آن را روی گوشی‌ای با داده‌های واقعی اجرا نکنید.
 
