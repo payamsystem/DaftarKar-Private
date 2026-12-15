@@ -87,14 +87,14 @@ jobs:
       - name: Configure production signing key
         if: inputs.mode == 'market'
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+          DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64 }}
+          DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
+          DAFTARKAR_ANDROID_PROD_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
+          DAFTARKAR_ANDROID_PROD_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
+          DAFTARKAR_ANDROID_PROD_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_SIGNING_CERT_SHA256; do
+          for name in DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64 DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD DAFTARKAR_ANDROID_PROD_KEY_ALIAS DAFTARKAR_ANDROID_PROD_KEY_PASSWORD DAFTARKAR_ANDROID_PROD_CERT_SHA256; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Missing required repository secret: ${name}"
               exit 1
@@ -102,7 +102,7 @@ jobs:
           done
           mkdir -p "$HOME/.android"
           key_path="$HOME/.android/daftar-release.jks"
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          printf '%s' "$DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64" | base64 --decode > "$key_path"
           test -s "$key_path"
           chmod 600 "$key_path"
 
@@ -120,9 +120,9 @@ jobs:
         if: inputs.mode == 'market'
         env:
           DAFTAR_REQUIRE_RELEASE_SIGNING: 'true'
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
+          DAFTARKAR_ANDROID_PROD_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
+          DAFTARKAR_ANDROID_PROD_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
         run: npm run android:build
 
       - name: Collect Debug test APK and checksum
@@ -132,15 +132,15 @@ jobs:
       - name: Collect production market APK and checksum
         if: inputs.mode == 'market'
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
+          DAFTARKAR_ANDROID_PROD_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
+          DAFTARKAR_ANDROID_PROD_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
         run: npm run android:collect
 
       - name: Verify APK package, version and signature
         env:
           DAFTAR_ANDROID_MODE: ${{ inputs.mode }}
-          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+          DAFTARKAR_ANDROID_PROD_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: node scripts/verify-android-release.mjs
 
       - name: Upload Android APK artifact
