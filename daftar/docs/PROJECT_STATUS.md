@@ -1,12 +1,11 @@
-> **وضعیت زنده — 2026-12-15، آماده‌سازی هویت انتشار Payam System:**
+> **وضعیت زنده — 2026-12-15، پس از ادغام سخت‌سازی Android:**
 >
-> - نام محصول DaftarKar و شناسه اندروید `ir.daftar.mobile` حفظ شده‌اند؛ هویت نمایشی/ناشر فنی برنامه Payam System است. این وضعیت فنی به معنی اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست؛ پیگیری حقوقی آن جداگانه توسط مالک انجام می‌شود.
-> - PR #46 (`fix/android-market-signing-protection`) هدف ادغام سخت‌سازی Android است و جایگزین PR #44 شده است. PR #44 نباید جداگانه merge شود.
-> - تغییرات ثبت‌شده: Environment محافظت‌شده برای Production signing، محدودیت ref به `main`، پنج secret با prefix اختصاصی Payam System، fingerprint اجباری، خروجی مستقل برای هر اجرای build/verify، اجرای portable `apksigner.jar` و promotion مرحله‌ای APK/checksum.
-> - CodeRabbit چند finding معتبر درباره run ID ناامن، اجرای Java از JAVA_HOME و checksum منسوخ گزارش کرد؛ اصلاحات تکمیلی ثبت شده‌اند، اما بازبینی CodeRabbit و gateهای head جدید هنوز باید تکمیل شوند.
-> - Shared Validation روی head `ac76acb2dffd455eba072e7979b449c395387194` موفق شد؛ اصلاحات امنیتی تکمیلی اکنون روی شاخه هستند و باید روی head جدید دوباره اعتبارسنجی شوند.
-> - Keystore واقعی، fingerprint، Environment secrets و Required reviewers هنوز از سوی مالک ایجاد/تنظیم نشده‌اند. هیچ APK، artifact انتشار، نصب دستگاه واقعی یا ارسال فروشگاهی انجام نشده است.
-> - ساخت Keystore باید محلی و تحت کنترل مالک انجام شود؛ هیچ کلید خصوصی یا رمز در GitHub repository قرار نمی‌گیرد. اطلاعات subject پیشنهادی گواهی: `CN=DaftarKar, O=Payam System, C=IR`.
+> - PR #46 با عنوان `fix(android): protect production signing and verify APK identity` به‌صورت Squash در `main` ادغام شد؛ merge commit: `15d8f6ef2f9d279f5742802c3923f47dac579ec2`. PR #44 که پیاده‌سازی قدیمی و superseded بود بسته شد و ادغام نشد.
+> - تغییرات ادغام‌شده: Environment محافظت‌شده برای Production signing، محدودیت اجرای market به `main`، پنج secret با prefix اختصاصی Payam System، الزام fingerprint گواهی، جداسازی خروجی هر run، verifier و marker تایید APK، و جلوگیری از uninstall دستگاه تا پیش‌بررسی artifact تاییدشده.
+> - Shared Validation و CodeQL روی head ادغام‌شده موفق شدند. SonarQube Cloud به‌دلیل شرط `C Security Rating on New Code` رد شد؛ بنا به تصمیم مالک برای جلو بردن برنامه، این gate فعلاً با ثبت ریسک به تعویق افتاد و باید در پیگیری امنیتی جداگانه بررسی شود. CodeRabbit در اجرای آخر review را به‌دلیل pause انجام نداد؛ این مورد نیز deferred است، نه تاییدشده.
+> - Keystore تولیدی با subject `CN=DaftarKar, O=Payam System, C=IR`، alias `daftarkar-upload`، RSA-4096 و SHA256withRSA ساخته و دو نسخه پشتیبان آن توسط مالک تهیه شده است. SHA-256 فایل: `79b152f171b07772347b3e6e297286f95b573f9ec8397b3d4120b975f9fad70a`. Fingerprint گواهی: `40:D7:49:EC:FD:6D:5B:72:A9:C2:6D:64:8A:70:C1:36:5D:2A:F2:37:E8:58:34:4F:CE:40:74:10:1F:A5:64:97`.
+> - پنج GitHub Environment secret هنوز تنظیم نشده‌اند و Required reviewers/Environment protection نیز باید در GitHub UI تکمیل شوند. هیچ APK امضاشده با کلید تولید، نصب روی دستگاه واقعی یا ارسال به بازار/مایکت انجام نشده است.
+> - کلید خصوصی و رمز هرگز نباید در مخزن یا گفتگو قرار گیرند؛ مالک آن‌ها را مستقیماً در GitHub Environment وارد خواهد کرد. نام محصول `DaftarKar` و شناسه `ir.daftar.mobile` تغییر نکرده‌اند. موضوع انتقال حقوقی مالکیت فهرست قدیمی مایکت مستقل است.
 >
 
 # وضعیت واقعی پروژه DaftarKar
