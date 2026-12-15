@@ -1,12 +1,11 @@
-> **به‌روزرسانی زنده — 2026-12-15، هویت انتشار Payam System و سخت‌سازی Android:**
+> **به‌روزرسانی زنده — 2026-12-15، سخت‌سازی Android ادغام شد:**
 >
-> - هویت نمایشی و ناشر فنی محصول: **DaftarKar / Payam System**؛ نام محصول و شناسه بسته فعلی `ir.daftar.mobile` حفظ می‌شوند. این یادداشت فنی به‌تنهایی ادعای انتقال یا اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست.
-> - PR #46 در شاخه `fix/android-market-signing-protection` هدف تجمیعی فعلی است و جایگزین PR #44 شده است؛ PR #44 نباید جداگانه merge شود.
-> - PR #46 شامل محافظت Environment، محدودیت اجرای market به `main`، الزام پنج Environment secret، fingerprint اجباری، جداسازی ایمن خروجی هر run، و verifier قابل اجرا روی Windows/Linux/macOS است.
-> - CodeRabbit چند finding معتبر درباره run ID ناامن، انتخاب Java از JAVA_HOME و checksum منسوخ گزارش کرد؛ اصلاحات تکمیلی روی شاخه ثبت شده‌اند و PR تا بازبینی مجدد و سبز شدن تمام gateهای لازم merge نمی‌شود.
-> - Shared Validation روی head `ac76acb2dffd455eba072e7979b449c395387194` موفق شده است؛ پس از اصلاحات امنیتی تکمیلی، CI و CodeRabbit باید روی head جدید دوباره بررسی شوند.
-> - هنوز Keystore واقعی ساخته نشده، Environment/secretها از سوی مالک تنظیم نشده‌اند، APK تولید یا روی دستگاه نصب نشده و ارسال به بازار/مایکت انجام نشده است.
-> - ساخت Keystore خصوصی باید روی دستگاه تحت کنترل مالک انجام شود؛ فایل و رمز آن هرگز وارد مخزن نمی‌شوند. Subject گواهی پیشنهادی `CN=DaftarKar, O=Payam System, C=IR` است.
+> - هویت محصول **DaftarKar / Payam System** و شناسه بسته `ir.daftar.mobile` حفظ شده‌اند؛ این وضعیت فنی به‌تنهایی اثبات حقوقی مالکیت فهرست قدیمی مایکت نیست.
+> - PR #46 با Squash در `main` ادغام شد؛ merge commit: `15d8f6ef2f9d279f5742802c3923f47dac579ec2`. PR #44 قدیمی بسته شد و merge نشد.
+> - حفاظت Environment، محدودیت اجرای market به `main`، الزام پنج Environment secret، fingerprint اجباری، جداسازی خروجی run، verifier و marker تایید APK و preflight امن smoke test وارد main شدند.
+> - Shared Validation و CodeQL روی PR موفق بودند. SonarQube Cloud به‌دلیل `C Security Rating on New Code` شکست خورد؛ با تصمیم مالک، پیگیری finding دقیق به بعد موکول شد و باید به‌عنوان ریسک باز باقی بماند. CodeRabbit review در اجرای آخر paused بود و تایید محسوب نمی‌شود؛ بازبینی آن نیز deferred است.
+> - Keystore تولیدی ساخته و پشتیبان‌گیری شده است؛ fingerprint گواهی: `40:D7:49:EC:FD:6D:5B:72:A9:C2:6D:64:8A:70:C1:36:5D:2A:F2:37:E8:58:34:4F:CE:40:74:10:1F:A5:64:97`. کلید خصوصی و رمز خارج از مخزن و تحت کنترل مالک باقی می‌مانند.
+> - گام عملی بعدی: تنظیم Environment `android-production-signing`، پنج secret و Required reviewers در GitHub UI؛ سپس اجرای workflow market، بررسی امضای APK و نصب/ارتقا روی دستگاه واقعی. تا انجام این گام‌ها، ارسال به بازار و مایکت آماده/تاییدشده محسوب نمی‌شود.
 >
 
 # نقشه راه اجرایی DaftarKar
