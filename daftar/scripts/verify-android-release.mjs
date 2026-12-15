@@ -29,7 +29,7 @@ if (!Number.isSafeInteger(expectedVersionCode) || expectedVersionCode <= 1) {
 }
 
 const runId = process.env.DAFTAR_ANDROID_RUN_ID;
-if (!runId || !/^[A-Za-z0-9._-]{1,100}$/.test(runId)) {
+if (!runId || runId === '.' || runId === '..' || !/^[A-Za-z0-9._-]{1,100}$/.test(runId)) {
   fail('DAFTAR_ANDROID_RUN_ID must match the unique value used by the collector.');
 }
 const apkDir = join('android-release', runId);
@@ -59,8 +59,11 @@ try {
 if (!buildToolsDir) fail('Android SDK Build-Tools with apksigner.jar could not be located.');
 const aaptPath = join(buildToolsDir, process.platform === 'win32' ? 'aapt.exe' : 'aapt');
 const apksignerJar = join(buildToolsDir, 'lib', 'apksigner.jar');
+const javaExecutable = process.env.JAVA_HOME
+  ? join(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')
+  : 'java';
 function runApksigner(args) {
-  return execFileSync('java', ['-jar', apksignerJar, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync(javaExecutable, ['-jar', apksignerJar, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 let metadata;
@@ -115,6 +118,7 @@ if (mode === 'market') {
     renameSync(apk, tempApkPath);
     renameSync(tempApkPath, finalPath);
     renameSync(tempChecksumPath, finalChecksumPath);
+    rmSync(join(apkDir, basename(apk).replace(/\.apk$/, '.sha256')), { force: true });
     writeFileSync(join(apkDir, '.verified'), 'verified\n', { flag: 'wx' });
   } catch (error) {
     rmSync(tempApkPath, { force: true });
