@@ -152,5 +152,6 @@ jobs:
           path: |
             daftar/android-release/**/*.apk
             daftar/android-release/**/*.sha256
+            daftar/android-release/**/.verified
           if-no-files-found: error
           retention-days: 14
