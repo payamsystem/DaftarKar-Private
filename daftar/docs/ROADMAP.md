@@ -1,3 +1,12 @@
+> **به‌روزرسانی امنیت امضای Android — 2026-12-15 (در انتظار CI و بازبینی):**
+>
+> - بازبینی PR #44 یک ریسک مهم یافت: اجرای workflow دستی از ref غیرقابل‌اعتماد نباید به کلید دائمی انتشار دسترسی داشته باشد.
+> - اصلاحات در شاخه stacked به نام `fix/android-market-signing-protection` و بر پایه شاخه PR #44 ثبت شده‌اند؛ هنوز وارد main نشده‌اند.
+> - مسیر market اکنون به GitHub Environment با نام `android-production-signing` متصل شده، فقط ref برابر `refs/heads/main` را می‌پذیرد و به پنج secret نیاز دارد؛ چهار secret امضا به‌علاوه fingerprint اجباری گواهی.
+> - خروجی Release ابتدا `-unverified.apk` است. فقط پس از اعتبارسنجی امضا و تطبیق دقیق fingerprint، verifier نام Production و checksum نهایی را ایجاد می‌کند.
+> - لازم است در تنظیمات GitHub محیط Production با deployment branch محدود به main، Required reviewers و Environment secrets پیکربندی شود. این تنظیمات از سورس مخزن قابل اثبات نیستند.
+> - هنوز هیچ APK ساخته یا روی گوشی نصب نشده؛ هیچ ارسال به بازار/مایکت انجام نشده است.
+>
 > **به‌روزرسانی زنده — 2026-12-14، گام‌های بعدی انتشار ایرانی:**
 >
 > - PR #45 سیاست حریم خصوصی عمومی را روی main ادغام کرد؛ post-merge Shared Validation و CodeQL سبز هستند. بارگذاری صفحه در cPanel و تأیید `https://psqh.ir/privacy/` هنوز باقی است.
