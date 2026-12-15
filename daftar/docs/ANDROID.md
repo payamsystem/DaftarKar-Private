@@ -93,6 +93,7 @@
 - JDK 17
 - Android SDK (Platform و Build-Tools مطابق `compileSdk` در `src-tauri/gen/android/app/build.gradle.kts`) و Android NDK
 - برای Android 17 / API 37، بسته Platform در کانال Canary با شناسه `platforms;android-37.0` منتشر می‌شود؛ در CI باید SDK Manager با `--channel=3` اجرا شود.
+- در پروژه Android تولیدشده توسط Tauri، Gradle Configuration Cache فعلاً غیرفعال است؛ اجرای Release با آن فعال، به‌دلیل ارجاع‌های script/task غیرقابل‌ذخیره در چندین task اندروید شکست می‌خورد. پس از ارتقای سازگار Tauri/Android Gradle Plugin می‌توان دوباره آن را ارزیابی کرد.
 - متغیرهای محیطی `JAVA_HOME`، `ANDROID_HOME` و `NDK_HOME`
 - هدف‌های Rust:
 
