@@ -6,7 +6,8 @@ This change prepares an isolated Android package path for the first Iranian mark
 
 Base branch at start: `main`  
 Base commit: `86a7a5471f6c94a6b9ce7a6494acb52ed3e83c7e`  
-Working branch: `fix/android-market-signing-guard`
+Original PR branch: `fix/android-market-signing-guard`  
+Security follow-up branch: `fix/android-market-signing-protection` (stacked on PR #44)
 
 ## Findings corrected
 
