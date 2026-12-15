@@ -60,7 +60,7 @@ if (profile === 'release' && !signing.configured) {
   console.error('Release APK collection requires a valid production keystore and all signing environment variables. Refusing to label an unverified APK as production-signed.');
   process.exit(1);
 }
-const suffix = profile === 'debug' ? '-debug' : '';
+const suffix = profile === 'debug' ? '-debug' : '-unverified';
 const name = 'Daftar-' + version + '-android' + suffix + '.apk';
 const outDir = join(root, 'android-release');
 mkdirSync(outDir, { recursive: true });
@@ -73,4 +73,4 @@ console.log('APK      ' + target);
 console.log('from     ' + source);
 console.log('size     ' + (statSync(target).size / 1024 / 1024).toFixed(1) + ' MB');
 console.log('SHA-256  ' + sha256);
-console.log('signing  ' + (profile === 'debug' ? 'debug profile' : signing.configured ? 'production keystore configured (certificate verification remains mandatory)' : 'production signing environment not detected'));
+console.log('signing  ' + (profile === 'debug' ? 'debug profile' : 'production key configured; APK remains UNVERIFIED until certificate fingerprint verification'));
