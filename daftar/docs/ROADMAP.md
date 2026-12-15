@@ -1,22 +1,14 @@
-> **به‌روزرسانی امنیت امضای Android — 2026-12-15 (در انتظار CI و بازبینی):**
+> **به‌روزرسانی زنده — 2026-12-15، هویت انتشار Payam System و سخت‌سازی Android:**
 >
-> - بازبینی PR #44 یک ریسک مهم یافت: اجرای workflow دستی از ref غیرقابل‌اعتماد نباید به کلید دائمی انتشار دسترسی داشته باشد.
-> - اصلاحات در شاخه stacked به نام `fix/android-market-signing-protection` و بر پایه شاخه PR #44 ثبت شده‌اند؛ هنوز وارد main نشده‌اند.
-> - مسیر market اکنون به GitHub Environment با نام `android-production-signing` متصل شده، فقط ref برابر `refs/heads/main` را می‌پذیرد و به پنج secret نیاز دارد؛ چهار secret امضا به‌علاوه fingerprint اجباری گواهی.
-> - خروجی Release ابتدا `-unverified.apk` است. فقط پس از اعتبارسنجی امضا و تطبیق دقیق fingerprint، verifier نام Production و checksum نهایی را ایجاد می‌کند.
-> - لازم است در تنظیمات GitHub محیط Production با deployment branch محدود به main، Required reviewers و Environment secrets پیکربندی شود. این تنظیمات از سورس مخزن قابل اثبات نیستند.
-> - هنوز هیچ APK ساخته یا روی گوشی نصب نشده؛ هیچ ارسال به بازار/مایکت انجام نشده است.
+> - هویت نمایشی و ناشر فنی محصول: **DaftarKar / Payam System**؛ نام محصول و شناسه بسته فعلی `ir.daftar.mobile` حفظ می‌شوند. این یادداشت فنی به‌تنهایی ادعای انتقال یا اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست.
+> - PR #46 در شاخه `fix/android-market-signing-protection` هدف تجمیعی فعلی است و PR #44 را supersede می‌کند؛ PR #44 نباید جداگانه merge شود.
+> - PR #46 شامل محافظت Environment، محدودیت اجرای market به `main`، الزام پنج Environment secret، fingerprint اجباری، جداسازی خروجی هر run، و verifier قابل اجرا روی Windows/Linux/macOS است.
+> - CodeRabbit در بازبینی اولیه چند finding عملکردی/مستندسازی گزارش کرد؛ اصلاحات اولیه در حال ثبت است و PR تا بازبینی مجدد و سبز شدن تمام gateهای لازم merge نمی‌شود.
+> - Shared Validation روی یک head قبلی PR #46 موفق بوده؛ برای head فعلی `70001527bcc055630d89dad9300cf009ee44f025` هنوز نتیجه نهایی تازه ثبت نشده است.
+> - هنوز Keystore واقعی ساخته نشده، Environment/secretها از سوی مالک تنظیم نشده‌اند، APK تولید یا روی دستگاه نصب نشده و ارسال به بازار/مایکت انجام نشده است.
+> - ساخت Keystore خصوصی باید روی دستگاه تحت کنترل مالک انجام شود؛ فایل و رمز آن هرگز وارد مخزن نمی‌شوند. Subject گواهی پیشنهادی `CN=DaftarKar, O=Payam System, C=IR` است.
 >
-> **به‌روزرسانی زنده — 2026-12-14، گام‌های بعدی انتشار ایرانی:**
->
-> - PR #45 سیاست حریم خصوصی عمومی را روی main ادغام کرد؛ post-merge Shared Validation و CodeQL سبز هستند. بارگذاری صفحه در cPanel و تأیید `https://psqh.ir/privacy/` هنوز باقی است.
-> - PR #44 سخت‌سازی Android را در شاخه مستقل نگه داشته است: جداسازی Debug/Release، الزام کلید production برای همه taskهای Release، نگهداری رمزها فقط در environment، keystore در مسیر ثابت پروفایل کاربر، workflow دستی و اعتبارسنجی APK.
-> - PR #44 تا زمانی که finding مربوط به C Security Rating در SonarQubeCloud مشخص و رفع نشود، Merge نمی‌شود. گزارش خلاصه Sonar در GitHub comment، کلید و خط finding را نشان نمی‌دهد.
-> - پس از رفع Sonar و Merge: اجرای workflow Android در حالت test، سپس پس از تنظیم secretها و پشتیبان‌گیری امن کلید اجرای حالت market، و بعد نصب/ارتقا روی دستگاه واقعی.
-> - انتشار بازار/مایکت فقط پس از تأیید امضای production، versionCode، مجوزها، نصب/ارتقا و مواد صفحه فروشگاه انجام می‌شود. هیچ ارسال خودکاری به مارکت‌ها وجود ندارد.
-> - iOS همچنان نیازمند تأیید روش امضا/توزیع توسط سیب‌اپ/سیبچه و تست روی دستگاه واقعی است.
-> - برای تغییرات Android فقط Android build می‌شود؛ build جامع همه پلتفرم‌ها فقط در مرحله انتشار جامع با درخواست مالک پروژه انجام می‌شود.
->
+
 # نقشه راه اجرایی DaftarKar
 
 
