@@ -1,3 +1,12 @@
+> **به‌روزرسانی زنده — 2026-12-15، اصلاح مرز امنیتی امضای Android (در انتظار CI):**
+>
+> - PR #44 همچنان باز است. بازبینی CodeRabbit یک ریسک Major درباره دسترسی کد ref انتخاب‌شده به کلید دائمی امضا شناسایی کرد؛ بنابراین PR #44 تا تکمیل اصلاحات و بازبینی مجدد Merge نمی‌شود.
+> - شاخه `fix/android-market-signing-protection` به‌صورت stacked بر پایه شاخه PR #44 ساخته شده است؛ تغییرات آن هنوز در main نیست.
+> - market workflow از GitHub Environment `android-production-signing` استفاده می‌کند و پیش از اجرای build، ref را به `refs/heads/main` محدود می‌کند. تست Debug از محیط جداگانه `android-test` استفاده می‌کند.
+> - fingerprint گواهی برای market اجباری است. collector خروجی Release را `-unverified.apk` نام‌گذاری می‌کند؛ verifier فقط پس از تطبیق SHA-256 گواهی آن را به نام Production تبدیل و checksum را بازتولید می‌کند.
+> - اقدام دستی مالک: در GitHub Settings یک Environment با نام `android-production-signing` بسازد، deployment branch را فقط main قرار دهد، Required reviewers (و در صورت امکان Prevent self-review) را فعال کند و پنج secret را فقط در همان Environment ذخیره کند. وضعیت واقعی این تنظیمات و secretها از API سورس مخزن قابل مشاهده نیست.
+> - هنوز build APK، نصب/ارتقا روی دستگاه واقعی و ارسال به بازار انجام نشده است. هیچ پلتفرم دیگری build نشده است.
+>
 > **به‌روزرسانی زنده — 2026-12-14، وضعیت پس از Merge سیاست حریم خصوصی و آماده‌سازی Android:**
 >
 > - HEAD شاخه `main`: `7c29ed2811de02676bb53a5a92d9b4aab9d7ac23`. PR #45 ادغام شده است؛ Shared Validation پس از Merge در Run #49251960866 و CodeQL در Run #49251959258 هر دو موفق شدند.
