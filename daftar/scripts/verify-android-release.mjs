@@ -32,7 +32,7 @@ const runId = process.env.DAFTAR_ANDROID_RUN_ID;
 if (!runId || runId === '.' || runId === '..' || !/^[A-Za-z0-9._-]{1,100}$/.test(runId)) {
   fail('DAFTAR_ANDROID_RUN_ID must match the unique value used by the collector.');
 }
-const apkDir = join('android-release', runId);
+const apkDir = join('android-release', runId.toLowerCase());
 if (!existsSync(apkDir)) fail('Run-specific Android output directory is missing.');
 const apks = readdirSync(apkDir).filter((file) => file.endsWith('.apk'));
 if (apks.length !== 1) fail('Expected exactly one collected APK; found ' + apks.length + '.');
