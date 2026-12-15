@@ -63,7 +63,7 @@ if (profile === 'release' && !signing.configured) {
 const suffix = profile === 'debug' ? '-debug' : '-unverified';
 const name = 'Daftar-' + version + '-android' + suffix + '.apk';
 const runId = process.env.DAFTAR_ANDROID_RUN_ID;
-if (!runId || !/^[A-Za-z0-9._-]{1,100}$/.test(runId)) {
+if (!runId || runId === '.' || runId === '..' || !/^[A-Za-z0-9._-]{1,100}$/.test(runId)) {
   console.error('DAFTAR_ANDROID_RUN_ID must be set to a unique, filesystem-safe value for this collect/verify run.');
   process.exit(1);
 }
