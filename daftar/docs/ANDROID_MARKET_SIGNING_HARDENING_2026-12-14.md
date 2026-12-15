@@ -36,11 +36,11 @@ Security follow-up branch: `fix/android-market-signing-protection`; PR #46 targe
 
 ## Required environment secrets for market mode
 
-- `ANDROID_KEYSTORE_BASE64`
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
-- `ANDROID_SIGNING_CERT_SHA256` (mandatory)
+- `DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64`
+- `DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD`
+- `DAFTARKAR_ANDROID_PROD_KEY_ALIAS`
+- `DAFTARKAR_ANDROID_PROD_KEY_PASSWORD`
+- `DAFTARKAR_ANDROID_PROD_CERT_SHA256` (mandatory)
 
 The signing key must be generated and backed up by the project owner. Store all five values as secrets on the protected GitHub Environment `android-production-signing`, not as repository secrets. Configure deployment branches to `main` only and required reviewers (plus prevent self-review where available). The workflow rejects market runs from any ref other than `main`. Environment configuration and secret presence must be verified in GitHub Settings; they cannot be inferred from repository source. Local release builds also use environment variables rather than a plaintext properties file.
 
@@ -69,9 +69,12 @@ Next acceptance steps after merge:
 - Market jobs now reference the `android-production-signing` GitHub Environment; Debug test jobs use `android-test`.
 - Production signing is rejected unless the workflow ref is exactly `refs/heads/main`. Configure the production environment deployment branch rule to `main` and require reviewer approval before the job starts.
 - Move the five signing values to environment secrets. Do not retain duplicate repository-level production secrets.
-- `ANDROID_SIGNING_CERT_SHA256` is mandatory. A valid APK signature alone is not proof of the intended publisher key.
+- `DAFTARKAR_ANDROID_PROD_CERT_SHA256` is mandatory. A valid APK signature alone is not proof of the intended publisher key.
 - The collector cannot assign a production filename. It emits `-unverified.apk`; after exact signer fingerprint match, the verifier renames it and regenerates the production checksum.
 - Context7 documentation used: GitHub Actions protected environments/required reviewers and Android `apksigner verify --print-certs`.
 
 
 PR #46 is the consolidated review target against `main`; the former PR #44 is superseded and should not be merged separately. This documentation commit also refreshes the PR event so the main-target validation workflow evaluates the consolidated change set.
+
+
+The production secret identifiers use the `DAFTARKAR_ANDROID_PROD_` prefix deliberately. This avoids accidentally reusing legacy repository-level Android secrets with the old generic names. Only create the new identifiers as secrets on the protected `android-production-signing` environment.
