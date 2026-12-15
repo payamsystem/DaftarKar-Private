@@ -159,7 +159,7 @@ keytool -list -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -alias
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\daftar-release.jks")) | Set-Clipboard
 ```
 
-در GitHub: **Settings ← Secrets and variables ← Actions ← New repository secret** و این موارد را بسازید:
+در GitHub: **Settings ← Environments ← New environment**، محیط `android-production-signing` را بسازید؛ فقط شاخه `main` را برای deployment مجاز کنید و Required reviewers را فعال کنید. در صورت امکان Prevent self-review را هم روشن کنید. چهار secret کلید و `ANDROID_SIGNING_CERT_SHA256` را به‌عنوان **Environment secrets** همین محیط ثبت کنید، نه Repository secrets. محیط `android-test` به secret نیاز ندارد. سپس این موارد را بسازید:
 
 | نام secret | مقدار |
 |---|---|
@@ -167,24 +167,24 @@ keytool -list -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -alias
 | `ANDROID_KEYSTORE_PASSWORD` | رمز keystore |
 | `ANDROID_KEY_ALIAS` | `daftar` |
 | `ANDROID_KEY_PASSWORD` | همان رمز keystore (PKCS12) |
-| `ANDROID_SIGNING_CERT_SHA256` (اختیاری، توصیه‌شده) | اثر انگشت SHA256 گواهی از مرحله ۱ |
+| `ANDROID_SIGNING_CERT_SHA256` | اثر انگشت SHA-256 گواهی از مرحله ۱؛ در مسیر market اجباری است |
 
-بعد از ذخیره، کلیپ‌بورد را پاک کنید. GitHub مقدار secret را دوباره نشان نمی‌دهد و در لاگ‌ها پنهانش می‌کند؛ workflowهایی که از fork می‌آیند به آن دسترسی ندارند.
+بعد از ذخیره، کلیپ‌بورد را پاک کنید. GitHub مقدار secret را دوباره نشان نمی‌دهد. Job مربوط به market قبل از شروع Runner مشمول تأیید محیط می‌شود و علاوه بر آن فقط `refs/heads/main` را می‌پذیرد. Secretهای Production نباید در سطح Repository تعریف شوند.
 
 #### ۴. رفتار مسیر انتشار در CI
 
 Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد. حالت اجرا به‌عنوان متغیر محیطی به اسکریپت بررسی Node داده می‌شود؛ هیچ ورودی workflow مستقیماً داخل متن Shell قرار نمی‌گیرد.
 
 - **test:** با variant واقعی Debug و بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-debug.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
-- **market:** وجود هر چهار secret اصلی را اجباری می‌کند، فایل کلید را موقتاً در runner می‌سازد و رمز/alias را فقط از environment به Gradle می‌دهد؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
+- **market:** فقط روی `main` اجرا می‌شود و از محیط محافظت‌شده `android-production-signing` استفاده می‌کند؛ تأیید Required reviewers پیش از اجرای job لازم است. پنج secret شامل fingerprint اجباری‌اند. فایل کلید موقتاً در runner ساخته می‌شود و رمز/alias فقط از environment به Gradle می‌رسند؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
 
-هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode مطابق مقدار تولیدشده در `tauri.properties` و بزرگ‌تر از مقدار fallback، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اگر `ANDROID_SIGNING_CERT_SHA256` تنظیم شده باشد، اثر انگشت باید دقیقاً با آن برابر باشد.
+هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode مطابق مقدار تولیدشده در `tauri.properties` و بزرگ‌تر از مقدار fallback، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اثر انگشت گواهی باید دقیقاً با `ANDROID_SIGNING_CERT_SHA256` برابر باشد؛ نبودن fingerprint یا عدم تطابق آن build را رد می‌کند. collector ابتدا خروجی Release را با نام `-unverified.apk` نگه می‌دارد. فقط verifier پس از تطبیق fingerprint اجازه می‌دهد نام نهایی Production و checksum رسمی ساخته شوند.
 
 artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شود. حتی در حالت market، موفقیت CI به معنی تأیید نهایی مارکت نیست: نصب و ارتقا روی دستگاه واقعی، کنترل نسخه و تکمیل صفحه فروشگاه هنوز لازم است. هیچ artifact به‌طور خودکار منتشر یا در GitHub Release قرار نمی‌گیرد.
 
 #### ۵. امضای محلی Release (اختیاری)
 
-برای ساخت نسخه Release روی کامپیوتر خودتان، فایل keystore را در مسیر ثابت پروفایل کاربر قرار دهید و فقط رمزها را در همان نشست PowerShell تنظیم کنید؛ هیچ فایل properties حاوی رمز ساخته نمی‌شود:
+برای ساخت نسخه Release روی کامپیوتر خودتان، فایل keystore را در مسیر ثابت پروفایل کاربر قرار دهید و رمزها و fingerprint مورد انتظار را در همان نشست تنظیم کنید؛ هیچ فایل properties حاوی رمز ساخته نمی‌شود. خروجی collector تا زمان اجرای verifier با نام `-unverified.apk` باقی می‌ماند و نباید توزیع شود:
 
 ```powershell
 $env:ANDROID_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
@@ -193,8 +193,11 @@ $env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
 
 npm run android:build
 npm run android:collect
+$env:ANDROID_SIGNING_CERT_SHA256 = "<64-character SHA-256 fingerprint>"
+$env:DAFTAR_ANDROID_MODE = "market"
+node scripts/verify-android-release.mjs
 
-Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD
+Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE
 ```
 
 در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک فقط سه متغیر رمز/alias را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
