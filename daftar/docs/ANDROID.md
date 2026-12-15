@@ -4,7 +4,8 @@
 
 | | |
 |---|---|
-| نام برنامه | دفتر کار |
+| نام برنامه | دفتر کار (DaftarKar) |
+| ناشر فنی | Payam System |
 | شناسه بسته | `ir.daftar.mobile` (شناسه نسخه ویندوز `ir.daftar.desktop` می‌ماند) |
 | نسخه | `1.1.2` (کد نسخه `1001002`) |
 | حداقل اندروید | ۷٫۰ (API 24) |
@@ -110,15 +111,38 @@ npm ci
 $env:JAVA_HOME    = "C:\path\to\jdk-17"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:NDK_HOME     = "$env:ANDROID_HOME\ndk\<version>"
-npm run android:build      # tauri android build --apk  (APK یکپارچه)
-npm run android:collect    # کپی در android-release\ به‌همراه فایل SHA-256
+$env:DAFTAR_ANDROID_RUN_ID = [guid]::NewGuid().ToString("N")
+$env:DAFTAR_ANDROID_MODE = "test"
+npm run android:build -- --debug
+npm run android:collect -- --debug
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$buildTools = Get-ChildItem "$env:ANDROID_HOME\build-tools" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+$env:PATH = "$($buildTools.FullName);$env:PATH"
+node scripts/verify-android-release.mjs
+Remove-Item Env:DAFTAR_ANDROID_RUN_ID, Env:DAFTAR_ANDROID_MODE
 ```
 
-در لینوکس/مک همان دستورها با `export`. خروجی:
+در لینوکس و macOS، از ریشه مخزن این بلوک را اجرا کنید؛ مسیرهای JDK، SDK و NDK را با مسیر نصب خودتان جایگزین کنید. همان run ID تا پایان collect و verify حفظ می‌شود:
+```bash
+cd daftar
+export JAVA_HOME="/path/to/jdk-17"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export NDK_HOME="$ANDROID_HOME/ndk/<version>"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/<version>:$PATH"
+export DAFTAR_ANDROID_RUN_ID="$(node -p 'require("crypto").randomUUID()')"
+export DAFTAR_ANDROID_MODE=test
+npm ci
+npm run android:build -- --debug
+npm run android:collect -- --debug
+node scripts/verify-android-release.mjs
+unset DAFTAR_ANDROID_RUN_ID DAFTAR_ANDROID_MODE
+```
+
+هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد. اجرای build دیگری را در همان checkout تا پایان collect متوقف نگه دارید تا خروجی Gradle با APK اجرای جاری جابه‌جا نشود.
 
 ```
-daftar/android-release/Daftar-1.1.2-android.apk
-daftar/android-release/Daftar-1.1.2-android.sha256
+daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.apk
+daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.sha256
 ```
 
 پوشه `android-release/` در git ثبت نمی‌شود.
@@ -127,16 +151,15 @@ daftar/android-release/Daftar-1.1.2-android.sha256
 
 اندروید فقط APK امضاشده را نصب می‌کند و **هر به‌روزرسانی باید با همان کلید نسخه قبلی امضا شده باشد**. اگر کلید یا رمز آن را گم کنید، دیگر نمی‌توانید به‌روزرسانی منتشر کنید: کاربران باید برنامه را حذف و دوباره نصب کنند (و داده‌ها را از پشتیبان برگردانند). کلید انتشار را فقط **یک بار** بسازید و برای همیشه نگه دارید.
 
-تا وقتی کلید انتشار تنظیم نشده، هر APK ساخته‌شده با کلید آزمایشی (debug) امضا می‌شود، نامش `…-android-test-signed.apk` است و **فقط برای آزمایش** است. آن را منتشر نکنید.
+نسخه Debug با کلید آزمایشی اندروید امضا می‌شود و نامش `…-android-debug.apk` است؛ این خروجی **فقط برای آزمایش** است. نوع Release هرگز به کلید Debug برنمی‌گردد: اگر کلید انتشار تنظیم نباشد، taskهای Release پیش از ساخت متوقف می‌شوند؛ هیچ خروجی Release بدون امضا تولید نمی‌شود.
 
 #### ۱. ساخت کلید (یک بار، روی کامپیوتر خودتان)
 
 `keytool` همراه JDK است. پوشه‌ای **بیرون از مخزن** بسازید و کلید را آنجا بسازید (PowerShell):
 
 ```powershell
-New-Item -ItemType Directory -Force "$env:USERPROFILE\daftar-signing" | Out-Null
-cd "$env:USERPROFILE\daftar-signing"
-keytool -genkeypair -v -keystore daftar-release.jks -storetype PKCS12 -alias daftar -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Daftar, O=Daftar, C=IR"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.android" | Out-Null
+keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftarkar-upload.p12" -storetype PKCS12 -alias daftarkar-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DaftarKar, O=Payam System, C=IR"
 ```
 
 `keytool` رمز را از خودتان می‌پرسد (چیزی در خط فرمان یا تاریخچه نمی‌ماند). یک رمز قوی و تصادفی از نرم‌افزار مدیریت رمز انتخاب کنید. در قالب PKCS12 رمز کلید همان رمز keystore است.
@@ -144,62 +167,65 @@ keytool -genkeypair -v -keystore daftar-release.jks -storetype PKCS12 -alias daf
 اثر انگشت گواهی را یادداشت کنید:
 
 ```powershell
-keytool -list -v -keystore daftar-release.jks -alias daftar | Select-String "SHA256"
+keytool -list -v -keystore "$env:USERPROFILE\.android\daftarkar-upload.p12" -alias daftarkar-upload | Select-String "SHA256"
 ```
 
 #### ۲. نگه‌داری امن
 
-- فایل `daftar-release.jks` و رمز آن را در **دست‌کم دو جای جدا** نگه دارید (مثلاً نرم‌افزار مدیریت رمز + یک حافظه خارجی رمزگذاری‌شده).
-- هرگز آن را در مخزن، پیام‌رسان، ایمیل یا issue نگذارید. الگوهای `*.jks`، `*.keystore` و `keystore.properties` در `.gitignore` هستند، ولی بهترین کار این است که فایل اصلاً داخل پوشه پروژه نباشد.
+- فایل `daftarkar-upload.p12` و رمز آن را در **دست‌کم دو جای جدا** نگه دارید (مثلاً نرم‌افزار مدیریت رمز + یک حافظه خارجی رمزگذاری‌شده).
+- هرگز آن را در مخزن، پیام‌رسان، ایمیل یا issue نگذارید. الگوهای `*.jks` و `*.keystore` در `.gitignore` هستند؛ فایل کلید را اصلاً داخل پوشه پروژه نگذارید.
 
 #### ۳. تنظیم secretها در GitHub
 
 متن base64 فایل کلید را در کلیپ‌بورد بگذارید (روی دیسک نوشته نمی‌شود):
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\daftar-signing\daftar-release.jks")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\daftarkar-upload.p12")) | Set-Clipboard
 ```
 
-در GitHub: **Settings ← Secrets and variables ← Actions ← New repository secret** و این موارد را بسازید:
+در GitHub: **Settings ← Environments ← New environment**، محیط `android-production-signing` را بسازید؛ فقط شاخه `main` را برای deployment مجاز کنید و Required reviewers را فعال کنید. در صورت امکان Prevent self-review را هم روشن کنید. چهار secret کلید و `DAFTARKAR_ANDROID_PROD_CERT_SHA256` را به‌عنوان **Environment secrets** همین محیط ثبت کنید، نه Repository secrets. محیط `android-test` به secret نیاز ندارد. سپس این موارد را بسازید:
 
 | نام secret | مقدار |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | متن base64 بالا |
-| `ANDROID_KEYSTORE_PASSWORD` | رمز keystore |
-| `ANDROID_KEY_ALIAS` | `daftar` |
-| `ANDROID_KEY_PASSWORD` | همان رمز keystore (PKCS12) |
-| `ANDROID_SIGNING_CERT_SHA256` (اختیاری، توصیه‌شده) | اثر انگشت SHA256 گواهی از مرحله ۱ |
+| `DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64` | متن base64 بالا |
+| `DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD` | رمز keystore |
+| `DAFTARKAR_ANDROID_PROD_KEY_ALIAS` | `daftarkar-upload` |
+| `DAFTARKAR_ANDROID_PROD_KEY_PASSWORD` | همان رمز keystore (PKCS12) |
+| `DAFTARKAR_ANDROID_PROD_CERT_SHA256` | اثر انگشت SHA-256 گواهی از مرحله ۱؛ در مسیر market اجباری است |
 
-بعد از ذخیره، کلیپ‌بورد را پاک کنید. GitHub مقدار secret را دوباره نشان نمی‌دهد و در لاگ‌ها پنهانش می‌کند؛ workflowهایی که از fork می‌آیند به آن دسترسی ندارند.
+بعد از ذخیره، کلیپ‌بورد را پاک کنید. GitHub مقدار secret را دوباره نشان نمی‌دهد. Job مربوط به market قبل از شروع Runner مشمول تأیید محیط می‌شود و علاوه بر آن فقط `refs/heads/main` را می‌پذیرد. Secretهای Production نباید در سطح Repository تعریف شوند.
 
-#### ۴. آنچه CI بررسی می‌کند
+#### ۴. رفتار مسیر انتشار در CI
 
-- اگر هیچ secretی نباشد: APK آزمایشی (`-test-signed`) به‌همراه فایل `TESTING-ARTIFACT-DO-NOT-PUBLISH.txt` ساخته می‌شود.
-- اگر فقط بعضی secretها باشند، یا رمز/نام کلید اشتباه باشد: ساخت با پیام روشن متوقف می‌شود.
-- اگر هر چهار secret باشند: APK با کلید انتشار امضا می‌شود و CI تأیید می‌کند که امضا معتبر است، با کلید debug نیست و (در صورت تنظیم) اثر انگشت گواهی با `ANDROID_SIGNING_CERT_SHA256` یکی است.
+Workflow مستقل `.github/workflows/android-market-release.yml` فقط با اجرای دستی فعال می‌شود و دو حالت دارد. حالت اجرا به‌عنوان متغیر محیطی به اسکریپت بررسی Node داده می‌شود؛ هیچ ورودی workflow مستقیماً داخل متن Shell قرار نمی‌گیرد.
 
-#### ۵. ساخت امضاشده روی کامپیوتر خودتان (اختیاری)
+- **test:** با variant واقعی Debug و بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-debug.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
+- **market:** فقط روی `main` اجرا می‌شود و از محیط محافظت‌شده `android-production-signing` استفاده می‌کند؛ تأیید Required reviewers پیش از اجرای job لازم است. پنج secret شامل fingerprint اجباری‌اند. فایل کلید موقتاً در runner ساخته می‌شود و رمز/alias فقط از environment به Gradle می‌رسند؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
 
-`src-tauri/gen/android/keystore.properties` را بسازید (در `.gitignore` است):
+هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه پیکربندی‌شده، تطابق دقیق versionCode فایل APK با مقدار تولیدشده در `tauri.properties` (و رد مقدارهای نامعتبر یا `<= 1`)، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اثر انگشت گواهی باید دقیقاً با متغیر محیطی `ANDROID_SIGNING_CERT_SHA256` برابر باشد؛ نبودن fingerprint یا عدم تطابق آن build را رد می‌کند. collector ابتدا خروجی Release را با نام `-unverified.apk` نگه می‌دارد. فقط verifier پس از تطبیق fingerprint اجازه می‌دهد نام نهایی Production و checksum رسمی ساخته شوند.
 
-```properties
-storeFile=C:/Users/<you>/daftar-signing/daftar-release.jks
-storePassword=<رمز keystore>
-keyAlias=daftar
-keyPassword=<رمز keystore>
+artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شود. حتی در حالت market، موفقیت CI به معنی تأیید نهایی مارکت نیست: نصب و ارتقا روی دستگاه واقعی، کنترل نسخه و تکمیل صفحه فروشگاه هنوز لازم است. هیچ artifact به‌طور خودکار منتشر یا در GitHub Release قرار نمی‌گیرد.
+
+#### ۵. امضای محلی Release (اختیاری)
+
+برای ساخت نسخه Release روی کامپیوتر خودتان، فایل keystore را در مسیر ثابت پروفایل کاربر قرار دهید و رمزها و fingerprint مورد انتظار را در همان نشست تنظیم کنید؛ هیچ فایل properties حاوی رمز ساخته نمی‌شود. خروجی collector تا زمان اجرای verifier با نام `-unverified.apk` باقی می‌ماند و نباید توزیع شود. برای هر اجرای مستقل یک run ID یکتا انتخاب کنید؛ فایل‌ها در `android-release/<run-id>/` قرار می‌گیرند:
+
+```powershell
+$env:ANDROID_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
+$env:ANDROID_KEY_ALIAS = "daftarkar-upload"
+$env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
+$env:ANDROID_SIGNING_CERT_SHA256 = "<64-character SHA-256 fingerprint>"
+$env:DAFTAR_ANDROID_MODE = "market"
+$env:DAFTAR_ANDROID_RUN_ID = [guid]::NewGuid().ToString("N")
+
+npm run android:build
+npm run android:collect
+node scripts/verify-android-release.mjs
+
+Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE, Env:DAFTAR_ANDROID_RUN_ID
 ```
 
-### ساخت در GitHub Actions
-
-`.github/workflows/daftar-android.yml` با هر push روی شاخه‌های `feature/android-app` و `main` (یا اجرای دستی):
-
-1. typecheck، lint، تست‌های واحد، تست‌های مرورگر (E2E)، build وب و تست‌های Rust را اجرا می‌کند؛
-2. APK یکپارچه release و یک APK قابل‌اشکال‌زدایی می‌سازد؛
-3. شناسه بسته، نسخه، نام فارسی، حداقل اندروید، معماری‌ها، فهرست دقیق مجوزها (بدون اینترنت) و امضا را بررسی می‌کند؛
-4. APK را روی شبیه‌ساز اندروید نصب و اجرا می‌کند و تست‌های `android-e2e/` را اجرا می‌کند؛
-5. APK و فایل SHA-256 (artifact `daftar-android-apk`) و عکس‌های صفحه و لاگ‌های دستگاه (artifact `daftar-android-device-results`) را بارگذاری می‌کند.
-
-برای امضای واقعی در CI، secretهای بخش «امضای نسخه انتشار» را تنظیم کنید. بدون آن‌ها خروجی CI فقط یک نسخه آزمایشی است.
+برای اجرای محلی، فایل `daftarkar-upload.p12` را به مسیر ثابت مورد انتظار Gradle با نام `daftar-release.jks` کپی کنید؛ محتوا همچنان PKCS12 است. مسیر مقصد در ویندوز `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک `~/.android/daftar-release.jks` است. در لینوکس/مک پیش از build/collect/verify این متغیرها را در همان نشست export کنید: `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS=daftarkar-upload`، `ANDROID_KEY_PASSWORD`، `ANDROID_SIGNING_CERT_SHA256`، `DAFTAR_ANDROID_MODE=market` و `DAFTAR_ANDROID_RUN_ID` یکتا. مسیر آخرین پوشه `build-tools` را نیز به `PATH` اضافه کنید تا `aapt` پیدا شود. همان run ID باید در هر سه مرحله ثابت بماند؛ پس از پایان همه متغیرها را unset کنید. verifier ابزارهای SDK را مستقیماً از `ANDROID_HOME`/`ANDROID_SDK_ROOT` پیدا می‌کند و `apksigner.jar` را با Java اجرا می‌کند. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
 
 ### اجرای توسعه روی گوشی یا شبیه‌ساز
 
@@ -214,7 +240,7 @@ npm run android:dev
 | `npm test` | منطق برنامه، از جمله `src/services/__tests__/android.test.ts`: برنامه‌ریزی اعلان‌ها، هماهنگ‌سازی با سیستم، دکمه بازگشت، خروجی CSV |
 | `npm run test:e2e` | مرورگر: پروژه `mobile` صفحه‌های ۳۲۰ و ۳۶۰ پیکسلی، ناوبری پایین، RTL و فونت، محافظت از فرم نیمه‌کاره، کار آفلاین، ذخیره نشدن دوباره با دو بار لمس |
 | `npm run test:android` | روی شبیه‌ساز/گوشی متصل: اجرا، گردش‌کار مالی، ماندگاری پس از توقف اجباری/راه‌اندازی مجدد/به‌روزرسانی، آفلاین، دکمه بازگشت، اعلان‌ها، خروجی و بازیابی پشتیبان |
-| `bash android-e2e/release-smoke.sh <apk>` | نصب و اجرای APK نسخه release و بررسی مجوزها |
+| `bash android-e2e/release-smoke.sh <apk>` | نصب و اجرای APK نسخه release و بررسی مجوزها؛ مسیر باید خروجی همان اجرای فعلی باشد، مانند `android-release/<run-id>/Daftar-1.1.2-android.apk`، نه مسیر قدیمی و تخت |
 
 `npm run test:android` داده‌های برنامه را روی دستگاه متصل تغییر می‌دهد و فقط روی شبیه‌ساز اجرا می‌شود؛ برای گوشی واقعیِ آزمایشی باید `DAFTAR_ANDROID_E2E_ALLOW_PHYSICAL=1` را تنظیم کنید. هرگز آن را روی گوشی‌ای با داده‌های واقعی اجرا نکنید.
 

@@ -1,0 +1,158 @@
+name: Android market package
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build a test APK or a production-signed market APK
+        required: true
+        type: choice
+        options:
+          - test
+          - market
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-market-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android ${{ inputs.mode }} package
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.mode == 'market' && 'android-production-signing' || 'android-test' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: daftar
+    env:
+      DAFTAR_ANDROID_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - name: Reject production signing from untrusted refs
+        if: inputs.mode == 'market'
+        working-directory: ${{ github.workspace }}
+        env:
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Production signing is allowed only from the protected main branch."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "${ANDROID_HOME}/build-tools/37.0.0" >> "$GITHUB_PATH"
+
+      - name: Set up Rust Android targets
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          toolchain: stable
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Install locked JavaScript dependencies
+        run: npm ci
+
+      - name: Configure production signing key
+        if: inputs.mode == 'market'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_SIGNING_CERT_SHA256; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required production Environment secret: ${name}"
+              exit 1
+            fi
+          done
+          mkdir -p "$HOME/.android"
+          key_path="$HOME/.android/daftar-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          test -s "$key_path"
+          chmod 600 "$key_path"
+
+      - name: Verify release signing configuration
+        if: inputs.mode == 'market'
+        run: |
+          set -euo pipefail
+          test -s "$HOME/.android/daftar-release.jks"
+
+      - name: Build Android Debug test APK
+        if: inputs.mode == 'test'
+        run: npm run android:build -- --debug
+
+      - name: Build production-signed market APK
+        if: inputs.mode == 'market'
+        env:
+          DAFTAR_REQUIRE_RELEASE_SIGNING: 'true'
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
+        run: npm run android:build
+
+      - name: Collect Debug test APK and checksum
+        if: inputs.mode == 'test'
+        run: npm run android:collect -- --debug
+
+      - name: Collect production market APK and checksum
+        if: inputs.mode == 'market'
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
+        run: npm run android:collect
+
+      - name: Verify APK package, version and signature
+        env:
+          DAFTAR_ANDROID_MODE: ${{ inputs.mode }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
+        run: node scripts/verify-android-release.mjs
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daftar-android-${{ inputs.mode }}-${{ github.run_number }}
+          path: |
+            daftar/android-release/**/*.apk
+            daftar/android-release/**/*.sha256
+            daftar/android-release/**/.verified
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

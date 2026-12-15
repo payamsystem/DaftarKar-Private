@@ -14,15 +14,25 @@ val tauriProperties = Properties().apply {
     }
 }
 
-// Release signing key: read from keystore.properties next to this project (git-ignored, never committed).
-// See daftar/docs/ANDROID.md for how to create it.
-val keystoreProperties = Properties().apply {
-    val propFile = rootProject.file("keystore.properties")
-    if (propFile.exists()) {
-        propFile.inputStream().use { load(it) }
-    }
+// Production signing values are supplied through environment variables.
+// Do not persist passwords in keystore.properties or any other plaintext file.
+val signingValues = mapOf(
+    "storePassword" to System.getenv("ANDROID_KEYSTORE_PASSWORD"),
+    "keyAlias" to System.getenv("ANDROID_KEY_ALIAS"),
+    "keyPassword" to System.getenv("ANDROID_KEY_PASSWORD"),
+)
+val missingSigningProperties = signingValues.filterValues { it.isNullOrBlank() }.keys
+val releaseStoreFile = File(System.getProperty("user.home"), ".android/daftar-release.jks")
+val hasReleaseKey = missingSigningProperties.isEmpty() && releaseStoreFile.isFile
+
+val requireProductionSigning = System.getenv("DAFTAR_REQUIRE_RELEASE_SIGNING") == "true"
+
+if (requireProductionSigning && !hasReleaseKey) {
+    throw GradleException(
+        "Production Android release signing is required, but the keystore file or signing environment is missing/incomplete. " +
+            "Place the keystore at ~/.android/daftar-release.jks and configure ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
+    )
 }
-val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     compileSdk = 37
@@ -38,10 +48,10 @@ android {
     signingConfigs {
         if (hasReleaseKey) {
             create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = requireNotNull(releaseStoreFile)
+                storePassword = signingValues["storePassword"]
+                keyAlias = signingValues["keyAlias"]
+                keyPassword = signingValues["keyPassword"]
             }
         }
     }
@@ -59,10 +69,11 @@ android {
             }
         }
         getByName("release") {
-            // Without a release key (a local test build, CI without secrets) the APK is signed with the
-            // debug key so it can still be installed and tested. Such an APK must not be published: an
-            // update signed with a different key cannot be installed over it.
-            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            // A release variant is never debug-signed or debuggable.
+            isDebuggable = false
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                enable = true
             }
@@ -106,6 +117,19 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.4")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.0")
+}
+
+tasks.configureEach {
+    if (name.contains("Release", ignoreCase = true)) {
+        doFirst {
+            if (!hasReleaseKey) {
+                throw GradleException(
+                    "Release tasks require the fixed ~/.android/daftar-release.jks keystore and " +
+                        "ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD and the keystore file."
+                )
+            }
+        }
+    }
 }
 
 apply(from = file("tauri.build.gradle.kts"))
