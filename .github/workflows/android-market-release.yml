@@ -30,11 +30,13 @@ jobs:
       run:
         working-directory: daftar
     env:
+      DAFTAR_ANDROID_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
       ANDROID_HOME: /usr/local/lib/android/sdk
       NDK_VERSION: 27.2.12479018
     steps:
       - name: Reject production signing from untrusted refs
         if: inputs.mode == 'market'
+        working-directory: ${{ github.workspace }}
         env:
           GITHUB_REF: ${{ github.ref }}
         run: |
@@ -96,7 +98,7 @@ jobs:
           set -euo pipefail
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_SIGNING_CERT_SHA256; do
             if [[ -z "${!name}" ]]; then
-              echo "::error::Missing required repository secret: ${name}"
+              echo "::error::Missing required production Environment secret: ${name}"
               exit 1
             fi
           done
@@ -148,7 +150,7 @@ jobs:
         with:
           name: daftar-android-${{ inputs.mode }}-${{ github.run_number }}
           path: |
-            daftar/android-release/*.apk
-            daftar/android-release/*.sha256
+            daftar/android-release/**/*.apk
+            daftar/android-release/**/*.sha256
           if-no-files-found: error
           retention-days: 14
