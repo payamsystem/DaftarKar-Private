@@ -140,7 +140,7 @@ daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.sha256
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.android" | Out-Null
-keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -storetype PKCS12 -alias daftar -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DaftarKar, O=Payam System, C=IR"
+keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftarkar-upload.p12" -storetype PKCS12 -alias daftarkar-upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DaftarKar, O=Payam System, C=IR"
 ```
 
 `keytool` رمز را از خودتان می‌پرسد (چیزی در خط فرمان یا تاریخچه نمی‌ماند). یک رمز قوی و تصادفی از نرم‌افزار مدیریت رمز انتخاب کنید. در قالب PKCS12 رمز کلید همان رمز keystore است.
@@ -148,12 +148,12 @@ keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" 
 اثر انگشت گواهی را یادداشت کنید:
 
 ```powershell
-keytool -list -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -alias daftar | Select-String "SHA256"
+keytool -list -v -keystore "$env:USERPROFILE\.android\daftarkar-upload.p12" -alias daftarkar-upload | Select-String "SHA256"
 ```
 
 #### ۲. نگه‌داری امن
 
-- فایل `daftar-release.jks` و رمز آن را در **دست‌کم دو جای جدا** نگه دارید (مثلاً نرم‌افزار مدیریت رمز + یک حافظه خارجی رمزگذاری‌شده).
+- فایل ``daftarkar-upload.p12` و رمز آن را در **دست‌کم دو جای جدا** نگه دارید (مثلاً نرم‌افزار مدیریت رمز + یک حافظه خارجی رمزگذاری‌شده).
 - هرگز آن را در مخزن، پیام‌رسان، ایمیل یا issue نگذارید. الگوهای `*.jks` و `*.keystore` در `.gitignore` هستند؛ فایل کلید را اصلاً داخل پوشه پروژه نگذارید.
 
 #### ۳. تنظیم secretها در GitHub
@@ -161,7 +161,7 @@ keytool -list -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -alias
 متن base64 فایل کلید را در کلیپ‌بورد بگذارید (روی دیسک نوشته نمی‌شود):
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\daftar-release.jks")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\Downloads\daftarkar-upload.p12")) | Set-Clipboard
 ```
 
 در GitHub: **Settings ← Environments ← New environment**، محیط `android-production-signing` را بسازید؛ فقط شاخه `main` را برای deployment مجاز کنید و Required reviewers را فعال کنید. در صورت امکان Prevent self-review را هم روشن کنید. چهار secret کلید و `DAFTARKAR_ANDROID_PROD_CERT_SHA256` را به‌عنوان **Environment secrets** همین محیط ثبت کنید، نه Repository secrets. محیط `android-test` به secret نیاز ندارد. سپس این موارد را بسازید:
@@ -170,7 +170,7 @@ keytool -list -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -alias
 |---|---|
 | `DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64` | متن base64 بالا |
 | `DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD` | رمز keystore |
-| `DAFTARKAR_ANDROID_PROD_KEY_ALIAS` | `daftar` |
+| `DAFTARKAR_ANDROID_PROD_KEY_ALIAS` | `daftarkar-upload` |
 | `DAFTARKAR_ANDROID_PROD_KEY_PASSWORD` | همان رمز keystore (PKCS12) |
 | `DAFTARKAR_ANDROID_PROD_CERT_SHA256` | اثر انگشت SHA-256 گواهی از مرحله ۱؛ در مسیر market اجباری است |
 
@@ -193,7 +193,7 @@ artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شو�
 
 ```powershell
 $env:ANDROID_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
-$env:ANDROID_KEY_ALIAS = "daftar"
+$env:ANDROID_KEY_ALIAS = "daftarkar-upload"
 $env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
 $env:ANDROID_SIGNING_CERT_SHA256 = "<64-character SHA-256 fingerprint>"
 $env:DAFTAR_ANDROID_MODE = "market"
@@ -206,7 +206,7 @@ node scripts/verify-android-release.mjs
 Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE, Env:DAFTAR_ANDROID_RUN_ID
 ```
 
-در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک پیش از build/collect/verify این متغیرها را در همان نشست export کنید: `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS=daftar`، `ANDROID_KEY_PASSWORD`، `ANDROID_SIGNING_CERT_SHA256`، `DAFTAR_ANDROID_MODE=market` و `DAFTAR_ANDROID_RUN_ID` یکتا. همان run ID باید در هر سه مرحله ثابت بماند؛ پس از پایان همه متغیرها را unset کنید. verifier ابزارهای SDK را مستقیماً از `ANDROID_HOME`/`ANDROID_SDK_ROOT` پیدا می‌کند و `apksigner.jar` را با Java اجرا می‌کند. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
+در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftarkar-upload.p12` و در لینوکس/مک در `~/.android/daftarkar-upload.p12` باشد. در لینوکس/مک پیش از build/collect/verify این متغیرها را در همان نشست export کنید: `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS=daftarkar-upload`، `ANDROID_KEY_PASSWORD`، `ANDROID_SIGNING_CERT_SHA256`، `DAFTAR_ANDROID_MODE=market` و `DAFTAR_ANDROID_RUN_ID` یکتا. همان run ID باید در هر سه مرحله ثابت بماند؛ پس از پایان همه متغیرها را unset کنید. verifier ابزارهای SDK را مستقیماً از `ANDROID_HOME`/`ANDROID_SDK_ROOT` پیدا می‌کند و `apksigner.jar` را با Java اجرا می‌کند. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
 
 ### اجرای توسعه روی گوشی یا شبیه‌ساز
 
