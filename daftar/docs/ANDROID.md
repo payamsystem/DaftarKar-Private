@@ -122,7 +122,23 @@ node scripts/verify-android-release.mjs
 Remove-Item Env:DAFTAR_ANDROID_RUN_ID, Env:DAFTAR_ANDROID_MODE
 ```
 
-در لینوکس/مک همان دستورها را پس از `export DAFTAR_ANDROID_RUN_ID="$(node -p 'require("crypto").randomUUID()')"` و `export DAFTAR_ANDROID_MODE=test` اجرا کنید؛ مقدار run ID باید در collect و verify یکسان بماند. مسیر آخرین پوشه Build-Tools را نیز به `PATH` اضافه کنید تا `aapt` در verifier پیدا شود. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
+در لینوکس و macOS، از ریشه مخزن این بلوک را اجرا کنید؛ مسیرهای JDK، SDK و NDK را با مسیر نصب خودتان جایگزین کنید. همان run ID تا پایان collect و verify حفظ می‌شود:
+```bash
+cd daftar
+export JAVA_HOME="/path/to/jdk-17"
+export ANDROID_HOME="$HOME/Android/Sdk"
+export NDK_HOME="$ANDROID_HOME/ndk/<version>"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/<version>:$PATH"
+export DAFTAR_ANDROID_RUN_ID="$(node -p 'require("crypto").randomUUID()')"
+export DAFTAR_ANDROID_MODE=test
+npm ci
+npm run android:build -- --debug
+npm run android:collect -- --debug
+node scripts/verify-android-release.mjs
+unset DAFTAR_ANDROID_RUN_ID DAFTAR_ANDROID_MODE
+```
+
+هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد. اجرای build دیگری را در همان checkout تا پایان collect متوقف نگه دارید تا خروجی Gradle با APK اجرای جاری جابه‌جا نشود.
 
 ```
 daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.apk
@@ -164,7 +180,7 @@ keytool -list -v -keystore "$env:USERPROFILE\.android\daftarkar-upload.p12" -ali
 متن base64 فایل کلید را در کلیپ‌بورد بگذارید (روی دیسک نوشته نمی‌شود):
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\Downloads\daftarkar-upload.p12")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\daftarkar-upload.p12")) | Set-Clipboard
 ```
 
 در GitHub: **Settings ← Environments ← New environment**، محیط `android-production-signing` را بسازید؛ فقط شاخه `main` را برای deployment مجاز کنید و Required reviewers را فعال کنید. در صورت امکان Prevent self-review را هم روشن کنید. چهار secret کلید و `DAFTARKAR_ANDROID_PROD_CERT_SHA256` را به‌عنوان **Environment secrets** همین محیط ثبت کنید، نه Repository secrets. محیط `android-test` به secret نیاز ندارد. سپس این موارد را بسازید:
