@@ -114,7 +114,7 @@ npm run android:build -- --debug      # ساخت نسخه آزمایشی Debug
 npm run android:collect -- --debug    # کپی در android-release\ با نام مشخص -debug و SHA-256
 ```
 
-در لینوکس/مک همان دستورها با `export`. خروجی:
+در لینوکس/مک همان دستورها را با `export DAFTAR_ANDROID_RUN_ID="$(date +%s)-$"` اجرا کنید؛ مقدار باید در collect و verify یکسان بماند. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
 
 ```
 daftar/android-release/Daftar-1.1.2-android-debug.apk
@@ -135,7 +135,7 @@ daftar/android-release/Daftar-1.1.2-android-debug.sha256
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.android" | Out-Null
-keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -storetype PKCS12 -alias daftar -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Daftar, O=Daftar, C=IR"
+keytool -genkeypair -v -keystore "$env:USERPROFILE\.android\daftar-release.jks" -storetype PKCS12 -alias daftar -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=DaftarKar, O=Payam System, C=IR"
 ```
 
 `keytool` رمز را از خودتان می‌پرسد (چیزی در خط فرمان یا تاریخچه نمی‌ماند). یک رمز قوی و تصادفی از نرم‌افزار مدیریت رمز انتخاب کنید. در قالب PKCS12 رمز کلید همان رمز keystore است.
@@ -195,12 +195,13 @@ npm run android:build
 npm run android:collect
 $env:ANDROID_SIGNING_CERT_SHA256 = "<64-character SHA-256 fingerprint>"
 $env:DAFTAR_ANDROID_MODE = "market"
+$env:DAFTAR_ANDROID_RUN_ID = [guid]::NewGuid().ToString("N")
 node scripts/verify-android-release.mjs
 
-Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE
+Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE, Env:DAFTAR_ANDROID_RUN_ID
 ```
 
-در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک فقط سه متغیر رمز/alias را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
+در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک متغیرهای رمز/alias، `ANDROID_SIGNING_CERT_SHA256`، `DAFTAR_ANDROID_MODE=market` و یک `DAFTAR_ANDROID_RUN_ID` یکتا را در همان نشست export کنید؛ همان run ID را برای collect و verify نگه دارید و پس از پایان همه متغیرها را unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
 
 ### اجرای توسعه روی گوشی یا شبیه‌ساز
 
