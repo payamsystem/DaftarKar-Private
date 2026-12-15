@@ -3,8 +3,8 @@
 > - نام محصول DaftarKar و شناسه اندروید `ir.daftar.mobile` حفظ شده‌اند؛ هویت نمایشی/ناشر فنی برنامه Payam System است. این وضعیت فنی به معنی اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست؛ پیگیری حقوقی آن جداگانه توسط مالک انجام می‌شود.
 > - PR #46 (`fix/android-market-signing-protection`) هدف ادغام سخت‌سازی Android است و PR #44 را supersede می‌کند. PR #44 نباید جداگانه merge شود.
 > - تغییرات ثبت‌شده: Environment محافظت‌شده برای Production signing، محدودیت ref به `main`، پنج secret با prefix اختصاصی Payam System، fingerprint اجباری، خروجی مستقل برای هر اجرای build/verify، اجرای portable `apksigner.jar` و promotion مرحله‌ای APK/checksum.
-> - CodeRabbit روی نسخه اولیه چند finding معتبر عملکردی و مستندسازی داشت؛ اصلاحات اولیه اعمال شده‌اند، اما بازبینی جدید و gateهای head فعلی هنوز باید تکمیل شوند.
-> - آخرین Shared Validation موفق مربوط به head قبلی PR #46 است؛ head فعلی `70001527bcc055630d89dad9300cf009ee44f025` هنوز تأیید تازه و کامل ندارد.
+> - CodeRabbit چند finding معتبر درباره run ID ناامن، اجرای Java از JAVA_HOME و checksum منسوخ گزارش کرد؛ اصلاحات تکمیلی ثبت شده‌اند، اما بازبینی CodeRabbit و gateهای head جدید هنوز باید تکمیل شوند.
+> - Shared Validation روی head `ac76acb2dffd455eba072e7979b449c395387194` موفق شد؛ اصلاحات امنیتی تکمیلی اکنون روی شاخه هستند و باید روی head جدید دوباره اعتبارسنجی شوند.
 > - Keystore واقعی، fingerprint، Environment secrets و Required reviewers هنوز از سوی مالک ایجاد/تنظیم نشده‌اند. هیچ APK، artifact انتشار، نصب دستگاه واقعی یا ارسال فروشگاهی انجام نشده است.
 > - ساخت Keystore باید محلی و تحت کنترل مالک انجام شود؛ هیچ کلید خصوصی یا رمز در GitHub repository قرار نمی‌گیرد. اطلاعات subject پیشنهادی گواهی: `CN=DaftarKar, O=Payam System, C=IR`.
 >
