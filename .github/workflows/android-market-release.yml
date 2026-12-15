@@ -154,4 +154,5 @@ jobs:
             daftar/android-release/**/*.sha256
             daftar/android-release/**/.verified
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
