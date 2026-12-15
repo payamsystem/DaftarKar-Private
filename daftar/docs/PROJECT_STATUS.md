@@ -1,25 +1,14 @@
-> **به‌روزرسانی زنده — 2026-12-15، اصلاح مرز امنیتی امضای Android (در انتظار CI):**
+> **وضعیت زنده — 2026-12-15، آماده‌سازی هویت انتشار Payam System:**
 >
-> - PR #44 همچنان باز است. بازبینی CodeRabbit یک ریسک Major درباره دسترسی کد ref انتخاب‌شده به کلید دائمی امضا شناسایی کرد؛ بنابراین PR #44 تا تکمیل اصلاحات و بازبینی مجدد Merge نمی‌شود.
-> - شاخه `fix/android-market-signing-protection` به‌صورت stacked بر پایه شاخه PR #44 ساخته شده است؛ تغییرات آن هنوز در main نیست.
-> - market workflow از GitHub Environment `android-production-signing` استفاده می‌کند و پیش از اجرای build، ref را به `refs/heads/main` محدود می‌کند. تست Debug از محیط جداگانه `android-test` استفاده می‌کند.
-> - fingerprint گواهی برای market اجباری است. collector خروجی Release را `-unverified.apk` نام‌گذاری می‌کند؛ verifier فقط پس از تطبیق SHA-256 گواهی آن را به نام Production تبدیل و checksum را بازتولید می‌کند.
-> - اقدام دستی مالک: در GitHub Settings یک Environment با نام `android-production-signing` بسازد، deployment branch را فقط main قرار دهد، Required reviewers (و در صورت امکان Prevent self-review) را فعال کند و پنج secret را فقط در همان Environment ذخیره کند. وضعیت واقعی این تنظیمات و secretها از API سورس مخزن قابل مشاهده نیست.
-> - هنوز build APK، نصب/ارتقا روی دستگاه واقعی و ارسال به بازار انجام نشده است. هیچ پلتفرم دیگری build نشده است.
+> - نام محصول DaftarKar و شناسه اندروید `ir.daftar.mobile` حفظ شده‌اند؛ هویت نمایشی/ناشر فنی برنامه Payam System است. این وضعیت فنی به معنی اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست؛ پیگیری حقوقی آن جداگانه توسط مالک انجام می‌شود.
+> - PR #46 (`fix/android-market-signing-protection`) هدف ادغام سخت‌سازی Android است و PR #44 را supersede می‌کند. PR #44 نباید جداگانه merge شود.
+> - تغییرات ثبت‌شده: Environment محافظت‌شده برای Production signing، محدودیت ref به `main`، پنج secret با prefix اختصاصی Payam System، fingerprint اجباری، خروجی مستقل برای هر اجرای build/verify، اجرای portable `apksigner.jar` و promotion مرحله‌ای APK/checksum.
+> - CodeRabbit روی نسخه اولیه چند finding معتبر عملکردی و مستندسازی داشت؛ اصلاحات اولیه اعمال شده‌اند، اما بازبینی جدید و gateهای head فعلی هنوز باید تکمیل شوند.
+> - آخرین Shared Validation موفق مربوط به head قبلی PR #46 است؛ head فعلی `70001527bcc055630d89dad9300cf009ee44f025` هنوز تأیید تازه و کامل ندارد.
+> - Keystore واقعی، fingerprint، Environment secrets و Required reviewers هنوز از سوی مالک ایجاد/تنظیم نشده‌اند. هیچ APK، artifact انتشار، نصب دستگاه واقعی یا ارسال فروشگاهی انجام نشده است.
+> - ساخت Keystore باید محلی و تحت کنترل مالک انجام شود؛ هیچ کلید خصوصی یا رمز در GitHub repository قرار نمی‌گیرد. اطلاعات subject پیشنهادی گواهی: `CN=DaftarKar, O=Payam System, C=IR`.
 >
-> **به‌روزرسانی زنده — 2026-12-14، وضعیت پس از Merge سیاست حریم خصوصی و آماده‌سازی Android:**
->
-> - HEAD شاخه `main`: `7c29ed2811de02676bb53a5a92d9b4aab9d7ac23`. PR #45 ادغام شده است؛ Shared Validation پس از Merge در Run #49251960866 و CodeQL در Run #49251959258 هر دو موفق شدند.
-> - صفحه عمومی فارسی حریم خصوصی در `site/privacy/index.html` و پیوندهای آن در برنامه و صفحه دریافت‌ها قرار دارند. صفحه هنوز روی سایت Live تأیید نشده؛ بارگذاری `site/privacy/` در ریشه cPanel و بررسی HTTPS باقی است.
-> - PR #44 در شاخه `fix/android-market-signing-guard` باز است و هنوز Merge نشده؛ SonarQubeCloud همچنان C Security Rating گزارش می‌کند. تا مشاهده و رفع finding دقیق، ادغام متوقف می‌ماند.
-> - در شاخه PR #44، Release فقط با کلید production ساخته می‌شود؛ taskهای Release بدون کلید معتبر متوقف می‌شوند و Release debuggable نیست. تست داخلی از variant واقعی Debug با نام `-debug.apk` استفاده می‌کند.
-> - رمزهای امضا فقط از environment خوانده می‌شوند؛ فایل کلید در مسیر ثابت `~/.android/daftar-release.jks` خارج از مخزن است. Workflow دستی Android دو حالت test/market دارد و شناسه، نسخه، versionCode تولیدشده، امضای APK و SHA-256 گواهی را بررسی می‌کند.
-> - هیچ کلید یا رمزی در مخزن قرار نگرفته است. وضعیت secretهای مخزن از اینجا قابل مشاهده نیست؛ حالت market تا تنظیم و پشتیبان‌گیری امن کلید قابل اجرا نیست.
-> - ساخت واقعی APK و نصب/ارتقا روی دستگاه Android هنوز انجام نشده است. آماده‌شدن workflow به معنی تأیید نهایی بازار یا مایکت نیست.
-> - هیچ build برای Windows، Linux، Web، macOS یا iOS در این مرحله اجرا نشده است.
->
-> گزارش‌ها: `daftar/docs/IRAN_MARKET_RELEASE_READINESS_2026-12-14.md`، `daftar/docs/ANDROID_MARKET_SIGNING_HARDENING_2026-12-14.md` و `daftar/docs/PUBLIC_PRIVACY_POLICY_2026-12-14.md`.
->
+
 # وضعیت واقعی پروژه DaftarKar
 
 
