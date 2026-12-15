@@ -178,7 +178,7 @@ Workflow مستقل `.github/workflows/android-market-release.yml` فقط با �
 - **test:** با variant واقعی Debug و بدون secret ساخت APK آزمایشی را می‌سازد. خروجی باید پسوند `-debug.apk` داشته باشد و فقط برای نصب و بررسی داخلی است.
 - **market:** فقط روی `main` اجرا می‌شود و از محیط محافظت‌شده `android-production-signing` استفاده می‌کند؛ تأیید Required reviewers پیش از اجرای job لازم است. پنج secret شامل fingerprint اجباری‌اند. فایل کلید موقتاً در runner ساخته می‌شود و رمز/alias فقط از environment به Gradle می‌رسند؛ مقادیر حساس در فایل properties نوشته نمی‌شوند. با متغیر `DAFTAR_REQUIRE_RELEASE_SIGNING=true` ساخت fail-closed می‌شود. نبودن فایل کلید، ناقص بودن تنظیمات یا اشتباه بودن رمز/alias باعث توقف build می‌شود.
 
-هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode مطابق مقدار تولیدشده در `tauri.properties` و بزرگ‌تر از مقدار fallback، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اثر انگشت گواهی باید دقیقاً با `DAFTARKAR_ANDROID_PROD_CERT_SHA256` برابر باشد؛ نبودن fingerprint یا عدم تطابق آن build را رد می‌کند. collector ابتدا خروجی Release را با نام `-unverified.apk` نگه می‌دارد. فقط verifier پس از تطبیق fingerprint اجازه می‌دهد نام نهایی Production و checksum رسمی ساخته شوند.
+هر دو حالت فقط Android را build می‌کنند؛ workflow، پلتفرم‌های دیگر یا ارسال خودکار به بازار/مایکت را اجرا نمی‌کند. پس از ساخت، CI شناسه بسته `ir.daftar.mobile`، نسخه `1.1.2`، versionCode مطابق مقدار تولیدشده در `tauri.properties` و بزرگ‌تر از مقدار fallback، اعتبار امضای APK و SHA-256 گواهی را بررسی می‌کند. اثر انگشت گواهی باید دقیقاً با متغیر محیطی `ANDROID_SIGNING_CERT_SHA256` برابر باشد؛ نبودن fingerprint یا عدم تطابق آن build را رد می‌کند. collector ابتدا خروجی Release را با نام `-unverified.apk` نگه می‌دارد. فقط verifier پس از تطبیق fingerprint اجازه می‌دهد نام نهایی Production و checksum رسمی ساخته شوند.
 
 artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شود. حتی در حالت market، موفقیت CI به معنی تأیید نهایی مارکت نیست: نصب و ارتقا روی دستگاه واقعی، کنترل نسخه و تکمیل صفحه فروشگاه هنوز لازم است. هیچ artifact به‌طور خودکار منتشر یا در GitHub Release قرار نمی‌گیرد.
 
@@ -187,17 +187,17 @@ artifact فقط برای ۱۴ روز در Actions نگه داشته می‌شو�
 برای ساخت نسخه Release روی کامپیوتر خودتان، فایل keystore را در مسیر ثابت پروفایل کاربر قرار دهید و رمزها و fingerprint مورد انتظار را در همان نشست تنظیم کنید؛ هیچ فایل properties حاوی رمز ساخته نمی‌شود. خروجی collector تا زمان اجرای verifier با نام `-unverified.apk` باقی می‌ماند و نباید توزیع شود:
 
 ```powershell
-$env:DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
-$env:DAFTARKAR_ANDROID_PROD_KEY_ALIAS = "daftar"
-$env:DAFTARKAR_ANDROID_PROD_KEY_PASSWORD = $env:DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD
+$env:ANDROID_KEYSTORE_PASSWORD = Read-Host "رمز keystore"
+$env:ANDROID_KEY_ALIAS = "daftar"
+$env:ANDROID_KEY_PASSWORD = $env:ANDROID_KEYSTORE_PASSWORD
 
 npm run android:build
 npm run android:collect
-$env:DAFTARKAR_ANDROID_PROD_CERT_SHA256 = "<64-character SHA-256 fingerprint>"
+$env:ANDROID_SIGNING_CERT_SHA256 = "<64-character SHA-256 fingerprint>"
 $env:DAFTAR_ANDROID_MODE = "market"
 node scripts/verify-android-release.mjs
 
-Remove-Item Env:DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD, Env:DAFTARKAR_ANDROID_PROD_KEY_ALIAS, Env:DAFTARKAR_ANDROID_PROD_KEY_PASSWORD, Env:DAFTARKAR_ANDROID_PROD_CERT_SHA256, Env:DAFTAR_ANDROID_MODE
+Remove-Item Env:ANDROID_KEYSTORE_PASSWORD, Env:ANDROID_KEY_ALIAS, Env:ANDROID_KEY_PASSWORD, Env:ANDROID_SIGNING_CERT_SHA256, Env:DAFTAR_ANDROID_MODE
 ```
 
 در ویندوز فایل باید در مسیر `%USERPROFILE%\.android\daftar-release.jks` و در لینوکس/مک در `~/.android/daftar-release.jks` باشد. در لینوکس/مک فقط سه متغیر رمز/alias را در نشست جاری export کنید و پس از ساخت unset کنید. مقادیر رمز را در دستورهای ثبت‌شونده در shell history ننویسید. فایل keystore باید بیرون از مخزن و در چند محل امن پشتیبان‌گیری شود.
