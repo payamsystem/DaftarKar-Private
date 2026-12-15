@@ -2,9 +2,9 @@
 >
 > - هویت نمایشی و ناشر فنی محصول: **DaftarKar / Payam System**؛ نام محصول و شناسه بسته فعلی `ir.daftar.mobile` حفظ می‌شوند. این یادداشت فنی به‌تنهایی ادعای انتقال یا اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست.
 > - PR #46 در شاخه `fix/android-market-signing-protection` هدف تجمیعی فعلی است و PR #44 را supersede می‌کند؛ PR #44 نباید جداگانه merge شود.
-> - PR #46 شامل محافظت Environment، محدودیت اجرای market به `main`، الزام پنج Environment secret، fingerprint اجباری، جداسازی خروجی هر run، و verifier قابل اجرا روی Windows/Linux/macOS است.
-> - CodeRabbit در بازبینی اولیه چند finding عملکردی/مستندسازی گزارش کرد؛ اصلاحات اولیه در حال ثبت است و PR تا بازبینی مجدد و سبز شدن تمام gateهای لازم merge نمی‌شود.
-> - Shared Validation روی یک head قبلی PR #46 موفق بوده؛ برای head فعلی `70001527bcc055630d89dad9300cf009ee44f025` هنوز نتیجه نهایی تازه ثبت نشده است.
+> - PR #46 شامل محافظت Environment، محدودیت اجرای market به `main`، الزام پنج Environment secret، fingerprint اجباری، جداسازی ایمن خروجی هر run، و verifier قابل اجرا روی Windows/Linux/macOS است.
+> - CodeRabbit چند finding معتبر درباره run ID ناامن، انتخاب Java از JAVA_HOME و checksum منسوخ گزارش کرد؛ اصلاحات تکمیلی روی شاخه ثبت شده‌اند و PR تا بازبینی مجدد و سبز شدن تمام gateهای لازم merge نمی‌شود.
+> - Shared Validation روی head `ac76acb2dffd455eba072e7979b449c395387194` موفق شده است؛ پس از اصلاحات امنیتی تکمیلی، CI و CodeRabbit باید روی head جدید دوباره بررسی شوند.
 > - هنوز Keystore واقعی ساخته نشده، Environment/secretها از سوی مالک تنظیم نشده‌اند، APK تولید یا روی دستگاه نصب نشده و ارسال به بازار/مایکت انجام نشده است.
 > - ساخت Keystore خصوصی باید روی دستگاه تحت کنترل مالک انجام شود؛ فایل و رمز آن هرگز وارد مخزن نمی‌شوند. Subject گواهی پیشنهادی `CN=DaftarKar, O=Payam System, C=IR` است.
 >
