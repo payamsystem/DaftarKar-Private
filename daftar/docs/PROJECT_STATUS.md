@@ -1,7 +1,7 @@
 > **وضعیت زنده — 2026-12-15، آماده‌سازی هویت انتشار Payam System:**
 >
 > - نام محصول DaftarKar و شناسه اندروید `ir.daftar.mobile` حفظ شده‌اند؛ هویت نمایشی/ناشر فنی برنامه Payam System است. این وضعیت فنی به معنی اثبات حقوقی مالکیت نسخه قدیمی مایکت نیست؛ پیگیری حقوقی آن جداگانه توسط مالک انجام می‌شود.
-> - PR #46 (`fix/android-market-signing-protection`) هدف ادغام سخت‌سازی Android است و PR #44 را supersede می‌کند. PR #44 نباید جداگانه merge شود.
+> - PR #46 (`fix/android-market-signing-protection`) هدف ادغام سخت‌سازی Android است و PR #46 را supersede می‌کند. PR #46 نباید جداگانه merge شود.
 > - تغییرات ثبت‌شده: Environment محافظت‌شده برای Production signing، محدودیت ref به `main`، پنج secret با prefix اختصاصی Payam System، fingerprint اجباری، خروجی مستقل برای هر اجرای build/verify، اجرای portable `apksigner.jar` و promotion مرحله‌ای APK/checksum.
 > - CodeRabbit چند finding معتبر درباره run ID ناامن، اجرای Java از JAVA_HOME و checksum منسوخ گزارش کرد؛ اصلاحات تکمیلی ثبت شده‌اند، اما بازبینی CodeRabbit و gateهای head جدید هنوز باید تکمیل شوند.
 > - Shared Validation روی head `ac76acb2dffd455eba072e7979b449c395387194` موفق شد؛ اصلاحات امنیتی تکمیلی اکنون روی شاخه هستند و باید روی head جدید دوباره اعتبارسنجی شوند.
