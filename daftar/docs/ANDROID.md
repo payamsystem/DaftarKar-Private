@@ -110,15 +110,19 @@ npm ci
 $env:JAVA_HOME    = "C:\path\to\jdk-17"
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:NDK_HOME     = "$env:ANDROID_HOME\ndk\<version>"
-npm run android:build -- --debug      # ساخت نسخه آزمایشی Debug
-npm run android:collect -- --debug    # کپی در android-release\ با نام مشخص -debug و SHA-256
+$env:DAFTAR_ANDROID_RUN_ID = [guid]::NewGuid().ToString("N")
+$env:DAFTAR_ANDROID_MODE = "test"
+npm run android:build -- --debug
+npm run android:collect -- --debug
+node scripts/verify-android-release.mjs
+Remove-Item Env:DAFTAR_ANDROID_RUN_ID, Env:DAFTAR_ANDROID_MODE
 ```
 
-در لینوکس/مک همان دستورها را با `export DAFTAR_ANDROID_RUN_ID="$(date +%s)-$"` اجرا کنید؛ مقدار باید در collect و verify یکسان بماند. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
+در لینوکس/مک همان دستورها را پس از `export DAFTAR_ANDROID_RUN_ID="$(date +%s)-$"` و `export DAFTAR_ANDROID_MODE=test` اجرا کنید؛ مقدار run ID باید در collect و verify یکسان بماند. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
 
 ```
-daftar/android-release/Daftar-1.1.2-android-debug.apk
-daftar/android-release/Daftar-1.1.2-android-debug.sha256
+daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.apk
+daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.sha256
 ```
 
 پوشه `android-release/` در git ثبت نمی‌شود.
