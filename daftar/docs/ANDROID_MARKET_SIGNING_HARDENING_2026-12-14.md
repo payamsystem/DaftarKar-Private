@@ -27,7 +27,7 @@ Security follow-up branch: `fix/android-market-signing-protection`; PR #46 targe
 - A new manual-only workflow, `.github/workflows/android-market-release.yml`, provides:
   - `test`: a clearly marked Debug APK (`-debug.apk`);
   - `market`: requires all four Android signing secrets and production signing;
-  - checks for application ID `ir.daftar.mobile`, version `1.1.2`, documented versionCode baseline `1001002`, APK signature validity, and mandatory pinned certificate SHA-256;
+  - checks for application ID `ir.daftar.mobile`, configured version, exact APK-to-generated-Gradle versionCode agreement (the verifier currently rejects only values `<= 1`; it does not enforce the historical `1001002` baseline), APK signature validity, and mandatory pinned certificate SHA-256;
   - temporary Actions artifact retention for 14 days.
 - No secret, keystore, or password is committed.
 - The workflow input is no longer interpolated into shell source; it is passed through `BUILD_MODE` and read as a shell variable, following GitHub's documented mitigation for script injection.
@@ -47,6 +47,8 @@ The signing key must be generated and backed up by the project owner. Store all 
 ## Validation boundary
 
 The branch CI must validate the code and workflow. A successful CI run proves that the configured build and static checks passed; it does not prove installation, upgrade compatibility, marketplace acceptance, or successful operation on a physical phone.
+
+The verifier locates `aapt` and `apksigner.jar` from `ANDROID_HOME`/`ANDROID_SDK_ROOT` and invokes the signer through Java, including on Windows. The collector and verifier require the same unique `DAFTAR_ANDROID_RUN_ID`; this isolates concurrent/local runs and prevents one run from promoting another run's APK.
 
 Next acceptance steps after merge:
 
@@ -70,7 +72,7 @@ Next acceptance steps after merge:
 - Production signing is rejected unless the workflow ref is exactly `refs/heads/main`. Configure the production environment deployment branch rule to `main` and require reviewer approval before the job starts.
 - Move the five signing values to environment secrets. Do not retain duplicate repository-level production secrets.
 - `DAFTARKAR_ANDROID_PROD_CERT_SHA256` is mandatory. A valid APK signature alone is not proof of the intended publisher key.
-- The collector cannot assign a production filename. It emits `-unverified.apk`; after exact signer fingerprint match, the verifier renames it and regenerates the production checksum.
+- The collector cannot assign a production filename. It emits `-unverified.apk` inside a unique run-owned output directory; after exact signer fingerprint match, the verifier stages the APK/checksum pair and writes a completion marker only after both final files are in place.
 - Context7 documentation used: GitHub Actions protected environments/required reviewers and Android `apksigner verify --print-certs`.
 
 
