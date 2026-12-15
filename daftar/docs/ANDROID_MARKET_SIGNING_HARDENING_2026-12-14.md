@@ -27,7 +27,7 @@ Security follow-up branch: `fix/android-market-signing-protection`; PR #46 targe
 - A new manual-only workflow, `.github/workflows/android-market-release.yml`, provides:
   - `test`: a clearly marked Debug APK (`-debug.apk`);
   - `market`: requires all four Android signing secrets and production signing;
-  - checks for application ID `ir.daftar.mobile`, configured version, exact APK-to-generated-Gradle versionCode agreement (the verifier rejects invalid/fallback values `<= 1` and compares the APK versionCode exactly with the generated `tauri.properties` value; it does not enforce a fixed historical `1001002` baseline), APK signature validity, and mandatory pinned certificate SHA-256;
+  - checks for application ID `ir.daftar.mobile`, configured version, exact APK-to-generated-Gradle versionCode agreement (the verifier rejects invalid/fallback values `<= 1` and compares the APK versionCode exactly with the generated `tauri.properties` value; it does not enforce a fixed historical `the generated versionCode is required to be a safe integer greater than 1 and must match the generated APK metadata` baseline), APK signature validity, and mandatory pinned certificate SHA-256;
   - temporary Actions artifact retention for 14 days.
 - No secret, keystore, or password is committed.
 - The workflow input is no longer interpolated into shell source; it is passed through `BUILD_MODE` and read as a shell variable, following GitHub's documented mitigation for script injection.
