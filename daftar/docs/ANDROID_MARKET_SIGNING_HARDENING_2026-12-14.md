@@ -7,7 +7,7 @@ This change prepares an isolated Android package path for the first Iranian mark
 Base branch at start: `main`  
 Base commit: `86a7a5471f6c94a6b9ce7a6494acb52ed3e83c7e`  
 Original PR branch: `fix/android-market-signing-guard`  
-Security follow-up branch: `fix/android-market-signing-protection` (stacked on PR #44)
+Security follow-up branch: `fix/android-market-signing-protection`; PR #46 targets `main` and supersedes PR #44
 
 ## Findings corrected
 
@@ -72,3 +72,6 @@ Next acceptance steps after merge:
 - `ANDROID_SIGNING_CERT_SHA256` is mandatory. A valid APK signature alone is not proof of the intended publisher key.
 - The collector cannot assign a production filename. It emits `-unverified.apk`; after exact signer fingerprint match, the verifier renames it and regenerates the production checksum.
 - Context7 documentation used: GitHub Actions protected environments/required reviewers and Android `apksigner verify --print-certs`.
+
+
+PR #46 is the consolidated review target against `main`; the former PR #44 is superseded and should not be merged separately. This documentation commit also refreshes the PR event so the main-target validation workflow evaluates the consolidated change set.
