@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { basename, join } from 'node:path';
 
 function fail(message) {
@@ -34,8 +35,8 @@ const apk = join(apkDir, apks[0]);
 if (mode === 'test' && !apk.endsWith('-debug.apk')) {
   fail('Test mode must produce a clearly marked Debug APK.');
 }
-if (mode === 'market' && (apk.endsWith('-debug.apk') || apk.endsWith('-test-signed.apk'))) {
-  fail('A Debug/test APK cannot be published.');
+if (mode === 'market' && !apk.endsWith('-unverified.apk')) {
+  fail('Market mode must validate an explicitly unverified Release APK before assigning a production filename.');
 }
 
 let metadata;
@@ -72,9 +73,21 @@ if (!certificateDigest) fail('APK signing certificate SHA-256 digest is missing.
 
 if (mode === 'market') {
   const expectedDigest = (process.env.ANDROID_SIGNING_CERT_SHA256 ?? '').replace(/[\s:]/g, '').toUpperCase();
-  if (expectedDigest && certificateDigest !== expectedDigest) {
+  if (!/^[0-9A-F]{64}$/.test(expectedDigest)) {
+    fail('ANDROID_SIGNING_CERT_SHA256 is required for market mode and must be a 64-character SHA-256 fingerprint.');
+  }
+  if (certificateDigest !== expectedDigest) {
     fail('APK signing certificate fingerprint does not match ANDROID_SIGNING_CERT_SHA256.');
   }
+  const finalName = 'Daftar-' + expectedVersion + '-android.apk';
+  const finalPath = join(apkDir, finalName);
+  if (readdirSync(apkDir).includes(finalName)) fail('A production-named APK already exists; clean the output directory before verification.');
+  const unverifiedChecksum = join(apkDir, basename(apk).replace(/\.apk$/, '.sha256'));
+  renameSync(apk, finalPath);
+  if (readdirSync(apkDir).includes(basename(unverifiedChecksum))) rmSync(unverifiedChecksum);
+  const finalDigest = createHash('sha256').update(readFileSync(finalPath)).digest('hex');
+  writeFileSync(join(apkDir, finalName.replace(/\.apk$/, '.sha256')), finalDigest + '  ' + finalName + '\n');
+  process.env.DAFTAR_VERIFIED_APK_NAME = finalName;
 }
 
 const safePackageName = String(packageName).replace(/[\r\n]/g, ' ');
@@ -82,7 +95,7 @@ const safeVersionName = String(versionName).replace(/[\r\n]/g, ' ');
 const summary = [
   '## Android package verification',
   '- Mode: ' + mode,
-  '- APK: ' + basename(apk),
+  '- APK: ' + (process.env.DAFTAR_VERIFIED_APK_NAME ?? basename(apk)),
   '- Application ID: ' + safePackageName,
   '- Version: ' + safeVersionName,
   '- versionCode: ' + versionCode,
