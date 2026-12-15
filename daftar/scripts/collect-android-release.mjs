@@ -67,9 +67,19 @@ if (!runId || runId === '.' || runId === '..' || !/^[A-Za-z0-9._-]{1,100}$/.test
   console.error('DAFTAR_ANDROID_RUN_ID must be set to a unique, filesystem-safe value for this collect/verify run.');
   process.exit(1);
 }
-const outDir = join(root, 'android-release', runId);
-rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
+const canonicalRunId = runId.toLowerCase();
+const releaseRoot = join(root, 'android-release');
+mkdirSync(releaseRoot, { recursive: true });
+const outDir = join(releaseRoot, canonicalRunId);
+try {
+  mkdirSync(outDir);
+} catch (error) {
+  if (error.code === 'EEXIST') {
+    console.error('This Android run ID already has an output directory. Use a new unique DAFTAR_ANDROID_RUN_ID; existing files were not changed.');
+    process.exit(1);
+  }
+  throw error;
+}
 const target = join(outDir, name);
 copyFileSync(source, target);
 const sha256 = createHash('sha256').update(readFileSync(target)).digest('hex');
