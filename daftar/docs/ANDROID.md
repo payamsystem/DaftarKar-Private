@@ -119,7 +119,7 @@ node scripts/verify-android-release.mjs
 Remove-Item Env:DAFTAR_ANDROID_RUN_ID, Env:DAFTAR_ANDROID_MODE
 ```
 
-در لینوکس/مک همان دستورها را پس از `export DAFTAR_ANDROID_RUN_ID="$(date +%s)-$"` و `export DAFTAR_ANDROID_MODE=test` اجرا کنید؛ مقدار run ID باید در collect و verify یکسان بماند. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
+در لینوکس/مک همان دستورها را پس از `export DAFTAR_ANDROID_RUN_ID="$(node -p 'require("crypto").randomUUID()')"` و `export DAFTAR_ANDROID_MODE=test` اجرا کنید؛ مقدار run ID باید در collect و verify یکسان بماند. هر اجرا پوشه مستقل خودش را در `android-release/<run-id>/` دارد و خروجی اجرای قبلی را بازنویسی نمی‌کند.
 
 ```
 daftar/android-release/<run-id>/Daftar-1.1.2-android-debug.apk
