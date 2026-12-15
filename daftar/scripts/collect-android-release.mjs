@@ -5,7 +5,7 @@
  *   node scripts/collect-android-release.mjs --debug    debug profile
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -62,7 +62,13 @@ if (profile === 'release' && !signing.configured) {
 }
 const suffix = profile === 'debug' ? '-debug' : '-unverified';
 const name = 'Daftar-' + version + '-android' + suffix + '.apk';
-const outDir = join(root, 'android-release');
+const runId = process.env.DAFTAR_ANDROID_RUN_ID;
+if (!runId || !/^[A-Za-z0-9._-]{1,100}$/.test(runId)) {
+  console.error('DAFTAR_ANDROID_RUN_ID must be set to a unique, filesystem-safe value for this collect/verify run.');
+  process.exit(1);
+}
+const outDir = join(root, 'android-release', runId);
+rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 const target = join(outDir, name);
 copyFileSync(source, target);
