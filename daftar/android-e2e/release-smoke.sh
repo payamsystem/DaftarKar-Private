@@ -3,10 +3,18 @@
 # the app (a release build does not expose its WebView to DevTools): it installs, starts, shows the
 # dashboard, does not crash, is not debuggable and does not hold the INTERNET permission.
 #
-#   bash android-e2e/release-smoke.sh android-release/Daftar-1.1.0-android.apk
+#   bash android-e2e/release-smoke.sh android-release/<run-id>/Daftar-1.1.2-android.apk
 set -euo pipefail
 
 APK="${1:?usage: release-smoke.sh <apk>}"
+if [ ! -s "$APK" ]; then
+  echo "::error::APK does not exist or is empty: $APK"
+  exit 1
+fi
+if [ ! -f "$(dirname "$APK")/.verified" ]; then
+  echo "::error::APK run directory has no .verified marker; refusing to modify the connected device."
+  exit 1
+fi
 PKG="${DAFTAR_ANDROID_PACKAGE:-ir.daftar.mobile}"
 OUT="$(dirname "$0")/results"
 mkdir -p "$OUT"
