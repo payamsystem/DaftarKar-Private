@@ -40,7 +40,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Install cargo-license
-        run: cargo install cargo-license --locked
+        run: cargo install cargo-license --version 0.7.0 --locked
 
       - name: Generate Rust dependency license inventory
         working-directory: daftar/src-tauri
