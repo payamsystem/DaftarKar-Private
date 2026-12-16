@@ -1,3 +1,11 @@
+> **وضعیت زنده — 2026-12-16، آماده‌سازی SBOM:**
+>
+> - Workflow مستقل `.github/workflows/sbom.yml` اضافه شد تا بدون build پلتفرمی، SBOM را از lockfileها و manifestهای npm، Cargo و فایل‌های قابل‌شناسایی پروژه در قالب‌های SPDX JSON و CycloneDX JSON تولید کند.
+> - دامنه شناسایی‌شده شامل `daftar/package-lock.json`، `daftar/src-tauri/Cargo.lock`، `Cargo.toml` و Gradle Android است.
+> - افزودن workflow و ثبت دامنه در `THIRD_PARTY_NOTICES.md` انجام شده؛ هنوز اجرای موفق و بازبینی محتوای SBOM تأیید نشده است. ممیزی مجوز دارایی‌ها/فونت‌ها و تطبیق مجوزهای platform-specific نیز باز است.
+> - اجرای workflow پس از commit تغییرات آغاز می‌شود؛ نتیجه و artifact باید جداگانه بررسی شوند.
+>
+
 > **وضعیت زنده — 2026-12-16، انتشار سیاست حریم خصوصی:**
 >
 > - مالک پروژه تأیید کرد صفحه عمومی سیاست حریم خصوصی در `https://psqh.ir/privacy/` باز می‌شود و متن فارسی را درست نمایش می‌دهد.
