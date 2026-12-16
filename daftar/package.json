@@ -79,5 +79,6 @@
     "workbox-build": {
       "glob": "14.0.6"
     }
-  }
+  },
+  "license": "AGPL-3.0-or-later"
 }
