@@ -1,3 +1,13 @@
+## تأیید CI پس از ادغام PR #50 — 2026-12-17
+
+- **SBOM:** موفق — تولید SPDX، CycloneDX و گزارش مجوزهای Rust تکمیل شد.
+- **Shared Validation:** موفق — Classify changes و Shared code validation هر دو موفق شدند.
+- **Push on main / CodeQL:** موفق — تحلیل JavaScript/TypeScript، Rust و GitHub Actions همگی موفق شدند.
+- هر سه اجرای پس از ادغام روی commit `e04ddc0e7d05ae817c7db436c68f57013c156244` وضعیت نهایی `completed / success` دارند.
+- این سبزشدن CI به معنی کامل‌شدن ممیزی حقوقی مجوزها یا رفع Quality Gate رتبه امنیتی C در SonarCloud نیست؛ آن موارد همچنان باز هستند.
+
+---
+
 ## وضعیت SBOM و فهرست مجوزهای Rust — 2026-12-17
 
 - PR #50 با squash ادغام شد: `e04ddc0e7d05ae817c7db436c68f57013c156244`.
