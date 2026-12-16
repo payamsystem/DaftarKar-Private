@@ -1,3 +1,10 @@
+> **نتیجه زنده — 2026-12-16، اولین SBOM:**
+>
+> - اجرای Workflow با موفقیت انجام شد: [Run #49774239260](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49774239260). دو خروجی SPDX JSON و CycloneDX JSON در artifact با نام `daftarkar-sbom` ساخته شدند.
+> - خروجی اولیه 560 بسته SPDX و 567 component در CycloneDX شناسایی کرد؛ شامل npm، Cargo، ارجاع‌های GitHub Actions و یک Maven/Gradle wrapper.
+> - شکاف مجوز مهم: 478 بسته Cargo، 16 ارجاع GitHub Actions و یک Maven در SPDX با `NOASSERTION` هستند؛ 504 component در CycloneDX فاقد metadata مجوزند. پس تولید SBOM موفق است اما inventory مجوزها هنوز کامل نیست.
+> - گام بعد: بررسی مجوز crateهای Cargo، workflow actions، اجزای Gradle/Android SDK و دارایی‌های همراه برنامه؛ سپس اصلاح `THIRD_PARTY_NOTICES.md` بر اساس شواهد upstream.
+>
 > **وضعیت زنده — 2026-12-16، آماده‌سازی SBOM:**
 >
 > - Workflow مستقل `.github/workflows/sbom.yml` اضافه شد تا بدون build پلتفرمی، SBOM را از lockfileها و manifestهای npm، Cargo و فایل‌های قابل‌شناسایی پروژه در قالب‌های SPDX JSON و CycloneDX JSON تولید کند.
