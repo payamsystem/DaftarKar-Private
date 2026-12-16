@@ -1,3 +1,12 @@
+## تأیید اجرای پس از ادغام PR #50 — سبز (2026-12-17)
+
+- اجرای SBOM روی commit ادغام `e04ddc0e7d05ae817c7db436c68f57013c156244` با موفقیت کامل شد؛ job تولید SPDX، CycloneDX و inventory مجوزهای Rust موفق بود.
+- Shared Validation پس از ادغام با موفقیت کامل شد؛ هر دو job مربوط به Classify changes و Shared code validation موفق بودند.
+- Push on main نیز موفق شد؛ هر سه تحلیل CodeQL برای JavaScript/TypeScript، Rust و GitHub Actions موفق بودند.
+- بنابراین سه اجرای پس از ادغام PR #50 همگی **سبز و completed/success** هستند. این نتیجه فقط CI و تولید گزارش را تأیید می‌کند؛ تکمیل حقوقی inventory مجوزها یا رفع رتبه امنیتی C در SonarCloud را اثبات نمی‌کند.
+
+---
+
 ## به‌روزرسانی SBOM و فهرست مجوزهای Rust — PR #50 ادغام شد (2026-12-17)
 
 - PR #50 با روش squash در شاخه `main` ادغام شد؛ commit ادغام: `e04ddc0e7d05ae817c7db436c68f57013c156244`.
