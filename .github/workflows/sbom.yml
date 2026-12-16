@@ -2,6 +2,14 @@ name: Software Bill of Materials
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - 'daftar/src-tauri/Cargo.toml'
+      - 'daftar/src-tauri/Cargo.lock'
+      - 'daftar/src-tauri/gen/android/**/build.gradle*'
+      - '.github/workflows/sbom.yml'
   push:
     branches: [main]
     paths:
@@ -28,6 +36,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-license
+        run: cargo install cargo-license --locked
+
+      - name: Generate Rust dependency license inventory
+        working-directory: daftar/src-tauri
+        run: cargo license --json --all-features --output ../../rust-dependency-licenses.json
+
       - name: Generate SPDX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
@@ -51,5 +69,6 @@ jobs:
           path: |
             daftarkar-sbom.spdx.json
             daftarkar-sbom.cdx.json
+            rust-dependency-licenses.json
           if-no-files-found: error
           retention-days: 1
