@@ -1,0 +1,55 @@
+name: Software Bill of Materials
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - 'daftar/src-tauri/Cargo.toml'
+      - 'daftar/src-tauri/Cargo.lock'
+      - 'daftar/src-tauri/gen/android/**/build.gradle*'
+      - '.github/workflows/sbom.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daftarkar-sbom
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate npm and Rust SBOMs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate SPDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+        with:
+          path: .
+          format: spdx-json
+          output-file: daftarkar-sbom.spdx.json
+          upload-artifact: false
+
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: daftarkar-sbom.cdx.json
+          upload-artifact: false
+
+      - name: Upload SBOM files
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftarkar-sbom
+          path: |
+            daftarkar-sbom.spdx.json
+            daftarkar-sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 1
