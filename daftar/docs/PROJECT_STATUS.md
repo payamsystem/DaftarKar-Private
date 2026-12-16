@@ -16,7 +16,7 @@
 - `license_file` در تمام 479 ردیف خالی است؛ گزارش فقط metadata است و متن مجوزهای upstream را جمع‌آوری/تطبیق نمی‌کند. بنابراین inventory حقوقی کامل نیست و هنوز برای انتشار نهایی کافی نیست.
 - بررسی‌های PR: SBOM، Shared Validation، CodeQL و Codecov موفق؛ CodeRabbit به دلیل سیاست مخزن بررسی خودکار انجام نداد.
 - SonarCloud برای PR #50 همچنان Security Rating = C در کد جدید (شرط A) گزارش کرد. PR ادغام شد، اما این Quality Gate رفع نشده و باید جداگانه پیگیری شود.
-- بعد از ادغام، سه اجرای Push روی main (SBOM، Shared Validation و Push on main) ایجاد شده‌اند و هنگام ثبت این وضعیت هنوز در صف/در حال اجرا بودند؛ نتیجه نهایی پس از تکمیل باید بازبینی شود.
+- سه اجرای پس از ادغام روی main (SBOM، Shared Validation و Push on main) تکمیل و با نتیجه موفق تأیید شدند؛ جزئیات در ابتدای ROADMAP ثبت شده است.
 - گام‌های بعدی: تعیین مجوز بسته ریشه فقط بر اساس تصمیم رسمی مالک؛ بررسی متن مجوزهای upstream و استثناها؛ تکمیل inventory برای npm، Android/Gradle، GitHub Actions و دارایی‌ها؛ پیگیری SonarCloud. تا آن زمان SBOM/license inventory را کامل یا release-ready تلقی نکنید.
 
 ---
