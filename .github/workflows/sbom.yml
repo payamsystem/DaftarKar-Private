@@ -2,6 +2,14 @@ name: Software Bill of Materials
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - 'daftar/src-tauri/Cargo.toml'
+      - 'daftar/src-tauri/Cargo.lock'
+      - 'daftar/src-tauri/gen/android/**/build.gradle*'
+      - '.github/workflows/sbom.yml'
   push:
     branches: [main]
     paths:
