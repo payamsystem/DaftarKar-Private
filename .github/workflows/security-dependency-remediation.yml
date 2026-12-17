@@ -149,11 +149,15 @@ jobs:
               console.log('  advisory: ' + advisory.title + ' | ' + advisory.url);
             }
           }
+          if ((full.total ?? 0) !== 0) {
+            console.error('Full dependency audit still contains known npm advisories.');
+            process.exit(1);
+          }
           if ((production.total ?? 0) !== 0) {
             console.error('Production dependencies still contain known npm advisories.');
             process.exit(1);
           }
-          console.log('Production dependency audit is clean.');
+          console.log('Full and production dependency audits are clean.');
           NODE
 
       - name: Commit regenerated lockfile to development remediation branch
