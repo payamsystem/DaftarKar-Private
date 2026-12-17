@@ -2,6 +2,14 @@ name: Android Gradle dependency audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/android-gradle-audit.yml"
+      - ".github/scripts/enrich_android_gradle_sbom.py"
+      - "daftar/src-tauri/**"
+      - "daftar/package-lock.json"
 
 permissions:
   contents: read
