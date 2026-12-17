@@ -20,7 +20,7 @@
 - SBOM جدید: CycloneDX برابر 568 component (504 مورد بدون metadata مجوز؛ شامل 478 Cargo، یک بسته ریشه Rust، 17 Actions و 8 فایل محلی)؛ SPDX برابر 561 package (498 مورد `NOASSERTION`). گزارش SPDX هنوز مجوز بسته ریشه Rust را تشخیص نمی‌دهد؛ گزارش مستقل Cargo آن را ثبت کرده است.
 - عبارت‌های چندمجوزی نیز تفکیک شدند: `brotli@9.0.0` وابستگی runtime فشرده‌سازی Tauri است و هر دو متن BSD-3-Clause و MIT لازم‌اند؛ `dpi@0.1.2` از مسیر Tao استفاده می‌شود و با feature پیش‌فرض `std` فقط بخش Apache-2.0 آن وارد binary می‌شود؛ `unicode-ident@1.0.26` build-time است و برای کد آن MIT انتخاب شده و Unicode-3.0 برای داده‌ها حفظ می‌شود؛ `r-efi@5.3.0/6.0.0` فقط برای backend هدف UEFI است و در artifactهای فعلی دفترکار انتظار نمی‌رود. جزئیات و منابع در `THIRD_PARTY_NOTICES.md` آمده است.
 - ممیزی npm نشان داد هر 673 بسته metadata مجوز دارد؛ 62 مورد production شامل 56 MIT و وابستگی‌های خاص Vazirmatn (OFL-1.1)، Tauri API/Notification (انتخاب MIT)، Dexie (Apache-2.0)، Lucide (ISC و MIT برای آیکون‌های Feather) و tslib (0BSD) است. هیچ GPL/LGPL/AGPL/MPL در طبقه‌بندی production دیده نشد؛ 24 ورودی MPL مربوط به lightningcss dev-only است. تطبیق متن/copyright notice همه بسته‌های MIT و قرارگیری اعلان‌ها در خروجی انتشار هنوز کامل نشده است.
-- 17 ارجاع Actions، Gradle/Android SDK و دارایی‌های برنامه همچنان باز هستند.
+- 17 رکورد GitHub Actions به 12 مرجع یکتا از 8 مخزن می‌رسند؛ مجوزها بررسی شده‌اند (7 MIT و یک Apache-2.0). چهار مرجع tag-based باید در یک تغییر جداگانه به SHA کامل pin شوند. Gradle/Android SDK، ابزارهای ساخت و دارایی‌های برنامه همچنان نیازمند inventory هستند.
 
 **نتیجه:** SBOM و Shared Validation پس از merge موفق‌اند؛ اما ممیزی حقوقی مجوزها و inventory انتشار هنوز کامل/release-ready نیست. در این مرحله build یا release جدیدی انجام نشده است.
 
