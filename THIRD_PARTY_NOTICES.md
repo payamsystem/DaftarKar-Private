@@ -19,13 +19,35 @@
 - متن MPL-2.0، در تعریف «Secondary License» خود، GNU AGPL نسخه 3.0 و نسخه‌های بعدی را نام می‌برد. در فایل‌ها/اعلان‌های upstream بررسی‌شده، اعلان Exhibit B مبنی بر ناسازگاری با مجوزهای ثانویه مشاهده نشد؛ بنابراین MPL-2.0 به‌خودی‌خود مانع استفاده از AGPL-3.0-or-later برای اثر بزرگ‌تر نیست. این موضوع تعهدهای خود MPL را حذف نمی‌کند: برای `option-ext` باید اعلان مجوز و راه دسترسی به کد منبع دقیق همان نسخه برای دریافت‌کنندگان فراهم باشد. [تعریف رسمی MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/)؛ [پرسش‌های متداول رسمی Mozilla](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 - این ارزیابی، بررسی فنی اولیه است و جایگزین بررسی حقوقی نهایی یا آزمون بسته‌های واقعی انتشار نیست.
 
-#### عبارت‌های چندبخشی و انتخابی که نیازمند بررسی جداگانه‌اند
+#### بررسی عبارت‌های AND و OR و دامنه واقعی
 
-- عبارت‌های دارای `AND` که همه بخش‌های آن‌ها باید پوشش داده شوند:
-  - `brotli@9.0.0`: `BSD-3-Clause AND MIT`
-  - `dpi@0.1.2`: `Apache-2.0 AND MIT`
-  - `unicode-ident@1.0.26`: `(Apache-2.0 OR MIT) AND Unicode-3.0`
-- `r-efi@5.3.0` و `r-efi@6.0.0` عبارت `Apache-2.0 OR LGPL-2.1-or-later OR MIT` دارند. انتخاب گزینه مجاز برای inventory توزیع باید با متن و فایل‌های واقعی همان نسخه ثبت شود؛ صرف وجود `OR` مجوز را نباید حدس زد.
+- در SPDX، `AND` یعنی رعایت همه مجوزهای عبارت و `OR` یعنی انتخاب یکی از گزینه‌های مجاز؛ تفسیر نهایی باید با متن و فایل‌های همان نسخه تطبیق داده شود. [راهنمای رسمی Cargo](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields).
+
+- `brotli@9.0.0` — `BSD-3-Clause AND MIT`:
+  - این وابستگی از مسیر `tauri-utils` وارد می‌شود. در پروژه، `tauri = { version = "2", features = [] }` است و default features غیرفعال نشده‌اند؛ فشرده‌سازی پیش‌فرض Tauri فعال است.
+  - پیاده‌سازی `EmbeddedAssets::get` در Tauri برای بازکردن دارایی‌های فشرده در زمان اجرا `brotli::BrotliDecompress` را فراخوانی می‌کند؛ بنابراین این وابستگی runtime-relevant است.
+  - هر دو متن `LICENSE.BSD-3-Clause` و `LICENSE.MIT` باید در اعلان‌های همراه نسخه حفظ شوند. اعلان‌های upstream شامل Copyright (c) 2016 Dropbox, Inc. و Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors هستند.
+  - منابع: [نسخه دقیق 9.0.0](https://docs.rs/crate/brotli/9.0.0)؛ [مخزن upstream](https://github.com/dropbox/rust-brotli).
+
+- `dpi@0.1.2` — `Apache-2.0 AND MIT`:
+  - مسیر وابستگی: `tauri-runtime-wry` → `tao@0.37.1` → `dpi@0.1.2`. وابستگی `dpi` در manifest مربوط به `tao` default features را غیرفعال نکرده است؛ قابلیت `std` در `dpi` به‌صورت پیش‌فرض فعال می‌شود.
+  - مستندات upstream تصریح می‌کند که با feature پیش‌فرض `std`، فقط کد Apache-2.0 استفاده می‌شود؛ فایل `src/libm.rs` و مجوز MIT آن فقط وقتی وارد build می‌شود که `std` غیرفعال باشد. بنابراین برای binary فعلی، Apache-2.0 مجوز کد مورد استفاده است.
+  - برای inventory کامل منبع crate، هر دو فایل `LICENSE` و `LICENSE-LIBM-MIT` نگهداری و این شرط feature ثبت شود؛ اگر در آینده `std` غیرفعال شد، MIT نیز برای خروجی مربوطه لازم خواهد بود.
+  - منابع: [dpi 0.1.2 و featureهای آن](https://docs.rs/crate/dpi/0.1.2)؛ [tao 0.37.1](https://docs.rs/crate/tao/0.37.1)؛ [README و توضیح مجوز dpi](https://github.com/rust-windowing/winit/tree/master/dpi).
+
+- `unicode-ident@1.0.26` — `(MIT OR Apache-2.0) AND Unicode-3.0`:
+  - برای کد crate، گزینه MIT انتخاب می‌شود؛ فایل `LICENSE-MIT` باید حفظ شود.
+  - استفاده از Unicode Character Database و فایل‌های تولیدشده، مجوز جداگانه Unicode-3.0 را نیز لازم دارد؛ فایل `LICENSE-UNICODE` و اعلان Copyright © 1991-2023 Unicode, Inc. باید حفظ شود.
+  - این crate از مسیر `proc-macro2` و ابزارهای macro در زمان ساخت استفاده می‌شود؛ در بررسی فعلی build-time است، نه وابستگی runtime برنامه.
+  - منابع: [نسخه دقیق 1.0.26](https://docs.rs/crate/unicode-ident/1.0.26)؛ [مخزن upstream و توضیح مجوز](https://github.com/dtolnay/unicode-ident).
+
+- `r-efi@5.3.0` و `r-efi@6.0.0` — `MIT OR Apache-2.0 OR LGPL-2.1-or-later`:
+  - این نسخه‌ها از مسیر `getrandom@0.3.4` و `getrandom@0.4.3` می‌آیند؛ manifestهای upstream وابستگی `r-efi` را فقط برای `target_os = "uefi"` و backend برابر `efi_rng` فعال می‌کنند.
+  - UEFI جزو پلتفرم‌های هدف فعلی دفترکار نیست؛ بنابراین این دو crate در lockfile و SBOM کامل باقی می‌مانند، اما در artifactهای فعلی Web/PWA، Windows، Linux، Android، macOS و iOS انتظار نمی‌روند.
+  - برای هر build احتمالی UEFI، گزینه MIT از عبارت `OR` قابل انتخاب است تا از LGPL اجتناب شود؛ فایل `AUTHORS` در upstream متن و اعلان MIT را همراه نام مشارکت‌کنندگان دارد.
+  - منابع: [getrandom 0.3.4](https://docs.rs/crate/getrandom/0.3.4)؛ [getrandom 0.4.3](https://docs.rs/crate/getrandom/0.4.3)؛ [مخزن r-efi](https://github.com/r-efi/r-efi).
+
+**نتیجه این مرحله:** هر سه عبارت چندبخشی و دو crate دارای گزینه‌های `OR` از نظر metadata و مسیر وابستگی بررسی شدند. متن مجوزهای لازم و اعلان‌های upstream برای اجزای runtime باید در بسته نهایی/صفحه مجوزهای ثالث ارائه شود؛ صرف ثبت لینک در این سند به‌تنهایی جایگزین قرار دادن اعلان در خروجی انتشار نیست.
 
 ### npm
 
@@ -41,8 +63,8 @@
 
 ### وضعیت و گام‌های باقیمانده
 
-1. افزودن اعلان و پیوند منبع دقیق `option-ext@0.2.0` به بسته/صفحه مجوزهای ثالثی که همراه نسخه‌های Linux و Android به دریافت‌کنندگان ارائه می‌شود.
-2. ثبت انتخاب مجوز برای عبارت‌های `OR` و بررسی کامل اجزای عبارت‌های `AND` همراه با متن واقعی مجوز و اعلان‌های upstream.
+1. فراهم‌کردن اعلان و راه دسترسی به source دقیق `option-ext@0.2.0` برای نسخه‌های Linux و Android؛ افزودن متن‌های لازم Brotli و اعلان Apache مربوط به dpi به خروجی/صفحه مجوزهای ثالث.
+2. نگهداری متن MIT و Unicode-3.0 برای `unicode-ident` در inventory منبع ساخت و ثبت صریح اینکه `r-efi` در حال حاضر UEFI-only است.
 3. تطبیق متن مجوزهای همه وابستگی‌های production npm و crateهای runtime؛ جداسازی قطعی build/dev/target-specific برای هر پلتفرم.
 4. بررسی 17 ارجاع GitHub Actions، Gradle/Android SDK و ابزارهای ساخت، فونت‌ها، آیکون‌ها، تصاویر و دارایی‌های همراه.
 5. تهیه inventory نسخه‌دار برای هر نوع بسته انتشار و بازبینی آن پیش از انتشار.
