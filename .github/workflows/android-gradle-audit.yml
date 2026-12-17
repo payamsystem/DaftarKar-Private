@@ -76,9 +76,11 @@ jobs:
           WRY_ANDROID_KOTLIN_FILES_OUT_DIR: ${{ github.workspace }}/daftar/src-tauri/gen/android/app/src/main/java/ir/daftar/mobile/generated
         run: |
           set -euo pipefail
+          mkdir -p gen/android/app/src/main/java/ir/daftar/mobile/generated
           cargo ndk --target arm64-v8a --platform 24 check --locked
           test -f gen/android/tauri.settings.gradle
           test -f gen/android/app/tauri.build.gradle.kts
+          test -f gen/android/app/proguard-tauri.pro
 
       - name: Enable temporary Gradle dependency locking
         working-directory: daftar/src-tauri/gen/android
