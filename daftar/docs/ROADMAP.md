@@ -622,3 +622,15 @@
 - بازبینی مجدد `wipeAllData` نشان داد پاک‌سازی ۲۴ جدول و بازسازی defaults از طریق `ensureDefaultsInTransaction` در **یک transaction واحد** انجام می‌شود. snapshot قبل از آن عمداً در transaction جداگانه ثبت می‌شود تا امکان بازیابی باقی بماند.
 - تست‌های موجود در `services/__tests__/audit.test.ts` هم موفقیت reset، حفظ snapshot پیش از reset و بازگشت مقدار نام مشتری seedشده، تعداد حساب‌ها و دسته‌بندی‌ها، وجود defaultAccountId در تنظیمات app و باقی‌ماندن یک snapshot را در صورت شکست ایجاد defaults بررسی می‌کند؛ این assertionها به‌تنهایی rollback تمام ۲۴ جدول را اثبات نمی‌کنند. بنابراین یادداشت‌های قدیمی درباره اجرای `ensureDefaults(getDb())` پس از `wipeAllData()` و دو commit برای reset، با سورس فعلی منطبق نیستند و باید به‌عنوان یافته تاریخی/منسوخ خوانده شوند.
 - این مرحله فقط بازبینی سورس و تست‌های موجود بود؛ تست جدید یا تغییر runtime انجام نشد. هنوز تمام ۳۰ جدول و همه call graphهای فرم/صفحه به‌صورت نهایی تأیید نشده‌اند.
+
+
+## Android Gradle dependency audit — 2026-12-18
+
+- The dedicated Android Gradle dependency-audit workflow was merged in PR #53 and manually executed successfully on `main`.
+- Successful run: [50158650487](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50158650487), commit `21b7e2c38524254b132ca6f521c26af8551b6b89`.
+- The workflow resolved Android release, debug, unit-test, and instrumented-test dependency graphs; generated two Gradle lockfiles and a CycloneDX 1.7 SBOM containing 233 components; and uploaded the reports as an artifact.
+- This workflow did not build an APK/AAB, sign an app, publish a release, or upload to a store.
+- Important limitation: only 1 of 233 SBOM components currently carries license metadata (232 do not). The Android dependency license review therefore remains open; a successful workflow is not legal/license clearance.
+- Gradle output includes deprecated Android Gradle Plugin options and legacy variant APIs. They did not fail this run, but require a planned compatibility review before future AGP upgrades.
+- Generated lockfiles and reports are currently retained in the Actions artifact, not committed as project source files.
+- Next: map the Android SBOM components to authoritative license metadata, investigate unresolved entries, and decide which generated lockfiles should be version-controlled after reviewing their stability and maintenance impact.
