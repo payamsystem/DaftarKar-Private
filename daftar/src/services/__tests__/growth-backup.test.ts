@@ -10,6 +10,7 @@ import { createInstallmentPlan, createObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
 import { BACKUP_SCHEMA_VERSION, exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
+import { TABLE_SCHEMAS } from '../backupSchema';
 import { purge, restore, softDelete } from '../trash';
 import { completeReminder, createReminder, setEntityReminder } from '../reminders';
 import { updateProject } from '../projects';
@@ -153,6 +154,30 @@ describe('recycle bin', () => {
 });
 
 describe('backup', () => {
+  it('uses native Zod 4 array limits to bound validation work for oversized untrusted collections', () => {
+    const result = TABLE_SCHEMAS.notes.safeParse({
+      id: 'note-1',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      deletedAt: null,
+      title: 'یادداشت',
+      content: '',
+      categoryId: null,
+      tags: Array.from({ length: 10_000 }, () => 'tag'),
+      customerId: null,
+      projectId: null,
+      ideaId: null,
+      pinned: false,
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toHaveLength(1);
+      expect(result.error.issues[0].path).toEqual(['tags']);
+    }
+  });
+
+
   it('uses an explicit backup schema version independent of the Dexie database version', async () => {
     const backup = await exportBackup();
     expect(BACKUP_SCHEMA_VERSION).toBe(1);
