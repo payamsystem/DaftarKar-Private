@@ -650,3 +650,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - موارد باز: refresh فهرست مصرف‌کننده‌های صفحه/فرم روی HEAD جاری؛ تأیید CI آزمون جامع rollback reset؛ ماتریس purge/restore؛ تصمیم policy برای notification_state در Backup؛ تفکیک field-level تنظیمات؛ بازبینی نهایی FK و race-sensitive paths.
 - هیچ runtime code، schema، migration، release یا platform artifact در این checkpoint تغییر نکرده است. KAN-16 همچنان In Progress می‌ماند.
 
+
+
+## وضعیت امنیت Backup — 2026-12-18
+
+- PR #58 ادغام شد؛ regression tests برای allowlist URL و مسیر خروج لینک Android روی main قرار دارند.
+- بازبینی کد نشان داد محدودیت ۵۰ MiB در UI انتخاب فایل وجود داشت، اما تابع سرویس `parseBackupText` برای همه callerها این سقف را enforce نمی‌کرد؛ این موضوع برای snapshot restore نیز اهمیت دارد.
+- شاخه `security/kan39-backup-size-guard-2026-12` محدودیت را در parser مشترک اعمال و تست ورودی بزرگ را اضافه می‌کند. تا سبزشدن CI و ادغام، این اصلاح را انجام‌شده تلقی نکنید.
+- هیچ dependency، schema، migration، runtime artifact یا Release دیگری در این مرحله تغییر نکرده است.

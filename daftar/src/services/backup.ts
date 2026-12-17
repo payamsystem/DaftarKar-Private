@@ -11,6 +11,8 @@ export const BACKUP_APP_ID = 'daftar-business-manager';
 export const BACKUP_FORMAT = 1;
 /** Version of the business-data schema serialized in Backup files; independent of Dexie migrations. */
 export const BACKUP_SCHEMA_VERSION = 1;
+/** Maximum UTF-8 size accepted for an imported backup (matches the UI file picker limit). */
+export const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 
 export interface BackupFile {
   app: typeof BACKUP_APP_ID;
@@ -350,6 +352,11 @@ export function validateBackup(raw: unknown): ValidationResult {
 }
 
 export function parseBackupText(text: string): ValidationResult {
+  // Enforce the limit at the service boundary as well as in the UI: snapshots and
+  // non-UI callers also pass untrusted serialized data through this parser.
+  if (text.length > MAX_BACKUP_BYTES || new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES) {
+    return { ok: false, errors: ['حجم فایل پشتیبان بیش از حد مجاز (۵۰ مگابایت) است.'], warnings: [], counts: {} };
+  }
   let raw: unknown;
   try {
     raw = JSON.parse(text);
