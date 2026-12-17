@@ -51,8 +51,29 @@
 
 ### npm
 
-- `daftar/package-lock.json` شامل 673 بسته است: 62 وابستگی production و 611 وابستگی development. metadata مجوز در lockfile برای همه این بسته‌ها موجود است؛ اما متن مجوز upstream هنوز برای تمام آن‌ها تطبیق داده نشده است.
-- CycloneDX تعداد 63 مؤلفه npm را گزارش می‌کند؛ این عدد شامل بسته ریشه برنامه و 62 وابستگی production است. وابستگی‌های توسعه نباید بدون دلیل به فهرست اجزای همراه APK/نسخه نهایی اضافه شوند.
+- `daftar/package-lock.json` شامل 673 بسته است: 62 مورد با طبقه‌بندی production و 611 مورد development. برای همه 673 بسته metadata مجوز در lockfile موجود است؛ 16 مقدار/عبارت مجوز متمایز دیده می‌شود. این metadata جایگزین بررسی متن مجوز و copyright notice هر بسته نیست.
+- توزیع مجوز در 62 مورد production: 56 MIT، دو بسته با گزینه `MIT OR Apache-2.0` یا `Apache-2.0 OR MIT`، یک Apache-2.0، یک ISC، یک 0BSD و یک OFL-1.1. در این فهرست production هیچ بسته GPL/LGPL/AGPL/MPL شناسایی نشد.
+- 63 مؤلفه npm در CycloneDX شامل بسته ریشه برنامه و 62 بسته production است. این طبقه‌بندی از `package-lock.json` می‌آید؛ همه این بسته‌ها الزاماً کد runtime داخل bundle نیستند. برای نمونه `@types/react` و `@types/react-dom` type-only هستند، ولی فعلاً در `dependencies` قرار گرفته‌اند، نه `devDependencies`؛ این مورد فقط به‌عنوان پاکسازی بعدی ثبت می‌شود و مانع انتشار فعلی نیست.
+
+#### اعلان‌های مهم وابستگی‌های production
+
+- `@fontsource-variable/vazirmatn@5.3.0` — `OFL-1.1`:
+  - در `daftar/src/styles/index.css` مستقیماً import شده و فونت همراه برنامه توزیع می‌شود.
+  - اعلان: Copyright 2015 The Vazirmatn Project Authors؛ متن OFL-1.1 در upstream موجود است و باید همراه فایل‌های فونت/اعلان‌های برنامه حفظ شود.
+  - منابع: [بسته npm](https://www.npmjs.com/package/@fontsource-variable/vazirmatn)؛ [مخزن فایل‌های Fontsource](https://github.com/fontsource/font-files/tree/main/fonts/variable/vazirmatn).
+- `@tauri-apps/api@2.12.0` — `Apache-2.0 OR MIT`؛ گزینه MIT انتخاب می‌شود. اعلان: Copyright (c) 2017 - Present Tauri Apps Contributors. متن `LICENSE-MIT` در مخزن Tauri موجود است.
+- `@tauri-apps/plugin-notification@2.5.1` — `MIT OR Apache-2.0`؛ گزینه MIT انتخاب می‌شود. اعلان: Copyright (c) 2017 - Present Tauri Apps Contributors. متن `plugins/notification/LICENSE_MIT` در مخزن plugins-workspace موجود است.
+- `dexie@4.4.6` — `Apache-2.0`: اعلان Dexie.js با Copyright (c) 2014-2017 David Fahlander در فایل `NOTICE` upstream آمده است؛ متن Apache-2.0 نیز باید حفظ شود.
+- `lucide-react@1.48.0` — metadata بسته `ISC` است؛ اما فایل LICENSE خود Lucide برای آیکون‌های مشتق‌شده از Feather، مجوز MIT و Copyright (c) 2013-present Cole Bemis را نیز درج می‌کند. بنابراین هر دو متن ISC و MIT و فهرست آیکون‌های مشتق‌شده باید حفظ شوند. اعلان ISC فعلی: Copyright (c) 2026 Lucide Icons and Contributors.
+- `tslib@2.8.1` — `0BSD`: فایل `LICENSE.txt` upstream شامل Copyright (c) Microsoft Corporation است.
+
+#### وابستگی‌های development با مجوزهای متفاوت
+
+- 24 ورودی `lightningcss` و بسته‌های باینری پلتفرمی آن، در دو نسخه 1.32.0 و 1.33.0، همگی `MPL-2.0` و با `dev=true` هستند؛ در inventory فعلی production/runtime قرار نمی‌گیرند.
+- `caniuse-lite@1.0.30001812` با `CC-BY-4.0`، `argparse@2.0.1` با `Python-2.0`، `mdn-data@2.27.1` با `CC0-1.0` و `type-fest@0.16.0` با `MIT OR CC0-1.0` نیز development هستند.
+- این موارد باید در SBOM کامل توسعه باقی بمانند؛ اما تا وقتی در خروجی نهایی وارد نشده‌اند، نباید با مجوزهای وابستگی‌های همراه برنامه یکی گرفته شوند.
+
+**وضعیت این مرحله:** metadata تمام 673 بسته npm موجود است و وابستگی‌های غیرمعمول production شناسایی و مسیر/اعلان اصلی آن‌ها بررسی شده است. هنوز copyright notice و متن مجوز تمام 56 بسته MIT و نیز قرارگرفتن واقعی فایل‌های اعلان در بسته‌های انتشار به‌صورت خودکار و کامل تأیید نشده است؛ بنابراین inventory npm هم هنوز release-ready نیست.
 
 ### کیفیت و پوشش SBOM جدید
 
