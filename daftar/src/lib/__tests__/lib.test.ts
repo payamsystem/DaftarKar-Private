@@ -20,7 +20,7 @@ import { formatMoney, parseAmount, splitAmount, isValidAmount, formatMoneyCompac
 import { formatNumber, formatPercent, toEnDigits } from '../digits';
 import { advanceSchedule, generateSchedule, stepRecurrence } from '../recurrence';
 import { numberToWords } from '../words';
-import { matchesQuery, normalizeText, normalizeUrl, whatsappHref } from '../text';
+import { matchesQuery, normalizeText, normalizeUrl, safeHref, whatsappHref } from '../text';
 import { toCsv } from '../csv';
 
 describe('jalali conversion', () => {
@@ -172,6 +172,17 @@ describe('text', () => {
     expect(normalizeUrl('example.com')).toBe('https://example.com/');
     expect(normalizeUrl('javascript:alert(1)')).toBeNull();
     expect(normalizeUrl('not a url')).toBeNull();
+  });
+  it('allows only explicitly supported URL schemes in rendered links', () => {
+    expect(safeHref('https://example.com/path')).toBe('https://example.com/path');
+    expect(safeHref('http://example.com')).toBe('http://example.com');
+    expect(safeHref('tel:+989121234567')).toBe('tel:+989121234567');
+    expect(safeHref('mailto:user@example.com')).toBe('mailto:user@example.com');
+    expect(safeHref('javascript:alert(1)')).toBeUndefined();
+    expect(safeHref('data:text/html,<script>alert(1)</script>')).toBeUndefined();
+    expect(safeHref('file:///etc/passwd')).toBeUndefined();
+    expect(safeHref('')).toBeUndefined();
+    expect(safeHref(undefined)).toBeUndefined();
   });
   it('builds WhatsApp links for Iranian mobiles', () => {
     expect(whatsappHref('0912 123 4567')).toBe('https://wa.me/989121234567');
