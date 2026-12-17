@@ -75,6 +75,14 @@
 
 **وضعیت این مرحله:** metadata تمام 673 بسته npm موجود است و وابستگی‌های غیرمعمول production شناسایی و مسیر/اعلان اصلی آن‌ها بررسی شده است. هنوز copyright notice و متن مجوز تمام 56 بسته MIT و نیز قرارگرفتن واقعی فایل‌های اعلان در بسته‌های انتشار به‌صورت خودکار و کامل تأیید نشده است؛ بنابراین inventory npm هم هنوز release-ready نیست.
 
+### GitHub Actions و ابزارهای CI
+
+- CycloneDX تعداد 17 رکورد GitHub Actions دارد که پس از حذف تکرارها به 12 مرجع action/version از 8 مخزن upstream می‌رسند.
+- فایل‌های LICENSE مخازن upstream بررسی شدند: هفت action با MIT و `anchore/sbom-action` با Apache-2.0 منتشر شده‌اند. این ابزارها برای CI هستند و بخشی از برنامه/بسته‌ای که کاربر نصب می‌کند نیستند.
+- چهار مرجع در workflowها هنوز با tag متحرک استفاده می‌شوند، نه commit SHA کامل: `actions/checkout@v4`، `actions/setup-node@v4`، `actions/upload-artifact@v4` و `dtolnay/rust-toolchain@stable`. در workflow انتشار Android، نسخه‌های جدید checkout، setup-node، setup-java، setup-android، rust-toolchain، upload-artifact و Codecov با SHA کامل pin شده‌اند؛ SBOM action نیز SHA کامل دارد.
+- این اختلاف در درجه اول یک موضوع امنیت زنجیره تأمین و تکرارپذیری CI است، نه مانع مجوزی انتشار اپلیکیشن. پیشنهاد: pin کردن چهار مرجع tag-based به SHA کامل در یک تغییر جداگانه و قابل بازبینی. فایل LICENSE مربوط به `dtolnay/rust-toolchain` متن MIT را دارد، اما copyright holder در خود فایل درج نشده و برای inventory کامل CI باید جداگانه روشن شود.
+
+
 ### کیفیت و پوشش SBOM جدید
 
 - CycloneDX: تعداد 568 component؛ شامل 478 وابستگی Cargo، یک بسته ریشه Rust، 63 مؤلفه npm، 17 ارجاع GitHub Actions، یک Gradle wrapper و 8 فایل/منبع محلی.
