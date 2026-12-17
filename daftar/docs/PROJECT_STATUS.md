@@ -645,8 +645,8 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - شمارش schema تأیید شد: ۳۰ جدول Dexie؛ ۲۴ جدول در DATA_TABLES، دو جدول محلی Backup/Snapshot و چهار جدول داخلی Sync.
 - فهرست exportهای ۱۲ فایل Service و write ownershipهای اصلی با ماتریس موجود تطبیق داده شد.
 - F2-09 در سورس جاری رفع شده است: `recordObligationPayment` تعهد را داخل transaction پرداخت می‌خواند و تست `uses the current obligation metadata when recording a payment` در `finance.test.ts` این رفتار را اثبات می‌کند.
-- purge/emptyTrash، import/replace/merge و wipeAllData مرز transaction مشخص دارند. تست rollback reset هنوز تمام جدول‌های داده‌دار را مقایسه نمی‌کند.
+- purge/emptyTrash، import/replace/merge و wipeAllData مرز transaction مشخص دارند. تست rollback reset گسترش داده شد تا محتوای تمام ۲۴ جدول را پس از شکست initialization با وضعیت پیش از reset مقایسه کند؛ CI این تغییر در انتظار نتیجه است.
 - Database Access Audit و Browser E2E در Shared Validation PR #54 موفق شدند. این نتیجه جایگزین بازبینی کامل UI consumer graph و invariants نیست.
-- موارد باز: refresh فهرست مصرف‌کننده‌های صفحه/فرم روی HEAD جاری؛ آزمون جامع rollback reset؛ ماتریس purge/restore؛ تصمیم policy برای notification_state در Backup؛ تفکیک field-level تنظیمات؛ بازبینی نهایی FK و race-sensitive paths.
+- موارد باز: refresh فهرست مصرف‌کننده‌های صفحه/فرم روی HEAD جاری؛ تأیید CI آزمون جامع rollback reset؛ ماتریس purge/restore؛ تصمیم policy برای notification_state در Backup؛ تفکیک field-level تنظیمات؛ بازبینی نهایی FK و race-sensitive paths.
 - هیچ runtime code، schema، migration، release یا platform artifact در این checkpoint تغییر نکرده است. KAN-16 همچنان In Progress می‌ماند.
 
