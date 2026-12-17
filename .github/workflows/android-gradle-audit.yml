@@ -77,7 +77,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p gen/android/app/src/main/java/ir/daftar/mobile/generated
-          cargo ndk --target arm64-v8a --platform 24 check --locked
+          cargo ndk --target arm64-v8a --platform 24 check --locked 2>&1 | tee "$GITHUB_WORKSPACE/android-gradle-cargo-check.txt"
           test -f gen/android/tauri.settings.gradle
           test -f gen/android/app/tauri.build.gradle.kts
           test -f gen/android/app/proguard-tauri.pro
