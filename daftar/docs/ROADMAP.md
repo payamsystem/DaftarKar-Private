@@ -1,3 +1,13 @@
+## تکمیل ممیزی metadata مجوزهای Android Gradle — 2026-12-17
+
+- workflow مستقل Android Gradle audit با commit `de105ca6796a299482dacb179053efc8144d28bd` روی main اجرا شد و تمام 17 مرحله job با نتیجه success پایان یافت: [run 50163459167](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50163459167).
+- Artifact `daftarkar-android-gradle-audit-2-1` (شناسه `17167390832`) بررسی شد. SBOM شامل 233 component و inventory شامل 236 ردیف شواهد مجوز است؛ اختلاف 3 ردیفی ناشی از ثبت جداگانه چند اعلان مجوز برای بعضی componentهاست.
+- از 236 ردیف: 195 ردیف دارای اعلان POM قابل نگاشت به شناسه SPDX هستند؛ 9 ردیف دارای نام/URL مجوز upstream هستند اما نگاشت قطعی SPDX ندارند و برای بازبینی باقی می‌مانند؛ 26 ردیف POM فاقد اعلان مجوزند؛ 6 ردیف نیز مؤلفه غیر Maven یا فاقد PURL هستند.
+- موارد نیازمند بازبینی شامل Bouncy Castle Licence (سه مؤلفه)، مجوز سفارشی JDOM، LGPL 2.1 در JNA (دو مؤلفه)، MPL 1.1، BSD style و Eclipse Distribution License 1.0 است. این موارد عمداً به شناسه SPDX حدس‌زده‌شده تبدیل نشده‌اند.
+- workflow اکنون script `.github/scripts/enrich_android_gradle_sbom.py` را اجرا می‌کند و SBOM غنی‌شده، CSV ردیف‌به‌ردیف و summary را به artifact اضافه می‌کند. با تغییر فایل‌های مرتبط روی main نیز خودکار اجرا می‌شود.
+- این اجرا APK/AAB تولید نکرد، امضا یا انتشار فروشگاهی انجام نداد و مجوزهای حقوقی را تأیید نهایی نمی‌کند. 26 مورد بدون اعلان POM و 9 مورد نیازمند بررسی باید با فایل LICENSE/منبع upstream دقیق تطبیق داده شوند؛ نبود اعلان در POM به‌تنهایی اثبات نبود مجوز نیست.
+
+**وضعیت مرحله:** استخراج dependency graph و جمع‌آوری metadata مجوزهای Android Gradle انجام شد؛ مرحله «تطبیق متن مجوزهای نامشخص و اعلان‌های قابل توزیع» همچنان باز است.
 ## ثبت مجوز اصلی پروژه — PR #52 ادغام شد (2026-12-17)
 
 - مالک پروژه تأیید کرد که Payam System اختیار لازم برای انتشار کد اختصاصی دفترکار تحت GNU AGPL-3.0-or-later را دارد.
