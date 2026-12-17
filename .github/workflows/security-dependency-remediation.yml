@@ -2,7 +2,7 @@ name: Remediate Development Dependencies
 
 on:
   push:
-    branches: [security/development-dependencies-2026-12]
+    branches: [security/development-dependencies-2026-12, security/semver-remediation-2026-12]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
       - name: Checkout development remediation branch
         uses: actions/checkout@v4
         with:
-          ref: security/development-dependencies-2026-12
+          ref: security/semver-remediation-2026-12
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -41,7 +41,7 @@ jobs:
 
   regenerate-and-validate:
     name: Regenerate lockfile and validate security fixes
-    if: github.ref == 'refs/heads/security/development-dependencies-2026-12'
+    if: github.ref == 'refs/heads/security/semver-remediation-2026-12'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -169,4 +169,4 @@ jobs:
           fi
           git add daftar/package-lock.json
           git commit -m "fix(security): regenerate development dependency lockfile"
-          git push origin HEAD:security/development-dependencies-2026-12
+          git push origin HEAD:security/semver-remediation-2026-12
