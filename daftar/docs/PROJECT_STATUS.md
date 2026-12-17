@@ -18,7 +18,8 @@
 - پنج crate با MPL-2.0 شناسایی شدند. `option-ext@0.2.0` از مسیر `dirs-sys` → `dirs` → Tauri به دست می‌آید و در کد XDG برای Unix به‌جز macOS/iOS استفاده می‌شود؛ برای بسته‌های Linux/Android باید runtime-relevant تلقی و منبع دقیق/اعلان MPL آن به دریافت‌کننده معرفی شود. چهار crate دیگر از مسیر `dom_query` و feature ساخت Tauri وارد graph می‌شوند و فعلاً build-time محسوب می‌شوند.
 - MPL-2.0، AGPL-3.0 و نسخه‌های بعدی را به‌عنوان Secondary License می‌شناسد؛ در فایل‌های upstream بررسی‌شده اعلان Exhibit B ناسازگاری پیدا نشد. این موضوع تعهدهای MPL برای اطلاع‌رسانی و دسترسی به source را حذف نمی‌کند.
 - SBOM جدید: CycloneDX برابر 568 component (504 مورد بدون metadata مجوز؛ شامل 478 Cargo، یک بسته ریشه Rust، 17 Actions و 8 فایل محلی)؛ SPDX برابر 561 package (498 مورد `NOASSERTION`). گزارش SPDX هنوز مجوز بسته ریشه Rust را تشخیص نمی‌دهد؛ گزارش مستقل Cargo آن را ثبت کرده است.
-- عبارت‌های دارای AND/OR، متن مجوزهای npm، Actions، Gradle/Android SDK و دارایی‌های برنامه همچنان باز هستند. جزئیات در `THIRD_PARTY_NOTICES.md` ثبت شده است.
+- عبارت‌های چندمجوزی نیز تفکیک شدند: `brotli@9.0.0` وابستگی runtime فشرده‌سازی Tauri است و هر دو متن BSD-3-Clause و MIT لازم‌اند؛ `dpi@0.1.2` از مسیر Tao استفاده می‌شود و با feature پیش‌فرض `std` فقط بخش Apache-2.0 آن وارد binary می‌شود؛ `unicode-ident@1.0.26` build-time است و برای کد آن MIT انتخاب شده و Unicode-3.0 برای داده‌ها حفظ می‌شود؛ `r-efi@5.3.0/6.0.0` فقط برای backend هدف UEFI است و در artifactهای فعلی دفترکار انتظار نمی‌رود. جزئیات و منابع در `THIRD_PARTY_NOTICES.md` آمده است.
+- متن مجوزهای npm، Actions، Gradle/Android SDK و دارایی‌های برنامه همچنان باز هستند.
 
 **نتیجه:** SBOM و Shared Validation پس از merge موفق‌اند؛ اما ممیزی حقوقی مجوزها و inventory انتشار هنوز کامل/release-ready نیست. در این مرحله build یا release جدیدی انجام نشده است.
 
