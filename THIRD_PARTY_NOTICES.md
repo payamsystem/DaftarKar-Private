@@ -83,6 +83,42 @@
 - این اختلاف در درجه اول یک موضوع امنیت زنجیره تأمین و تکرارپذیری CI است، نه مانع مجوزی انتشار اپلیکیشن. پیشنهاد: pin کردن چهار مرجع tag-based به SHA کامل در یک تغییر جداگانه و قابل بازبینی. فایل LICENSE مربوط به `dtolnay/rust-toolchain` متن MIT را دارد، اما copyright holder در خود فایل درج نشده و برای inventory کامل CI باید جداگانه روشن شود.
 
 
+### Android Gradle، SDK و NDK — inventory اولیه
+
+#### ابزار ساخت و نسخه‌های مستقیم
+
+- Gradle Wrapper: `9.6.1` از `gradle-wrapper.properties`؛ مجوز Gradle: Apache-2.0.
+- Android Gradle Plugin: `com.android.tools.build:gradle:9.3.1`؛ Kotlin Gradle Plugin: `2.2.10`؛ هر دو با مجوز Apache-2.0.
+- `buildSrc` نیز AGP `9.3.1` را به‌عنوان dependency دارد.
+- workflow انتشار Android از JDK Temurin 17، Android SDK platform `android-37.0`، Build Tools `37.0.0` و NDK `27.2.12479018` استفاده می‌کند.
+- طبق راهنمای رسمی Android، AGP 9.3 حداقل Gradle 9.5 می‌خواهد؛ Wrapper فعلی 9.6.1 است و از نظر حداقل نسخه با آن سازگار است. [راهنمای نسخه‌های AGP](https://developer.android.com/build/releases/about-agp).
+
+#### وابستگی‌های مستقیم Android
+
+- runtime:
+  - `androidx.webkit:webkit:1.14.0` — Apache-2.0
+  - `androidx.appcompat:appcompat:1.7.1` — Apache-2.0
+  - `androidx.activity:activity-ktx:1.10.1` — Apache-2.0
+  - `com.google.android.material:material:1.12.0` — Apache-2.0
+  - `androidx.lifecycle:lifecycle-process:2.10.0` — Apache-2.0
+- فقط برای تست:
+  - `junit:junit:4.13.2` — EPL-1.0
+  - `androidx.test.ext:junit:1.1.4` — Apache-2.0
+  - `androidx.test.espresso:espresso-core:3.5.0` — Apache-2.0
+- این‌ها فقط dependencyهای مستقیم ثبت‌شده در `app/build.gradle.kts` هستند؛ فهرست transitive هنوز استخراج نشده است. اسکریپت‌های `tauri.settings.gradle` و `tauri.build.gradle.kts` در مخزن موجود نیستند و هنگام build توسط Tauri تولید/اعمال می‌شوند.
+
+#### شکاف SBOM و ریسک‌های انتشار
+
+- در مخزن Gradle lockfile یا تنظیم `dependencyLocking` پیدا نشد. نسخه‌های مستقیم بالا pin شده‌اند، اما نسخه‌های transitive Gradle ممکن است با resolution جدید تغییر کنند.
+- SBOM فعلی فقط Gradle wrapper را شناسایی کرده است؛ AGP، Kotlin plugin، AndroidX، Material، JUnit، Android SDK/Build Tools و NDK در inventory کامل فعلی SBOM نیستند.
+- پیش از release باید یک گزارش/قفل وابستگی Gradle برای `releaseRuntimeClasspath` و buildscriptها تولید شود؛ این کار باید به‌صورت audit-only انجام شود و نیازی به ساخت APK یا build سایر پلتفرم‌ها ندارد.
+- SDK و NDK ابزار ساخت هستند و همراه APK به کاربر داده نمی‌شوند؛ بااین‌حال باید licenseهای SDK/NDK در CI پذیرفته و اجزای runtime احتمالی NDK که واقعاً داخل APK قرار می‌گیرند (مانند shared runtime libraryها) با بررسی artifact شناسایی شوند.
+- `compileSdk=37`، `targetSdk=37` و `minSdk=24` در برنامه ثبت شده است. workflow برای نصب `android-37.0` از `sdkmanager --channel=3` استفاده می‌کند و توضیح workflow آن را Canary می‌نامد. از طرف دیگر، Google انتشار Android 17 را در 16 ژوئن 2026 اعلام کرده، ولی صفحه راه‌اندازی SDK هنوز عنوان «Android Cinnamon Bun Preview» دارد. این اختلاف باید با فهرست واقعی package channel در runner حل شود؛ تا آن زمان نباید فرض کنیم SDK مورد استفاده stable است.
+- برای Google Play، از 31 اوت 2026 حداقل target API برای برنامه‌های جدید و به‌روزرسانی‌ها Android 16 / API 36 است؛ API 37 از نظر عددی بالاتر است، اما استفاده از SDK preview/canary باید جداگانه تأیید شود. این الزام Google Play را نباید به بازارهای دیگر مثل بازار و مایکت تعمیم داد.
+- هدف‌گیری API 37 رفتارهای Android 17 برای صفحه‌های بزرگ‌تر از 600dp را فعال می‌کند؛ محدودیت‌های جهت‌گیری و تغییر اندازه باید روی تبلت و دستگاه تاشو آزموده شوند. تست فعلی روی یک گوشی فیزیکی، جایگزین این آزمون‌ها نیست.
+- منابع رسمی: [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)؛ [اعلام انتشار Android 17](https://developer.android.com/blog/posts/android-17-is-here)؛ [الزام Target API در Google Play](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en-en)؛ [تغییرات صفحه‌های بزرگ در API 37](https://developer.android.com/blog/posts/prepare-your-app-for-the-resizability-and-orientation-changes-in-android-17).
+
+
 ### کیفیت و پوشش SBOM جدید
 
 - CycloneDX: تعداد 568 component؛ شامل 478 وابستگی Cargo، یک بسته ریشه Rust، 63 مؤلفه npm، 17 ارجاع GitHub Actions، یک Gradle wrapper و 8 فایل/منبع محلی.
