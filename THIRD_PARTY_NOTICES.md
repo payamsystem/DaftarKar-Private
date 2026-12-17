@@ -119,6 +119,15 @@
 - منابع رسمی: [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)؛ [اعلام انتشار Android 17](https://developer.android.com/blog/posts/android-17-is-here)؛ [الزام Target API در Google Play](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en-en)؛ [تغییرات صفحه‌های بزرگ در API 37](https://developer.android.com/blog/posts/prepare-your-app-for-the-resizability-and-orientation-changes-in-android-17).
 
 
+#### تکرارپذیری و امنیت زنجیره تأمین در workflow انتشار Android
+
+- workflow فعلی `cargo install cargo-ndk --locked` را بدون `--version` اجرا می‌کند. گزینه `--locked` وابستگی‌های همان نسخه را ثابت می‌کند، اما خود نسخه cargo-ndk را ثابت نمی‌کند؛ در نتیجه اجرای بعدی ممکن است نسخه جدیدتری نصب کند.
+- action مربوط به Rust با SHA کامل pin شده، اما مقدار `toolchain: stable` متحرک است و در مخزن `rust-toolchain.toml` یا فایل مشابهی برای pin کردن نسخه دقیق Rust پیدا نشد.
+- Gradle Wrapper روی `9.6.1` ثابت است، اما `gradle-wrapper.properties` مقدار `distributionSha256Sum` ندارد. SHA-256 رسمی فایل `gradle-9.6.1-bin.zip` برابر `9c0f7faeeb306cb14e4279a3e084ca6b596894089a0638e68a07c945a32c9e14` است؛ باید قبل از افزودن آن بررسی شود که Tauri Android init فایل wrapper را بازنویسی نکند.
+- چهار action tag-based که بالاتر فهرست شدند نیز mutable هستند. در workflow جدید audit-only، actionها با SHA کامل و Rust با نسخه `1.100.1` pin شده‌اند؛ این pin هنوز در workflow تولید APK اعمال نشده است.
+- این موارد باعث تغییر در منطق برنامه یا APK فعلی نمی‌شوند، اما تکرارپذیری و امنیت زنجیره تأمین را کاهش می‌دهند. تغییر workflow تولیدی باید در PR جداگانه و پس از تطبیق با نسخه ابزارهای آخرین build موفق انجام شود؛ برای این مرحله هیچ APK جدیدی ساخته نشده است.
+
+
 ### کیفیت و پوشش SBOM جدید
 
 - CycloneDX: تعداد 568 component؛ شامل 478 وابستگی Cargo، یک بسته ریشه Rust، 63 مؤلفه npm، 17 ارجاع GitHub Actions، یک Gradle wrapper و 8 فایل/منبع محلی.
