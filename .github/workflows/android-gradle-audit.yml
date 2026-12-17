@@ -129,6 +129,10 @@ jobs:
           output-file: android-gradle-sbom.cdx.json
           upload-artifact: false
 
+      - name: Enrich Android SBOM from cached Maven POM license declarations
+        if: success()
+        run: python3 ../.github/scripts/enrich_android_gradle_sbom.py
+
       - name: Upload Android Gradle audit reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,6 +145,8 @@ jobs:
             android-gradle-generated-files/**
             android-gradle-generated-status.txt
             android-gradle-sbom.cdx.json
+            android-gradle-license-inventory.csv
+            android-gradle-license-summary.txt
           if-no-files-found: warn
           retention-days: 1
 
