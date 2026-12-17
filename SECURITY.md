@@ -2,29 +2,28 @@
 
 ## Reporting a Vulnerability
 
-This is a private, independent working copy of Daftar (دفتر کار).
+This is the public DaftarKar repository maintained by Payam System.
 
-- Report security findings privately to the owner of this private repository.
-- If GitHub private vulnerability reporting is enabled for this repository, use that channel.
-- Otherwise, contact the repository owner through a private channel.
-- Do not open public issues or pull requests on the upstream repository or the public fork for findings discovered in this private workspace.
-
-No public security-reporting email address is published in this repository.
+- Prefer GitHub's **private vulnerability reporting** for this repository when the feature is enabled (repository **Security** tab → **Report a vulnerability**).
+- If private reporting is unavailable, contact the project owner through a private channel before sharing technical details.
+- Do not publish exploit details, personal data, tokens, or unredacted logs in public issues or discussions.
+- No dedicated security-reporting email address is currently published in this repository.
 
 ## Scope
 
 This policy covers:
-- The Daftar application source code in this repository
-- The build and CI configuration
-- The Android and Windows desktop distributions
+- DaftarKar application source code
+- Build, CI and release configuration
+- Web/PWA and native platform integrations
+- Android and desktop distributions
 
-Out of scope:
-- Third-party dependencies (report to their respective maintainers)
-- Issues in already-disclosed public reports
+Third-party dependency vulnerabilities should also be reported to the relevant upstream maintainers; dependency findings affecting DaftarKar are tracked and remediated in this repository.
 
 ## Security Notes
 
-- Daftar is a **local-first** app — business data is not sent to an application backend under normal operation.
-- No cloud accounts, no login, no server-side processing.
-- Backup files contain unencrypted business data — treat them like any sensitive document.
-- The Android release app requests only the `POST_NOTIFICATIONS` permission. It does not request `INTERNET` or broad storage access.
+- DaftarKar is local-first. In the current release, business data is stored locally and is not sent to an application backend during normal operation.
+- Account login, operational backend and multi-device synchronization are not implemented yet.
+- Backup files currently contain unencrypted business data in JSON format. Treat them as highly sensitive documents.
+- Local database encryption at the application layer has not been established across all platforms; protection currently depends in part on the operating system and device security.
+- The Android release is documented as requesting `POST_NOTIFICATIONS` only, without `INTERNET` or broad storage access. Verify the final manifest of each release artifact rather than relying only on source configuration.
+- Never include signing keys, passwords, access tokens, customer data or backup contents in source code, issues, CI logs or artifacts.
