@@ -51,7 +51,7 @@ jobs:
       - name: Checkout remediation branch
         uses: actions/checkout@v4
         with:
-          ref: security/development-dependencies-2026-12
+          ref: security/semver-remediation-2026-12
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
