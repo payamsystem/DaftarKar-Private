@@ -638,4 +638,3 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - خواندن تنظیمات branch protection از اتصال فعلی GitHub با خطای دسترسی 403 مواجه شد؛ rulesets قابل مشاهده خالی بود. بنابراین KAN-30 هنوز تأیید نشده است.
 
 **تفکیک:** مستندسازی Threat Model انجام شده؛ آزمون نفوذ، رمزگذاری Backup/داده محلی و تأیید branch protection انجام نشده‌اند.
-
