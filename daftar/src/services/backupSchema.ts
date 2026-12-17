@@ -1,5 +1,5 @@
 /** Strict validation schemas for backup files. Unknown fields are stripped; malformed rows reject the file. */
-import { z } from 'zod/v3';
+import { z } from 'zod';
 import { isISODate } from '@/lib/dates';
 
 const id = z.string().min(1).max(100);
