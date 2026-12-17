@@ -131,7 +131,8 @@ jobs:
 
       - name: Enrich Android SBOM from cached Maven POM license declarations
         if: success()
-        run: python3 ../.github/scripts/enrich_android_gradle_sbom.py
+        working-directory: ${{ github.workspace }}
+        run: python3 .github/scripts/enrich_android_gradle_sbom.py
 
       - name: Upload Android Gradle audit reports
         if: always()
