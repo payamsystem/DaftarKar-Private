@@ -97,11 +97,12 @@ jobs:
         working-directory: daftar/src-tauri/gen/android
         run: |
           set -euo pipefail
+          chmod +x ./gradlew
           ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks projects > "$GITHUB_WORKSPACE/android-gradle-projects.txt"
-          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration releaseRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-release-runtime.txt"
-          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration debugRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-debug-runtime.txt"
-          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration debugUnitTestRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-unit-test-runtime.txt"
-          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration debugAndroidTestRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-instrumented-test-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration arm64ReleaseRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-release-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration arm64DebugRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-debug-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration arm64DebugUnitTestRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-unit-test-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration arm64DebugAndroidTestRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-instrumented-test-runtime.txt"
           ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:buildEnvironment > "$GITHUB_WORKSPACE/android-gradle-app-build-environment.txt"
           ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks buildEnvironment > "$GITHUB_WORKSPACE/android-gradle-root-build-environment.txt"
 
@@ -132,7 +133,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: daftarkar-android-gradle-audit-${{ github.run_number }}
+          name: daftarkar-android-gradle-audit-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             android-gradle-*.txt
             android-gradle-generated-diff.patch
