@@ -84,14 +84,13 @@ jobs:
         working-directory: daftar/src-tauri/gen/android
         run: |
           set -euo pipefail
-          wrapper="./gradlew --no-daemon --init-script $RUNNER_TEMP/gradle-locking.init.gradle --write-locks"
-          eval "$wrapper projects" > "$GITHUB_WORKSPACE/android-gradle-projects.txt"
-          eval "$wrapper :app:dependencies --configuration releaseRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-release-runtime.txt"
-          eval "$wrapper :app:dependencies --configuration debugRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-debug-runtime.txt"
-          eval "$wrapper :app:dependencies --configuration debugUnitTestRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-unit-test-runtime.txt"
-          eval "$wrapper :app:dependencies --configuration debugAndroidTestRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-instrumented-test-runtime.txt"
-          eval "$wrapper :app:buildEnvironment" > "$GITHUB_WORKSPACE/android-gradle-app-build-environment.txt"
-          eval "$wrapper buildEnvironment" > "$GITHUB_WORKSPACE/android-gradle-root-build-environment.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks projects > "$GITHUB_WORKSPACE/android-gradle-projects.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration releaseRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-release-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration debugRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-debug-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration debugUnitTestRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-unit-test-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:dependencies --configuration debugAndroidTestRuntimeClasspath > "$GITHUB_WORKSPACE/android-gradle-instrumented-test-runtime.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks :app:buildEnvironment > "$GITHUB_WORKSPACE/android-gradle-app-build-environment.txt"
+          ./gradlew --no-daemon --init-script "$RUNNER_TEMP/gradle-locking.init.gradle" --write-locks buildEnvironment > "$GITHUB_WORKSPACE/android-gradle-root-build-environment.txt"
 
       - name: Collect generated lockfiles and initialization diff
         if: always()
