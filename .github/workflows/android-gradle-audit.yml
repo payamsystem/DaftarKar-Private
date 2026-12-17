@@ -86,8 +86,8 @@ jobs:
         working-directory: daftar/src-tauri/gen/android
         run: |
           cat > "$RUNNER_TEMP/gradle-locking.init.gradle" <<'EOF'
-          allprojects {
-            dependencyLocking {
+          gradle.beforeProject { project ->
+            project.dependencyLocking {
               lockAllConfigurations()
             }
           }
