@@ -644,3 +644,15 @@
 - Gradle output includes deprecated Android Gradle Plugin options and legacy variant APIs. They did not fail this run, but require a planned compatibility review before future AGP upgrades.
 - Generated lockfiles and reports are currently retained in the Actions artifact, not committed as project source files.
 - Next: map the Android SBOM components to authoritative license metadata, investigate unresolved entries, and decide which generated lockfiles should be version-controlled after reviewing their stability and maintenance impact.
+
+## امنیت و مدل تهدید — 2026-12-18
+
+- ممیزی زنده main نشان داد React Router روی `7.18.7` و Zod روی `4.6.7` قفل شده‌اند؛ React Router 7.18.7 بالاتر از نسخه‌های اصلاح‌شده 7.18.5/7.18.6 است. بااین‌حال KAN-40 هنوز فقط بر اساس نسخه lockfile قابل‌بستن نبود: `backupSchema.ts` از مسیر سازگاری `zod/v3` استفاده می‌کرد.
+- PR #54 مسیر import را به API بومی Zod 4 تغییر می‌دهد و آزمون رگرسیون آرایه ۱۰هزارعضوی اضافه می‌کند؛ تا سبزشدن آزمون‌ها و npm audit، remediation کامل محسوب نمی‌شود.
+- سند `daftar/docs/THREAT_MODEL.md` ریسک‌های داده محلی، Backup بدون رمزگذاری، ورودی فایل، CSP/Tauri، زنجیره ساخت و Sync آینده را با تفکیک کنترل موجود و کنترل اثبات‌نشده ثبت می‌کند.
+- `SECURITY.md` اصلاح شد: مخزن عمومی است؛ متن قبلی که آن را working copy خصوصی معرفی می‌کرد نادرست بود. مسیر گزارش خصوصی فقط در صورت فعال‌بودن GitHub Private Vulnerability Reporting پیشنهاد می‌شود.
+- branch protection در این بررسی قابل خواندن نبود (دسترسی API اتصال GitHub به endpoint protection محدود است) و rulesets قابل مشاهده خالی بود؛ KAN-30 همچنان باز می‌ماند.
+- داده محلی رمزگذاری مستقل سراسری ندارد و فایل Backup JSON بدون رمزگذاری است؛ این دو مورد ریسک باز و نیازمند تصمیم محصولی/امنیتی هستند. Backend و Sync هنوز عملیاتی نیستند؛ آزمون امنیت API و IDOR به پیش از فعال‌سازی آن‌ها موکول است.
+
+**وضعیت:** Threat Model اولیه مستند شد؛ بررسی و آزمون مستقل امنیتی هنوز انجام نشده است. KAN-39 و KAN-30 باز می‌مانند تا معیارهای پذیرش و دسترسی‌های لازم تکمیل شوند.
+
