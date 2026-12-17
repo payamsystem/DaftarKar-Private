@@ -110,9 +110,13 @@ jobs:
         working-directory: daftar/src-tauri/gen/android
         run: |
           set -euo pipefail
-          mkdir -p "$GITHUB_WORKSPACE/android-gradle-lockfiles"
+          mkdir -p "$GITHUB_WORKSPACE/android-gradle-lockfiles" "$GITHUB_WORKSPACE/android-gradle-generated-files"
           find . -name gradle.lockfile -type f -exec cp --parents {} "$GITHUB_WORKSPACE/android-gradle-lockfiles/" \;
+          if [[ -f tauri.settings.gradle ]]; then cp tauri.settings.gradle "$GITHUB_WORKSPACE/android-gradle-generated-files/"; fi
+          if [[ -f app/tauri.build.gradle.kts ]]; then cp app/tauri.build.gradle.kts "$GITHUB_WORKSPACE/android-gradle-generated-files/"; fi
+          if [[ -f app/proguard-tauri.pro ]]; then cp app/proguard-tauri.pro "$GITHUB_WORKSPACE/android-gradle-generated-files/"; fi
           git -C "$GITHUB_WORKSPACE" diff -- daftar/src-tauri/gen/android > "$GITHUB_WORKSPACE/android-gradle-generated-diff.patch" || true
+          git -C "$GITHUB_WORKSPACE" status --short -- daftar/src-tauri/gen/android > "$GITHUB_WORKSPACE/android-gradle-generated-status.txt" || true
           find "$GITHUB_WORKSPACE/android-gradle-lockfiles" -type f -print | sort > "$GITHUB_WORKSPACE/android-gradle-lockfiles-index.txt"
 
       - name: Generate Android Gradle CycloneDX SBOM
@@ -133,6 +137,8 @@ jobs:
             android-gradle-*.txt
             android-gradle-generated-diff.patch
             android-gradle-lockfiles/**
+            android-gradle-generated-files/**
+            android-gradle-generated-status.txt
             android-gradle-sbom.cdx.json
           if-no-files-found: warn
           retention-days: 1
