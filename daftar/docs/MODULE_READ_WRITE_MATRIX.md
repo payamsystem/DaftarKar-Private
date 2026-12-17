@@ -269,7 +269,7 @@
 - **F2-09 تأیید مجدد شد که Fixed است:** `recordObligationPayment` اکنون تعهد را داخل همان transaction شامل `getTransactionTableScope()` می‌خواند و سپس `createTransaction` را nested فراخوانی می‌کند. تست `finance.test.ts` با عنوان «uses the current obligation metadata when recording a payment» تغییر نام/مشتری/پروژه تعهد را پیش از پرداخت اعمال و metadata تراکنش را با مقادیر جاری مقایسه می‌کند. متن F2-09 در بخش تاریخی پایین‌تر، snapshot پیش از PR #33 است و نباید به‌عنوان باگ باز خوانده شود.
 - **F2-08 و MA-01/MA-03** در PR #33 اصلاح شده‌اند؛ scopeهای Reminder و عملیات چندجدولی در Serviceهای مربوطه با transaction والد هماهنگ شده‌اند. اصلاحات و تست‌های rollback/fault-injection در سابقه PR #33 ثبت شده‌اند.
 - **حذف و بازیابی:** `trash.ts::purge` پاک‌سازی foreign keyها، رکوردهای یتیم اختصاصی، اقساط، تراکنش‌های متصل و Reminder را در یک transaction انجام می‌دهد؛ `emptyTrash` مجموعه storeهای موردنیاز را جمع می‌کند و همه purgeها را زیر یک transaction بیرونی اجرا می‌کند. این رفتار برای مجموعه کامل ترکیب‌های حذف هنوز به تست‌های ماتریسی بیشتری نیاز دارد.
-- **Reset:** `wipeAllData` ابتدا snapshot مستقل می‌سازد و سپس clear تمام ۲۴ جدول و بازسازی defaults را در transaction واحد انجام می‌دهد. تست rollback موجود شکست ساخت settings را تزریق می‌کند و حفظ مشتری، تعداد حساب/دسته، settings و snapshot را می‌سنجد؛ اما هنوز تمام ۲۴ جدول را با fixture داده‌دار مقایسه نمی‌کند. این یک شکاف پوشش آزمون است، نه باگ اثبات‌شده.
+- **Reset:** `wipeAllData` ابتدا snapshot مستقل می‌سازد و سپس clear تمام ۲۴ جدول و بازسازی defaults را در transaction واحد انجام می‌دهد. تست rollback در همین checkpoint گسترش داده شد: fixture کامل demo به‌همراه notification_state ساخته می‌شود و محتوای تمام ۲۴ جدول قبل/بعد از شکست initialization مقایسه می‌شود؛ نتیجه CI این تغییر هنوز باید تأیید شود.
 - **Backup:** فایل ناقص پیش از snapshot و write رد می‌شود؛ import/replace یا merge در transaction شامل همه `DATA_TABLES` و `backup_history` انجام می‌شود؛ snapshotهای محلی در `snapshots` نگهداری می‌شوند. API اعتبارسنجی اکنون از Zod 4 بومی استفاده می‌کند (PR #54).
 - **دو تصمیم سیاستی باز:** (۱) `notification_state` وضعیت خوانده‌شدن اعلان در سطح دستگاه است اما عضو `DATA_TABLES` و Backup قابل‌انتقال است؛ (۲) `app_settings` هم ترجیحات نمایشی/دستگاهی و هم شناسه‌های دسته/حساب و پیش‌فرض‌های کاری را در یک رکورد دارد. پیش از فعال‌سازی Sync باید این دو مورد به تفکیک field-level و با migration/backup compatibility تعیین تکلیف شوند؛ این سند بدون تصمیم مالک داده، آن‌ها را تغییر نمی‌دهد.
 - **Sync:** چهار جدول `sync_state`، `sync_outbox`، `sync_conflicts` و `sync_tombstones` در schema وجود دارند؛ `executeLocalCommand` helper زیرساختی است، اما Serviceهای تجاری به آن متصل نیستند و dispatcher/transport/pull/conflict resolution عملیاتی مشاهده نشده است. هیچ ادعای Sync چنددستگاهی وجود ندارد.
@@ -278,7 +278,7 @@
 ### موارد باقی‌مانده KAN-16
 
 1. اجرای مجدد consumer inventory صفحه/فرم و اتصال مسیرهای FormHost/registry به هر Service command روی SHA جاری.
-2. افزودن آزمون reset که rollback را برای همه جدول‌های داده‌دار در fixture پوشش دهد، نه فقط چند جدول منتخب.
+2. تأیید سبزشدن آزمون reset توسعه‌یافته که rollback تمام ۲۴ جدول را مقایسه می‌کند؛ سپس افزودن fixtureهای تکمیلی برای هر نوع purge/restore.
 3. تکمیل ماتریس رفتار purge/restore برای هر نوع Trash و اثبات detach/retention روابط مالی و تاریخچه.
 4. ثبت تصمیم field-level برای `app_settings` و policy مربوط به `notification_state` در Backup/Sync؛ اجرای تغییر فقط پس از تصمیم و تست سازگاری.
 5. بازبینی نهایی FK/invariants و race-sensitive writeها برای هر ۳۰ جدول و تعیین Fixed/Still open/Needs verification با ارجاع به تست مشخص.
