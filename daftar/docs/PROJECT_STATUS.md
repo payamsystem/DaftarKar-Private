@@ -606,3 +606,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - بازبینی مجدد `wipeAllData` نشان داد پاک‌سازی ۲۴ جدول و بازسازی defaults از طریق `ensureDefaultsInTransaction` در **یک transaction واحد** انجام می‌شود. snapshot قبل از آن عمداً در transaction جداگانه ثبت می‌شود تا امکان بازیابی باقی بماند.
 - تست‌های موجود در `services/__tests__/audit.test.ts` هم موفقیت reset، حفظ snapshot پیش از reset و بازگشت مقدار نام مشتری seedشده، تعداد حساب‌ها و دسته‌بندی‌ها، وجود defaultAccountId در تنظیمات app و باقی‌ماندن یک snapshot را در صورت شکست ایجاد defaults بررسی می‌کند؛ این assertionها به‌تنهایی rollback تمام ۲۴ جدول را اثبات نمی‌کنند. بنابراین یادداشت‌های قدیمی درباره اجرای `ensureDefaults(getDb())` پس از `wipeAllData()` و دو commit برای reset، با سورس فعلی منطبق نیستند و باید به‌عنوان یافته تاریخی/منسوخ خوانده شوند.
 - این مرحله فقط بازبینی سورس و تست‌های موجود بود؛ تست جدید یا تغییر runtime انجام نشد. هنوز تمام ۳۰ جدول و همه call graphهای فرم/صفحه به‌صورت نهایی تأیید نشده‌اند.
+
+
+## Android Gradle dependency audit — 2026-12-18
+
+- **Execution:** successful. GitHub Actions run [50158650487](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50158650487), branch `main`, commit `21b7e2c38524254b132ca6f521c26af8551b6b89`.
+- **Scope:** Android Gradle dependency resolution and inventory only; no APK/AAB build, signing, release, or store upload.
+- **Outputs:** runtime/test dependency reports, two Gradle lockfiles, generated integration-file diff, and CycloneDX 1.7 SBOM with 233 components. Artifact: `daftarkar-android-gradle-audit-1-1`.
+- **License metadata gap:** 1 component has license metadata; 232 components do not. Android third-party license review remains incomplete.
+- **Compatibility warnings:** Gradle reported deprecated Android Gradle Plugin options and legacy variant APIs. They are non-blocking in this run but need review before future toolchain upgrades.
+- **Persistence:** generated lockfiles and reports are in the Actions artifact only; they have not been committed to the repository.
+- **Next work:** reconcile Android SBOM components with reliable license sources, resolve missing license records, and evaluate whether to commit stable lockfiles. Do not treat this green audit as release/legal approval.
