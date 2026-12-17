@@ -9,7 +9,7 @@ import { createAccount, createTransaction, deleteTransaction } from '../finance'
 import { createInstallmentPlan, createObligation } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
-import { BACKUP_SCHEMA_VERSION, exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
+import { BACKUP_SCHEMA_VERSION, MAX_BACKUP_BYTES, exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
 import { TABLE_SCHEMAS } from '../backupSchema';
 import { purge, restore, softDelete } from '../trash';
 import { completeReminder, createReminder, setEntityReminder } from '../reminders';
@@ -154,6 +154,14 @@ describe('recycle bin', () => {
 });
 
 describe('backup', () => {
+  it('rejects oversized serialized backup text before JSON parsing', () => {
+    const oversized = ' '.repeat(MAX_BACKUP_BYTES + 1);
+    const result = parseBackupText(oversized);
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContain('حجم فایل پشتیبان بیش از حد مجاز (۵۰ مگابایت) است.');
+    expect(result.counts).toEqual({});
+  });
+
   it('uses native Zod 4 array limits to bound validation work for oversized untrusted collections', () => {
     const result = TABLE_SCHEMAS.notes.safeParse({
       id: 'note-1',
