@@ -2,6 +2,18 @@ name: Dependency Security Audit
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
   schedule:
     - cron: '17 6 1 * *'
 
@@ -73,4 +85,18 @@ jobs:
 
           printReport(process.env.RUNNER_TEMP + '/npm-audit-full.json', 'ALL DEPENDENCIES');
           printReport(process.env.RUNNER_TEMP + '/npm-audit-production.json', 'PRODUCTION ONLY');
+
+          const production = JSON.parse(
+            fs.readFileSync(process.env.RUNNER_TEMP + '/npm-audit-production.json', 'utf8')
+          );
+          const total = production.metadata?.vulnerabilities?.total;
+          if (typeof total !== 'number') {
+            console.error('ERROR: production audit returned no vulnerability total.');
+            process.exitCode = 1;
+          } else if (total !== 0) {
+            console.error(`Production dependency audit found ${total} advisory entries; release gate failed.`);
+            process.exitCode = 1;
+          } else {
+            console.log('Production dependency audit is clean.');
+          }
           NODE
