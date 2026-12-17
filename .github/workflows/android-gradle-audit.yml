@@ -1,0 +1,129 @@
+name: Android Gradle dependency audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-gradle-dependency-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Resolve Android dependencies (no APK build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: daftar
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install Android SDK components
+        run: |
+          set -euo pipefail
+          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "${ANDROID_HOME}/build-tools/37.0.0" >> "$GITHUB_PATH"
+
+      - name: Set up Rust Android targets
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          toolchain: 1.100.1
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Install locked JavaScript dependencies
+        run: npm ci
+
+      - name: Generate missing Tauri Android Gradle files
+        run: |
+          set -euo pipefail
+          if [[ ! -f src-tauri/gen/android/tauri.settings.gradle || ! -f src-tauri/gen/android/app/tauri.build.gradle.kts ]]; then
+            npx tauri android init
+          fi
+          test -f src-tauri/gen/android/tauri.settings.gradle
+          test -f src-tauri/gen/android/app/tauri.build.gradle.kts
+
+      - name: Enable temporary Gradle dependency locking
+        working-directory: daftar/src-tauri/gen/android
+        run: |
+          cat > "$RUNNER_TEMP/gradle-locking.init.gradle" <<'EOF'
+          allprojects {
+            dependencyLocking {
+              lockAllConfigurations()
+            }
+          }
+          EOF
+
+      - name: Resolve runtime and test dependency graphs
+        working-directory: daftar/src-tauri/gen/android
+        run: |
+          set -euo pipefail
+          wrapper="./gradlew --no-daemon --init-script $RUNNER_TEMP/gradle-locking.init.gradle --write-locks"
+          eval "$wrapper projects" > "$GITHUB_WORKSPACE/android-gradle-projects.txt"
+          eval "$wrapper :app:dependencies --configuration releaseRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-release-runtime.txt"
+          eval "$wrapper :app:dependencies --configuration debugRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-debug-runtime.txt"
+          eval "$wrapper :app:dependencies --configuration debugUnitTestRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-unit-test-runtime.txt"
+          eval "$wrapper :app:dependencies --configuration debugAndroidTestRuntimeClasspath" > "$GITHUB_WORKSPACE/android-gradle-instrumented-test-runtime.txt"
+          eval "$wrapper :app:buildEnvironment" > "$GITHUB_WORKSPACE/android-gradle-app-build-environment.txt"
+          eval "$wrapper buildEnvironment" > "$GITHUB_WORKSPACE/android-gradle-root-build-environment.txt"
+
+      - name: Collect generated lockfiles and initialization diff
+        if: always()
+        working-directory: daftar/src-tauri/gen/android
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/android-gradle-lockfiles"
+          find . -name gradle.lockfile -type f -exec cp --parents {} "$GITHUB_WORKSPACE/android-gradle-lockfiles/" \;
+          git -C "$GITHUB_WORKSPACE" diff -- daftar/src-tauri/gen/android > "$GITHUB_WORKSPACE/android-gradle-generated-diff.patch" || true
+          find "$GITHUB_WORKSPACE/android-gradle-lockfiles" -type f -print | sort > "$GITHUB_WORKSPACE/android-gradle-lockfiles-index.txt"
+
+      - name: Generate Android Gradle CycloneDX SBOM
+        if: success()
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+        with:
+          path: daftar/src-tauri/gen/android
+          format: cyclonedx-json
+          output-file: android-gradle-sbom.cdx.json
+          upload-artifact: false
+
+      - name: Upload Android Gradle audit reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daftarkar-android-gradle-audit-${{ github.run_number }}
+          path: |
+            android-gradle-*.txt
+            android-gradle-generated-diff.patch
+            android-gradle-lockfiles/**
+            android-gradle-sbom.cdx.json
+          if-no-files-found: warn
+          retention-days: 1
+
+# This workflow resolves Gradle metadata only. It does not run assemble, bundle,
+# tauri android build, APK signing, store upload, or any other application build.
