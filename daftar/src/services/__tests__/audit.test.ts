@@ -23,6 +23,7 @@ import { createGrowthActivity, resolveGrowthActivity } from '../growth';
 import { exportBackup, exportBackupJson, importBackup, recordBackupExport, takeSnapshot, validateBackup, wipeAllData } from '../backup';
 import { purge, softDelete, restore, emptyTrash } from '../trash';
 import { ensureDefaults } from '@/db/defaults';
+import { seedDemoData } from '@/db/seed';
 import { freshDb } from '@/test/helpers';
 
 let db: DaftarDB;
@@ -317,10 +318,19 @@ describe('backup restore safety', () => {
     expect(saved.tables.transactions.some((row) => row.customerId === customer.id)).toBe(true);
   });
 
-  it('rolls back the entire reset when default initialization fails', async () => {
-    const customer = await createCustomer({ fullName: 'باید حفظ شود' });
-    const accountsBefore = await db.accounts.count();
-    const categoriesBefore = await db.categories.count();
+  it('rolls back every business table when default initialization fails', async () => {
+    // Populate the complete business model, not just a few representative tables.
+    await seedDemoData(db);
+    await db.notification_state.put({ key: 'notifications:read', readAt: new Date().toISOString() });
+
+    const before = new Map<string, unknown[]>();
+    for (const table of DATA_TABLES) {
+      const store = db[table] as unknown as { toArray: () => Promise<unknown[]> };
+      before.set(table, await store.toArray());
+    }
+    expect(DATA_TABLES).toHaveLength(24);
+    expect([...before.values()].some((rows) => rows.length > 0)).toBe(true);
+
     const failOnSettingsCreate = (_key: string, value: { id: string }) => {
       if (value.id === 'app') throw new Error('forced defaults failure');
     };
@@ -333,10 +343,12 @@ describe('backup restore safety', () => {
       creatingHook.unsubscribe(failOnSettingsCreate);
     }
 
-    expect((await db.customers.get(customer.id))?.fullName).toBe('باید حفظ شود');
-    expect(await db.accounts.count()).toBe(accountsBefore);
-    expect(await db.categories.count()).toBe(categoriesBefore);
-    expect((await db.app_settings.get('app'))?.defaultAccountId).toBeTruthy();
+    // The reset transaction must restore every row in every DATA_TABLES store.
+    for (const table of DATA_TABLES) {
+      const store = db[table] as unknown as { toArray: () => Promise<unknown[]> };
+      expect(await store.toArray(), table).toEqual(before.get(table));
+    }
+    // The pre-reset safety snapshot intentionally commits before the reset transaction.
     expect(await db.snapshots.count()).toBe(1);
   });
 });

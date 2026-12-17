@@ -260,3 +260,27 @@
 - بازبینی مجدد `wipeAllData` نشان داد پاک‌سازی ۲۴ جدول و بازسازی defaults از طریق `ensureDefaultsInTransaction` در **یک transaction واحد** انجام می‌شود. snapshot قبل از آن عمداً در transaction جداگانه ثبت می‌شود تا امکان بازیابی باقی بماند.
 - تست‌های موجود در `services/__tests__/audit.test.ts` هم موفقیت reset، حفظ snapshot پیش از reset و بازگشت مقدار نام مشتری seedشده، تعداد حساب‌ها و دسته‌بندی‌ها، وجود defaultAccountId در تنظیمات app و باقی‌ماندن یک snapshot را در صورت شکست ایجاد defaults بررسی می‌کند؛ این assertionها به‌تنهایی rollback تمام ۲۴ جدول را اثبات نمی‌کنند. بنابراین یادداشت‌های قدیمی درباره اجرای `ensureDefaults(getDb())` پس از `wipeAllData()` و دو commit برای reset، با سورس فعلی منطبق نیستند و باید به‌عنوان یافته تاریخی/منسوخ خوانده شوند.
 - این مرحله فقط بازبینی سورس و تست‌های موجود بود؛ تست جدید یا تغییر runtime انجام نشد. هنوز تمام ۳۰ جدول و همه call graphهای فرم/صفحه به‌صورت نهایی تأیید نشده‌اند.
+
+## بازبینی مجدد KAN-16 روی HEAD جاری — 2026-12-18
+
+- مبنای بازبینی: main پس از ادغام PR #54، commit `7a4ae3cebba25c72db70e033750e8948620296e5`. تغییرات PR #54 فقط مسیر اعتبارسنجی Backup و تست آن را تغییر داد؛ اجرای Shared Validation همان PR شامل Database Access Audit و Browser E2E با موفقیت پایان یافت. این CI صحت اجرای ابزار را تأیید می‌کند، نه تکمیل معنایی ممیزی.
+- Schema جاری دوباره خوانده شد: ۳۰ جدول Dexie؛ ۲۴ جدول در `DATA_TABLES`، دو جدول محلی `backup_history` و `snapshots` و چهار جدول رزروشده Sync. نسخه Dexie همچنان ۲ است و نسخه Backup مستقل از آن نگهداری می‌شود.
+- تمام ۱۲ فایل Service فعلی فهرست و exportهای عمومی آن‌ها استخراج شد: base، content، crm، finance، growth، marketing، notificationState، obligations، projects، reminders، settings، trash و backup. مالکیت‌های اصلی و write pathهای شناخته‌شده با جدول ۳۰ ردیفی همین سند تطبیق داده شدند؛ این inventory هنوز جایگزین مرور تک‌تک call graphهای UI و تمام invariants دامنه‌ای نیست.
+- **F2-09 تأیید مجدد شد که Fixed است:** `recordObligationPayment` اکنون تعهد را داخل همان transaction شامل `getTransactionTableScope()` می‌خواند و سپس `createTransaction` را nested فراخوانی می‌کند. تست `finance.test.ts` با عنوان «uses the current obligation metadata when recording a payment» تغییر نام/مشتری/پروژه تعهد را پیش از پرداخت اعمال و metadata تراکنش را با مقادیر جاری مقایسه می‌کند. متن F2-09 در بخش تاریخی پایین‌تر، snapshot پیش از PR #33 است و نباید به‌عنوان باگ باز خوانده شود.
+- **F2-08 و MA-01/MA-03** در PR #33 اصلاح شده‌اند؛ scopeهای Reminder و عملیات چندجدولی در Serviceهای مربوطه با transaction والد هماهنگ شده‌اند. اصلاحات و تست‌های rollback/fault-injection در سابقه PR #33 ثبت شده‌اند.
+- **حذف و بازیابی:** `trash.ts::purge` پاک‌سازی foreign keyها، رکوردهای یتیم اختصاصی، اقساط، تراکنش‌های متصل و Reminder را در یک transaction انجام می‌دهد؛ `emptyTrash` مجموعه storeهای موردنیاز را جمع می‌کند و همه purgeها را زیر یک transaction بیرونی اجرا می‌کند. این رفتار برای مجموعه کامل ترکیب‌های حذف هنوز به تست‌های ماتریسی بیشتری نیاز دارد.
+- **Reset:** `wipeAllData` ابتدا snapshot مستقل می‌سازد و سپس clear تمام ۲۴ جدول و بازسازی defaults را در transaction واحد انجام می‌دهد. تست rollback در همین checkpoint گسترش داده شد: fixture کامل demo به‌همراه notification_state ساخته می‌شود و محتوای تمام ۲۴ جدول قبل/بعد از شکست initialization مقایسه می‌شود؛ نتیجه CI این تغییر هنوز باید تأیید شود.
+- **Backup:** فایل ناقص پیش از snapshot و write رد می‌شود؛ import/replace یا merge در transaction شامل همه `DATA_TABLES` و `backup_history` انجام می‌شود؛ snapshotهای محلی در `snapshots` نگهداری می‌شوند. API اعتبارسنجی اکنون از Zod 4 بومی استفاده می‌کند (PR #54).
+- **دو تصمیم سیاستی باز:** (۱) `notification_state` وضعیت خوانده‌شدن اعلان در سطح دستگاه است اما عضو `DATA_TABLES` و Backup قابل‌انتقال است؛ (۲) `app_settings` هم ترجیحات نمایشی/دستگاهی و هم شناسه‌های دسته/حساب و پیش‌فرض‌های کاری را در یک رکورد دارد. پیش از فعال‌سازی Sync باید این دو مورد به تفکیک field-level و با migration/backup compatibility تعیین تکلیف شوند؛ این سند بدون تصمیم مالک داده، آن‌ها را تغییر نمی‌دهد.
+- **Sync:** چهار جدول `sync_state`، `sync_outbox`، `sync_conflicts` و `sync_tombstones` در schema وجود دارند؛ `executeLocalCommand` helper زیرساختی است، اما Serviceهای تجاری به آن متصل نیستند و dispatcher/transport/pull/conflict resolution عملیاتی مشاهده نشده است. هیچ ادعای Sync چنددستگاهی وجود ندارد.
+- **UI consumer inventory:** سند جداگانه بر مبنای commit قدیمی‌تر تهیه شده و تعریف می‌کند که فهرست صفحه‌ای جایگزین تمام callsiteها نیست. تغییرات اخیر runtime عمدتاً Backup/security بوده‌اند؛ بااین‌حال inventory کامل صفحه‌ها و فرم‌ها باید یک بار دیگر روی SHA جاری اجرا و هر direct DB access در UI با شواهد ثبت شود.
+
+### موارد باقی‌مانده KAN-16
+
+1. اجرای مجدد consumer inventory صفحه/فرم و اتصال مسیرهای FormHost/registry به هر Service command روی SHA جاری.
+2. تأیید سبزشدن آزمون reset توسعه‌یافته که rollback تمام ۲۴ جدول را مقایسه می‌کند؛ سپس افزودن fixtureهای تکمیلی برای هر نوع purge/restore.
+3. تکمیل ماتریس رفتار purge/restore برای هر نوع Trash و اثبات detach/retention روابط مالی و تاریخچه.
+4. ثبت تصمیم field-level برای `app_settings` و policy مربوط به `notification_state` در Backup/Sync؛ اجرای تغییر فقط پس از تصمیم و تست سازگاری.
+5. بازبینی نهایی FK/invariants و race-sensitive writeها برای هر ۳۰ جدول و تعیین Fixed/Still open/Needs verification با ارجاع به تست مشخص.
+
+**نتیجه این checkpoint:** چند یافته تاریخی F2-08/F2-09 و Backup/Reset با سورس فعلی دوباره تطبیق داده شدند؛ KAN-16 هنوز کامل نیست و باز می‌ماند. هیچ تغییر runtime یا migration در این checkpoint انجام نشد.
