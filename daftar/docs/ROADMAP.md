@@ -4,10 +4,26 @@
 - PR #52 با روش squash در main ادغام شد؛ commit: `1e21bd25f7955ed691c5a98648080351e3db7c60`.
 - فایل کامل `LICENSE` اضافه شد و شناسه `AGPL-3.0-or-later` در `daftar/src-tauri/Cargo.toml`، `daftar/package.json` و metadata بسته ریشه در `daftar/package-lock.json` ثبت/هماهنگ شد.
 - بررسی‌های PR #52: SonarCloud Quality Gate، CodeQL، SBOM، Shared Validation، Codecov و تحلیل‌های Rust، JavaScript/TypeScript و Actions همگی موفق شدند. CodeRabbit طبق سیاست مخزن (کمتر از ۱۰ ستاره) بررسی خودکار انجام نداد.
-- فایل مجوز در main و metadata بسته‌ها پس از ادغام دوباره بررسی شد. اجرای post-merge برای commit ادغام هنوز در نتایج قابل مشاهده نبود؛ نتیجه سبز PR را نباید با post-merge run اشتباه گرفت.
+- فایل مجوز در main و metadata بسته‌ها پس از ادغام دوباره بررسی شد. پس از ادغام، SBOM run 49932115039 و Shared Validation run 49932114906 هر دو با نتیجه success تأیید شدند. اجرای مستقل CodeQL روی commit ادغام در فهرست runهای بازگشتی دیده نشد؛ نتیجه سبز بررسی‌های CodeQL در خود PR جداگانه ثبت شده است.
 - این مجوز فقط برای کد متعلق به پروژه است و مجوز وابستگی‌ها، فونت‌ها، آیکون‌ها، تصاویر یا سایر دارایی‌های ثالث را تغییر نمی‌دهد.
 - پیش از انتشار عمومی باید متن منبع متناظر نسخه منتشرشده، اعلان‌های حقوقی رابط کاربری و تعهدات AGPL برای توزیع باینری و سرویس شبکه‌ای (از جمله بند ۱۳) بررسی و فراهم شوند. مخزن در این مرحله عمومی نشده است.
 - ممیزی متن مجوزهای upstream و تکمیل SBOM/license inventory همچنان باز است.
+
+---
+
+## ممیزی مجوزها پس از PR #52 — نتیجه موقت (2026-12-17)
+
+- اجرای SBOM پس از ادغام PR #52 روی commit `1e21bd25f7955ed691c5a98648080351e3db7c60` موفق شد: [run 49932115039](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49932115039). Artifact `daftarkar-sbom` با شناسه `17060087726` دریافت و بررسی شد.
+- Shared Validation پس از ادغام موفق شد: [run 49932114906](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49932114906). اجرای اعتبارسنجی مستندات با شماره 291 لغو شد، اما اجرای بعدی شماره 292 موفق شد: [run 49932182584](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49932182584).
+- بررسی‌های PR #52 شامل SonarCloud Quality Gate، CodeQL، SBOM، Shared Validation، Codecov و تحلیل‌های Rust، JavaScript/TypeScript و Actions موفق بودند. CodeRabbit طبق سیاست مخزن اجرا نشد. از خروجی‌های پس از ادغام، فقط SBOM و Shared Validation را سبز تأیید می‌کنیم؛ اجرای مستقل CodeQL روی commit ادغام در فهرست runهای بازگشتی دیده نشد.
+- گزارش Rust اکنون 479 ردیف دارد: 478 وابستگی و بسته ریشه `daftar`؛ هر 479 ردیف metadata مجوز دارد و مجوز بسته ریشه `AGPL-3.0-or-later` است. این گزارش متن مجوزهای upstream را جمع‌آوری نمی‌کند.
+- پنج crate با MPL-2.0 شناسایی شدند. `option-ext@0.2.0` از مسیر `dirs-sys@0.5.0` و `dirs@7.0.0` به Tauri می‌رسد و در کد XDG برای Unix به‌جز macOS/iOS استفاده می‌شود؛ بنابراین برای بسته‌های Linux و Android وابستگی runtime-relevant است و باید در artifact هر پلتفرم تأیید و منبع/اعلان MPL آن به دریافت‌کننده معرفی شود. چهار مورد دیگر (`cssparser`، `cssparser-macros`، `dtoa-short`، `selectors`) از مسیر `dom_query` و feature ساخت Tauri وارد graph می‌شوند و در بررسی فعلی build-time محسوب می‌شوند.
+- MPL-2.0، AGPL-3.0 و نسخه‌های بعدی را در تعریف Secondary License خود می‌گنجاند؛ در فایل‌های upstream بررسی‌شده اعلان Exhibit B ناسازگاری دیده نشد. این سازگاری، تعهدهای اطلاع‌رسانی و دسترسی به منبع MPL را حذف نمی‌کند.
+- CycloneDX: 568 component؛ 504 مورد فاقد metadata مجوز هستند که شامل 478 وابستگی Cargo، یک بسته ریشه Rust، 17 ارجاع Actions و 8 فایل محلی است. SPDX: 561 package و 498 مورد `NOASSERTION`. ابزار SPDX مجوز بسته ریشه Rust را تشخیص نداده، هرچند گزارش مستقل Cargo آن را ثبت کرده است.
+- سه عبارت `AND` (brotli، dpi و unicode-ident)، دو نسخه `r-efi` با گزینه‌های `OR`، متن مجوزهای npm، 17 ارجاع Actions، Gradle/Android SDK و دارایی‌های برنامه هنوز نیازمند بررسی‌اند.
+- جزئیات فنی، زنجیره وابستگی و منابع در فایل ریشه `THIRD_PARTY_NOTICES.md` ثبت شده‌اند.
+
+**وضعیت:** پس از ادغام PR #52، تولید SBOM و Shared Validation سبز است و metadata مجوز بسته ریشه اصلاح شده؛ اما inventory متن مجوزها و اعلان‌های ثالث هنوز کامل یا آماده انتشار نیست. در این مرحله build اپلیکیشن یا انتشار جدیدی اجرا نشده است.
 
 ---
 
