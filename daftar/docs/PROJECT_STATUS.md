@@ -626,3 +626,16 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - **Compatibility warnings:** Gradle reported deprecated Android Gradle Plugin options and legacy variant APIs. They are non-blocking in this run but need review before future toolchain upgrades.
 - **Persistence:** generated lockfiles and reports are in the Actions artifact only; they have not been committed to the repository.
 - **Next work:** reconcile Android SBOM components with reliable license sources, resolve missing license records, and evaluate whether to commit stable lockfiles. Do not treat this green audit as release/legal approval.
+
+## ممیزی امنیت و مدل تهدید — 2026-12-18
+
+- ممیزی lockfile روی main: `react-router@7.18.7` و `zod@4.6.7`. React Router 7.18.7 از نسخه‌های اصلاح‌شده advisories اخیر بالاتر است؛ Zod 4.6.7 نیز نسخه اصلاح‌شده advisory آرایه‌های بزرگ است.
+- یافته مهم کدی: `daftar/src/services/backupSchema.ts` هنوز از `zod/v3` استفاده می‌کرد؛ این مسیر سازگاری می‌تواند رفتار آسیب‌پذیر انباشت issueها را حفظ کند. PR #54 آن را به API بومی Zod 4 تغییر داده و تست آرایه ۱۰هزارعضوی افزوده است. CI در حال اجراست؛ تا مشاهده نتیجه npm audit و تست‌ها، KAN-40 بسته نیست.
+- سند `daftar/docs/THREAT_MODEL.md` اضافه شد و تهدیدها/کنترل‌ها/ریسک‌های باز برای Web/PWA و پلتفرم‌های native، Backup، Tauri، CI و Sync آینده را ثبت می‌کند.
+- `SECURITY.md` با وضعیت واقعی مخزن عمومی هماهنگ شد؛ متن قدیمی «private working copy» حذف شد.
+- Backup فعلی JSON بدون رمزگذاری مستقل است؛ داده محلی نیز در سطح برنامه رمزگذاری سراسری اثبات نشده است. این‌ها ریسک‌های باز هستند.
+- Backend/Sync هنوز پیاده‌سازی نشده؛ امنیت workspace، IDOR، token lifecycle و آزمون API باید قبل از فعال‌سازی Sync انجام شوند.
+- خواندن تنظیمات branch protection از اتصال فعلی GitHub با خطای دسترسی 403 مواجه شد؛ rulesets قابل مشاهده خالی بود. بنابراین KAN-30 هنوز تأیید نشده است.
+
+**تفکیک:** مستندسازی Threat Model انجام شده؛ آزمون نفوذ، رمزگذاری Backup/داده محلی و تأیید branch protection انجام نشده‌اند.
+
