@@ -57,6 +57,22 @@ const at = (date: string, hh: number, mm = 0) => {
   return new Date(y, m - 1, dd, hh, mm).getTime();
 };
 
+describe('external link boundary', () => {
+  const origin = 'https://daftarkar.example';
+  it('opens only supported external destinations and never navigates the app for script or data URLs', () => {
+    expect(externalLinkTarget('tel:09121234567', origin)).toBe('tel:09121234567');
+    expect(externalLinkTarget('mailto:user@example.com', origin)).toBe('mailto:user@example.com');
+    expect(externalLinkTarget('https://example.com/path', origin)).toBe('https://example.com/path');
+    expect(externalLinkTarget('http://example.com', origin)).toBe('http://example.com/');
+    expect(externalLinkTarget('/dashboard', origin)).toBeNull();
+    expect(externalLinkTarget('https://daftarkar.example/dashboard', origin)).toBeNull();
+    expect(externalLinkTarget('javascript:alert(1)', origin)).toBeNull();
+    expect(externalLinkTarget('data:text/html,hello', origin)).toBeNull();
+    expect(externalLinkTarget('file:///etc/passwd', origin)).toBeNull();
+    expect(externalLinkTarget('not a valid URL', origin)).toBeNull();
+  });
+});
+
 describe('notification plan', () => {
   it('uses stable, positive 31-bit ids that differ per item', () => {
     const a = notificationId('task:abc:2026-10-10:0');
