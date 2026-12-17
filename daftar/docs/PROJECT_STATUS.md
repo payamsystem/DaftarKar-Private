@@ -4,9 +4,23 @@
 - PR #52 با squash ادغام شد: `1e21bd25f7955ed691c5a98648080351e3db7c60`.
 - فایل `LICENSE` اضافه شد؛ شناسه مجوز در Cargo.toml، package.json و ریشه package-lock.json هماهنگ شد.
 - همه بررسی‌های اصلی PR شامل SonarCloud، CodeQL، SBOM، Shared Validation و Codecov موفق شدند. CodeRabbit طبق سیاست مخزن بررسی خودکار نکرد.
-- فایل و metadata مجوز پس از ادغام تأیید شدند. Post-merge workflow هنوز در نتایج قابل مشاهده نبود.
+- فایل و metadata مجوز پس از ادغام تأیید شدند. پس از merge، SBOM run 49932115039 و Shared Validation run 49932114906 هر دو موفق شدند؛ اجرای مستقل CodeQL روی commit ادغام در فهرست runهای بازگشتی دیده نشد.
 - مجوز پروژه، مجوز اجزای ثالث را تغییر نمی‌دهد؛ inventory و بررسی حقوقی وابستگی‌ها/دارایی‌ها هنوز کامل نیست.
 - پیش از انتشار باید منبع متناظر نسخه باینری، اعلان‌های رابط کاربری و تعهدات AGPL برای توزیع و استفاده شبکه‌ای بررسی شوند. مخزن عمومی نشده است.
+
+---
+
+## ممیزی مجوزها پس از PR #52 — وضعیت جاری (2026-12-17)
+
+- SBOM پس از merge موفق: [49932115039](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49932115039)؛ artifact `daftarkar-sbom` دریافت و بررسی شد.
+- Shared Validation پس از merge موفق: [49932114906](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49932114906). اعتبارسنجی مستندات: run 291 لغو شد و run 292 با موفقیت پایان یافت: [49932182584](https://github.com/payamsystem/DaftarKar-Private/actions/runs/49932182584).
+- گزارش `cargo-license`: 479 ردیف (478 وابستگی Rust + بسته ریشه `daftar`) و برای همه metadata مجوز موجود است؛ مجوز بسته ریشه `AGPL-3.0-or-later` ثبت شده است.
+- پنج crate با MPL-2.0 شناسایی شدند. `option-ext@0.2.0` از مسیر `dirs-sys` → `dirs` → Tauri به دست می‌آید و در کد XDG برای Unix به‌جز macOS/iOS استفاده می‌شود؛ برای بسته‌های Linux/Android باید runtime-relevant تلقی و منبع دقیق/اعلان MPL آن به دریافت‌کننده معرفی شود. چهار crate دیگر از مسیر `dom_query` و feature ساخت Tauri وارد graph می‌شوند و فعلاً build-time محسوب می‌شوند.
+- MPL-2.0، AGPL-3.0 و نسخه‌های بعدی را به‌عنوان Secondary License می‌شناسد؛ در فایل‌های upstream بررسی‌شده اعلان Exhibit B ناسازگاری پیدا نشد. این موضوع تعهدهای MPL برای اطلاع‌رسانی و دسترسی به source را حذف نمی‌کند.
+- SBOM جدید: CycloneDX برابر 568 component (504 مورد بدون metadata مجوز؛ شامل 478 Cargo، یک بسته ریشه Rust، 17 Actions و 8 فایل محلی)؛ SPDX برابر 561 package (498 مورد `NOASSERTION`). گزارش SPDX هنوز مجوز بسته ریشه Rust را تشخیص نمی‌دهد؛ گزارش مستقل Cargo آن را ثبت کرده است.
+- عبارت‌های دارای AND/OR، متن مجوزهای npm، Actions، Gradle/Android SDK و دارایی‌های برنامه همچنان باز هستند. جزئیات در `THIRD_PARTY_NOTICES.md` ثبت شده است.
+
+**نتیجه:** SBOM و Shared Validation پس از merge موفق‌اند؛ اما ممیزی حقوقی مجوزها و inventory انتشار هنوز کامل/release-ready نیست. در این مرحله build یا release جدیدی انجام نشده است.
 
 ---
 
