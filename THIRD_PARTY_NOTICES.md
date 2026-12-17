@@ -1,3 +1,15 @@
+## Android Gradle — نتیجه استخراج metadata مجوزها (2026-12-17)
+
+منبع: [اجرای موفق Android Gradle audit](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50163459167)، commit `de105ca6796a299482dacb179053efc8144d28bd`. Artifact: `daftarkar-android-gradle-audit-2-1`، شناسه `17167390832`.
+
+- SBOM شامل 233 component است؛ CSV شامل 236 ردیف شواهد است، زیرا اعلان‌های چندگانه مجوز به‌صورت ردیف جداگانه ثبت می‌شوند.
+- 195 ردیف اعلان POM به شناسه SPDX نگاشت شده‌اند.
+- 9 ردیف دارای نام و/یا URL مجوز upstream هستند ولی نگاشت قطعی SPDX ندارند: سه Bouncy Castle Licence، یک مجوز سفارشی JDOM، دو LGPL 2.1 در JNA، یک MPL 1.1، یک BSD style و یک Eclipse Distribution License 1.0.
+- 26 ردیف POM اعلان مجوز ندارند؛ 6 ردیف نیز غیر Maven یا فاقد PURL هستند.
+- موارد سفارشی/مبهم عمداً به شناسه SPDX حدس‌زده‌شده تبدیل نشده‌اند. برای Bouncy Castle و JDOM باید متن دقیق upstream و شرایط مجوز اختصاصی بررسی شود؛ برای JNA باید انتخاب/version دقیق LGPL 2.1 با متن upstream تطبیق داده شود؛ BSD style نیز بدون متن دقیق نباید به BSD-2-Clause یا BSD-3-Clause تبدیل شود.
+- این گزارش فقط metadata موجود در POMهای cache‌شده Gradle را ثبت می‌کند. نبود اعلان POM، نبود مجوز را ثابت نمی‌کند و نتیجه حاضر جایگزین بررسی متن LICENSE upstream، سازگاری حقوقی یا آزمون artifact نهایی نیست.
+- خروجی‌های SBOM غنی‌شده، CSV و summary در artifact نگهداری شده‌اند؛ فایل‌های lock و گزارش‌ها نیز برای ممیزی قابل دریافت‌اند. workflow روی تغییرات مرتبط به‌صورت خودکار اجرا می‌شود.
+
 
 # اعلان‌های اجزای شخص ثالث و فهرست مجوزها
 
