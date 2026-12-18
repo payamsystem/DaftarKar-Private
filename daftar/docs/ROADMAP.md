@@ -1,3 +1,13 @@
+## KAN-39 — ممیزی امنیتی کد و تصمیم رمزگذاری (2026-12-18)
+
+- ممیزی ایستای XSS روی main در commit `f1cc0aa21b00f559028a5176670aa0644c5266ee`: جست‌وجوی sinkهای مستقیم DOM از جمله `dangerouslySetInnerHTML`، `innerHTML`، `outerHTML`، `insertAdjacentHTML` و `DOMParser` نتیجه‌ای نداشت؛ داده‌های متنی در JSX/React رندر می‌شوند. این نتیجه جایگزین penetration test نیست.
+- شکاف مهم Web/PWA: `daftar/public/.htaccess` فعلاً فقط rewrite و cache policy دارد و CSP/security headers تعریف نکرده است. headerهای واقعی cPanel باید از محیط زنده بررسی و CSP production سازگار اعمال شود؛ تا آن زمان TM-04 باز است.
+- ممیزی Native: یک فرمان سفارشی `save_file`؛ capability دسکتاپ محدود به `core:default`؛ capability Android شامل اعلان‌ها و خروج؛ پل Android فقط تغییر تم و بازکردن URLهای مجاز؛ Android release manifest فاقد INTERNET و دارای `allowBackup=false` است.
+- یک allowlist navigation بیش‌ازحد وسیع برای `data:`، `blob:` و scheme عمومی `tauri:` شناسایی شد. شاخه `security/kan39-mobile-navigation-audit-2026-12` آن را به originهای واقعی برنامه محدود و تست‌های منفی اضافه می‌کند؛ منتظر CI/PR است.
+- تصمیم رمزگذاری: در این مرحله هیچ migration یا رمزنگاری DB انجام نمی‌شود. ابتدا باید قالب Backup رمزگذاری‌شده با گذرواژه و backward-compatible طراحی شود؛ رمزگذاری DB به دلیل اثر بر index/search، قفل، مدیریت کلید و recovery نیازمند طراحی مستقل چندپلتفرمی است.
+- گام‌های باز KAN-39: CSP وب و تأیید headerهای cPanel؛ طراحی و آزمون encrypted Backup؛ طرح رمزگذاری DB و بازیابی؛ آزمون نفوذ مستقل؛ بررسی iOS روی دستگاه واقعی؛ آزمون امنیت API/IDOR پس از فعال‌شدن Backend.
+- هیچ build/release پلتفرمی در این ممیزی اجرا نشده است.
+
 ## تکمیل ممیزی metadata مجوزهای Android Gradle — 2026-12-17
 
 - workflow مستقل Android Gradle audit با commit `de105ca6796a299482dacb179053efc8144d28bd` روی main اجرا شد و تمام 17 مرحله job با نتیجه success پایان یافت: [run 50163459167](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50163459167).
