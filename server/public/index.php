@@ -42,10 +42,12 @@ $router->post('/api/v1/auth/register', static function (): Response {
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
             'rate_limited' => 429,
+            'auth_configuration_error' => 503,
             'invalid_device', 'invalid_registration' => 422,
+            'auth_configuration_error' => 503,
             default => 409,
         };
-        $code = in_array($error->getMessage(), ['registration_unavailable'], true) ? 'registration_unavailable' : $error->getMessage();
+        $code = $status === 503 ? 'service_unavailable' : (in_array($error->getMessage(), ['registration_unavailable'], true) ? 'registration_unavailable' : $error->getMessage());
         return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
@@ -68,10 +70,11 @@ $router->post('/api/v1/auth/login', static function (): Response {
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
             'rate_limited' => 429,
+            'auth_configuration_error' => 503,
             'invalid_device' => 422,
             default => 401,
         };
-        $code = $status === 401 ? 'invalid_credentials' : $error->getMessage();
+        $code = $status === 401 ? 'invalid_credentials' : ($status === 503 ? 'service_unavailable' : $error->getMessage());
         return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
