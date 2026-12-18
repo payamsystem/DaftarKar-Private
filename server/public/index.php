@@ -51,6 +51,7 @@ $router->post('/api/v1/sync/push', static function (): Response {
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
             'workspace_forbidden' => 403,
+            'unauthorized' => 401,
             'payload_too_large' => 413,
             'operation_in_progress', 'idempotency_key_reused' => 409,
             'invalid_command', 'invalid_cursor' => 422,
