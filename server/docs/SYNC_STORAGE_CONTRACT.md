@@ -26,7 +26,7 @@ All migrations are additive and do not import, rewrite, or delete local IndexedD
 - `sync_changes`: immutable ordered change batches addressed by (workspace_id, sequence).
 - `sync_conflicts`: retained local/server snapshots for explicit conflict resolution.
 - `sync_records`: pilot server-side records with optimistic revision numbers.
-- `auth_access_tokens`: SHA-256 token hashes linked to a specific user, device and session; raw bearer values are never stored.\n- `auth_refresh_tokens`: one-way token history supporting single-use rotation and replay detection.\n- `auth_rate_limits`: per-normalized-email hashed attempt counters; raw email is not copied into this table.
+- `auth_access_tokens`: SHA-256 token hashes linked to a specific user, device and session; raw bearer values are never stored.\n- `auth_refresh_tokens`: one-way token history supporting single-use rotation and replay detection.\n- `auth_rate_limits`: per-normalized-email HMAC attempt counters; raw email is not copied into this table. Requires `AUTH_RATE_LIMIT_SECRET` (at least 32 bytes) from server environment.
 
 Payload columns use LONGTEXT for MySQL/MariaDB compatibility. The API decodes JSON, rejects invalid schema/type combinations, and enforces a 256 KiB request/payload limit.
 
@@ -54,7 +54,7 @@ A failed command rolls back its record mutation, sequence increment, change batc
 
 ## Activation gates
 
-The authentication pilot now issues and rotates opaque tokens and supports device revocation. Passwords use PHP `password_hash(PASSWORD_DEFAULT)`, verification uses `password_verify`, and successful login rehashes when PHP reports that the stored hash needs an update. Raw access/refresh tokens are returned once and never stored; SHA-256 hashes are persisted. Refresh tokens are single-use; replay revokes the session and all associated access tokens. Login is throttled after five failures per normalized-email hash in a 15-minute window.
+The authentication pilot now issues and rotates opaque tokens and supports device revocation. Passwords use PHP `password_hash(PASSWORD_DEFAULT)`, verification uses `password_verify`, and successful login rehashes when PHP reports that the stored hash needs an update. Raw access/refresh tokens are returned once and never stored; SHA-256 hashes are persisted. Refresh tokens are single-use; replay revokes the session and all associated access tokens. Login is throttled after five failures per normalized-email HMAC in a 15-minute window.
 
 This is still not production-ready. Email verification and recovery/password reset are not implemented; rate limiting is account-keyed rather than IP/network-wide and needs a broader abuse-control layer; no audit event pipeline or operational alerting exists. Registration currently creates active accounts without proving email ownership. Keep public deployment and client Sync activation disabled until email verification, privacy/retention decisions, abuse controls, deployment hardening, backups/recovery and end-to-end client Outbox/apply tests are complete. No migration has been run on cPanel.
 
