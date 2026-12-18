@@ -10,7 +10,7 @@ This is a cPanel-compatible PHP REST API foundation for the backend and Sync pil
 - Point the document root at `server/public`. Keep `server/src`, `server/migrations`, and configuration outside the public document root.
 - No Node process, queue worker, WebSocket server, or SSH access is required at runtime.
 
-Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
+Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers and audit IP values. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
 
 ## API routes
 
