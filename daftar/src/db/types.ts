@@ -401,6 +401,8 @@ export interface Note extends BaseEntity, SoftDeletable {
   projectId: ID | null;
   ideaId: ID | null;
   pinned: boolean;
+  /** Last server revision accepted/applied for this note; absent means revision zero. */
+  serverRevision?: number;
 }
 
 // ---------------------------------------------------------------- system
