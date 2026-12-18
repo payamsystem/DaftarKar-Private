@@ -60,4 +60,6 @@ jobs:
           grep -q 'account_action_tokens' server/migrations/005_account_verification_recovery.sql
           grep -q 'pending_email' server/src/Auth/AuthService.php
           grep -q 'email_verified_at IS NOT NULL' server/src/Auth/Authenticator.php
+          grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
+          grep -q 'REMOTE_ADDR' server/public/index.php
           echo "Identity and authentication schema security invariants passed."
