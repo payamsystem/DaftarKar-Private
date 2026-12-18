@@ -115,7 +115,7 @@ describe('opt-in Notes Outbox write paths', () => {
     });
     db.sync_outbox.hook('creating', () => { throw new Error('injected Outbox failure'); });
     await expect(createNote({ title: 'نباید ثبت شود' })).rejects.toThrow('injected Outbox failure');
-    expect(await db.notes.where('title').equals('نباید ثبت شود').count()).toBe(0);
+    expect((await db.notes.toArray()).some((note) => note.title === 'نباید ثبت شود')).toBe(false);
     expect(await db.sync_outbox.count()).toBe(0);
   });
 });
