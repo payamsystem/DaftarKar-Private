@@ -81,7 +81,7 @@ jobs:
       - name: Install Android SDK components
         run: |
           # Android 17 / API 37 is stable; do not opt into the Canary channel.
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "${ANDROID_HOME}/build-tools/37.0.0" >> "$GITHUB_PATH"
