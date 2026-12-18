@@ -111,7 +111,7 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       return data as PullResult;
     });
     if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor)) throw new TypeError('Invalid Sync pull response.');
-    await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox], async () => {
+    await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
       for (const item of result.changes) {
         const change = item.change;
         if (change.entity_type !== 'note' || !Number.isSafeInteger(change.revision) || change.revision < 1) continue;
@@ -120,7 +120,17 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'blocked' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         // Never replace a local edit that has not been accepted by the server.
-        if (localPending || localBlocked) continue;
+        if (localPending || localBlocked) {
+          if (localBlocked) {
+            const conflict = await db.sync_conflicts.where('operationId').equals(localBlocked.id).first();
+            if (conflict) {
+              await db.sync_conflicts.update(conflict.id, {
+                remoteSnapshot: { ...change.payload, serverRevision: change.revision },
+              });
+            }
+          }
+          continue;
+        }
         if (change.deleted) {
           const existing = await db.notes.get(change.entity_id);
           if (existing) {
