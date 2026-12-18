@@ -300,7 +300,7 @@ final class AuthService
 
     private function assertRateAllowed(string $scope, string $email): void
     {
-        $hash = hash('sha256', $email);
+        $hash = $this->rateSubjectHash($scope, $email);
         $insert = $this->db->prepare(
             'INSERT IGNORE INTO auth_rate_limits (scope, subject_hash, window_started_at, attempts, updated_at)
              VALUES (:scope, :hash, UTC_TIMESTAMP(6), 0, UTC_TIMESTAMP(6))'
@@ -332,7 +332,7 @@ final class AuthService
     private function clearRateLimit(string $scope, string $email): void
     {
         $query = $this->db->prepare('DELETE FROM auth_rate_limits WHERE scope = :scope AND subject_hash = :hash');
-        $query->execute(['scope' => $scope, 'hash' => hash('sha256', $email)]);
+        $query->execute(['scope' => $scope, 'hash' => $this->rateSubjectHash($scope, $email)]);
     }
 
     /** @return array<string, string|null> */
@@ -387,6 +387,15 @@ final class AuthService
         $query->execute(['user' => $userId]);
         $row = $query->fetch();
         return is_array($row) ? ['id' => (string) $row['id'], 'name' => (string) $row['name']] : ['id' => '', 'name' => ''];
+    }
+
+    private function rateSubjectHash(string $scope, string $email): string
+    {
+        $secret = getenv('AUTH_RATE_LIMIT_SECRET');
+        if (!is_string($secret) || strlen($secret) < 32) {
+            throw new RuntimeException('auth_configuration_error');
+        }
+        return hash_hmac('sha256', $scope . ':' . $email, $secret);
     }
 
     private function rollback(): void
