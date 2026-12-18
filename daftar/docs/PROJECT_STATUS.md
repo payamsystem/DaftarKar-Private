@@ -12,7 +12,8 @@
 - CSP در preview ایزوله CI آزموده شده؛ headerهای زنده psqh.ir/cPanel هنوز تأیید/اعمال نشده‌اند.
 - Sync شبکه‌ای و هویت Workspace هنوز عملیاتی نیستند؛ schema/Outbox را Sync end-to-end تلقی نکنید.
 - CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
-- PR #37 برای cookie/syn باز است؛ CI و review باید پیش از merge بازبینی شوند.
+- PR #37 برای cookie 0.18.2 → 0.18.4 و تغییر مرتبط syn باز است؛ اجرای Dependabot با نتیجه success روی main دیده شده، اما SHA خود PR هنوز Check Run ندارد و ادغام نشده است.
+- PR #95 باز است: نگهداری artifactهای SBOM و Android Gradle audit از ۱ به ۹۰ روز، افزودن provenance مبتنی بر commit/run و اعتبارسنجی خروجی‌های SBOM؛ CI مربوط به SBOM در حال اجراست. این تغییر هنوز merge نشده و هیچ APK/AAB یا Release جدیدی نمی‌سازد.
 - نصب واقعی یک APK تولیدی 1.1.2 قبلاً تأیید شده؛ این موضوع معادل تست همه قابلیت‌ها یا build دقیق Release جامع نیست.
 
 ### Next milestones
