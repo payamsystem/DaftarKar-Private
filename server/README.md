@@ -50,13 +50,19 @@ The current branch adds these routes:
 - `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Refresh tokens are single-use; replay revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session.
 - `GET /api/v1/auth/devices`: lists only the authenticated user's enrolled devices and marks the current device.
-- `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/tokens belonging to it.\n- `POST /api/v1/auth/verify-email` with `{\"token\":\"...\"}`: verifies email ownership and activates the pending account.\n- `POST /api/v1/auth/resend-verification` with `{\"email\":\"...\"}`: generic response; resend is cooldown-limited.\n- `POST /api/v1/auth/password/forgot` with `{\"email\":\"...\"}`: always returns the same generic status to avoid account enumeration.\n- `POST /api/v1/auth/password/reset` with `{\"token\":\"...\",\"new_password\":\"...\"}`: changes password and revokes every existing session/access token.
+- `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/tokens belonging to it.
+- `POST /api/v1/auth/verify-email` with `{"token":"..."}`: verifies email ownership and activates the pending account.
+- `POST /api/v1/auth/resend-verification` with `{"email":"..."}`: generic response; resend is cooldown-limited.
+- `POST /api/v1/auth/password/forgot` with `{"email":"..."}`: always returns the same generic status to avoid account enumeration.
+- `POST /api/v1/auth/password/reset` with `{"token":"...","new_password":"..."}`: changes password and revokes every existing session/access token.
 
 Registration/login JSON requires `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`). Optional `app_version` and `device_label` are length-bounded. Passwords currently require 12–72 bytes. Access tokens last 15 minutes; refresh sessions last 30 days.
 
 Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access and refresh tokens are returned once; only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
 
-Email verification and password recovery are now implemented in the API pilot. New registrations remain `pending_email` and cannot authenticate until the 24-hour single-use verification code is redeemed. Password recovery codes expire after 30 minutes, are single-use, and only SHA-256 hashes are stored. Resending verification/recovery codes has a per-account 60-second cooldown. Password reset revokes all active sessions and access tokens. Migration `005_account_verification_recovery.sql` also moves pre-existing active accounts without `email_verified_at` to `pending_email`; this is an intentional re-verification gate and must be communicated before any production migration.\n\n**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
+Email verification and password recovery are now implemented in the API pilot. New registrations remain `pending_email` and cannot authenticate until the 24-hour single-use verification code is redeemed. Password recovery codes expire after 30 minutes, are single-use, and only SHA-256 hashes are stored. Resending verification/recovery codes has a per-account 60-second cooldown. Password reset revokes all active sessions and access tokens. Migration `005_account_verification_recovery.sql` also moves pre-existing active accounts without `email_verified_at` to `pending_email`; this is an intentional re-verification gate and must be communicated before any production migration.
+
+**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
 
 ## Migrations
 
@@ -64,7 +70,8 @@ Apply in order only after backup and compatibility review:
 
 1. `001_identity_workspace.sql`
 2. `002_sync_ledger.sql`
-3. `003_sync_api.sql`\n4. `004_auth_refresh_rotation.sql`
+3. `003_sync_api.sql`
+4. `004_auth_refresh_rotation.sql`
 
 All are additive. No migration has been run on cPanel and no local IndexedDB data is imported, changed, or deleted.
 
@@ -82,5 +89,6 @@ All are additive. No migration has been run on cPanel and no local IndexedDB dat
 find server -type f -name '*.php' -exec php -l {} \;
 php server/tests/run.php
 bash server/tests/sync-schema.sh
-bash server/tests/sync-api-contract.sh\nbash server/tests/auth-api-contract.sh
+bash server/tests/sync-api-contract.sh
+bash server/tests/auth-api-contract.sh
 ```
