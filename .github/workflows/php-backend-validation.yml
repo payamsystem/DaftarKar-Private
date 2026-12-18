@@ -41,8 +41,12 @@ jobs:
             php -l "$file"
           done
 
-      - name: Run backend foundation tests
-        run: php server/tests/run.php
+      - name: Run backend foundation and contract tests
+        run: |
+          set -euo pipefail
+          php server/tests/run.php
+          bash server/tests/sync-schema.sh
+          bash server/tests/sync-api-contract.sh
 
       - name: Validate migration invariants
         run: |

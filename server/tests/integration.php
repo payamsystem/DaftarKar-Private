@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+use DaftarKar\Auth\Authenticator;
+use DaftarKar\Auth\Principal;
+use DaftarKar\Sync\SyncService;
+
+require_once __DIR__ . '/../src/Auth/Principal.php';
+require_once __DIR__ . '/../src/Auth/Authenticator.php';
+require_once __DIR__ . '/../src/Sync/SyncService.php';
+
+$dsn = getenv('DB_DSN') ?: '';
+$user = getenv('DB_USER') ?: '';
+$password = getenv('DB_PASSWORD') ?: '';
+$db = new PDO($dsn, $user, $password, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES => false,
+]);
+
+function expect(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException('FAIL: ' . $message);
+    }
+}
+
+function uuid(): string
+{
+    $bytes = random_bytes(16);
+    $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+    $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+    $hex = bin2hex($bytes);
+    return substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4)
+        . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
+}
+
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql'] as $migration) {
+    $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
+    if (!is_string($sql)) {
+        throw new RuntimeException('Cannot read migration ' . $migration);
+    }
+    $sql = preg_replace('/^\\s*--.*$/m', '', $sql) ?? $sql;
+    foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
+        $db->exec($statement);
+    }
+}
+
+$now = gmdate('Y-m-d H:i:s');
+$userId = uuid();
+$workspaceId = uuid();
+$deviceId = uuid();
+$sessionId = uuid();
+$accessToken = bin2hex(random_bytes(32));
+$accessHash = hash('sha256', $accessToken);
+
+$db->prepare('INSERT INTO users (id, email, password_hash, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$userId, $userId . '@example.test', password_hash('integration-only', PASSWORD_DEFAULT)]);
+$db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, \'Integration\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$workspaceId, $userId]);
+$db->prepare('INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'owner\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([uuid(), $workspaceId, $userId]);
+$db->prepare('INSERT INTO devices (id, user_id, device_key, platform, created_at, updated_at)
+ VALUES (?, ?, ?, \'web\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$deviceId, $userId, uuid()]);
+$db->prepare('INSERT INTO auth_sessions (id, user_id, device_id, refresh_token_hash, expires_at, created_at, updated_at)
+ VALUES (?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 1 DAY), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$sessionId, $userId, $deviceId, hash('sha256', random_bytes(32))]);
+$db->prepare('INSERT INTO auth_access_tokens (id, session_id, user_id, device_id, token_hash, expires_at, created_at)
+ VALUES (?, ?, ?, ?, ?, DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 1 HOUR), UTC_TIMESTAMP(6))')
+    ->execute([uuid(), $sessionId, $userId, $deviceId, $accessHash]);
+
+$principal = (new Authenticator($db))->authenticate('Bearer ' . $accessToken);
+expect($principal instanceof Principal, 'valid access token authenticates');
+$service = new SyncService($db);
+$entityId = uuid();
+$create = [
+    'workspace_id' => $workspaceId,
+    'operation_id' => uuid(),
+    'schema_version' => 1,
+    'entity_type' => 'note',
+    'entity_id' => $entityId,
+    'base_revision' => 0,
+    'deleted' => false,
+    'payload' => ['title' => 'offline note', 'body' => 'hello'],
+];
+
+$first = $service->push($principal, $create);
+expect($first['status'] === 'accepted' && $first['sequence'] === 1 && $first['revision'] === 1, 'first push creates revision and sequence');
+$retry = $service->push($principal, $create);
+expect($retry['status'] === $first['status'] && $retry['sequence'] === $first['sequence'] && $retry['revision'] === $first['revision'], 'same operation and body returns stored idempotent result');
+
+$changedRetry = $create;
+$changedRetry['payload']['body'] = 'tampered retry';
+try {
+    $service->push($principal, $changedRetry);
+    throw new RuntimeException('FAIL: changed request must not reuse idempotency key');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'idempotency_key_reused', 'changed request is rejected');
+}
+
+$update = $create;
+$update['operation_id'] = uuid();
+$update['base_revision'] = 1;
+$update['payload'] = ['title' => 'offline note updated'];
+$second = $service->push($principal, $update);
+expect($second['status'] === 'accepted' && $second['sequence'] === 2 && $second['revision'] === 2, 'second revision receives next sequence');
+
+$stale = $create;
+$stale['operation_id'] = uuid();
+$stale['base_revision'] = 1;
+$stale['payload'] = ['title' => 'stale offline edit'];
+$conflict = $service->push($principal, $stale);
+expect($conflict['status'] === 'conflict' && $conflict['server_revision'] === 2, 'stale base revision creates conflict instead of overwrite');
+
+$pageOne = $service->pull($principal, $workspaceId, 0, 1);
+expect(count($pageOne['changes']) === 1 && $pageOne['next_cursor'] === 1 && $pageOne['has_more'] === true, 'pull page is ordered and bounded');
+$pageTwo = $service->pull($principal, $workspaceId, $pageOne['next_cursor'], 50);
+expect(count($pageTwo['changes']) === 1 && $pageTwo['next_cursor'] === 2, 'pull continues from committed cursor');
+
+$unsharedWorkspace = uuid();
+$db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, \'Unshared\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$unsharedWorkspace, $userId]);
+$forbidden = $create;
+$forbidden['workspace_id'] = $unsharedWorkspace;
+$forbidden['operation_id'] = uuid();
+try {
+    $service->push($principal, $forbidden);
+    throw new RuntimeException('FAIL: non-member cannot push to workspace');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_forbidden', 'workspace membership is enforced');
+}
+
+$db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE token_hash = ?')->execute([$accessHash]);
+try {
+    $service->push($principal, $create);
+    throw new RuntimeException('FAIL: revoked access token must not push');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'unauthorized', 'revoked token is rechecked inside transaction');
+}
+
+echo "PASS: MariaDB Sync API integration (idempotency, revisions, conflict, pull cursor, token revocation)\n";
