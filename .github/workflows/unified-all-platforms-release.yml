@@ -53,6 +53,17 @@ jobs:
               mv "$file" "dist/$platform/${platform}-${base}.txt"
             done
             shopt -u nullglob
+            if [[ "$platform" == "android" && ! -f "dist/android/SHA256SUMS.txt" ]]; then
+              mapfile -t android_packages < <(find dist/android -maxdepth 1 -type f \\( -name '*.apk' -o -name '*.aab' \\) -print | sort)
+              if [[ "${#android_packages[@]}" -ne 2 ]]; then
+                echo "::error::Expected exactly one Android APK and one AAB before generating the checksum manifest."
+                exit 1
+              fi
+              (
+                cd dist/android
+                sha256sum -- *.apk *.aab > android-SHA256SUMS.txt
+              )
+            fi
           done
 
       - name: Validate complete platform payload
@@ -67,7 +78,7 @@ jobs:
           test "$(find dist/web -maxdepth 1 -type f -iname '*.zip' | wc -l)" -ge 1
           for platform in android windows linux web; do
             test -f "dist/$platform/${platform}-RELEASE-METADATA.txt"
-            test -f "dist/$platform/${platform}-SHA256SUMS.txt"
+            test -s "dist/$platform/${platform}-SHA256SUMS.txt"
           done
           echo "All four platform payloads and their provenance/checksum files are present."
 
