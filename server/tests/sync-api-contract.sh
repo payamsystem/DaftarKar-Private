@@ -6,7 +6,7 @@ test -s server/src/Sync/SyncService.php
 test -s server/migrations/003_sync_api.sql
 
 grep -q 'auth_access_tokens' server/src/Auth/Authenticator.php
-grep -q 'workspace_members' server/src/Auth/Authenticator.php
+grep -q 'workspace_members' server/src/Sync/SyncService.php
 grep -q 'hash_equals' server/src/Sync/SyncService.php
 grep -q 'FOR UPDATE' server/src/Sync/SyncService.php
 grep -q 'sync_conflicts' server/src/Sync/SyncService.php
