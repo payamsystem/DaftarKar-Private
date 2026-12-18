@@ -74,6 +74,8 @@ final class AuthService
             if ((string) $error->getCode() === '23000') {
                 $this->db->beginTransaction();
                 try {
+                    $this->assertRateAllowed('register', $email);
+                    $this->networkLimiter->assertAllowed('register_ip');
                     $this->recordRateFailure('register', $email);
                     $this->networkLimiter->recordFailure('register_ip', 20);
                     $this->audit->record(null, 'auth.register', 'rejected', ['reason' => 'duplicate_email']);
