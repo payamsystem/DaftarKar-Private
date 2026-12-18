@@ -1,3 +1,14 @@
+## KAN-39 — benchmark Argon2id روی x64 و ARM64 موفق شد (2026-12-18)
+
+- PR #72 ادغام شد؛ commit b02d6893aaaae87687b3273c3fa6244f73855404؛ workflow run 50295887661 هر دو job موفق.
+- Median Argon2id:
+  - x64: 19 MiB/t2/p1 = 105.4 ms؛ 12 MiB/t3/p1 = 89.5 ms؛ 46 MiB/t1/p1 = 148.9 ms.
+  - ARM64: 19 MiB/t2/p1 = 105.8 ms؛ 12 MiB/t3/p1 = 92.4 ms؛ 46 MiB/t1/p1 = 133.5 ms.
+- هر profile سه نمونه؛ peak RSS کل process به‌ترتیب 137,020 و 139,916 KiB. هیچ dependency یا lockfile به پروژه اضافه نشده است.
+- این نتایج CI host هستند، نه موبایل. KDF هنوز provisional است؛ گام باز، benchmark روی دستگاه واقعی/حداقل Android و iOS و تأیید crypto.subtle در WebView است.
+
+---
+
 ## KAN-39 — benchmark اولیه Argon2id اجرا شد (2026-12-18)
 
 - PR #70 ادغام شد؛ commit cca1cfe546087507eed0ab94e117fdcced61a981.

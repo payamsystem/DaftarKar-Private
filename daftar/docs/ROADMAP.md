@@ -1,3 +1,14 @@
+## KAN-39 — benchmark چندمعماری Argon2id (2026-12-18)
+
+- PR #72 با commit b02d6893aaaae87687b3273c3fa6244f73855404 در main ادغام شد؛ workflow run 50295887661 روی x64 و ARM64 هر دو success شدند.
+- @noble/hashes 2.5.0، Node v22.24.0، سه نمونه برای هر profile:
+  - x64 / AMD EPYC 9V74: 19 MiB/t2/p1 = 105.4 ms؛ 12 MiB/t3/p1 = 89.5 ms؛ 46 MiB/t1/p1 = 148.9 ms.
+  - ARM64 / 4 logical CPUs: 19 MiB/t2/p1 = 105.8 ms؛ 12 MiB/t3/p1 = 92.4 ms؛ 46 MiB/t1/p1 = 133.5 ms.
+- peak RSS کل process: x64 برابر 137,020 KiB و ARM64 برابر 139,916 KiB. این runnerهای 16GB موبایل واقعی نیستند؛ ARM64 صرفاً proxy معماری است.
+- **گام بعدی:** سنجش زمان و peak memory روی کم‌توان‌ترین Android و iOS هدف و بررسی crypto.subtle در WebView؛ تا آن زمان KDF profile قطعی نیست و Release/پیاده‌سازی نهایی مجاز نیست.
+
+---
+
 ## KAN-39 — benchmark اولیه Argon2id (2026-12-18)
 
 - PR #70 با squash در main ادغام شد؛ commit: cca1cfe546087507eed0ab94e117fdcced61a981.
