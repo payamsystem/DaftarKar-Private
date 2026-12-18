@@ -10,7 +10,7 @@ This is a cPanel-compatible PHP REST API foundation for the backend and Sync pil
 - Point the document root at `server/public`. Keep `server/src`, `server/migrations`, and configuration outside the public document root.
 - No Node process, queue worker, WebSocket server, or SSH access is required at runtime.
 
-Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers. Never commit credentials or this secret.
+Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
 
 ## API routes
 
@@ -45,18 +45,18 @@ Requires the same bearer authentication. Returns ordered change batches and a `n
 
 The current branch adds these routes:
 
-- `POST /api/v1/auth/register`: creates an account, default owner workspace, initial device and token pair.
+- `POST /api/v1/auth/register`: creates a pending account, default owner workspace and initial device; sends an email verification code and does not issue a session.
 - `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device.
 - `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Refresh tokens are single-use; replay revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session.
 - `GET /api/v1/auth/devices`: lists only the authenticated user's enrolled devices and marks the current device.
-- `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/tokens belonging to it.
+- `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/tokens belonging to it.\n- `POST /api/v1/auth/verify-email` with `{\"token\":\"...\"}`: verifies email ownership and activates the pending account.\n- `POST /api/v1/auth/resend-verification` with `{\"email\":\"...\"}`: generic response; resend is cooldown-limited.\n- `POST /api/v1/auth/password/forgot` with `{\"email\":\"...\"}`: always returns the same generic status to avoid account enumeration.\n- `POST /api/v1/auth/password/reset` with `{\"token\":\"...\",\"new_password\":\"...\"}`: changes password and revokes every existing session/access token.
 
 Registration/login JSON requires `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`). Optional `app_version` and `device_label` are length-bounded. Passwords currently require 12–72 bytes. Access tokens last 15 minutes; refresh sessions last 30 days.
 
 Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access and refresh tokens are returned once; only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
 
-**Not production-activated.** Registration currently creates active accounts without proving email ownership. Email verification and password recovery must be implemented before public activation, using single-use expiring tokens stored only as hashes and a documented mail-delivery path. IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration also remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
+Email verification and password recovery are now implemented in the API pilot. New registrations remain `pending_email` and cannot authenticate until the 24-hour single-use verification code is redeemed. Password recovery codes expire after 30 minutes, are single-use, and only SHA-256 hashes are stored. Resending verification/recovery codes has a per-account 60-second cooldown. Password reset revokes all active sessions and access tokens. Migration `005_account_verification_recovery.sql` also moves pre-existing active accounts without `email_verified_at` to `pending_email`; this is an intentional re-verification gate and must be communicated before any production migration.\n\n**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
 
 ## Migrations
 
