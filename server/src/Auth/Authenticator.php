@@ -28,6 +28,8 @@ final class Authenticator
              WHERE a.token_hash = :token_hash
                AND a.revoked_at IS NULL
                AND a.expires_at > UTC_TIMESTAMP(6)
+               AND s.user_id = a.user_id
+               AND s.device_id = a.device_id
                AND s.revoked_at IS NULL
                AND s.expires_at > UTC_TIMESTAMP(6)
                AND d.revoked_at IS NULL
