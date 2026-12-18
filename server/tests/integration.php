@@ -57,8 +57,8 @@ $sessionId = uuid();
 $accessToken = bin2hex(random_bytes(32));
 $accessHash = hash('sha256', $accessToken);
 
-$db->prepare('INSERT INTO users (id, email, password_hash, status, created_at, updated_at)
- VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+$db->prepare('INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at)
+ VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
     ->execute([$userId, $userId . '@example.test', password_hash('integration-only', PASSWORD_DEFAULT)]);
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
  VALUES (?, ?, \'Integration\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
