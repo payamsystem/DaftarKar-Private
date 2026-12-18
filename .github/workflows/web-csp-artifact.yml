@@ -68,6 +68,11 @@ jobs:
       - name: Run production CSP Report-Only browser audit
         run: npm run test:csp
 
+      - name: Verify candidate CSP in enforced mode on isolated preview
+        run: npm run test:csp
+        env:
+          CSP_ENFORCE: '1'
+
       - name: Verify and inventory production output
         shell: bash
         run: |
