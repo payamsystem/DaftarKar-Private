@@ -33,7 +33,7 @@
 ### ترتیب اولویت نزدیک
 1. تکمیل پذیرش MVP و تمایز artifactهای Release از build قبلاً نصب‌شده.
 2. تعیین‌تکلیف PR #37 (cookie 0.18.2 → 0.18.4 و syn): اجرای سبز Dependabot روی main مشاهده شده، اما برای SHA خود PR هیچ Check Run ثبت نشده؛ تا اعتبارسنجی مستقیم ادغام نشود.
-3. تکمیل PR #95 برای نگهداری ۹۰روزه و provenance در SBOM npm/Rust و Android Gradle؛ اجرای CI آن در حال انجام است.
+3. تکمیل PR #95 برای درخواست نگهداری ۹۰روزه و provenance در SBOM npm/Rust و Android Gradle؛ Artifact آزمایشی هنوز expires_at یک‌روزه دارد، پس تنظیم repository-level نیز باید اصلاح و دوباره راستی‌آزمایی شود.
 4. بستن گیت‌های privacy، ممیزی upstream مجوزهای مبهم/Android Gradle و اثبات fingerprint Android.
 5. آماده‌سازی و ارسال دستی Bazaar/Myket؛ ساخت بسته جدید فقط در صورت نیاز واقعی.
 6. تکمیل CSP زنده روی psqh.ir و Windows signing؛ سپس Apple، Backend/Workspace، Sync و Module Registry.
