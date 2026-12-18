@@ -7,6 +7,7 @@ Welcome to the project documentation hub. The source of truth is the current cod
 - [English project overview](../../README.en.md)
 - [Download and installation guide](../../site/downloads/index.html)
 - [Current project status](PROJECT_STATUS.md)
+- [Product feature & MVP acceptance matrix](PRODUCT_FEATURE_ACCEPTANCE_MATRIX.md)
 - [Roadmap](ROADMAP.md)
 - [Changelog](CHANGELOG.md)
 
