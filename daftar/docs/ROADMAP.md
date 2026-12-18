@@ -14,7 +14,7 @@
 - هیچ تست، workflow، پلاگین یا integration در این ثبت غیرفعال نشده است. تصمیم حذف/غیرفعال‌سازی باید پس از inventory و بررسی اثر بر branch protection، پوشش امنیتی و release gates گرفته شود.
 
 ---
- 
+
 ## KAN-39 — benchmark چندمعماری Argon2id (2026-12-18)
 
 - PR #72 با commit b02d6893aaaae87687b3273c3fa6244f73855404 در main ادغام شد؛ workflow run 50295887661 روی x64 و ARM64 هر دو success شدند.
