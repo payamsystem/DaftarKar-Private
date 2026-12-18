@@ -6,6 +6,9 @@ test -s server/migrations/004_auth_refresh_rotation.sql
 test -s server/migrations/005_account_verification_recovery.sql
 test -s server/src/Auth/AccountSecurityService.php
 test -s server/src/Auth/AccountMailer.php
+test -s server/src/Auth/NetworkRateLimiter.php
+test -s server/src/Auth/AuditLogger.php
+test -s server/migrations/006_auth_network_limits_audit.sql
 
 grep -Fq 'password_hash($password, PASSWORD_DEFAULT)' server/src/Auth/AuthService.php
 grep -Fq 'password_verify($password, $hash)' server/src/Auth/AuthService.php
@@ -24,6 +27,12 @@ grep -q 'pending_email' server/src/Auth/AuthService.php
 grep -q 'email_verified_at IS NOT NULL' server/src/Auth/Authenticator.php
 grep -q 'resetPassword' server/src/Auth/AccountSecurityService.php
 grep -q 'verifyEmail' server/src/Auth/AccountSecurityService.php
+grep -q 'NetworkRateLimiter' server/src/Auth/AuthService.php
+grep -q 'auth.login' server/src/Auth/AuthService.php
+grep -q 'auth_audit_events' server/src/Auth/AuditLogger.php
+grep -q 'REMOTE_ADDR' server/public/index.php
+! grep -q 'HTTP_X_FORWARDED_FOR' server/public/index.php
+grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
 
 for route in '/api/v1/auth/register' '/api/v1/auth/login' '/api/v1/auth/refresh' '/api/v1/auth/logout' '/api/v1/auth/devices' '/api/v1/auth/devices/revoke' '/api/v1/auth/verify-email' '/api/v1/auth/resend-verification' '/api/v1/auth/password/forgot' '/api/v1/auth/password/reset'; do
   grep -Fq "$route" server/public/index.php
