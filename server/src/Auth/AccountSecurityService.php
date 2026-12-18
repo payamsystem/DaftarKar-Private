@@ -141,10 +141,14 @@ final class AccountSecurityService
         $token = bin2hex(random_bytes(32));
         $this->db->beginTransaction();
         try {
-            $lock = $this->db->prepare('SELECT id FROM users WHERE id = :user FOR UPDATE');
+            $lock = $this->db->prepare('SELECT status, email_verified_at FROM users WHERE id = :user FOR UPDATE');
             $lock->execute(['user' => $userId]);
-            if ($lock->fetchColumn() === false) {
-                throw new RuntimeException('account_not_found');
+            $account = $lock->fetch();
+            $eligible = is_array($account) && ($purpose === 'email_verification'
+                ? $account['status'] === 'pending_email' && $account['email_verified_at'] === null
+                : $account['status'] === 'active' && $account['email_verified_at'] !== null);
+            if (!$eligible) {
+                throw new RuntimeException('account_not_eligible');
             }
             $recent = $this->db->prepare('SELECT COUNT(*) FROM account_action_tokens WHERE user_id = :user AND purpose = :purpose AND created_at > DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 60 SECOND)');
             $recent->execute(['user' => $userId, 'purpose' => $purpose]);
