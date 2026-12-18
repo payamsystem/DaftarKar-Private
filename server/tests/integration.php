@@ -41,6 +41,7 @@ foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
     }
+    $sql = preg_replace('/^\\s*--.*$/m', '', $sql) ?? $sql;
     foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
         $db->exec($statement);
     }
