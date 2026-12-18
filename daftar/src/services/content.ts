@@ -32,7 +32,7 @@ function validateLinks(links: string[] | undefined): string[] {
 
 async function validateIdea(input: IdeaInput) {
   const status = input.status ?? 'idea';
-  assert(status in IDEA_STATUS, 'وضعیت ایده نامعتبر است.');
+  assert(Object.prototype.hasOwnProperty.call(IDEA_STATUS, status), 'وضعیت ایده نامعتبر است.');
   if (input.categoryId) {
     const c = await db().categories.get(input.categoryId);
     assert(c && c.kind === 'idea', 'دسته ایده نامعتبر است.');
@@ -64,12 +64,20 @@ export async function createIdea(input: IdeaInput): Promise<Idea> {
 export async function updateIdea(id: ID, input: IdeaInput) {
   const d = db();
   await d.transaction('rw', [d.categories, d.ideas], async () => {
+    const current = await d.ideas.get(id);
+    assert(current && !current.deletedAt, 'ایده پیدا نشد.');
     await d.ideas.update(id, { ...(await validateIdea(input)), updatedAt: now() });
   });
 }
 
 export async function setIdeaStatus(id: ID, status: IdeaStatus) {
-  await db().ideas.update(id, { status, updatedAt: now() });
+  assert(Object.prototype.hasOwnProperty.call(IDEA_STATUS, status), 'وضعیت ایده نامعتبر است.');
+  const d = db();
+  await d.transaction('rw', d.ideas, async () => {
+    const current = await d.ideas.get(id);
+    assert(current && !current.deletedAt, 'ایده پیدا نشد.');
+    await d.ideas.update(id, { status, updatedAt: now() });
+  });
 }
 
 export async function convertIdeaToProject(id: ID) {
@@ -176,13 +184,19 @@ export async function createAiTool(input: AiToolInput): Promise<AiTool> {
 export async function updateAiTool(id: ID, input: AiToolInput) {
   const d = db();
   await d.transaction('rw', [d.categories, d.ai_tools], async () => {
+    const current = await d.ai_tools.get(id);
+    assert(current && !current.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
     await d.ai_tools.update(id, { ...(await validateTool(input, id)), updatedAt: now() });
   });
 }
 
 export async function toggleAiToolFavorite(id: ID) {
-  const t = await db().ai_tools.get(id);
-  if (t) await db().ai_tools.update(id, { favorite: !t.favorite, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.ai_tools, async () => {
+    const t = await d.ai_tools.get(id);
+    assert(t && !t.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
+    await d.ai_tools.update(id, { favorite: !t.favorite, updatedAt: now() });
+  });
 }
 
 // ------------------------------------------------------------------ notes
@@ -240,6 +254,10 @@ export async function updateNote(id: ID, input: NoteInput) {
 }
 
 export async function toggleNotePinned(id: ID) {
-  const n = await db().notes.get(id);
-  if (n) await db().notes.update(id, { pinned: !n.pinned, updatedAt: now() });
+  const d = db();
+  await d.transaction('rw', d.notes, async () => {
+    const n = await d.notes.get(id);
+    assert(n && !n.deletedAt, 'یادداشت پیدا نشد.');
+    await d.notes.update(id, { pinned: !n.pinned, updatedAt: now() });
+  });
 }
