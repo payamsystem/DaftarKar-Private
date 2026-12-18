@@ -10,7 +10,7 @@ This is a cPanel-compatible PHP REST API foundation for the backend and Sync pil
 - Point the document root at `server/public`. Keep `server/src`, `server/migrations`, and configuration outside the public document root.
 - No Node process, queue worker, WebSocket server, or SSH access is required at runtime.
 
-Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Never commit credentials.
+Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers. Never commit credentials or this secret.
 
 ## API routes
 
