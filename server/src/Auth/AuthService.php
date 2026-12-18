@@ -66,6 +66,14 @@ final class AuthService
         } catch (PDOException $error) {
             $this->rollback();
             if ((string) $error->getCode() === '23000') {
+                $this->db->beginTransaction();
+                try {
+                    $this->recordRateFailure('register', $email);
+                    $this->db->commit();
+                } catch (Throwable $rateError) {
+                    $this->rollback();
+                    throw $rateError;
+                }
                 throw new RuntimeException('registration_unavailable');
             }
             throw $error;
@@ -309,10 +317,10 @@ final class AuthService
         $query = $this->db->prepare('SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE scope = :scope AND subject_hash = :hash FOR UPDATE');
         $query->execute(['scope' => $scope, 'hash' => $hash]);
         $row = $query->fetch();
-        if (is_array($row) && $row['blocked_until'] !== null && strtotime((string) $row['blocked_until']) > time()) {
+        if (is_array($row) && (int) $row['is_blocked'] === 1) {
             throw new RuntimeException('rate_limited');
         }
-        if (is_array($row) && strtotime((string) $row['window_started_at']) <= time() - self::RATE_WINDOW_MINUTES * 60) {
+        if (is_array($row) && (int) $row['window_expired'] === 1) {
             $reset = $this->db->prepare('UPDATE auth_rate_limits SET window_started_at = UTC_TIMESTAMP(6), attempts = 0, blocked_until = NULL, updated_at = UTC_TIMESTAMP(6) WHERE scope = :scope AND subject_hash = :hash');
             $reset->execute(['scope' => $scope, 'hash' => $hash]);
         }
@@ -321,6 +329,11 @@ final class AuthService
     private function recordRateFailure(string $scope, string $email): void
     {
         $hash = $this->rateSubjectHash($scope, $email);
+        $insert = $this->db->prepare(
+            'INSERT IGNORE INTO auth_rate_limits (scope, subject_hash, window_started_at, attempts, updated_at)
+             VALUES (:scope, :hash, UTC_TIMESTAMP(6), 0, UTC_TIMESTAMP(6))'
+        );
+        $insert->execute(['scope' => $scope, 'hash' => $hash]);
         $update = $this->db->prepare(
             'UPDATE auth_rate_limits SET blocked_until = IF(attempts >= ' . (self::RATE_MAX_ATTEMPTS - 1) . ', DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE), blocked_until),
              attempts = attempts + 1,
