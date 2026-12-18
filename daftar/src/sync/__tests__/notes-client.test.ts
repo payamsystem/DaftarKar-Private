@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { freshDb } from '@/test/helpers';
-import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
+import { SyncAccountClient } from '@/auth/sync-client';
 import { disableNotesSync, enableNotesSync, syncNotesOnce } from '../notes-client';
 
 let database: DaftarDB;
