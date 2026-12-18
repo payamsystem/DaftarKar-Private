@@ -92,7 +92,15 @@ fn browser_args(extra: Option<String>) -> Option<String> {
 /// True for the app's own pages (and the blank / in-memory documents a WebView creates on its own).
 #[cfg(any(mobile, test))]
 fn stays_in_app(url: &tauri::Url) -> bool {
-    matches!(url.scheme(), "tauri" | "about" | "blob" | "data") || url.host_str() == Some("tauri.localhost")
+    // Only the app's actual local origins are trusted. blob: and data: URLs are not
+    // navigation origins: allowing them here would also allow arbitrary in-memory
+    // documents to load inside a WebView that exposes the Android JavaScript bridge.
+    match url.scheme() {
+        "http" | "https" => url.host_str() == Some("tauri.localhost"),
+        "tauri" => url.host_str() == Some("localhost"),
+        "about" => url.as_str() == "about:blank",
+        _ => false,
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -160,6 +168,9 @@ mod tests {
         assert!(ok("https://tauri.localhost/"));
         assert!(ok("tauri://localhost/"));
         assert!(ok("about:blank"));
+        assert!(!ok("tauri://evil.example/"));
+        assert!(!ok("data:text/html,<script>alert(1)</script>"));
+        assert!(!ok("blob:https://evil.example/1234"));
         assert!(!ok("tel:09121234567"));
         assert!(!ok("mailto:a@b.ir"));
         assert!(!ok("https://wa.me/989121234567"));
