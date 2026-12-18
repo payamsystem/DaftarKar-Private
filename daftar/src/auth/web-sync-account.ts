@@ -10,6 +10,7 @@ export function getSyncApiBaseUrl(): string | null {
   try {
     const url = new URL(configured);
     if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return null;
+    if (typeof window !== 'undefined' && url.origin !== window.location.origin) return null;
     return url.toString();
   } catch {
     return null;
