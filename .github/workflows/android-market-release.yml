@@ -252,7 +252,10 @@ jobs:
             exit 1
           fi
           metadata="$asset_dir/RELEASE-METADATA.txt"
-          if [[ ! -s "$metadata" ]] || ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata"; then
+          if [[ ! -s "$metadata" ]] ||
+             ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata" ||
+             ! grep -Fxq "version=$version" "$metadata" ||
+             ! grep -Fxq "signing=production-certificate-verified" "$metadata"; then
             echo "::error::Android release metadata is missing or does not match this workflow run."
             exit 1
           fi
