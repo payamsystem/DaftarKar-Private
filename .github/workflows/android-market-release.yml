@@ -180,6 +180,14 @@ jobs:
           ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: node scripts/verify-android-release.mjs
 
+      - name: Generate verified Android release metadata
+        if: inputs.mode == 'market'
+        run: |
+          set -euo pipefail
+          version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
+          printf 'platform=android\nversion=%s\nsource_commit=%s\nworkflow_run=%s\nsigning=production-certificate-verified\n' \
+            "$version" "$GITHUB_SHA" "$GITHUB_RUN_ID" > "android-release/$DAFTAR_ANDROID_RUN_ID/RELEASE-METADATA.txt"
+
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -189,6 +197,7 @@ jobs:
             daftar/android-release/**/*.aab
             daftar/android-release/**/*.sha256
             daftar/android-release/**/.verified
+            daftar/android-release/**/RELEASE-METADATA.txt
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
@@ -242,8 +251,11 @@ jobs:
             echo "::error::Android release checksum verification failed."
             exit 1
           fi
-          printf 'platform=android\nversion=%s\nsource_commit=%s\nworkflow_run=%s\nsigning=production-certificate-verified\n' \
-            "$version" "$GITHUB_SHA" "$GITHUB_RUN_ID" > "$asset_dir/RELEASE-METADATA.txt"
+          metadata="$asset_dir/RELEASE-METADATA.txt"
+          if [[ ! -s "$metadata" ]] || ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata"; then
+            echo "::error::Android release metadata is missing or does not match this workflow run."
+            exit 1
+          fi
           tag="android/v${version}"
           set +e
           git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}" > "$RUNNER_TEMP/tag-ref.txt"
