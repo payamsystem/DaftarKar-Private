@@ -16,8 +16,13 @@ final class AuthService
     private const RATE_WINDOW_MINUTES = 15;
     private const RATE_MAX_ATTEMPTS = 5;
 
-    public function __construct(private readonly PDO $db)
+    private readonly NetworkRateLimiter $networkLimiter;
+    private readonly AuditLogger $audit;
+
+    public function __construct(private readonly PDO $db, ?string $clientIp = null)
     {
+        $this->networkLimiter = new NetworkRateLimiter($db, $clientIp);
+        $this->audit = new AuditLogger($db, $clientIp);
     }
 
     /** @param array<string, mixed> $input
@@ -35,6 +40,7 @@ final class AuthService
         $this->db->beginTransaction();
         try {
             $this->assertRateAllowed('register', $email);
+            $this->networkLimiter->consume('register_ip', 20);
             $userId = self::uuid();
             $workspaceId = self::uuid();
             $deviceId = self::uuid();
@@ -60,6 +66,7 @@ final class AuthService
             $membership->execute(['id' => self::uuid(), 'workspace' => $workspaceId, 'user' => $userId]);
             $deviceId = $this->enrollDevice($userId, $device);
             $this->clearRateLimit('register', $email);
+            $this->audit->record($userId, 'auth.register', 'pending_verification');
             $this->db->commit();
             return ['user' => ['id' => $userId, 'email' => $email], 'workspace' => ['id' => $workspaceId, 'name' => 'دفترکار'], 'verification_required' => true];
         } catch (PDOException $error) {
@@ -67,7 +74,11 @@ final class AuthService
             if ((string) $error->getCode() === '23000') {
                 $this->db->beginTransaction();
                 try {
+                    $this->assertRateAllowed('register', $email);
+                    $this->networkLimiter->assertAllowed('register_ip');
                     $this->recordRateFailure('register', $email);
+                    $this->networkLimiter->recordFailure('register_ip', 20);
+                    $this->audit->record(null, 'auth.register', 'rejected', ['reason' => 'duplicate_email']);
                     $this->db->commit();
                 } catch (Throwable $rateError) {
                     $this->rollback();
@@ -97,6 +108,7 @@ final class AuthService
         $this->db->beginTransaction();
         try {
             $this->assertRateAllowed('login', $email);
+            $this->networkLimiter->assertAllowed('login_ip');
             $query = $this->db->prepare(
                 "SELECT id, email, password_hash, status, email_verified_at FROM users WHERE email = :email LIMIT 1 FOR UPDATE"
             );
@@ -107,6 +119,8 @@ final class AuthService
             $valid = password_verify($password, $hash);
             if (!is_array($user) || !$valid || $user['status'] !== 'active' || $user['email_verified_at'] === null) {
                 $this->recordRateFailure('login', $email);
+                $this->networkLimiter->recordFailure('login_ip', 20);
+                $this->audit->record(is_array($user) ? (string) $user['id'] : null, 'auth.login', 'rejected', ['reason' => 'invalid_credentials']);
                 $this->db->commit();
                 throw new RuntimeException('invalid_credentials');
             }
@@ -117,6 +131,7 @@ final class AuthService
             }
             $deviceId = $this->enrollDevice((string) $user['id'], $device);
             $this->clearRateLimit('login', $email);
+            $this->audit->record((string) $user['id'], 'auth.login', 'success');
             $tokens = $this->createSession((string) $user['id'], $deviceId);
             $this->db->commit();
             return ['user' => ['id' => (string) $user['id'], 'email' => (string) $user['email']], 'workspace' => $this->defaultWorkspace((string) $user['id'])] + $tokens;
@@ -154,6 +169,7 @@ final class AuthService
             }
             if ($row['consumed_at'] !== null) {
                 $this->revokeSession((string) $row['session_id']);
+                $this->audit->record((string) $row['user_id'], 'auth.refresh_replay', 'rejected');
                 $this->db->commit();
                 throw new RuntimeException('refresh_token_reuse_detected');
             }
@@ -189,6 +205,7 @@ final class AuthService
                  WHERE id = :id AND revoked_at IS NULL'
             );
             $session->execute(['hash' => hash('sha256', $newRefresh), 'id' => $row['session_id']]);
+            $this->audit->record((string) $row['user_id'], 'auth.refresh', 'success');
             $this->db->commit();
             return $access + ['refresh_token' => $newRefresh, 'token_type' => 'Bearer', 'expires_in' => self::ACCESS_TTL_MINUTES * 60];
         } catch (Throwable $error) {
@@ -225,7 +242,15 @@ final class AuthService
 
     public function logout(Principal $principal): void
     {
-        $this->revokeSession($principal->sessionId);
+        $this->db->beginTransaction();
+        try {
+            $this->revokeSession($principal->sessionId);
+            $this->audit->record($principal->userId, 'auth.logout', 'success');
+            $this->db->commit();
+        } catch (Throwable $error) {
+            $this->rollback();
+            throw $error;
+        }
     }
 
     public function revokeDevice(Principal $principal, string $deviceId): void
@@ -244,6 +269,7 @@ final class AuthService
             $sessions->execute(['device' => strtolower($deviceId)]);
             $tokens = $this->db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE device_id = :device AND revoked_at IS NULL');
             $tokens->execute(['device' => strtolower($deviceId)]);
+            $this->audit->record($principal->userId, 'auth.device_revoked', 'success');
             $this->db->commit();
         } catch (Throwable $error) {
             $this->rollback();
@@ -356,7 +382,7 @@ final class AuthService
         }
     }
 
-    private function recordRateFailure(string $scope, string $email): void
+    private function recordRateFailure(string $scope, string $email, int $maxAttempts = self::RATE_MAX_ATTEMPTS): void
     {
         $hash = $this->rateSubjectHash($scope, $email);
         $insert = $this->db->prepare(
@@ -365,7 +391,7 @@ final class AuthService
         );
         $insert->execute(['scope' => $scope, 'hash' => $hash]);
         $update = $this->db->prepare(
-            'UPDATE auth_rate_limits SET blocked_until = IF(attempts >= ' . (self::RATE_MAX_ATTEMPTS - 1) . ', DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE), blocked_until),
+            'UPDATE auth_rate_limits SET blocked_until = IF(attempts >= ' . ($maxAttempts - 1) . ', DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE), blocked_until),
              attempts = attempts + 1,
              updated_at = UTC_TIMESTAMP(6) WHERE scope = :scope AND subject_hash = :hash'
         );
@@ -432,13 +458,13 @@ final class AuthService
         return is_array($row) ? ['id' => (string) $row['id'], 'name' => (string) $row['name']] : ['id' => '', 'name' => ''];
     }
 
-    private function rateSubjectHash(string $scope, string $email): string
+    private function rateSubjectHash(string $scope, string $subject): string
     {
         $secret = getenv('AUTH_RATE_LIMIT_SECRET');
         if (!is_string($secret) || strlen($secret) < 32) {
             throw new RuntimeException('auth_configuration_error');
         }
-        return hash_hmac('sha256', $scope . ':' . $email, $secret);
+        return hash_hmac('sha256', $scope . ':' . $subject, $secret);
     }
 
     private function rollback(): void

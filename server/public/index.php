@@ -16,11 +16,22 @@ require_once __DIR__ . '/../src/Database/Connection.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AccountMailer.php';
+require_once __DIR__ . '/../src/Auth/NetworkRateLimiter.php';
+require_once __DIR__ . '/../src/Auth/AuditLogger.php';
 require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
 $router = new Router();
+
+function requestClientIp(): string
+{
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+    if (!is_string($ip) || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        throw new RuntimeException('client_ip_unavailable');
+    }
+    return $ip;
+}
 
 $router->get('/api/v1/health', static function (): Response {
     try {
@@ -42,8 +53,8 @@ $router->post('/api/v1/auth/register', static function (): Response {
             return Response::json(422, ['error' => 'invalid_registration']);
         }
         $db = Connection::connect();
-        $result = (new AuthService($db))->register($input);
-        (new AccountSecurityService($db))->sendVerification((string) $result['user']['id']);
+        $result = (new AuthService($db, requestClientIp()))->register($input);
+        (new AccountSecurityService($db, null, requestClientIp()))->sendVerification((string) $result['user']['id']);
         return Response::json(202, ['status' => 'verification_required', 'email' => $result['user']['email']]);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
@@ -52,7 +63,7 @@ $router->post('/api/v1/auth/register', static function (): Response {
             try {
                 $email = is_array($input ?? null) ? ($input['email'] ?? null) : null;
                 if (is_string($email)) {
-                    (new AccountSecurityService(Connection::connect()))->resendVerification($email);
+                    (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->resendVerification($email);
                 }
             } catch (Throwable $deliveryError) {
                 error_log('DaftarKar registration verification handling failed: ' . $deliveryError->getMessage());
@@ -61,7 +72,7 @@ $router->post('/api/v1/auth/register', static function (): Response {
         }
         $status = match ($error->getMessage()) {
             'rate_limited' => 429,
-            'auth_configuration_error' => 503,
+            'auth_configuration_error', 'client_ip_unavailable' => 503,
             'invalid_device', 'invalid_registration' => 422,
             default => 409,
         };
@@ -82,13 +93,13 @@ $router->post('/api/v1/auth/login', static function (): Response {
         if (!is_array($input)) {
             return Response::json(401, ['error' => 'invalid_credentials']);
         }
-        return Response::json(200, (new AuthService(Connection::connect()))->login($input));
+        return Response::json(200, (new AuthService(Connection::connect(), requestClientIp()))->login($input));
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
             'rate_limited' => 429,
-            'auth_configuration_error' => 503,
+            'auth_configuration_error', 'client_ip_unavailable' => 503,
             'invalid_device' => 422,
             default => 401,
         };
@@ -107,12 +118,12 @@ $router->post('/api/v1/auth/verify-email', static function (): Response {
         if (!is_string($token)) {
             return Response::json(422, ['error' => 'invalid_or_expired_token']);
         }
-        (new AccountSecurityService(Connection::connect()))->verifyEmail($token);
+        (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->verifyEmail($token);
         return Response::json(200, ['status' => 'email_verified']);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        return Response::json(422, ['error' => $error->getMessage() === 'invalid_or_expired_token' ? 'invalid_or_expired_token' : 'service_unavailable']);
+        return Response::json($error->getMessage() === 'rate_limited' ? 429 : ($error->getMessage() === 'invalid_or_expired_token' ? 422 : 503), ['error' => $error->getMessage() === 'invalid_or_expired_token' ? 'invalid_or_expired_token' : ($error->getMessage() === 'rate_limited' ? 'rate_limited' : 'service_unavailable')]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
@@ -127,7 +138,7 @@ $router->post('/api/v1/auth/resend-verification', static function (): Response {
             return Response::json(202, ['status' => 'if_account_requires_verification_email_sent']);
         }
         try {
-            (new AccountSecurityService(Connection::connect()))->resendVerification($email);
+            (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->resendVerification($email);
         } catch (Throwable $error) {
             error_log('DaftarKar verification email delivery failed: ' . $error->getMessage());
         }
@@ -144,7 +155,7 @@ $router->post('/api/v1/auth/password/forgot', static function (): Response {
         $email = is_array($input) ? ($input['email'] ?? null) : null;
         if (is_string($email) && strlen($email) <= 254) {
             try {
-                (new AccountSecurityService(Connection::connect()))->requestPasswordReset($email);
+                (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->requestPasswordReset($email);
             } catch (Throwable $error) {
                 error_log('DaftarKar password recovery email delivery failed: ' . $error->getMessage());
             }
@@ -164,13 +175,14 @@ $router->post('/api/v1/auth/password/reset', static function (): Response {
         if (!is_string($token) || !is_string($password)) {
             return Response::json(422, ['error' => 'invalid_reset_request']);
         }
-        (new AccountSecurityService(Connection::connect()))->resetPassword($token, $password);
+        (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->resetPassword($token, $password);
         return Response::json(200, ['status' => 'password_reset_sessions_revoked']);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        $status = $error->getMessage() === 'invalid_password' ? 422 : 400;
-        return Response::json($status, ['error' => $error->getMessage() === 'invalid_password' ? 'invalid_password' : 'invalid_or_expired_token']);
+        $status = match ($error->getMessage()) { 'invalid_password' => 422, 'rate_limited' => 429, 'client_ip_unavailable', 'auth_configuration_error' => 503, default => 400 };
+        $code = $status === 503 ? 'service_unavailable' : ($status === 422 ? 'invalid_password' : ($status === 429 ? 'rate_limited' : 'invalid_or_expired_token'));
+        return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
@@ -187,7 +199,7 @@ $router->post('/api/v1/auth/refresh', static function (): Response {
         if (!is_string($token)) {
             return Response::json(401, ['error' => 'invalid_refresh_token']);
         }
-        return Response::json(200, (new AuthService(Connection::connect()))->refresh($token));
+        return Response::json(200, (new AuthService(Connection::connect(), requestClientIp()))->refresh($token));
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
@@ -206,7 +218,7 @@ $router->post('/api/v1/auth/logout', static function (): Response {
         if ($principal === null) {
             return Response::json(401, ['error' => 'unauthorized']);
         }
-        (new AuthService($db))->logout($principal);
+        (new AuthService($db, requestClientIp()))->logout($principal);
         return Response::json(200, ['status' => 'signed_out']);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
@@ -222,7 +234,7 @@ $router->get('/api/v1/auth/devices', static function (): Response {
         if ($principal === null) {
             return Response::json(401, ['error' => 'unauthorized']);
         }
-        return Response::json(200, (new AuthService($db))->listDevices($principal));
+        return Response::json(200, (new AuthService($db, requestClientIp()))->listDevices($principal));
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
@@ -243,7 +255,7 @@ $router->post('/api/v1/auth/devices/revoke', static function (): Response {
         if ($principal === null) {
             return Response::json(401, ['error' => 'unauthorized']);
         }
-        (new AuthService($db))->revokeDevice($principal, $deviceId);
+        (new AuthService($db, requestClientIp()))->revokeDevice($principal, $deviceId);
         return Response::json(200, ['status' => 'device_revoked']);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);

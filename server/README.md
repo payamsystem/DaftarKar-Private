@@ -10,7 +10,7 @@ This is a cPanel-compatible PHP REST API foundation for the backend and Sync pil
 - Point the document root at `server/public`. Keep `server/src`, `server/migrations`, and configuration outside the public document root.
 - No Node process, queue worker, WebSocket server, or SSH access is required at runtime.
 
-Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
+Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers and audit IP values. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
 
 ## API routes
 
@@ -60,9 +60,19 @@ Registration/login JSON requires `email`, `password`, `device_key` (client-gener
 
 Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access and refresh tokens are returned once; only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
 
+## Network abuse controls and security audit
+
+- The API reads the client address only from the web server's validated `REMOTE_ADDR`. It deliberately ignores `X-Forwarded-For` and `CF-Connecting-IP`, which clients can spoof unless a trusted proxy has rewritten the server variable.
+- If the domain is behind Cloudflare or another reverse proxy, configure Apache `mod_remoteip` (or the hosting provider's trusted real-IP module) so PHP's `REMOTE_ADDR` is the actual client address. Do not add application-level trust for arbitrary forwarding headers.
+- IP rate-limit keys are HMAC-SHA-256 values derived from `AUTH_RATE_LIMIT_SECRET`; raw client IPs are not stored. Current limits per 15-minute window: up to 20 registration attempts per IP, 20 failed logins per IP, and 10 attempts per IP for verification resend, email verification, password-reset requests and reset-token redemption. Existing per-account login throttling remains in place.
+- `auth_audit_events` is an append-only application write path for registration, login success/failure, refresh replay/rotation, logout, device revocation, email verification and password reset events. It stores user reference, event/outcome, keyed IP hash and small JSON details; it must never contain passwords, raw tokens, email addresses or raw IP addresses.
+- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access, and update the public privacy policy to disclose pseudonymized IP metadata and security-audit processing.
+- Network limits and audit writes are not enabled in production until migration 006 is reviewed and applied. No migration has been run on cPanel.
+
+
 Email verification and password recovery are now implemented in the API pilot. New registrations remain `pending_email` and cannot authenticate until the 24-hour single-use verification code is redeemed. Password recovery codes expire after 30 minutes, are single-use, and only SHA-256 hashes are stored. Resending verification/recovery codes has a per-account 60-second cooldown. Password reset revokes all active sessions and access tokens. Migration `005_account_verification_recovery.sql` also moves pre-existing active accounts without `email_verified_at` to `pending_email`; this is an intentional re-verification gate and must be communicated before any production migration.
 
-**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
+**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network throttling and audit-event writes are implemented in the current branch but require migration 006; the app must receive a trusted `REMOTE_ADDR` from the web server. Audit retention, backup coverage, restricted audit access, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
 
 ## Migrations
 
@@ -73,8 +83,9 @@ Apply in order only after backup and compatibility review:
 3. `003_sync_api.sql`
 4. `004_auth_refresh_rotation.sql`
 5. `005_account_verification_recovery.sql`
+6. `006_auth_network_limits_audit.sql`
 
-Migration 005 moves active legacy accounts with no `email_verified_at` to `pending_email`; plan user communication and verification resend before applying it to any existing database. All migrations are additive. No migration has been run on cPanel and no local IndexedDB data is imported, changed, or deleted.
+Migration 005 moves active legacy accounts with no `email_verified_at` to `pending_email`; plan user communication and verification resend before applying it to any existing database. Migration 006 adds network throttling and audit storage. Review the data backfill and audit-retention implications before production. No migration has been run on cPanel and no local IndexedDB data is imported, changed, or deleted.
 
 ## Transaction guarantees
 

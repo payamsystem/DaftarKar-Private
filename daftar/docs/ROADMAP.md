@@ -20,9 +20,11 @@
 - PR #106 با merge commit `6f9638fccaaf77acbaf65e2f88ca83c19c8f63dc` ادغام شد: ثبت‌نام فقط حساب `pending_email` می‌سازد؛ تأیید ایمیل با کد یک‌بارمصرف ۲۴ساعته؛ بازیابی گذرواژه با کد ۳۰دقیقه‌ای؛ فقط SHA-256 hash توکن ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ resend/recovery دارای cooldown حساب‌محور ۶۰ثانیه‌ای است.
 - migration شماره 005 حساب‌های active قدیمی بدون `email_verified_at` را به `pending_email` می‌برد؛ پیش از هر مهاجرت تولیدی باید اثر re-verification روی کاربران موجود و فرایند اطلاع‌رسانی بررسی شود.
 - مسیر ایمیل فعلی PHP `mail()` از MTA هاست است؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
+- PR #107 در شاخه `backend/auth-network-audit-2026-12` در حال CI است: محدودسازی شبکه‌ای با HMAC کلید IP، استفاده انحصاری از `REMOTE_ADDR` معتبر و بدون اعتماد به forwarding headerها؛ migration شماره 006 برای جدول append-only `auth_audit_events`؛ ثبت رویدادهای ورود/ثبت‌نام/refresh/logout/device/verification/recovery و آزمون‌های MariaDB.
+- گیت عملیاتی مرتبط: اگر هاست پشت Cloudflare/reverse proxy باشد باید `REMOTE_ADDR` در Apache با `mod_remoteip` یا ماژول مورد اعتماد هاست به IP واقعی تبدیل شود. retention، backup و دسترسی محدود به audit هنوز باید سیاست‌گذاری شوند.
 - توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت و در ورود موفق در صورت نیاز rehash می‌شود.
 - محدودسازی ورود با HMAC شناسه ایمیل و کلید محیطی `AUTH_RATE_LIMIT_SECRET` انجام می‌شود؛ پنج تلاش ناموفق در پنجره ۱۵ دقیقه‌ای باعث مسدودسازی موقت می‌شود.
-- **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** پس از PR تأیید ایمیل/بازیابی، محدودسازی شبکه‌ای/IP، audit events، پایش عملیاتی، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی می‌مانند. هیچ migration روی cPanel اجرا نشده است.
+- **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** پس از PR #107، پایش عملیاتی، سیاست retention و backup برای audit، تأیید واقعی تحویل ایمیل، پیکربندی trusted proxy، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی می‌مانند. هیچ migration روی cPanel اجرا نشده است.
 - PR #104 فقط API سرور را فراهم می‌کند؛ Sync چنددستگاهی end-to-end تا اتصال Outbox و apply transaction محلی، conflict UX و آزمون دو دستگاه تکمیل نشده است.
 
 ### نقشه راه اجرایی
@@ -40,10 +42,10 @@
 | 9. کیفیت نهایی | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری و پشتیبانی | release checklist، SBOM/provenance، rollback و عملیات |
 
 ### اولویت نزدیک
-1. تکمیل و ادغام PR #105 فقط پس از سبزشدن همه checkها؛ رفع هر خطای PHP/MariaDB پیش از ادغام.
-2. افزودن تأیید ایمیل و بازیابی گذرواژه، سپس تکمیل rate limit شبکه‌ای، audit events و تست abuse.
+1. تکمیل CI و ادغام PR #107 برای IP/network throttling و security audit؛ سپس تعیین retention/backup/monitoring.
+2. تأیید عملیاتی ارسال ایمیل و تنظیم trusted proxy در صورت استفاده از Cloudflare؛ بدون استقرار تولیدی تا زمان تأیید.
 3. اتصال Outbox و local apply transaction در کلاینت؛ ابتدا Notes، سپس دو دستگاه واقعی و تست قطع/وصل شبکه.
-4. به‌روزرسانی Jira KAN-23 و KAN-31 با شواهد PR #104/#105؛ KAN-31 برای پذیرش MVP محلی باز می‌ماند.
+4. به‌روزرسانی Jira KAN-23 و KAN-31 با شواهد PR #104 تا #107؛ KAN-31 برای پذیرش MVP محلی باز می‌ماند.
 5. تکمیل گیت‌های Privacy، مجوزهای Android، fingerprint، CSP زنده و submission بازارها؛ بدون Build غیرضروری.
 
 ### قواعد ثابت
