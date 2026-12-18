@@ -1,3 +1,38 @@
+# CURRENT RELEASE POLICY — 2026-12-18
+
+این بخش مرجع فعلی است؛ snapshotهای پایین‌تر برای تاریخچه حفظ شده‌اند.
+
+## Unified Release
+- GitHub Release all-platforms/v1.1.2 در 2026-12-18 منتشر و immutable است: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
+- مخزن public است؛ Release برای عموم قابل مشاهده است.
+- 16 asset: Android APK/AAB و checksum/metadata، Windows installer، Linux AppImage/DEB، Web ZIP و metadata/checksum.
+- نسخه‌ها: Android 1.1.2؛ Web/Windows/Linux 1.0.0.
+- نام asset ویندوز _1.0.0_x64-setup.exe است و به‌علت immutable بودن قابل اصلاح نیست؛ نام‌گذاری در workflow انتشار بعدی باید اصلاح شود.
+- Windows Authenticode تأیید نشده؛ macOS/iOS در Release نیستند. GitHub Release معادل پذیرش Bazaar/Myket/Google Play نیست.
+
+## Active release workflows
+- .github/workflows/mvp-platform-release.yml: اجرای دستی و انتخاب یک پلتفرم Web/Windows/Linux؛ artifact-only پیش‌فرض، Draft فقط با انتخاب صریح.
+- .github/workflows/android-market-release.yml: بسته بازار Android؛ امضای production در Environment محافظت‌شده و بررسی APK/AAB؛ submission فروشگاهی دستی است.
+- .github/workflows/android-draft-from-artifact.yml: Draft از Artifact قبلی Android بدون rebuild.
+- .github/workflows/unified-all-platforms-release.yml: تجمیع tagهای android/v1.1.2، windows/v1.0.0، linux/v1.0.0 و web/v1.0.0 در Release جامع.
+- push/merge عادی نباید Release عمومی بسازد. Build انتخابی و Full Release فقط با قصد صریح.
+- Release منتشرشده immutable است؛ tag و asset را بازنویسی نکنید. اصلاح خطا با نسخه/tag جدید.
+
+## Mandatory gates for future releases
+1. Privacy Policy عمومی و لینک قابل دسترس در محصول/فروشگاه.
+2. dependency/license audit، SBOM، THIRD_PARTY_NOTICES و provenance.
+3. Android package identity، permissions، signature، fingerprint و checksum؛ هیچ secret/keystore در repo/log/chat.
+4. response headers زنده psqh.ir/cPanel؛ CSP ابتدا Report-Only و سپس Enforce.
+5. Windows Authenticode فقط پس از تهیه و اعتبارسنجی گواهی واقعی.
+6. برای هر فروشگاه listing، screenshots، privacy disclosures، developer identity، version code و نتیجه review جداگانه.
+7. Apple signing، notarization/entitlements و تست دستگاه واقعی؛ Simulator کافی نیست.
+
+## State vocabulary
+Implemented ≠ CI-verified ≠ built ≠ installed/tested ≠ released ≠ accepted by a store.
+Source SHA و checksum هر artifact باید مشخص باشد. Artifact منقضی را از تاریخچه موفقیت فرض نکنید. Full Release فقط وقتی تمام source tags و artifactها آماده‌اند.
+
+---
+
 > **Current delivery snapshot — 2026-12-18 (after PR #80 merge):**
 >
 > - Current `main`: `3b52d8ab7ef589d0948eb8fd3552f59c4b67555c`.
