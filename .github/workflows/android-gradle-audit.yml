@@ -142,6 +142,27 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: python3 .github/scripts/enrich_android_gradle_sbom.py
 
+      - name: Record Android Gradle audit provenance
+        if: always()
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            printf '%s\\n' "repository=$REPOSITORY"
+            printf '%s\\n' "commit_sha=$COMMIT_SHA"
+            printf '%s\\n' "ref=$REF_NAME"
+            printf '%s\\n' "workflow=$WORKFLOW_NAME"
+            printf '%s\\n' "run_id=$RUN_ID"
+            printf '%s\\n' "run_attempt=$RUN_ATTEMPT"
+            printf '%s\\n' "job_status=$JOB_STATUS"
+          } > "$GITHUB_WORKSPACE/android-gradle-provenance.txt"
+
       - name: Upload Android Gradle audit reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -156,8 +177,9 @@ jobs:
             android-gradle-sbom.cdx.json
             android-gradle-license-inventory.csv
             android-gradle-license-summary.txt
+            android-gradle-provenance.txt
           if-no-files-found: warn
-          retention-days: 1
+          retention-days: 90
 
 # This workflow builds frontend assets and runs cargo check for one Android ABI
 # only to generate Tauri's Gradle integration files. It does not run Gradle
