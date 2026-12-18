@@ -75,5 +75,6 @@ jobs:
           php server/tests/run.php
           bash server/tests/sync-schema.sh
           bash server/tests/sync-api-contract.sh
+          bash server/tests/auth-api-contract.sh
       - name: Run real MariaDB integration
         run: php server/tests/integration.php
