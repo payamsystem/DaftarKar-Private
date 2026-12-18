@@ -311,5 +311,4 @@ $newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct hors
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
 $security->requestPasswordReset('not-an-account@example.test');
 expect(count($mailMessages) >= 4, 'unknown account recovery request does not fail or disclose account state');
-echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)\\n";
-n";
+echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)\n";
