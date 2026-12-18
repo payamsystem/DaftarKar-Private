@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Database\Connection;
@@ -13,7 +14,9 @@ require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
-require_once __DIR__ . '/../src/Auth/AuthService.php';\nrequire_once __DIR__ . '/../src/Auth/AccountMailer.php';\nrequire_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
+require_once __DIR__ . '/../src/Auth/AuthService.php';
+require_once __DIR__ . '/../src/Auth/AccountMailer.php';
+require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
@@ -38,7 +41,10 @@ $router->post('/api/v1/auth/register', static function (): Response {
         if (!is_array($input)) {
             return Response::json(422, ['error' => 'invalid_registration']);
         }
-        $db = Connection::connect();\n        $result = (new AuthService($db))->register($input);\n        (new AccountSecurityService($db))->sendVerification((string) $result['user']['id']);\n        return Response::json(202, ['status' => 'verification_required', 'email' => $result['user']['email']]);
+        $db = Connection::connect();
+        $result = (new AuthService($db))->register($input);
+        (new AccountSecurityService($db))->sendVerification((string) $result['user']['id']);
+        return Response::json(202, ['status' => 'verification_required', 'email' => $result['user']['email']]);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
