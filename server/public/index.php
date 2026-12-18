@@ -26,7 +26,7 @@ $router = new Router();
 
 function requestClientIp(): string
 {
-    $ip = requestClientIp();
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
     if (!is_string($ip) || filter_var($ip, FILTER_VALIDATE_IP) === false) {
         throw new RuntimeException('client_ip_unavailable');
     }
