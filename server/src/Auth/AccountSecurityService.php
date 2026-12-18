@@ -14,9 +14,14 @@ final class AccountSecurityService
     private const VERIFY_TTL_HOURS = 24;
     private const RESET_TTL_MINUTES = 30;
 
+    private readonly NetworkRateLimiter $networkLimiter;
+    private readonly AuditLogger $audit;
+
     /** @param null|Closure(string,string,string):void $mailer */
-    public function __construct(private readonly PDO $db, private readonly ?Closure $mailer = null)
+    public function __construct(private readonly PDO $db, private readonly ?Closure $mailer = null, ?string $clientIp = null)
     {
+        $this->networkLimiter = new NetworkRateLimiter($db, $clientIp);
+        $this->audit = new AuditLogger($db, $clientIp);
     }
 
     public function sendVerification(string $userId): void
@@ -29,10 +34,12 @@ final class AccountSecurityService
         }
         $token = $this->issueToken($userId, 'email_verification', self::VERIFY_TTL_HOURS . ' HOUR');
         $this->send($email, 'DaftarKar email verification', "کد تأیید ایمیل دفترکار:\n\n{$token}\n\nاین کد تا ۲۴ ساعت معتبر و فقط یک‌بار قابل استفاده است. آن را در برنامه دفترکار وارد کنید. اگر این درخواست را شما انجام نداده‌اید، این پیام را نادیده بگیرید.");
+        $this->audit->record($userId, 'auth.verification_email_sent', 'accepted');
     }
 
     public function resendVerification(string $email): void
     {
+        $this->networkLimiter->consume('verification_resend_ip', 10);
         $normalized = self::email($email);
         if ($normalized === null) {
             return;
@@ -42,6 +49,8 @@ final class AccountSecurityService
         $userId = $query->fetchColumn();
         if (is_string($userId)) {
             $this->sendVerification($userId);
+        } else {
+            $this->audit->record(null, 'auth.verification_resend', 'accepted');
         }
     }
 
@@ -71,15 +80,21 @@ final class AccountSecurityService
             if ($user->rowCount() !== 1) {
                 throw new RuntimeException('invalid_or_expired_token');
             }
+            $this->audit->record((string) $row['user_id'], 'auth.email_verified', 'success');
             $this->db->commit();
         } catch (Throwable $error) {
             $this->rollback();
+            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_or_expired_token') {
+                $this->networkLimiter->recordFailure('email_verify_ip', 10);
+                $this->audit->record(null, 'auth.email_verification', 'rejected');
+            }
             throw $error;
         }
     }
 
     public function requestPasswordReset(string $email): void
     {
+        $this->networkLimiter->consume('password_reset_ip', 10);
         $normalized = self::email($email);
         if ($normalized === null) {
             return;
@@ -88,10 +103,12 @@ final class AccountSecurityService
         $query->execute(['email' => $normalized]);
         $userId = $query->fetchColumn();
         if (!is_string($userId)) {
+            $this->audit->record(null, 'auth.password_reset_request', 'accepted');
             return;
         }
         $token = $this->issueToken($userId, 'password_reset', self::RESET_TTL_MINUTES . ' MINUTE');
         $this->send($normalized, 'DaftarKar password recovery', "کد بازیابی گذرواژه دفترکار:\n\n{$token}\n\nاین کد تا ۳۰ دقیقه معتبر و فقط یک‌بار قابل استفاده است. آن را در برنامه دفترکار وارد کنید. اگر این درخواست را شما انجام نداده‌اید، این پیام را نادیده بگیرید.");
+        $this->audit->record((string) $userId, 'auth.password_reset_request', 'accepted');
     }
 
     public function resetPassword(string $token, string $password): void
@@ -129,9 +146,14 @@ final class AccountSecurityService
             $access->execute(['user' => $row['user_id']]);
             $others = $this->db->prepare("UPDATE account_action_tokens SET consumed_at = UTC_TIMESTAMP(6) WHERE user_id = :user AND purpose = 'password_reset' AND consumed_at IS NULL");
             $others->execute(['user' => $row['user_id']]);
+            $this->audit->record((string) $row['user_id'], 'auth.password_reset', 'success');
             $this->db->commit();
         } catch (Throwable $error) {
             $this->rollback();
+            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_or_expired_token') {
+                $this->networkLimiter->recordFailure('password_reset_token_ip', 10);
+                $this->audit->record(null, 'auth.password_reset', 'rejected');
+            }
             throw $error;
         }
     }
