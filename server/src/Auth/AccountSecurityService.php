@@ -28,8 +28,21 @@ final class AccountSecurityService
             return;
         }
         $token = $this->issueToken($userId, 'email_verification', self::VERIFY_TTL_HOURS . ' HOUR');
-        $url = $this->actionUrl($token, 'verify-email');
-        $this->send($email, 'تأیید نشانی ایمیل دفترکار', "برای تأیید ایمیل حساب دفترکار، پیوند زیر را باز کنید:\n\n{$url}\n\nاین پیوند تا ۲۴ ساعت معتبر و فقط یک‌بار قابل استفاده است. اگر این درخواست را شما انجام نداده‌اید، این پیام را نادیده بگیرید.");
+        $this->send($email, 'DaftarKar email verification', "کد تأیید ایمیل دفترکار:\n\n{$token}\n\nاین کد تا ۲۴ ساعت معتبر و فقط یک‌بار قابل استفاده است. آن را در برنامه دفترکار وارد کنید. اگر این درخواست را شما انجام نداده‌اید، این پیام را نادیده بگیرید.");
+    }
+
+    public function resendVerification(string $email): void
+    {
+        $normalized = self::email($email);
+        if ($normalized === null) {
+            return;
+        }
+        $query = $this->db->prepare("SELECT id FROM users WHERE email = :email AND status = 'pending_email' AND email_verified_at IS NULL LIMIT 1");
+        $query->execute(['email' => $normalized]);
+        $userId = $query->fetchColumn();
+        if (is_string($userId)) {
+            $this->sendVerification($userId);
+        }
     }
 
     public function verifyEmail(string $token): void
@@ -78,8 +91,7 @@ final class AccountSecurityService
             return;
         }
         $token = $this->issueToken($userId, 'password_reset', self::RESET_TTL_MINUTES . ' MINUTE');
-        $url = $this->actionUrl($token, 'reset-password');
-        $this->send($normalized, 'بازیابی گذرواژه دفترکار', "برای تعیین گذرواژه جدید دفترکار، پیوند زیر را باز کنید:\n\n{$url}\n\nاین پیوند تا ۳۰ دقیقه معتبر و فقط یک‌بار قابل استفاده است. اگر این درخواست را شما انجام نداده‌اید، این پیام را نادیده بگیرید.");
+        $this->send($normalized, 'DaftarKar password recovery', "کد بازیابی گذرواژه دفترکار:\n\n{$token}\n\nاین کد تا ۳۰ دقیقه معتبر و فقط یک‌بار قابل استفاده است. آن را در برنامه دفترکار وارد کنید. اگر این درخواست را شما انجام نداده‌اید، این پیام را نادیده بگیرید.");
     }
 
     public function resetPassword(string $token, string $password): void
@@ -142,15 +154,6 @@ final class AccountSecurityService
             $this->rollback();
             throw $error;
         }
-    }
-
-    private function actionUrl(string $token, string $path): string
-    {
-        $base = getenv('APP_PUBLIC_URL');
-        if (!is_string($base) || !str_starts_with($base, 'https://') || filter_var($base, FILTER_VALIDATE_URL) === false) {
-            throw new RuntimeException('mail_configuration_error');
-        }
-        return rtrim($base, '/') . '/api/v1/auth/' . $path . '?token=' . rawurlencode($token);
     }
 
     private function send(string $to, string $subject, string $body): void
