@@ -47,6 +47,24 @@ export class SyncAccountClient {
     if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
     return data as T;
   }
+  async register(email: string, password: string): Promise<{ status: string; email?: string }> {
+    return this.request('/api/v1/auth/register', {
+      email, password, device_key: this.device.deviceKey, platform: this.device.platform,
+      app_version: this.device.appVersion, device_label: this.device.label ?? 'DaftarKar',
+    });
+  }
+  async verifyEmail(token: string): Promise<{ status: string }> {
+    return this.request('/api/v1/auth/verify-email', { token });
+  }
+  async resendVerification(email: string): Promise<{ status: string }> {
+    return this.request('/api/v1/auth/resend-verification', { email });
+  }
+  async requestPasswordReset(email: string): Promise<{ status: string }> {
+    return this.request('/api/v1/auth/password/forgot', { email });
+  }
+  async resetPassword(token: string, newPassword: string): Promise<{ status: string }> {
+    return this.request('/api/v1/auth/password/reset', { token, new_password: newPassword });
+  }
   async login(email: string, password: string): Promise<Readonly<SyncSession>> {
     const result = await this.request<LoginResponse>('/api/v1/auth/login', {
       email, password, device_key: this.device.deviceKey, platform: this.device.platform,
