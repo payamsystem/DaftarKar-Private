@@ -56,7 +56,7 @@ Registration/login JSON requires `email`, `password`, `device_key` (client-gener
 
 Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access and refresh tokens are returned once; only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
 
-**Not production-activated.** Email verification, password recovery, IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration are still required. Registration currently creates active accounts without proving email ownership. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
+**Not production-activated.** Registration currently creates active accounts without proving email ownership. Email verification and password recovery must be implemented before public activation, using single-use expiring tokens stored only as hashes and a documented mail-delivery path. IP/network-level abuse controls, audit events, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration also remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
 
 ## Migrations
 
