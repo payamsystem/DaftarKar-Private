@@ -1,50 +1,55 @@
-## CURRENT SOURCE OF TRUTH — 2026-12-18
+## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-این بخش مرجع فعلی است. snapshotهای قدیمی پایین سند برای تاریخچه حفظ شده‌اند و در صورت تعارض، وضعیت این بخش ملاک است.
+این بخش مرجع فعلی است؛ گزارش‌های پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
 
-### وضعیت واقعی محصول و انتشار
-- مخزن عمومی: payamsystem/DaftarKar-Private؛ ناشر Payam System.
-- Release جامع DaftarKar v1.1.2 با tag all-platforms/v1.1.2 در 2026-12-18 منتشر و immutable شده است: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
-- 16 asset بارگذاری‌شده: Android APK/AAB با checksum و metadata، Windows installer، Linux AppImage و DEB، و Web ZIP.
-- نسخه‌های پلتفرمی در این Release: Web/Windows/Linux برابر 1.0.0؛ Android برابر 1.1.2.
-- نام فایل Windows در Release فعلی _1.0.0_x64-setup.exe است؛ به‌علت immutable بودن قابل اصلاح نیست و باید در Release بعدی اصلاح شود. Windows Authenticode تأیید نشده است.
-- macOS و iOS در Release فعلی بسته ندارند. انتشار GitHub به معنی ارسال یا تأیید فروشگاه نیست.
-- Workflow بازار Android امضای APK/AAB و checksum/fingerprint را بررسی می‌کند؛ ارسال Bazaar/Myket/Google Play هنوز باید جداگانه انجام و ثبت شود.
-- PR #74 ادغام شده: Backup قابل‌انتقال با encrypted container، Argon2id و AES-256-GCM؛ Import فایل JSON قدیمی و خروجی plaintext اختیاری حفظ شده‌اند. KDF هنوز تا benchmark دستگاه‌های حداقل Android/iOS provisional است.
-- CSP در preview ایزوله CI آزموده شده، اما headerهای زنده psqh.ir/cPanel هنوز تأیید/اعمال نشده‌اند.
-- Sync شبکه‌ای end-to-end عملیاتی نیست؛ schema/Outbox به معنی Sync فعال نیست. Backend/Workspace identity پیش‌نیاز Sync است.
-- رمزگذاری Backup قابل‌انتقال، IndexedDB یا Snapshotهای محلی را رمزگذاری نمی‌کند.
+### وضعیت محصول و انتشار
+- مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
+- Release جامع `all-platforms/v1.1.2` در 2026-12-18 منتشر و immutable شده؛ 16 asset شامل Android APK/AAB، Windows installer، Linux AppImage/DEB و Web ZIP دارد.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و فقط در Release بعدی اصلاح می‌شود. macOS/iOS در Release نیستند.
+- انتشار GitHub به معنی ارسال یا تأیید Bazaar/Myket/Google Play نیست؛ submission دستی همچنان باز است.
+- نصب واقعی یک APK تولیدی 1.1.2 قبلاً تأیید شده؛ این شاهد معادل تست همه قابلیت‌ها یا تست دقیق تمام assetهای Release جامع نیست.
+- Privacy Policy در سورس `site/privacy/index.html` وجود دارد، اما انتشار عمومی روی `https://psqh.ir/privacy/` هنوز از اتصال فعلی تأیید نشده است.
+- SBOM و Android Gradle audit با provenance و نگهداری ۹۰روزه تنظیم شده‌اند؛ مجوزهای مبهم Android و تکمیل نهایی THIRD_PARTY_NOTICES همچنان نیازمند بررسی‌اند.
+- CSP در preview ایزوله CI آزموده شده، اما headerهای زنده psqh.ir/cPanel تأیید یا اعمال نشده‌اند.
+- Backup قابل‌انتقال رمزگذاری‌شده با Argon2id + AES-256-GCM پیاده‌سازی شده؛ IndexedDB و Snapshotهای محلی به‌صورت سراسری رمزگذاری نشده‌اند.
 
-### نقشه راه اجرایی جدید
+### Backend، هویت و Sync — وضعیت واقعی
+- PR #99 زیربنای PHP API و هویت/Workspace را اضافه کرد؛ PR #100 قرارداد و جداول Sync ledger را اضافه کرد.
+- PR #104 با commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد: API پایلوت `POST /api/v1/sync/push` و `GET /api/v1/sync/pull` با بررسی نشست، دستگاه و عضویت Workspace؛ تست واقعی MariaDB برای idempotency، revision، conflict، pagination و جداسازی Workspace موفق است.
+- PR #105 در حال بررسی است: ثبت‌نام/ورود، ساخت Workspace مالک، ثبت دستگاه، access/refresh token، چرخش تک‌مصرف Refresh، تشخیص replay و لغو نشست/دستگاه؛ migration شماره 004 و آزمون‌های MariaDB اضافه شده‌اند.
+- توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت و در ورود موفق در صورت نیاز rehash می‌شود.
+- محدودسازی ورود با HMAC شناسه ایمیل و کلید محیطی `AUTH_RATE_LIMIT_SECRET` انجام می‌شود؛ پنج تلاش ناموفق در پنجره ۱۵ دقیقه‌ای باعث مسدودسازی موقت می‌شود.
+- **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** تأیید ایمیل، بازیابی گذرواژه، محدودسازی شبکه‌ای/IP، audit events، پایش عملیاتی، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی مانده‌اند. هیچ migration روی cPanel اجرا نشده است.
+- PR #104 فقط API سرور را فراهم می‌کند؛ Sync چنددستگاهی end-to-end تا اتصال Outbox و apply transaction محلی، conflict UX و آزمون دو دستگاه تکمیل نشده است.
 
+### نقشه راه اجرایی
 | فاز | خروجی اصلی | معیار عبور |
 |---|---|---|
-| 0. تثبیت مبنا و حکمرانی | هم‌راستاسازی اسناد، Jira، سیاست نسخه و شواهد انتشار؛ حفظ گزارش‌های تاریخی | اسناد مرجع با Release و workflow واقعی هم‌خوان باشند |
-| 1. پذیرش MVP محلی | تکمیل KAN-31/KAN-38 برای Web/PWA، Windows، Linux و Android؛ smoke/E2E، حفظ داده پس از restart، offline، Backup/Restore و ارتقا | برای هر پلتفرم شواهد build، نصب/اجرا و پذیرش جداگانه ثبت شود |
-| 2. گیت‌های امنیت و انتشار | Privacy Policy عمومی، SBOM/dependency license audit/THIRD_PARTY_NOTICES، Android fingerprint و permission review، KAN-30/KAN-39 و CSP زنده | هیچ گیت بحرانی باز نماند و هر ادعا evidence داشته باشد |
-| 3. بازارهای ایران | listing، screenshots، متن فارسی، سیاست حریم خصوصی، هویت ناشر و پشتیبانی؛ ابتدا Bazaar/Myket | submission دستی و نتیجه review هر فروشگاه ثبت شود |
-| 4. سخت‌سازی Web/Desktop | بررسی هدرهای psqh.ir/cPanel، CSP Report-Only سپس Enforce، Windows Authenticode و نام‌گذاری artifact | آزمون زنده و rollback مستند؛ امضا فقط با evidence معتبر ادعا شود |
-| 5. پلتفرم‌های Apple | macOS build/sign/notarization و iOS device archive/signing/TestFlight یا مسیر منتخب | تست دستگاه واقعی و credential رسمی؛ Simulator کافی نیست |
-| 6. Backend و Workspace | هویت، tenancy، API، authorization/IDOR، نشست، خروج/حذف داده و عملیات backend | threat model، تست دسترسی، حریم خصوصی، migration و recovery |
-| 7. Sync چنددستگاهی | transport، push/pull، cursor، idempotency، conflict resolution، retry و observability؛ ابتدا Notes | تست قطع شبکه، تکرار، تعارض و عدم ازدست‌رفتن داده |
-| 8. معماری ماژول‌ها | data ownership، قراردادها و Static Module Registry پس از Essential/Optional decisions | dependency graph و read/write matrix تأیید؛ خاموش‌کردن ماژول داده را حذف نکند |
-| 9. کیفیت نهایی | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، مستندات پشتیبانی و چرخه نگهداری | release checklist، SBOM/provenance، rollback و پشتیبانی عملیاتی |
+| 0. تثبیت مبنا | اسناد، Jira، نسخه‌ها، Release evidence و امنیت | اسناد مرجع با واقعیت main و Release هم‌خوان باشند |
+| 1. پذیرش MVP محلی | Web/PWA، Windows، Linux، Android؛ offline، restart، Backup/Restore و ارتقا | شواهد build، نصب/اجرا و پذیرش جداگانه هر پلتفرم |
+| 2. گیت‌های امنیت و انتشار | Privacy عمومی، SBOM/license/THIRD_PARTY_NOTICES، Android fingerprint/permissions، CSP زنده و KAN-30/39 | هر ادعای انتشار evidence داشته باشد و گیت بحرانی باز نماند |
+| 3. بازارهای ایران | listing، screenshots، متن فارسی، ناشر و پشتیبانی | submission دستی Bazaar/Myket و نتیجه review ثبت شود |
+| 4. Web/Desktop hardening | CSP زنده، Windows Authenticode، نام‌گذاری artifact | آزمون زنده، امضای معتبر و rollback مستند |
+| 5. Apple | macOS sign/notarize و iOS device archive/TestFlight | تست دستگاه واقعی و credential رسمی |
+| 6. Backend identity | signup/login، verification، recovery، devices، sessions، authorization و abuse controls | تست امنیتی و عملیاتی؛ migrations/recovery بررسی‌شده |
+| 7. Sync چنددستگاهی | Outbox، push/pull، cursor، retry، idempotency، conflict resolution و observability | قطع شبکه، replay، تعارض و عدم ازدست‌رفتن داده روی دو دستگاه |
+| 8. معماری ماژول‌ها | data ownership، قراردادها و Static Module Registry | dependency graph و read/write matrix تأیید شود |
+| 9. کیفیت نهایی | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری و پشتیبانی | release checklist، SBOM/provenance، rollback و عملیات |
 
-### ترتیب اولویت نزدیک
-1. تکمیل پذیرش MVP و تمایز artifactهای Release از build قبلاً نصب‌شده.
-2. تعیین‌تکلیف PR #37 (cookie 0.18.2 → 0.18.4 و syn): اجرای سبز Dependabot روی main مشاهده شده، اما برای SHA خود PR هیچ Check Run ثبت نشده؛ تا اعتبارسنجی مستقیم ادغام نشود.
-3. تکمیل PR #95 برای درخواست نگهداری ۹۰روزه و provenance در SBOM npm/Rust و Android Gradle؛ Artifact آزمایشی هنوز expires_at یک‌روزه دارد، پس تنظیم repository-level نیز باید اصلاح و دوباره راستی‌آزمایی شود.
-4. بستن گیت‌های privacy، ممیزی upstream مجوزهای مبهم/Android Gradle و اثبات fingerprint Android.
-5. آماده‌سازی و ارسال دستی Bazaar/Myket؛ ساخت بسته جدید فقط در صورت نیاز واقعی.
-6. تکمیل CSP زنده روی psqh.ir و Windows signing؛ سپس Apple، Backend/Workspace، Sync و Module Registry.
+### اولویت نزدیک
+1. تکمیل و ادغام PR #105 فقط پس از سبزشدن همه checkها؛ رفع هر خطای PHP/MariaDB پیش از ادغام.
+2. افزودن تأیید ایمیل و بازیابی گذرواژه، سپس تکمیل rate limit شبکه‌ای، audit events و تست abuse.
+3. اتصال Outbox و local apply transaction در کلاینت؛ ابتدا Notes، سپس دو دستگاه واقعی و تست قطع/وصل شبکه.
+4. به‌روزرسانی Jira KAN-23 و KAN-31 با شواهد PR #104/#105؛ KAN-31 برای پذیرش MVP محلی باز می‌ماند.
+5. تکمیل گیت‌های Privacy، مجوزهای Android، fingerprint، CSP زنده و submission بازارها؛ بدون Build غیرضروری.
 
 ### قواعد ثابت
 - ترتیب Sync: Notes؛ سپس Ideas/AI Tools؛ بعد Projects/Tasks و CRM؛ سپس Reminders/Growth/Advertising؛ Finance/Obligations در آخر.
-- Sync پس از Backend و Workspace identity؛ Outbox به‌تنهایی Sync نیست.
-- Module Registry پس از تعیین مالکیت داده؛ غیرفعال‌کردن ماژول نباید داده را حذف کند.
 - Build فقط برای پلتفرم/تغییر لازم؛ Full Release فقط با قصد صریح؛ ابتدا Draft و بازبینی.
-- هر milestone باید PR/commit، CI run، artifact/checksum، تست دستی و محدودیت‌ها را جدا ثبت کند.
+- هیچ استقرار cPanel، migration تولیدی یا انتشار عمومی بدون گیت‌های امنیتی و تصمیم جداگانه انجام نمی‌شود.
+- هر milestone باید PR/commit، CI run، تست واقعی، artifact/checksum و محدودیت‌ها را جدا ثبت کند.
 
+---
 ---
 
 ## اولویت تحویل محصول — MVP-first (2026-12-18)
