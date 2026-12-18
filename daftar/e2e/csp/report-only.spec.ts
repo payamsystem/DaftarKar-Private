@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { ROUTES, trackErrors } from '../helpers';
 
-test('production Web/PWA has no CSP Report-Only violations across routes and offline reload', async ({ page, context }) => {
+test('production Web/PWA has no CSP violations across routes and offline reload', async ({ page, context }) => {
+  test.skip(process.env.CSP_TEST !== '1', 'Runs only with the isolated CSP preview server.');
   const errors = trackErrors(page);
   const externalRequests: string[] = [];
   page.on('request', (request) => {
