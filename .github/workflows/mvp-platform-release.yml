@@ -240,4 +240,5 @@ jobs:
             --target "$GITHUB_SHA" \
             --draft \
             --title "DaftarKar ${PLATFORM} v${RELEASE_VERSION}" \
-            --notes "$notes"
+            --notes "$notes" \
+            --repo "$GITHUB_REPOSITORY"
