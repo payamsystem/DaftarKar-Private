@@ -160,7 +160,6 @@ final class AuthService
 
             $newRefresh = bin2hex(random_bytes(32));
             $newTokenId = self::uuid();
-            $access = $this->newAccessToken((string) $row['user_id'], (string) $row['device_id'], (string) $row['session_id']);
             $consume = $this->db->prepare(
                 'UPDATE auth_refresh_tokens SET consumed_at = UTC_TIMESTAMP(6), replaced_by_token_id = :replacement
                  WHERE id = :id AND consumed_at IS NULL'
@@ -169,6 +168,9 @@ final class AuthService
             if ($consume->rowCount() !== 1) {
                 throw new RuntimeException('refresh_token_reuse_detected');
             }
+            $revokeAccess = $this->db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE session_id = :session AND revoked_at IS NULL');
+            $revokeAccess->execute(['session' => $row['session_id']]);
+            $access = $this->newAccessToken((string) $row['user_id'], (string) $row['device_id'], (string) $row['session_id']);
             $insert = $this->db->prepare(
                 'INSERT INTO auth_refresh_tokens (id, session_id, token_hash, expires_at, created_at)
                  VALUES (:id, :session, :hash, DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::REFRESH_TTL_DAYS . ' DAY), UTC_TIMESTAMP(6))'
