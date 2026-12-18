@@ -1,3 +1,15 @@
+## وضعیت KAN-39 — آزمون CSP در CI سبز؛ هاست زنده بررسی‌نشده (2026-12-18)
+
+- PR #67 با commit fcdb726309b837550646eab139cf5f061350a94c در main ادغام شد.
+- Web CSP Audit Artifact run 50293167988 موفق شد؛ Playwright build تولیدی را در دو حالت Report-Only و Enforce روی سرور ایزوله آزمایش کرد. همه routeها، درخواست‌های شبکه، Service Worker و reload آفلاین بررسی شدند؛ violation و درخواست خارجی صفر بود.
+- Shared Validation run 50293168021، Dependency Security Audit run 50293167971 و SBOM run 50293168061 همگی موفق شدند.
+- Zod JIT با jitless غیرفعال شد تا unsafe-eval لازم نباشد. CSP کاندید script را فقط به self محدود می‌کند؛ inline styles به‌دلیل Sonner و style props پویای React مجاز مانده‌اند.
+- Artifact 17226175192: 116 فایل، .htaccess موجود، 115/115 checksum معتبر.
+- هیچ deploy، تغییر cPanel یا اعمال header روی psqh.ir انجام نشده است. بنابراین CSP production هنوز فعال نیست و وضعیت headerهای زنده تأیید نشده.
+- گام باز: بررسی headerهای واقعی هاست و اجرای Report-Only قابل پایش روی دامنه زنده. KAN-39 و TM-04 باز می‌مانند.
+
+---
+
 ## وضعیت KAN-39 — artifact وب تأیید شد (2026-12-18)
 
 - PR #65 با commit `fff1f95e5368bced2f13da66b4e0c98fb1f39643` در main ادغام شد؛ اصلاح workflow برای واردکردن کنترل‌شده `.htaccess` انجام شد.
