@@ -1,9 +1,23 @@
+## KAN-39 — ممیزی منبع‌های CSP وب پس از PR #61 (2026-12-18)
+
+- PR #61 با موفقیت squash و در main ادغام شد: commit `3d5eff7cee4a1d26719a0c647d281e9384f12af0`؛ همه checkهای PR از جمله Shared Validation و Browser E2E سبز بودند. اجرای مستقل push پس از ادغام در فهرست workflowها مشاهده نشد.
+- در `index.html` فقط bootstrap تم هم‌مبدأ `/theme-init.js` و entry ماژول `/src/main.tsx` دیده شد؛ bootstrap تم دیگر inline نیست.
+- PWA با `vite-plugin-pwa` و Workbox ساخته می‌شود؛ ثبت Service Worker از `virtual:pwa-register` فقط در build تولیدی وب و خارج از Native Shell انجام می‌شود. Workbox از فایل‌های build cache می‌سازد و navigation fallback به `/index.html` دارد.
+- Vazirmatn از بسته محلی `@fontsource-variable/vazirmatn` وارد CSS می‌شود؛ وابستگی runtime به Google Fonts از کد برنامه مشاهده نشد.
+- ممیزی source نشان داد React inline style واقعی دارد (از جمله نمودارها، نوار پیشرفت و رنگ‌های پویا). بنابراین سیاست سخت‌گیرانه `style-src` بدون بازطراحی این موارد یا سازوکار nonce/hash سازگار، احتمالاً رابط را می‌شکند؛ افزودن شتاب‌زده `unsafe-inline` به‌عنوان راه‌حل نهایی پذیرفته نیست.
+- URLهای خارجی مانند WhatsApp/Instagram در helperها برای لینک خروجی کاربر ساخته می‌شوند؛ این به‌تنهایی نیاز به `connect-src` خارجی را اثبات نمی‌کند. جست‌وجوی ایستا نیز جایگزین مشاهده Network در مرورگر نیست.
+- `public/.htaccess` همچنان CSP/security header ندارد. پاسخ زنده cPanel و هدرهای واقعی هنوز تأیید نشده‌اند.
+- **گام بعدی اجباری:** artifact واقعی `daftar-web-dist` را از build تولیدی بررسی کنیم؛ فهرست دقیق script/style/font/img/worker/connect و هر origin را از خروجی و DevTools ثبت کنیم؛ سپس Report-Only را در محیط کنترل‌شده آزمایش کنیم. تا آن زمان CSP enforce نشود و `TM-04` باز بماند.
+- این ممیزی فقط source/configuration review است؛ build جدید، deploy روی cPanel یا آزمون مرورگر روی سایت زنده در این مرحله انجام نشده است.
+
+---
+
 ## KAN-39 — ممیزی امنیتی کد و تصمیم رمزگذاری (2026-12-18)
 
 - ممیزی ایستای XSS روی main در commit `f1cc0aa21b00f559028a5176670aa0644c5266ee`: جست‌وجوی sinkهای مستقیم DOM از جمله `dangerouslySetInnerHTML`، `innerHTML`، `outerHTML`، `insertAdjacentHTML` و `DOMParser` نتیجه‌ای نداشت؛ داده‌های متنی در JSX/React رندر می‌شوند. این نتیجه جایگزین penetration test نیست.
 - شکاف مهم Web/PWA: `daftar/public/.htaccess` فعلاً فقط rewrite و cache policy دارد و CSP/security headers تعریف نکرده است. headerهای واقعی cPanel باید از محیط زنده بررسی و CSP production سازگار اعمال شود؛ تا آن زمان TM-04 باز است.
 - ممیزی Native: یک فرمان سفارشی `save_file`؛ capability دسکتاپ محدود به `core:default`؛ capability Android شامل اعلان‌ها و خروج؛ پل Android فقط تغییر تم و بازکردن URLهای مجاز؛ Android release manifest فاقد INTERNET و دارای `allowBackup=false` است.
-- یک allowlist navigation بیش‌ازحد وسیع برای `data:`، `blob:` و scheme عمومی `tauri:` شناسایی شد. شاخه `security/kan39-mobile-navigation-audit-2026-12` آن را به originهای واقعی برنامه محدود و تست‌های منفی اضافه می‌کند؛ منتظر CI/PR است.
+- allowlist navigation بیش‌ازحد وسیع برای `data:`، `blob:` و scheme عمومی `tauri:` در PR #60 اصلاح شد؛ PR با CI سبز در commit `8d9e4df` ادغام شد و تست‌های منفی برای این schemeها دارد.
 - تصمیم رمزگذاری: در این مرحله هیچ migration یا رمزنگاری DB انجام نمی‌شود. ابتدا باید قالب Backup رمزگذاری‌شده با گذرواژه و backward-compatible طراحی شود؛ رمزگذاری DB به دلیل اثر بر index/search، قفل، مدیریت کلید و recovery نیازمند طراحی مستقل چندپلتفرمی است.
 - گام‌های باز KAN-39: CSP وب و تأیید headerهای cPanel؛ طراحی و آزمون encrypted Backup؛ طرح رمزگذاری DB و بازیابی؛ آزمون نفوذ مستقل؛ بررسی iOS روی دستگاه واقعی؛ آزمون امنیت API/IDOR پس از فعال‌شدن Backend.
 - هیچ build/release پلتفرمی در این ممیزی اجرا نشده است.
