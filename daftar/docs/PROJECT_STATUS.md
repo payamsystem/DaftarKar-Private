@@ -1,3 +1,14 @@
+## KAN-39 — طرح Backup رمزگذاری‌شده مستند شد (2026-12-18)
+
+- سند ENCRYPTED_BACKUP_DESIGN.md در شاخه کاری اضافه شد؛ هنوز runtime implementation یا dependency جدیدی وجود ندارد.
+- طرح پیشنهادی: encrypted container مستقل، Argon2id + AES-256-GCM، احراز اصالت header با AAD، و حفظ Import فایل‌های JSON plaintext قدیمی.
+- پروفایل KDF فقط اولیه است و پیش از تثبیت باید روی Web و دستگاه‌های کم‌توان Android/iOS benchmark شود. پارامترهای KDF از envelope فقط با allowlist پذیرفته خواهند شد.
+- سقف plaintext 50 MiB حفظ می‌شود؛ سقف encrypted container و مصرف حافظه باید جداگانه تست شود.
+- دیتابیس IndexedDB و Snapshotهای خودکار هنوز plaintext هستند و در دامنه این مرحله نیستند. هیچ migration یا Release انجام نشده است.
+- گام باز: benchmark و prototype رمزنگاری؛ سپس پیاده‌سازی و آزمون‌های round-trip، گذرواژه اشتباه، دست‌کاری فایل، ورودی ناقص/بزرگ و سازگاری legacy.
+
+---
+
 ## وضعیت KAN-39 — آزمون CSP در CI سبز؛ هاست زنده بررسی‌نشده (2026-12-18)
 
 - PR #67 با commit fcdb726309b837550646eab139cf5f061350a94c در main ادغام شد.
