@@ -96,6 +96,7 @@ describe('opt-in Notes Sync gate', () => {
     await syncNotesOnce(database, account, 'workspace-1');
     expect((await database.notes.get('note-conflict'))?.title).toBe('نسخه محلی');
     expect((await database.sync_outbox.get('op-conflict'))?.status).toBe('blocked');
+    expect((await database.sync_conflicts.get('conflict-1'))?.remoteSnapshot).toMatchObject({ title: 'نسخه سرور', serverRevision: 2 });
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('3');
   });
 });
