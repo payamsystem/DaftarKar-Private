@@ -1,0 +1,240 @@
+name: MVP platform release
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Build exactly one MVP platform
+        required: true
+        type: choice
+        options:
+          - web
+          - windows
+          - linux
+        default: web
+      version:
+        description: Must match package.json and Tauri desktop version
+        required: true
+        type: string
+        default: '1.0.0'
+      publish_release:
+        description: Create a GitHub draft release after the artifact is verified
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mvp-platform-release-${{ inputs.platform }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ inputs.platform }} v${{ inputs.version }}
+    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-22.04' }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: daftar
+    steps:
+      - name: Require main branch
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::MVP platform builds are allowed only from main."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Set up Rust
+        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+
+      - name: Rust cache
+        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: './daftar/src-tauri -> target'
+
+      - name: Install Linux build dependencies
+        if: inputs.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential curl wget file pkg-config libssl-dev libxdo-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - name: Install locked JavaScript dependencies
+        run: npm ci
+
+      - name: Validate requested version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const requested = process.env.RELEASE_VERSION;
+          const packageVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
+          const tauriVersion = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8')).version;
+          if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(requested ?? '')) {
+            throw new Error('Release version must be a valid MAJOR.MINOR.PATCH version.');
+          }
+          if (packageVersion !== requested || tauriVersion !== requested) {
+            throw new Error(`Requested version ${requested} does not match package.json ${packageVersion} and Tauri ${tauriVersion}.`);
+          }
+          NODE
+
+      - name: Build Web/PWA
+        if: inputs.platform == 'web'
+        run: npm run build
+
+      - name: Build Linux AppImage and DEB
+        if: inputs.platform == 'linux'
+        run: npm run tauri -- build --bundles appimage,deb
+
+      - name: Build Windows NSIS installer
+        if: inputs.platform == 'windows'
+        run: npm run tauri -- build
+
+      - name: Prepare Web/PWA release assets
+        if: inputs.platform == 'web'
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          test -s dist/.htaccess
+          mkdir -p release-assets
+          (
+            cd dist
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+            zip -qr "../release-assets/DaftarKar-${RELEASE_VERSION}-web.zip" .
+          )
+          unzip -Z1 "release-assets/DaftarKar-${RELEASE_VERSION}-web.zip" | grep -Fxq ".htaccess"
+
+      - name: Prepare desktop release assets
+        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          if [[ "$PLATFORM" == "windows" ]]; then
+            mapfile -t bundles < <(find src-tauri/target/release/bundle -type f -name '*.exe' -print)
+          else
+            mapfile -t bundles < <(find src-tauri/target/release/bundle -type f \( -name '*.AppImage' -o -name '*.deb' \) -print)
+          fi
+          if [[ "${#bundles[@]}" -eq 0 ]]; then
+            echo "::error::No installer bundle was produced for $PLATFORM."
+            exit 1
+          fi
+          for bundle in "${bundles[@]}"; do
+            cp "$bundle" release-assets/
+          done
+
+      - name: Generate checksums and release metadata
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          const dir = 'release-assets';
+          const files = fs.readdirSync(dir).filter((name) => name !== 'SHA256SUMS.txt' && name !== 'RELEASE-METADATA.txt').sort();
+          if (files.length === 0) throw new Error('No release assets were prepared.');
+          const checksums = files.map((name) => {
+            const digest = crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, name))).digest('hex');
+            return `${digest}  ${name}`;
+          });
+          fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), checksums.join('\n') + '\n');
+          const signing = process.env.PLATFORM === 'windows'
+            ? 'unsigned; no Authenticode certificate configured'
+            : process.env.PLATFORM === 'linux'
+              ? 'unsigned Linux bundles; SHA-256 checksums provided'
+              : 'not applicable';
+          const metadata = [
+            `platform=${process.env.PLATFORM}`,
+            `version=${process.env.RELEASE_VERSION}`,
+            `source_commit=${process.env.GITHUB_SHA}`,
+            `workflow_run=${process.env.GITHUB_RUN_ID}`,
+            `signing=${signing}`,
+          ].join('\n') + '\n';
+          fs.writeFileSync(path.join(dir, 'RELEASE-METADATA.txt'), metadata);
+          NODE
+
+      - name: Verify release tooling
+        run: gh --version
+
+      - name: Upload selected platform artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daftar-${{ inputs.platform }}-${{ inputs.version }}-${{ github.run_number }}
+          path: daftar/release-assets/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-draft:
+    name: Create draft ${{ inputs.platform }} release
+    if: inputs.publish_release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download selected platform artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: daftar-${{ inputs.platform }}-${{ inputs.version }}-${{ github.run_number }}
+          path: release-assets
+
+      - name: Create immutable-tag draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLATFORM: ${{ inputs.platform }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="${PLATFORM}/v${RELEASE_VERSION}"
+          set +e
+          git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}" > "$RUNNER_TEMP/tag-ref.txt"
+          tag_status=$?
+          set -e
+          if [[ "$tag_status" -eq 0 ]]; then
+            echo "::error::Tag $tag already exists; published version tags are immutable."
+            exit 1
+          elif [[ "$tag_status" -ne 2 ]]; then
+            echo "::error::Could not verify whether tag $tag already exists."
+            exit 1
+          fi
+          mapfile -t assets < <(find release-assets -maxdepth 1 -type f -print | sort)
+          if [[ "${#assets[@]}" -lt 3 ]]; then
+            echo "::error::Expected the platform bundle, SHA256SUMS.txt and RELEASE-METADATA.txt."
+            exit 1
+          fi
+          notes="Draft release for ${PLATFORM} v${RELEASE_VERSION}. Source commit: ${GITHUB_SHA}. Verify SHA256SUMS.txt and RELEASE-METADATA.txt before publishing."
+          if [[ "${PLATFORM}" == "windows" ]]; then
+            notes+=" Windows NSIS installer is not Authenticode-signed; review signing requirements before public distribution."
+          fi
+          gh release create "$tag" "${assets[@]}" \
+            --target "$GITHUB_SHA" \
+            --draft \
+            --title "DaftarKar ${PLATFORM} v${RELEASE_VERSION}" \
+            --notes "$notes"
