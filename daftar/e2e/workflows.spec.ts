@@ -143,14 +143,29 @@ test('recurring growth activity completes in one click and schedules the next oc
   await expect(page.locator('main table').getByText('انجام شد')).toBeVisible();
 });
 
-test('backup: export → wipe → restore brings data back', async ({ page }) => {
+test('backup: encrypted export/import and legacy plaintext compatibility', async ({ page }) => {
   await openApp(page, 'real');
   await addCustomer(page, 'پریسا آزمایشی');
   await page.goto('/settings#backup');
   await page.getByRole('tab', { name: 'پشتیبان‌گیری' }).click();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'دانلود فایل پشتیبان' }).click()]);
-  const file = await download.path();
-  expect(download.suggestedFilename()).toMatch(/^daftar-backup-.*\.json$/);
+
+  const [plainDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'خروجی JSON بدون رمزگذاری' }).click(),
+  ]);
+  const plainFile = await plainDownload.path();
+  expect(plainDownload.suggestedFilename()).toMatch(/^daftar-backup-.*\.json$/);
+
+  const passphrase = 'عبارت عبور امن و منحصربه‌فرد برای تست';
+  await page.getByRole('button', { name: 'تهیه پشتیبان رمزگذاری‌شده' }).click();
+  await page.getByLabel('گذرواژه پشتیبان (حداقل ۱۲ نویسه)').fill(passphrase);
+  await page.getByLabel('تکرار گذرواژه').fill(passphrase);
+  const [encryptedDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'رمزگذاری و دانلود' }).click(),
+  ]);
+  const encryptedFile = await encryptedDownload.path();
+  expect(encryptedDownload.suggestedFilename()).toMatch(/^daftar-backup-.*-encrypted\.json$/);
 
   // wipe all data
   await page.getByRole('tab', { name: 'داده‌ها' }).click();
@@ -167,14 +182,25 @@ test('backup: export → wipe → restore brings data back', async ({ page }) =>
   await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
   await expect(page.getByText('این فایل، پشتیبان «دفتر کار» نیست.')).toBeVisible();
 
-  // restore
-  await page.locator('input[type=file]').setInputFiles(file!);
+  // encrypted restore rejects a wrong password and then restores with the correct one
+  await page.locator('input[type=file]').setInputFiles(encryptedFile!);
+  await page.getByLabel('گذرواژه پشتیبان').fill('گذرواژه کاملاً اشتباه و طولانی');
+  await page.getByRole('button', { name: 'بازکردن و اعتبارسنجی' }).click();
+  await expect(page.getByText('گذرواژه نادرست است یا فایل پشتیبان آسیب دیده است.')).toBeVisible();
+  await page.getByLabel('گذرواژه پشتیبان').fill(passphrase);
+  await page.getByRole('button', { name: 'بازکردن و اعتبارسنجی' }).click();
   await expect(page.getByText(/فایل معتبر است/)).toBeVisible();
   await page.getByRole('button', { name: 'اعمال پشتیبان' }).click();
   await page.getByRole('button', { name: 'جایگزین کن' }).click();
   await expect(page.getByText('بازیابی با موفقیت انجام شد')).toBeVisible();
   await page.goto('/customers');
   await expect(page.getByText('پریسا آزمایشی').first()).toBeVisible();
+
+  // legacy plaintext JSON remains importable without a password; preview only, no second write
+  await page.goto('/settings');
+  await page.getByRole('tab', { name: 'پشتیبان‌گیری' }).click();
+  await page.locator('input[type=file]').setInputFiles(plainFile!);
+  await expect(page.getByText(/فایل معتبر است/)).toBeVisible();
 });
 
 test('destructive actions ask for confirmation and go to the recycle bin', async ({ page }) => {

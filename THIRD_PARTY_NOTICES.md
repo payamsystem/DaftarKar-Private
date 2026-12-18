@@ -63,11 +63,39 @@
 
 ### npm
 
-- `daftar/package-lock.json` شامل 673 بسته است: 62 مورد با طبقه‌بندی production و 611 مورد development. برای همه 673 بسته metadata مجوز در lockfile موجود است؛ 16 مقدار/عبارت مجوز متمایز دیده می‌شود. این metadata جایگزین بررسی متن مجوز و copyright notice هر بسته نیست.
-- توزیع مجوز در 62 مورد production: 56 MIT، دو بسته با گزینه `MIT OR Apache-2.0` یا `Apache-2.0 OR MIT`، یک Apache-2.0، یک ISC، یک 0BSD و یک OFL-1.1. در این فهرست production هیچ بسته GPL/LGPL/AGPL/MPL شناسایی نشد.
-- 63 مؤلفه npm در CycloneDX شامل بسته ریشه برنامه و 62 بسته production است. این طبقه‌بندی از `package-lock.json` می‌آید؛ همه این بسته‌ها الزاماً کد runtime داخل bundle نیستند. برای نمونه `@types/react` و `@types/react-dom` type-only هستند، ولی فعلاً در `dependencies` قرار گرفته‌اند، نه `devDependencies`؛ این مورد فقط به‌عنوان پاکسازی بعدی ثبت می‌شود و مانع انتشار فعلی نیست.
+- `daftar/package-lock.json` شامل 674 بسته است: 63 مورد با طبقه‌بندی production و 611 مورد development. برای همه 673 بسته metadata مجوز در lockfile موجود است؛ 16 مقدار/عبارت مجوز متمایز دیده می‌شود. این metadata جایگزین بررسی متن مجوز و copyright notice هر بسته نیست.
+- توزیع مجوز در 63 مورد production: 57 MIT، دو بسته با گزینه `MIT OR Apache-2.0` یا `Apache-2.0 OR MIT`، یک Apache-2.0، یک ISC، یک 0BSD و یک OFL-1.1. در این فهرست production هیچ بسته GPL/LGPL/AGPL/MPL شناسایی نشد.
+- 64 مؤلفه npm در CycloneDX شامل بسته ریشه برنامه و 63 بسته production است. این طبقه‌بندی از `package-lock.json` می‌آید؛ همه این بسته‌ها الزاماً کد runtime داخل bundle نیستند. برای نمونه `@types/react` و `@types/react-dom` type-only هستند، ولی فعلاً در `dependencies` قرار گرفته‌اند، نه `devDependencies`؛ این مورد فقط به‌عنوان پاکسازی بعدی ثبت می‌شود و مانع انتشار فعلی نیست.
 
 #### اعلان‌های مهم وابستگی‌های production
+
+- @noble/hashes@2.5.0 — MIT:
+  - برای مشتق‌سازی کلید Argon2id در فایل‌های پشتیبان رمزگذاری‌شده استفاده می‌شود؛ نسخه دقیق 2.5.0 در package.json و package-lock.json pin شده است.
+  - بسته upstream وابستگی runtime دیگری ندارد. منبع: https://github.com/paulmillr/noble-hashes/tree/2.5.0
+  - Copyright (c) 2022 Paul Miller (https://paulmillr.com).
+  - متن مجوز MIT:
+
+    The MIT License (MIT)
+
+    Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the “Software”), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
 
 - `@fontsource-variable/vazirmatn@5.3.0` — `OFL-1.1`:
   - در `daftar/src/styles/index.css` مستقیماً import شده و فونت همراه برنامه توزیع می‌شود.

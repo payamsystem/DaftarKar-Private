@@ -1,7 +1,7 @@
 # طراحی پشتیبان رمزگذاری‌شده دفترکار / DaftarKar Encrypted Backup Design
 
 تاریخ: 2026-12-18
-وضعیت: **پیشنهاد معماری برای بازبینی؛ هنوز پیاده‌سازی نشده است**
+وضعیت: **طراحی مبنا؛ پیاده‌سازی در PR #74 در حال بازبینی است؛ هنوز Release نشده است**
 دامنه: فایل قابل‌انتقال Backup؛ نه رمزگذاری پایگاه داده یا Snapshotهای محلی.
 
 ## 1. هدف و مرز امنیتی
@@ -157,13 +157,13 @@
 - این طرح Sync چنددستگاهی یا encryption-at-rest دیتابیس را پیاده‌سازی نمی‌کند.
 - هیچ dependency، schema، migration، فایل کاربر، Release یا artifact در مرحله طراحی تغییر نمی‌کند.
 
-## 8. گام‌های اجرایی
+## 8. گام‌های اجرایی و وضعیت
 
-1. Benchmark و تأیید KDF/پارامترها روی کم‌توان‌ترین دستگاه‌های هدف.
-2. افزودن dependency با نسخه دقیق و audit زنجیره تأمین؛ پیاده‌سازی container v1 و helperهای رمزنگاری.
-3. اتصال UI export/import بدون شکستن import فایل‌های plaintext قدیمی.
-4. افزودن تست‌های round-trip، wrong-passphrase، tamper، malformed، oversize و عدم تغییر داده.
-5. QA دستی روی Web/PWA، Android و Desktop؛ سپس انتشار فقط پس از تأیید artifact و recovery test.
+1. Benchmark اولیه روی runnerهای x64 و ARM64 انجام شد؛ اندازه‌گیری روی کم‌توان‌ترین Android/iOS و تأیید crypto.subtle در WebView هنوز باز است.
+2. در PR #74، dependency دقیق @noble/hashes 2.5.0 اضافه شده و MIT notice آن در THIRD_PARTY_NOTICES.md ثبت شده است.
+3. PR #74 encrypted container v1، helperهای Argon2id/AES-GCM و UI export/import رمزگذاری‌شده را پیاده‌سازی می‌کند؛ Import فایل‌های plaintext قدیمی حفظ شده است.
+4. تست‌های unit و browser برای round-trip، Unicode/NFC، wrong-passphrase، tamper، header authentication و نسخه/KDF ناشناخته اضافه شده‌اند؛ CI نهایی PR باید سبز شود.
+5. QA دستی Web/PWA، Android و Desktop، benchmark دستگاه واقعی، بررسی recovery و تأیید artifact پیش از هر Release الزامی است.
 
 ## منابع
 
@@ -189,4 +189,4 @@ Design a versioned encrypted container for portable DaftarKar backups. Keep the 
 - **UX:** Encrypted export is the primary option; plaintext export remains an explicit secondary option with a clear warning. Import decrypts and validates fully before preview, snapshot, or any database write.
 - **Release gate:** Round-trip, wrong-password, tamper, malformed/oversized input, legacy compatibility, no-write-on-failure, and real-device performance tests are mandatory.
 
-**Status:** Architecture proposal only. No runtime code, dependency, schema, migration, release, or user data has been changed.
+**Status:** Implementation is proposed in PR #74 and remains under CI review. No release, live deployment, DB schema change, migration, local snapshot encryption, or user-data transformation has occurred. The KDF profile is provisional until minimum-device measurements are complete.

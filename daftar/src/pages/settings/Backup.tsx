@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { AlertTriangle, Database, Download, FileJson, FileSpreadsheet, History, RotateCcw, ShieldCheck, Upload } from 'lucide-react';
 import { useData } from '@/store/data';
 import { askConfirm } from '@/store/ui';
-import { exportBackupJson, importBackup, listSnapshots, parseBackupText, recordBackupExport, restoreSnapshot, type ValidationResult } from '@/services/backup';
+import { exportBackupJson, importBackup, listSnapshots, parseBackupText, recordBackupExport, restoreSnapshot, MAX_BACKUP_BYTES, type ValidationResult } from '@/services/backup';
+import { decryptBackupText, encryptBackupText, isEncryptedBackupText, MAX_ENCRYPTED_BACKUP_BYTES } from '@/services/backupEncryption';
 import { downloadFile, toCsv } from '@/lib/csv';
 import { BACKUP_FILE_ACCEPT } from '@/platform/files';
 import { formatDateTime, formatJalaliShort, localDateOf, todayISO } from '@/lib/dates';
@@ -19,6 +20,11 @@ export function BackupSettings() {
   const history = useData((s) => s.backup_history);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<{ result: ValidationResult; fileName: string } | null>(null);
+  const [encryptedImport, setEncryptedImport] = useState<{ text: string; fileName: string } | null>(null);
+  const [importPassphrase, setImportPassphrase] = useState('');
+  const [exportPassphrase, setExportPassphrase] = useState('');
+  const [exportPassphraseConfirm, setExportPassphraseConfirm] = useState('');
+  const [showEncryptedExport, setShowEncryptedExport] = useState(false);
   const [mode, setMode] = useState<'replace' | 'merge'>('replace');
   const [snapshots, setSnapshots] = useState<{ id: string; at: string; reason: string; size: number }[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -27,7 +33,7 @@ export function BackupSettings() {
     refreshSnapshots();
   }, []);
 
-  async function doExport() {
+  async function doPlainExport() {
     setBusy(true);
     try {
       const { json, fileName, records, size } = await exportBackupJson();
@@ -45,11 +51,70 @@ export function BackupSettings() {
     }
   }
 
+  async function doEncryptedExport() {
+    if (exportPassphrase.normalize('NFC') !== exportPassphraseConfirm.normalize('NFC')) {
+      toast.error('گذرواژه و تکرار آن یکسان نیستند.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { json, fileName, records } = await exportBackupJson();
+      const encrypted = await encryptBackupText(json, exportPassphrase);
+      const encryptedFileName = fileName.replace(/\.json$/i, '-encrypted.json');
+      const size = new TextEncoder().encode(encrypted).byteLength;
+      if (!(await downloadFile(encrypted, encryptedFileName, 'application/json'))) return;
+      try {
+        await recordBackupExport(encryptedFileName, size, records);
+      } catch {
+        toast.warning('فایل رمزگذاری‌شده ذخیره شد، اما ثبت آن در تاریخچه انجام نشد.');
+      }
+      toast.success(`پشتیبان رمزگذاری‌شده با ${faDigits(records)} رکورد ساخته شد`);
+      setShowEncryptedExport(false);
+    } catch (e) {
+      toast.error(toUserMessage(e, 'ساخت پشتیبان رمزگذاری‌شده ممکن نشد.'));
+    } finally {
+      setBusy(false);
+      setExportPassphrase('');
+      setExportPassphraseConfirm('');
+    }
+  }
+
   async function onFile(file: File) {
-    if (file.size > 50 * 1024 * 1024) return toast.error('حجم فایل بیش از حد مجاز (۵۰ مگابایت) است.');
+    setPending(null);
+    setEncryptedImport(null);
+    setImportPassphrase('');
+    if (file.size > MAX_ENCRYPTED_BACKUP_BYTES) {
+      toast.error('حجم فایل بیش از حد مجاز (۷۰ مگابایت) است.');
+      return;
+    }
     const text = await file.text();
+    if (isEncryptedBackupText(text)) {
+      setEncryptedImport({ text, fileName: file.name });
+      return;
+    }
+    if (file.size > MAX_BACKUP_BYTES) {
+      toast.error('حجم فایل JSON بدون رمزگذاری بیش از حد مجاز (۵۰ مگابایت) است.');
+      return;
+    }
     const result = parseBackupText(text);
     setPending({ result, fileName: file.name });
+  }
+
+  async function decryptImport() {
+    if (!encryptedImport) return;
+    setBusy(true);
+    try {
+      const plaintext = await decryptBackupText(encryptedImport.text, importPassphrase);
+      const result = parseBackupText(plaintext);
+      setPending({ result, fileName: encryptedImport.fileName });
+      setEncryptedImport(null);
+      setImportPassphrase('');
+    } catch (e) {
+      toast.error(toUserMessage(e, 'گذرواژه نادرست است یا فایل پشتیبان آسیب دیده است.'));
+    } finally {
+      setBusy(false);
+      setImportPassphrase('');
+    }
   }
 
   function confirmImport() {
@@ -77,13 +142,52 @@ export function BackupSettings() {
         <Card>
           <CardHeader title="تهیه پشتیبان" icon={<Download className="size-4" />} />
           <CardBody className="space-y-3">
-            <p className="text-sm leading-7 text-fg-muted">همه اطلاعات (حساب‌ها، تراکنش‌ها، مشتریان، پروژه‌ها، تنظیمات و…) در یک فایل JSON ذخیره می‌شود. این فایل را در جای امنی نگه دارید.</p>
+            <p className="text-sm leading-7 text-fg-muted">پشتیبان رمزگذاری‌شده برای نگهداری در فضای ابری یا رسانه قابل‌حمل مناسب‌تر است. فایل فقط با گذرواژه شما باز می‌شود.</p>
             <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-xs leading-6 text-warning-ink">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-              فایل پشتیبان شامل اطلاعات مالی و تماس مشتریان است؛ آن را مانند یک سند محرمانه نگه دارید و در فضاهای عمومی به اشتراک نگذارید.
+              گذرواژه روی دستگاه ذخیره نمی‌شود و قابل بازیابی نیست؛ آن را در جای امنی نگه دارید. رمزگذاری این فایل به معنی رمزگذاری پایگاه داده یا نسخه‌های خودکار محلی نیست.
             </p>
-            <Button variant="primary" icon={<FileJson className="size-4" />} loading={busy} onClick={doExport}>
-              دانلود فایل پشتیبان
+            <Button variant="primary" icon={<ShieldCheck className="size-4" />} loading={busy} onClick={() => setShowEncryptedExport((value) => !value)}>
+              تهیه پشتیبان رمزگذاری‌شده
+            </Button>
+            {showEncryptedExport && (
+              <div className="space-y-3 rounded-xl border border-line p-3">
+                <label className="block space-y-1 text-sm">
+                  <span>گذرواژه پشتیبان (حداقل ۱۲ نویسه)</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={1024}
+                    value={exportPassphrase}
+                    onChange={(e) => setExportPassphrase(e.target.value)}
+                    className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="block space-y-1 text-sm">
+                  <span>تکرار گذرواژه</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={1024}
+                    value={exportPassphraseConfirm}
+                    onChange={(e) => setExportPassphraseConfirm(e.target.value)}
+                    className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" loading={busy} onClick={doEncryptedExport} disabled={busy || !exportPassphrase || !exportPassphraseConfirm}>
+                    رمزگذاری و دانلود
+                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => { setShowEncryptedExport(false); setExportPassphrase(''); setExportPassphraseConfirm(''); }}>
+                    انصراف
+                  </Button>
+                </div>
+              </div>
+            )}
+            <Button variant="ghost" icon={<FileJson className="size-4" />} loading={busy} disabled={busy} onClick={doPlainExport}>
+              خروجی JSON بدون رمزگذاری
             </Button>
           </CardBody>
         </Card>
@@ -102,9 +206,34 @@ export function BackupSettings() {
                 e.target.value = '';
               }}
             />
-            <Button icon={<Upload className="size-4" />} onClick={() => fileRef.current?.click()}>
+            <Button icon={<Upload className="size-4" />} disabled={busy} onClick={() => fileRef.current?.click()}>
               انتخاب فایل پشتیبان
             </Button>
+            {encryptedImport && (
+              <div className="space-y-3 rounded-2xl border border-line p-4">
+                <div className="text-sm font-medium">{encryptedImport.fileName}</div>
+                <p className="text-sm text-fg-muted">این فایل رمزگذاری شده است. برای بررسی و بازیابی، گذرواژه آن را وارد کنید.</p>
+                <label className="block space-y-1 text-sm">
+                  <span>گذرواژه پشتیبان</span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    maxLength={1024}
+                    value={importPassphrase}
+                    onChange={(e) => setImportPassphrase(e.target.value)}
+                    className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" loading={busy} disabled={busy || !importPassphrase} onClick={decryptImport}>
+                    بازکردن و اعتبارسنجی
+                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => { setEncryptedImport(null); setImportPassphrase(''); }}>
+                    انصراف
+                  </Button>
+                </div>
+              </div>
+            )}
             {pending && (
               <div className="space-y-3 rounded-2xl border border-line p-4">
                 <div className="text-sm font-medium">{pending.fileName}</div>

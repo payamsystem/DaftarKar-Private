@@ -47,6 +47,7 @@ export async function exportBackupJson(): Promise<{ json: string; fileName: stri
   const fileName = backupFileName();
   const records = Object.values(data.counts).reduce((a, b) => a + b, 0);
   const size = new TextEncoder().encode(json).byteLength;
+  if (size > MAX_BACKUP_BYTES) throw new UserError('حجم محتوای پشتیبان بیش از حد مجاز (۵۰ مگابایت) است.');
   return { json, fileName, records, size };
 }
 
