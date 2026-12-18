@@ -36,6 +36,12 @@ describe('encrypted backup container', () => {
     await expect(decryptBackupText(encrypted, passphrase)).resolves.toBe(plaintext);
   });
 
+  it('round-trips ciphertext across bounded Base64 chunks', async () => {
+    const largePlaintext = JSON.stringify({ payload: 'x'.repeat(50_000) });
+    const encrypted = await encryptBackupText(largePlaintext, passphrase);
+    await expect(decryptBackupText(encrypted, passphrase)).resolves.toBe(largePlaintext);
+  });
+
   it('normalizes Unicode passphrases consistently without trimming', async () => {
     const decomposed = 'Cafe\u0301 عبارت عبور طولانی و آزمایشی';
     const composed = decomposed.normalize('NFC');
