@@ -242,7 +242,7 @@ final class SyncService
                AND a.revoked_at IS NULL AND a.expires_at > UTC_TIMESTAMP(6)
                AND s.revoked_at IS NULL AND s.expires_at > UTC_TIMESTAMP(6)
                AND s.user_id = a.user_id AND s.device_id = a.device_id
-               AND d.revoked_at IS NULL AND u.status = 'active'
+               AND d.revoked_at IS NULL AND u.status = \'active\'
              LIMIT 1 FOR UPDATE'
         );
         $query->execute([
