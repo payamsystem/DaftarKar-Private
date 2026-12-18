@@ -17,12 +17,12 @@ final class AccountMailer
             throw new RuntimeException('mail_configuration_error');
         }
         $headers = [
-            'From: ' . mb_encode_mimeheader($fromName, 'UTF-8') . ' <' . $from . '>',
+            'From: ' . $fromName . ' <' . $from . '>',
             'MIME-Version: 1.0',
             'Content-Type: text/plain; charset=UTF-8',
             'X-Mailer: DaftarKar',
         ];
-        if (!mail($to, mb_encode_mimeheader($subject, 'UTF-8'), $body, implode("\\r\\n", $headers), '-f' . $from)) {
+        if (!mail($to, $subject, $body, implode("\\r\\n", $headers), '-f' . $from)) {
             throw new RuntimeException('mail_delivery_failed');
         }
     }
