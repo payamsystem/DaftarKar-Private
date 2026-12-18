@@ -1,6 +1,6 @@
 import type { DaftarDB } from '@/db/db';
 import type { Note } from '@/db/types';
-import type { SyncOutboxOperation, SyncState } from './types';
+import type { SyncOutboxOperation } from './types';
 import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
 
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string }
