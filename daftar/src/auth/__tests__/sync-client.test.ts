@@ -10,14 +10,15 @@ describe('SyncAccountClient', () => {
   });
   it('keeps tokens in memory, rotates them on refresh and clears on logout', async () => {
     const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
-      .mockResolvedValueOnce(json({ access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900 }))
       .mockResolvedValueOnce(json({ status: 'signed_out' }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
     await client.login('a@example.test', 'a sufficiently long password');
     expect(client.accessToken).toBe('access-1');
     await client.refresh();
     expect(client.accessToken).toBe('access-2');
+    expect(client.currentSession?.deviceId).toBe('d1');
     expect(JSON.stringify(client)).not.toContain('refresh-2');
     await client.logout();
     expect(client.currentSession).toBeNull();
