@@ -46,10 +46,10 @@ final class SyncService
         }
 
         $requestHash = hash('sha256', self::encodeCanonical($command));
-        $this->assertMembership($principal, $workspaceId);
-
         $this->db->beginTransaction();
         try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
             $existing = $this->db->prepare(
                 'SELECT request_hash, status, result_payload FROM sync_operations
                  WHERE workspace_id = :workspace_id AND operation_id = :operation_id FOR UPDATE'
@@ -228,6 +228,32 @@ final class SyncService
         }
 
         return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore];
+    }
+
+    private function assertPrincipalActive(Principal $principal): void
+    {
+        $query = $this->db->prepare(
+            'SELECT 1 FROM auth_access_tokens a
+             INNER JOIN auth_sessions s ON s.id = a.session_id
+             INNER JOIN users u ON u.id = a.user_id
+             INNER JOIN devices d ON d.id = a.device_id AND d.user_id = a.user_id
+             WHERE a.token_hash = :token_hash AND a.session_id = :session_id
+               AND a.user_id = :user_id AND a.device_id = :device_id
+               AND a.revoked_at IS NULL AND a.expires_at > UTC_TIMESTAMP(6)
+               AND s.revoked_at IS NULL AND s.expires_at > UTC_TIMESTAMP(6)
+               AND s.user_id = a.user_id AND s.device_id = a.device_id
+               AND d.revoked_at IS NULL AND u.status = 'active'
+             LIMIT 1 FOR UPDATE'
+        );
+        $query->execute([
+            'token_hash' => $principal->accessTokenHash,
+            'session_id' => $principal->sessionId,
+            'user_id' => $principal->userId,
+            'device_id' => $principal->deviceId,
+        ]);
+        if ($query->fetchColumn() === false) {
+            throw new RuntimeException('unauthorized');
+        }
     }
 
     private function assertMembership(Principal $principal, string $workspaceId): void
