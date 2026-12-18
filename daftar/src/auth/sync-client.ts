@@ -89,6 +89,24 @@ export class SyncAccountClient {
       return operation(this.#session.accessToken);
     }
   }
+  async listDevices(): Promise<Array<{ id: string; platform: string; app_version: string | null; label: string | null; last_seen_at: string | null; created_at: string; revoked: boolean; current: boolean }>> {
+    return this.authorized(async (token) => {
+      const response = await this.fetchWithToken(this.apiUrl('/api/v1/auth/devices'), { method: 'GET' }, token);
+      const data: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+      if (!isRecord(data) || !Array.isArray(data.devices)) throw new TypeError('Invalid device list response.');
+      return data.devices as Array<{ id: string; platform: string; app_version: string | null; label: string | null; last_seen_at: string | null; created_at: string; revoked: boolean; current: boolean }>;
+    });
+  }
+  async revokeDevice(deviceId: string): Promise<void> {
+    await this.authorized(async (token) => {
+      const response = await this.fetchWithToken(this.apiUrl('/api/v1/auth/devices/revoke'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device_id: deviceId }),
+      }, token);
+      const data: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+    });
+  }
   async logout(): Promise<void> {
     const current = this.#session; if (!current) return;
     try { await this.request('/api/v1/auth/logout', {}, current.accessToken); } finally { this.#session = null; }
