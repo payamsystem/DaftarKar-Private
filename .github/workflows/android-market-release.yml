@@ -192,7 +192,7 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
-  
+
   publish-draft:
     name: Create draft Android release
     needs: android
@@ -219,7 +219,9 @@ jobs:
           fi
           apk="${apks[0]}"
           asset_dir="$(dirname "$apk")"
-          version="$(basename "$apk" | sed -E 's/^Daftar-(.*)-android\.apk$/\1/')"
+          version="$(basename "$apk")"
+          version="${version#Daftar-}"
+          version="${version%-android.apk}"
           aab="$asset_dir/Daftar-${version}-android.aab"
           apk_checksum="$asset_dir/Daftar-${version}-android.sha256"
           aab_checksum="$asset_dir/Daftar-${version}-android.aab.sha256"
