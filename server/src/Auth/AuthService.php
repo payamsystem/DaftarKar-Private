@@ -341,7 +341,7 @@ final class AuthService
              VALUES (:scope, :hash, UTC_TIMESTAMP(6), 0, UTC_TIMESTAMP(6))'
         );
         $insert->execute(['scope' => $scope, 'hash' => $hash]);
-        $query = $this->db->prepare('SELECT window_started_at, attempts, blocked_until FROM auth_rate_limits WHERE scope = :scope AND subject_hash = :hash FOR UPDATE');
+        $query = $this->db->prepare(\n            'SELECT attempts, (blocked_until IS NOT NULL AND blocked_until > UTC_TIMESTAMP(6)) AS is_blocked,\n                    (window_started_at <= DATE_SUB(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE)) AS window_expired\n             FROM auth_rate_limits WHERE scope = :scope AND subject_hash = :hash FOR UPDATE'\n        );
         $query->execute(['scope' => $scope, 'hash' => $hash]);
         $row = $query->fetch();
         if (is_array($row) && (int) $row['is_blocked'] === 1) {
