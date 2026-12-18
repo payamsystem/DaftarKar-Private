@@ -4,8 +4,6 @@ const executablePath = process.env.PW_CHROMIUM_PATH ?? (process.env.PLAYWRIGHT_B
 
 export default defineConfig({
   testDir: './e2e',
-  // CSP-specific browser tests use their own isolated Report-Only preview server/config.
-  testIgnore: /[/\\]csp[/\\]/,
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
