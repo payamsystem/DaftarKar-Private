@@ -85,7 +85,7 @@ Dexie hooks سراسری برای این پروژه راهکار پیش‌فرض
 - `Note.serverRevision` نسخه آخر پذیرفته/اعمال‌شده را نگه می‌دارد. Pushهای پشت‌سرهم برای یک Note از revision تازه‌شده استفاده می‌کنند.
 - Pull در حضور عملیات محلی pending/blocked، رکورد محلی را بازنویسی نمی‌کند. اگر عملیات blocked باشد، snapshot دریافتی سرور در `sync_conflicts.remoteSnapshot` نگهداری می‌شود و cursor همراه transaction جلو می‌رود.
 - تست‌ها مسیرهای create/update/pin/delete/restore، rollback Outbox، ترتیب revision و جلوگیری از overwrite را پوشش می‌دهند.
-- این پیاده‌سازی هنوز به معنی فعال بودن Sync عمومی نیست: UI ورود/رضایت، secure token storage، conflict resolution UI، bootstrap داده‌های محلی و آزمون واقعی دو دستگاه باقی‌اند.
+- UI وب حساب/رضایت در PR جاری اضافه شده اما پشت feature flag خاموش و نیازمند API هم‌مبدأ HTTPS است؛ نشست فقط حافظه‌ای است. Native UI تا تکمیل OS secure storage و مجوز شبکه غیرفعال است. این به معنی فعال بودن Sync عمومی نیست: Web HttpOnly refresh + CSRF، native Keychain/Keystore، حذف حساب/retention، conflict resolution UI، bootstrap داده‌های محلی و آزمون واقعی دو دستگاه باقی‌اند.
 - داده محلی هنوز workspace-partitioned نیست؛ به همین دلیل چند workspace opt-in هم‌زمان مجاز نیست.
 - Ideas، AI tools، Tasks، Projects، CRM، Finance، Reminders، Growth، Backup و سایر سرویس‌ها به Outbox متصل نشده‌اند و باید طبق ترتیب همین سند جداگانه بررسی شوند.
 - هیچ migration یا deployment روی cPanel انجام نشده است.

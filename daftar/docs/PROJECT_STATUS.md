@@ -15,7 +15,7 @@
 - PR #107 ادغام شد: IP/network throttling با HMAC و append-only security audit؛ migration 006. trusted-proxy، audit retention/backup و monitoring عملیاتی هنوز باید بررسی شوند.
 - امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET`.
 - ارسال ایمیل فعلاً از PHP `mail()` و MTA هاست انجام می‌شود؛ sender DNS، تحویل واقعی و bounce handling هنوز تأیید نشده است.
-- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده، اما account/consent UI، secure storage، Web HttpOnly refresh + CSRF، native Keychain/Keystore، conflict resolution UI، bootstrap، API origin و network configuration پلتفرم‌ها و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
+- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. Web Account/Consent UI شامل ورود/ثبت‌نام/تأیید/بازیابی، مدیریت دستگاه، opt-in و Sync Now در PR جاری اضافه شده اما پشت `VITE_ENABLE_SYNC_ACCOUNT_UI=true` و API هم‌مبدأ HTTPS خاموش است. نشست فعلی حافظه‌ای است؛ refresh cookie/CSRF و secure storage بومی وجود ندارد. Native UI غیرفعال است. conflict resolution UI، bootstrap، حذف حساب/سیاست retention، API deployment و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
 - Android release manifest فعلی فاقد INTERNET permission است؛ قبل از فعال‌سازی ارتباط Sync روی Android باید permission و متن حریم خصوصی با هم بازبینی شوند. CSP دسکتاپ نیز connect-src فعلی را به self/IPC محدود کرده است؛ origin رسمی API هنوز تعیین/تأیید نشده است.
 - Privacy Policy داخل برنامه و `site/privacy/index.html` هنوز ادعاهای قدیمی «حساب کاربری ندارد / Sync شبکه‌ای وجود ندارد» دارند و قبل از فعال‌سازی یا ارسال داده باید اصلاح و انتشار عمومی آن تأیید شود.
 - Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
@@ -25,8 +25,9 @@
 - هیچ Build پلتفرمی، Release جدید، cPanel migration یا production deployment برای PR #108/#109 انجام نشده است.
 
 ### Next milestones
-1. ممیزی و انتخاب secure storage بومی با پشتوانه platform-specific و طراحی Web جداگانه با HttpOnly Secure SameSite + CSRF؛ هیچ توکنی در localStorage/IndexedDB ذخیره نشود.
-2. Account/Consent UI برای login/register/verify/recovery/device sessions و opt-in صریح Notes Sync؛ تا زمان تعیین API origin و تکمیل transport امن، Sync غیرقابل‌فعال‌سازی بماند.
+1. تکمیل و ادغام PR فعلی Account/Consent UI وب؛ feature flag باید خاموش بماند تا API origin، حذف حساب، Privacy و transport امن تأیید شوند.
+2. طراحی و پیاده‌سازی Web HttpOnly Secure SameSite refresh cookie + CSRF و native OS keyring؛ هیچ توکنی در localStorage/IndexedDB ذخیره نشود.
+3. API origin/deployment، privacy policy public verification، حذف حساب و retention/deletion workflow؛ سپس conflict resolution و bootstrap کنترل‌شده Notes.
 3. اصلاح Privacy Policy و پیکربندی شبکه: API origin، CSP connect-src، Android INTERNET permission و تست iOS؛ قبل از هر ارسال داده و انتشار فروشگاهی.
 4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی.
 5. عملیات Backend: MTA delivery، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون production deployment تا تأیید.

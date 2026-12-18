@@ -134,7 +134,7 @@ final class AuthService
             $this->audit->record((string) $user['id'], 'auth.login', 'success');
             $tokens = $this->createSession((string) $user['id'], $deviceId);
             $this->db->commit();
-            return ['user' => ['id' => (string) $user['id'], 'email' => (string) $user['email']], 'workspace' => $this->defaultWorkspace((string) $user['id'])] + $tokens;
+            return ['user' => ['id' => (string) $user['id'], 'email' => (string) $user['email']], 'workspace' => $this->defaultWorkspace((string) $user['id']), 'device_id' => $deviceId] + $tokens;
         } catch (Throwable $error) {
             $this->rollback();
             throw $error;
@@ -154,7 +154,7 @@ final class AuthService
                 'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at, s.refresh_token_hash, (t.expires_at > UTC_TIMESTAMP(6)) AS token_valid,
                         (s.expires_at > UTC_TIMESTAMP(6)) AS session_valid,
                         s.user_id, s.device_id, s.revoked_at AS session_revoked, s.expires_at AS session_expires,
-                        u.status AS user_status, u.email_verified_at AS email_verified_at, d.revoked_at AS device_revoked
+                        u.status AS user_status, u.email AS user_email, u.email_verified_at AS email_verified_at, d.revoked_at AS device_revoked
                  FROM auth_refresh_tokens t
                  INNER JOIN auth_sessions s ON s.id = t.session_id
                  INNER JOIN users u ON u.id = s.user_id
@@ -207,7 +207,7 @@ final class AuthService
             $session->execute(['hash' => hash('sha256', $newRefresh), 'id' => $row['session_id']]);
             $this->audit->record((string) $row['user_id'], 'auth.refresh', 'success');
             $this->db->commit();
-            return $access + ['refresh_token' => $newRefresh, 'token_type' => 'Bearer', 'expires_in' => self::ACCESS_TTL_MINUTES * 60];
+            return ['user' => ['id' => (string) $row['user_id'], 'email' => (string) $row['user_email']], 'workspace' => $this->defaultWorkspace((string) $row['user_id']), 'device_id' => (string) $row['device_id']] + $access + ['refresh_token' => $newRefresh, 'token_type' => 'Bearer', 'expires_in' => self::ACCESS_TTL_MINUTES * 60];
         } catch (Throwable $error) {
             $this->rollback();
             throw $error;

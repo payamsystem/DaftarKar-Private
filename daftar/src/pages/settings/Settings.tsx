@@ -22,6 +22,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { CategoriesSettings } from './Categories';
 import { BackupSettings } from './Backup';
 import { TrashSettings } from './Trash';
+import { AccountSyncSettings } from './AccountSync';
 import type { ReminderDefaults } from '@/db/types';
 
 const save = (patch: Parameters<typeof updateSettings>[0], msg = 'تنظیمات ذخیره شد') => updateSettings(patch).then(() => toast.success(msg));
@@ -39,6 +40,7 @@ export default function Settings() {
           { value: 'categories', label: 'دسته‌بندی‌ها', content: <CategoriesSettings /> },
           { value: 'reminders', label: 'یادآوری‌ها', content: <ReminderSettings /> },
           { value: 'backup', label: 'پشتیبان‌گیری', content: <BackupSettings /> },
+          { value: 'account', label: 'حساب و همگام‌سازی', content: <AccountSyncSettings /> },
           { value: 'trash', label: 'سطل بازیافت', content: <TrashSettings /> },
           { value: 'data', label: 'داده‌ها', content: <DataSettings /> },
         ]}
@@ -258,7 +260,7 @@ function DataSettings() {
       <Card>
         <CardHeader title="ذخیره‌سازی" icon={<Database className="size-4" />} />
         <CardBody className="space-y-2 text-sm text-fg-muted">
-          <p>همه داده‌ها فقط در همین مرورگر و روی همین دستگاه ذخیره می‌شوند و به هیچ سروری ارسال نمی‌شوند. برنامه بدون اینترنت هم کار می‌کند.</p>
+          <p>داده‌ها به‌صورت پیش‌فرض فقط در همین مرورگر و روی همین دستگاه ذخیره می‌شوند و برنامه بدون اینترنت هم کار می‌کند. فقط اگر خودتان وارد حساب شوید و رضایت Notes Sync را برای یک Workspace فعال کنید، عملیات جدید یادداشت‌ها در صف همگام‌سازی قرار می‌گیرند؛ ارسال آن‌ها با اقدام جداگانه «همگام‌سازی اکنون» انجام می‌شود. یادداشت‌های قدیمی خودکار بارگذاری نمی‌شوند و سایر اطلاعات کاری به این پایلوت متصل نیستند.</p>
           {usage && (
             <p className="num">
               فضای استفاده‌شده: {formatNumber(Math.round(usage.usage / 1024))} کیلوبایت {usage.quota ? `از ${formatNumber(Math.round(usage.quota / 1024 / 1024))} مگابایت در دسترس` : ''}

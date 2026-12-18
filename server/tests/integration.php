@@ -236,11 +236,13 @@ $login = $auth->login([
     'platform' => 'web',
     'app_version' => 'test',
 ]);
-expect(isset($login['access_token'], $login['refresh_token']), 'login normalizes email and creates a device session');
+expect(isset($login['access_token'], $login['refresh_token'], $login['device_id']) && $login['device_id'] !== '', 'login normalizes email and returns the enrolled device identity');
+expect(($login['user']['email'] ?? null) === strtolower($authEmail) && isset($login['workspace']['id']), 'login returns account and workspace context');
 $loginPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $login['access_token']);
 expect($loginPrincipal instanceof Principal, 'login access token authenticates');
 $rotated = $auth->refresh($login['refresh_token']);
-expect(isset($rotated['access_token'], $rotated['refresh_token']), 'refresh rotates both access and refresh tokens');
+expect(isset($rotated['access_token'], $rotated['refresh_token'], $rotated['device_id']) && $rotated['device_id'] === $login['device_id'], 'refresh rotates tokens and restores account/device context');
+expect(($rotated['user']['id'] ?? null) === ($login['user']['id'] ?? null) && ($rotated['workspace']['id'] ?? null) === ($login['workspace']['id'] ?? null), 'refresh returns the same account and workspace context');
 expect((new Authenticator($db))->authenticate('Bearer ' . $login['access_token']) === null, 'refresh revokes previous access token');
 expect((new Authenticator($db))->authenticate('Bearer ' . $rotated['access_token']) instanceof Principal, 'rotated access token authenticates');
 

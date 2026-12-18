@@ -10,19 +10,45 @@ describe('SyncAccountClient', () => {
   });
   it('keeps tokens in memory, rotates them on refresh and clears on logout', async () => {
     const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
-      .mockResolvedValueOnce(json({ access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900 }))
       .mockResolvedValueOnce(json({ status: 'signed_out' }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
     await client.login('a@example.test', 'a sufficiently long password');
     expect(client.accessToken).toBe('access-1');
     await client.refresh();
     expect(client.accessToken).toBe('access-2');
+    expect(client.currentSession?.deviceId).toBe('d1');
     expect(JSON.stringify(client)).not.toContain('refresh-2');
     await client.logout();
     expect(client.currentSession).toBeNull();
     expect(fetcher.mock.calls[0][1]?.credentials).toBe('omit');
     expect(JSON.stringify(fetcher.mock.calls[0][1]?.body)).not.toContain('access-1');
+  });
+  it('supports registration, verification, recovery and device lifecycle endpoints', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ status: 'verification_required' }, 202))
+      .mockResolvedValueOnce(json({ status: 'email_verified' }))
+      .mockResolvedValueOnce(json({ status: 'if_account_requires_verification_email_sent' }, 202))
+      .mockResolvedValueOnce(json({ status: 'if_account_exists_recovery_email_sent' }, 202))
+      .mockResolvedValueOnce(json({ status: 'password_reset_sessions_revoked' }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ devices: [{ id: 'd1', platform: 'web', app_version: '1.1.2', label: 'Web', last_seen_at: null, created_at: '2026-12-19', revoked: false, current: true }] }))
+      .mockResolvedValueOnce(json({ status: 'device_revoked' }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.register('a@example.test', 'a sufficiently long password');
+    await client.verifyEmail('verify-token');
+    await client.resendVerification('a@example.test');
+    await client.requestPasswordReset('a@example.test');
+    await client.resetPassword('reset-token', 'another sufficiently long password');
+    await client.login('a@example.test', 'a sufficiently long password');
+    expect((await client.listDevices())[0]?.current).toBe(true);
+    await client.revokeDevice('d2');
+    expect(fetcher.mock.calls.map((call) => new URL(String(call[0])).pathname)).toEqual([
+      '/api/v1/auth/register', '/api/v1/auth/verify-email', '/api/v1/auth/resend-verification',
+      '/api/v1/auth/password/forgot', '/api/v1/auth/password/reset', '/api/v1/auth/login',
+      '/api/v1/auth/devices', '/api/v1/auth/devices/revoke',
+    ]);
   });
   it('does not refresh or retry non-authentication failures', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ error: 'rate_limited' }, 429));
