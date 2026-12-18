@@ -141,6 +141,11 @@ final class AccountSecurityService
         $token = bin2hex(random_bytes(32));
         $this->db->beginTransaction();
         try {
+            $recent = $this->db->prepare('SELECT COUNT(*) FROM account_action_tokens WHERE user_id = :user AND purpose = :purpose AND created_at > DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 60 SECOND)');
+            $recent->execute(['user' => $userId, 'purpose' => $purpose]);
+            if ((int) $recent->fetchColumn() > 0) {
+                throw new RuntimeException('rate_limited');
+            }
             $expireOld = $this->db->prepare('UPDATE account_action_tokens SET consumed_at = UTC_TIMESTAMP(6) WHERE user_id = :user AND purpose = :purpose AND consumed_at IS NULL');
             $expireOld->execute(['user' => $userId, 'purpose' => $purpose]);
             $insert = $this->db->prepare(
