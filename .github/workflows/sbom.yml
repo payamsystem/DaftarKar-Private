@@ -72,12 +72,12 @@ jobs:
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           {
-            printf 'repository=%s\\n' "$REPOSITORY"
-            printf 'commit_sha=%s\\n' "$COMMIT_SHA"
-            printf 'ref=%s\\n' "$REF_NAME"
-            printf 'workflow=%s\\n' "$WORKFLOW_NAME"
-            printf 'run_id=%s\\n' "$RUN_ID"
-            printf 'run_attempt=%s\\n' "$RUN_ATTEMPT"
+            printf '%s\n' "repository=$REPOSITORY"
+            printf '%s\n' "commit_sha=$COMMIT_SHA"
+            printf '%s\n' "ref=$REF_NAME"
+            printf '%s\n' "workflow=$WORKFLOW_NAME"
+            printf '%s\n' "run_id=$RUN_ID"
+            printf '%s\n' "run_attempt=$RUN_ATTEMPT"
           } > daftarkar-sbom-provenance.txt
 
       - name: Validate generated evidence
