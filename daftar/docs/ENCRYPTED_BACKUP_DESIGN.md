@@ -89,6 +89,15 @@
 - این benchmark فقط روی runner x64 انجام شده و هیچ dependency یا lockfile به پروژه اضافه نکرده؛ package در محیط CI به‌صورت موقت و نسخه دقیق دریافت شد. هیچ داده Backup خوانده یا رمزگذاری نشد.
 - نتیجه فعلی: پروفایل 19 MiB/t=2/p=1 برای ادامه prototype مناسب است، اما هنوز پارامتر نهایی نیست. این اعداد قابل تعمیم به Android/iOS یا WebView دستگاه‌های ضعیف نیستند؛ پیش از تثبیت باید روی کم‌توان‌ترین دستگاه‌های هدف زمان، peak memory و وجود crypto.subtle اندازه‌گیری شود.
 
+### 3.2.2 benchmark چندمعماری x64 و ARM64 (2026-12-18)
+
+- PR #72 در main ادغام شد؛ commit b02d6893aaaae87687b3273c3fa6244f73855404. اجرای workflow شماره 3 / run 50295887661 روی دو runner x64 و ARM64 موفق شد.
+- هر runner سه نمونه از هر profile اجرا کرد؛ package دقیق @noble/hashes 2.5.0 و Node v22.24.0:
+  - x64 (AMD EPYC 9V74، چهار CPU منطقی): 19 MiB/t2/p1 = 105.4 ms؛ 12 MiB/t3/p1 = 89.5 ms؛ 46 MiB/t1/p1 = 148.9 ms. peak RSS کل process: 137,020 KiB.
+  - ARM64 (چهار CPU منطقی؛ نام CPU در Node runner گزارش نشد): 19 MiB/t2/p1 = 105.8 ms؛ 12 MiB/t3/p1 = 92.4 ms؛ 46 MiB/t1/p1 = 133.5 ms. peak RSS کل process: 139,916 KiB.
+- این نتیجه نسبت به benchmark اولیه x64 قابل مقایسه‌تر است، اما runnerهای 16GB و چهار هسته‌ای به هیچ وجه نماینده گوشی کم‌توان نیستند. ARM64 فقط proxy معماری است، نه Android WebView یا iOS.
+- نتیجه: پروفایل 19 MiB/t2/p1 همچنان گزینه اولیه مناسب برای prototype است؛ انتخاب نهایی منوط به اندازه‌گیری روی دستگاه‌های هدف، زمان UI و peak memory واقعی است.
+
 ### 3.3 رمزگذاری و صحت‌سنجی
 
 - الگوریتم: AES-256-GCM از Web Crypto API؛ کلید 32 بایتی مشتق‌شده از Argon2id.
