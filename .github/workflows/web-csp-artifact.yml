@@ -66,7 +66,7 @@ jobs:
           test -s dist/sw.js
           mapfile -t hidden_files < <(find dist -mindepth 1 -name '.*' -print)
           if [[ "${#hidden_files[@]}" -ne 1 || "${hidden_files[0]}" != "dist/.htaccess" ]]; then
-            printf 'Unexpected hidden files in Web/PWA output:\\n%s\\n' "${hidden_files[*]}"
+            printf 'Unexpected hidden files in Web/PWA output:\n%s\n' "${hidden_files[*]}"
             exit 1
           fi
           (
