@@ -172,6 +172,7 @@ jobs:
             echo "::error::AAB signing certificate fingerprint mismatch."
             exit 1
           fi
+          printf '%s\n' "$actual" > "android-release/${DAFTAR_ANDROID_RUN_ID}/AAB-CERTIFICATE-SHA256.txt"
           sha256sum "$output" > "${output}.sha256"
 
       - name: Verify APK package, version and signature
@@ -185,8 +186,16 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
-          printf 'platform=android\nversion=%s\nsource_commit=%s\nworkflow_run=%s\nsigning=production-certificate-verified\n' \
-            "$version" "$GITHUB_SHA" "$GITHUB_RUN_ID" > "android-release/$DAFTAR_ANDROID_RUN_ID/RELEASE-METADATA.txt"
+          run_dir="android-release/$DAFTAR_ANDROID_RUN_ID"
+          apk_fingerprint="$(cat "$run_dir/APK-CERTIFICATE-SHA256.txt")"
+          aab_fingerprint="$(cat "$run_dir/AAB-CERTIFICATE-SHA256.txt")"
+          if [[ ! "$apk_fingerprint" =~ ^[A-F0-9]{64}$ || "$apk_fingerprint" != "$aab_fingerprint" ]]; then
+            echo "::error::APK and AAB signing certificate fingerprints do not match."
+            exit 1
+          fi
+          printf '%s\n' "$apk_fingerprint" > "$run_dir/ANDROID-SIGNING-CERTIFICATE-SHA256.txt"
+          printf 'platform=android\nversion=%s\nsource_commit=%s\nworkflow_run=%s\nsigning=production-certificate-verified\ncertificate_sha256=%s\n' \
+            "$version" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$apk_fingerprint" > "$run_dir/RELEASE-METADATA.txt"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -198,6 +207,7 @@ jobs:
             daftar/android-release/**/*.sha256
             daftar/android-release/**/.verified
             daftar/android-release/**/RELEASE-METADATA.txt
+            daftar/android-release/**/ANDROID-SIGNING-CERTIFICATE-SHA256.txt
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
@@ -252,10 +262,14 @@ jobs:
             exit 1
           fi
           metadata="$asset_dir/RELEASE-METADATA.txt"
+          fingerprint_file="$asset_dir/ANDROID-SIGNING-CERTIFICATE-SHA256.txt"
+          fingerprint="$(cat "$fingerprint_file")"
           if [[ ! -s "$metadata" ]] ||
              ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata" ||
              ! grep -Fxq "version=$version" "$metadata" ||
-             ! grep -Fxq "signing=production-certificate-verified" "$metadata"; then
+             ! grep -Fxq "signing=production-certificate-verified" "$metadata" ||
+             [[ ! "$fingerprint" =~ ^[A-F0-9]{64}$ ]] ||
+             ! grep -Fxq "certificate_sha256=$fingerprint" "$metadata"; then
             echo "::error::Android release metadata is missing or does not match this workflow run."
             exit 1
           fi
@@ -271,7 +285,7 @@ jobs:
             echo "::error::Could not verify whether tag $tag already exists."
             exit 1
           fi
-          gh release create "$tag" "$apk" "$aab" "$apk_checksum" "$aab_checksum" "$asset_dir/RELEASE-METADATA.txt" \
+          gh release create "$tag" "$apk" "$aab" "$apk_checksum" "$aab_checksum" "$asset_dir/RELEASE-METADATA.txt" "$asset_dir/ANDROID-SIGNING-CERTIFICATE-SHA256.txt" \
             --target "$GITHUB_SHA" \
             --draft \
             --title "DaftarKar Android v${version}" \

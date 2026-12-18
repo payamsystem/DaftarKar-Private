@@ -814,3 +814,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - خروجی مورد انتظار: `daftar/dist` شامل index، theme bootstrap، manifest، Service Worker، Workbox و SHA256SUMS؛ artifact به‌مدت ۷ روز نگهداری می‌شود.
 - وضعیت فعلی: PR و CI هنوز ایجاد/تأیید نشده‌اند؛ artifact تولید نشده و هیچ deploy یا تغییر cPanel انجام نشده است. CSP وب همچنان Report-Only/Enforce نشده است.
 - پس از ادغام و دریافت artifact، asset/origin inventory و بررسی DevTools/Report-Only انجام می‌شود؛ تا آن زمان TM-04 باز می‌ماند.
+
+
+## Android production signing evidence — 2026-12-18
+
+- PR #97 refreshed Android license audit evidence and was squash-merged. Successful audit run: `50367022191`; artifact `daftarkar-android-gradle-audit-7-2` retained through 2027-03-18.
+- Review found that the Android market workflow compared APK/AAB certificates to the protected expected fingerprint but did not retain a public fingerprint proof file.
+- Follow-up PR adds APK/AAB fingerprint equality validation and publishes only the public SHA-256 certificate fingerprint in a dedicated evidence file and release metadata. Private keystore and secret values remain protected.
+- No Android package build or marketplace submission was triggered by this documentation/code preparation. Operational proof remains pending a successful market workflow run and artifact inspection.

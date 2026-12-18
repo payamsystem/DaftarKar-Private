@@ -106,6 +106,7 @@ if (mode === 'market') {
   if (certificateDigest !== expectedDigest) {
     fail('APK signing certificate fingerprint does not match ANDROID_SIGNING_CERT_SHA256.');
   }
+  writeFileSync(join(apkDir, 'APK-CERTIFICATE-SHA256.txt'), certificateDigest + '\n', { flag: 'wx' });
   const finalName = 'Daftar-' + expectedVersion + '-android.apk';
   const finalPath = join(apkDir, finalName);
   if (readdirSync(apkDir).includes(finalName)) fail('A production-named APK already exists in this run directory.');

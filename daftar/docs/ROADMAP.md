@@ -883,3 +883,11 @@
 - Artifact با نام مبتنی بر SHA و مهلت نگهداری ۷ روز upload می‌شود؛ هیچ Windows/Linux/Android/macOS/iOS build، امضا، Release یا deploy اجرا نمی‌شود.
 - تغییر در شاخه `security/kan39-web-csp-artifact-build-2026-12` آماده PR است؛ تا CI موفق و artifact واقعی دریافت و بررسی نشود، این مرحله تکمیل‌شده محسوب نمی‌شود.
 - پس از بررسی artifact، باید originها و رفتارهای script/style/font/image/worker را ثبت و Report-Only را در محیط کنترل‌شده آزمایش کنیم. CSP هنوز enforce نمی‌شود و headerهای زنده `psqh.ir`/cPanel همچنان نیازمند بررسی جداگانه‌اند.
+
+
+## گیت بعدی انتشار Android — مدرک عمومی اثرانگشت گواهی (2026-12-18)
+
+- ممیزی Android Gradle پس از ادغام PR #95 با اجرای موفق run `50367022191` تکمیل شد؛ شواهد در PR #97 به‌روزرسانی و ادغام شد.
+- بازبینی workflow فروشگاهی نشان داد fingerprint گواهی APK در log چاپ و fingerprint AAB فقط با secret مقایسه می‌شد؛ هیچ مدرک عمومی مستقل در Artifact/Release ذخیره نمی‌شد.
+- اصلاح پیشنهادی در PR جاری: استخراج fingerprint از APK و AAB، تطبیق دقیق دو مقدار، تولید `ANDROID-SIGNING-CERTIFICATE-SHA256.txt` و ثبت مقدار در `RELEASE-METADATA.txt`. فایل عمومی همراه Artifact و Draft Release قرار می‌گیرد؛ هیچ secret یا private keystore منتشر نمی‌شود.
+- این تغییر workflow/script است و به‌خودی‌خود Build یا Release اجرا نمی‌کند. پس از ادغام، برای اثبات عملی باید یک market workflow اجرا و Artifact آن بررسی شود؛ تا آن زمان گیت fingerprint عملیاتی بسته نیست.
