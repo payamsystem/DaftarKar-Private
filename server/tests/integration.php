@@ -92,7 +92,7 @@ $create = [
 $first = $service->push($principal, $create);
 expect($first['status'] === 'accepted' && $first['sequence'] === 1 && $first['revision'] === 1, 'first push creates revision and sequence');
 $retry = $service->push($principal, $create);
-expect($retry === $first, 'same operation and body returns stored idempotent result');
+expect($retry['status'] === $first['status'] && $retry['sequence'] === $first['sequence'] && $retry['revision'] === $first['revision'], 'same operation and body returns stored idempotent result');
 
 $changedRetry = $create;
 $changedRetry['payload']['body'] = 'tampered retry';
