@@ -75,6 +75,7 @@ final class AuthService
                 $this->db->beginTransaction();
                 try {
                     $this->recordRateFailure('register', $email);
+                    $this->networkLimiter->recordFailure('register_ip', 20);
                     $this->audit->record(null, 'auth.register', 'rejected', ['reason' => 'duplicate_email']);
                     $this->db->commit();
                 } catch (Throwable $rateError) {
