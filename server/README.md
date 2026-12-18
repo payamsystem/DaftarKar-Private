@@ -72,8 +72,9 @@ Apply in order only after backup and compatibility review:
 2. `002_sync_ledger.sql`
 3. `003_sync_api.sql`
 4. `004_auth_refresh_rotation.sql`
+5. `005_account_verification_recovery.sql`
 
-All are additive. No migration has been run on cPanel and no local IndexedDB data is imported, changed, or deleted.
+Migration 005 moves active legacy accounts with no `email_verified_at` to `pending_email`; plan user communication and verification resend before applying it to any existing database. All migrations are additive. No migration has been run on cPanel and no local IndexedDB data is imported, changed, or deleted.
 
 ## Transaction guarantees
 
