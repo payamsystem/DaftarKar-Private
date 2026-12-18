@@ -7,7 +7,7 @@
 - Windows Authenticode هنوز تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است؛ macOS/iOS در Release فعلی نیستند.
 - Android production-signed APK قبلاً روی دستگاه واقعی نصب و اجرا شده؛ این شاهد همه قابلیت‌ها یا تمام assetهای Release را پوشش نمی‌دهد.
 - PR #104 با merge commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد. API پایلوت Sync دارای push/pull احراز هویت‌شده، idempotency، optimistic revision، conflict snapshot و pagination است. MariaDB integration موفق شد.
-- PR #105 در حال CI است: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن‌های opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration `004_auth_refresh_rotation.sql`؛ تست MariaDB و قرارداد API.
+- PR #105 با merge commit `bceb1a18d81045d77722c569c7a4b8b9a2c590dd` ادغام شد: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن‌های opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration `004_auth_refresh_rotation.sql`؛ PHP و MariaDB integration و Shared Validation همگی سبز هستند.
 - امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET` (حداقل ۳۲ بایت).
 - گیت‌های باز Auth: تأیید ایمیل، بازیابی گذرواژه، محدودسازی IP/network، audit events و monitoring. این پیاده‌سازی هنوز production-ready نیست.
 - گیت‌های باز Sync: client Outbox/apply transaction، conflict UX، آزمون دو دستگاه، staging، backup/restore drill و پایش. هیچ migration روی cPanel یا deployment انجام نشده است.
