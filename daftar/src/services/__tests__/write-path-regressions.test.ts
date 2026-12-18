@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { addDays, todayISO } from '@/lib/dates';
 import { freshDb } from '@/test/helpers';
-import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote, updateAiTool, updateIdea, updateNote } from '../content';
+import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, createNote, toggleNotePinned, updateAiTool, updateIdea, updateNote } from '../content';
 import { createInstallmentPlan, createObligation, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
 import { createProject, createTask, updateProject } from '../projects';
 import { createTransaction } from '../finance';
@@ -91,7 +91,7 @@ describe('opt-in Notes Outbox write paths', () => {
     });
     const note = await createNote({ title: 'یادداشت اول', content: 'متن اولیه' });
     await updateNote(note.id, { title: 'یادداشت دوم', content: 'متن ویرایش‌شده' });
-    await (await import('../content')).toggleNotePinned(note.id);
+    await toggleNotePinned(note.id);
     await softDelete('notes', note.id);
     await restore('notes', note.id);
 
