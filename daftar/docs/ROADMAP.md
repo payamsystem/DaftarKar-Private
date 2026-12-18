@@ -1,3 +1,18 @@
+## KAN-39 — آزمون مرورگر CSP وب تکمیل شد؛ بررسی هاست زنده باقی است (2026-12-18)
+
+- PR #67 با squash در main ادغام شد؛ commit: fcdb726309b837550646eab139cf5f061350a94c.
+- اجرای Web CSP Audit Artifact شماره 10، run 50293167988، با موفقیت کامل شد. روی build تولیدی وب دو آزمون مرورگر اجرا شد: ابتدا Content-Security-Policy-Report-Only و سپس همان سیاست در حالت Enforce، هر دو روی preview ایزوله CI.
+- Playwright همه routeهای ثبت‌شده، درخواست‌های شبکه، ثبت و کنترل Service Worker و reload آفلاین را بررسی کرد؛ در هر دو حالت هیچ CSP violation و هیچ درخواست خارجی ثبت نشد.
+- Shared Validation run 50293168021 موفق شد: typecheck، ESLint، unit/integration + coverage، architecture/database audit، native config و Browser E2E. Dependency Security Audit run 50293167971 و SBOM run 50293168061 نیز موفق شدند.
+- برای جلوگیری از نیاز به unsafe-eval، Zod 4.6.7 با گزینه مستند jitless در آغاز برنامه پیکربندی می‌شود. سیاست کاندید script را به 'self' محدود می‌کند و برای script نه unsafe-inline و نه unsafe-eval دارد.
+- Sonner 2.0.8 stylesheet ثابتی را در یک عنصر style تزریق می‌کند و React نیز style attribute پویا دارد؛ بنابراین سیاست آزمایش‌شده unsafe-inline را فقط در directiveهای style مجاز می‌کند. این یک مصالحه مستند است؛ اگر بعداً CSS Sonner استخراج و style attributeهای پویا حذف شوند، باید محدودتر شود.
+- سیاست کاندید: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'.
+- Artifact 17226175192 دانلود و مستقل بررسی شد: 116 فایل در ZIP، فایل .htaccess حاضر و هر 115 رکورد SHA256SUMS معتبر؛ هیچ فایل مفقود یا hash نامعتبر وجود نداشت.
+- مرز مهم: هدر فقط در preview ایزوله CI اعمال شد. هیچ deploy یا تغییر cPanel/psqh.ir انجام نشده و CSP روی سایت زنده فعال نیست. فایل public/.htaccess همچنان CSP ندارد؛ headerهای واقعی میزبان باید جداگانه بررسی شوند.
+- گام بعدی: تأیید response headerهای واقعی psqh.ir و پیکربندی cPanel؛ سپس Report-Only روی هاست با روش پایش قابل اتکا و مرور واقعی Network/Console. Enforce روی سایت فقط پس از آن مرحله مجاز است. TM-04 و KAN-39 باز می‌مانند.
+
+---
+
 ## KAN-39 — تأیید artifact واقعی Web/PWA پس از PR #65 (2026-12-18)
 
 - PR #65 با squash در main ادغام شد؛ commit: `fff1f95e5368bced2f13da66b4e0c98fb1f39643`. تغییر workflow فقط پس از allowlist صریح فایل مخفی `dist/.htaccess`، گزینه `include-hidden-files: true` را فعال می‌کند.

@@ -1,3 +1,15 @@
+## Web/PWA — نتیجه آزمون CSP ایزوله (2026-12-18)
+
+- PR #67 در main ادغام شد (commit fcdb726309b837550646eab139cf5f061350a94c). build تولیدی وب در Playwright با هدر Report-Only و سپس با همان سیاست در حالت Enforce، روی preview ایزوله CI آزمایش شد؛ هر دو اجرا موفق بودند.
+- آزمون همه routeهای برنامه، same-origin network requests، Service Worker registration/control و offline reload را پوشش داد؛ هیچ violation و هیچ درخواست خارجی ثبت نشد. این آزمون، پاسخ واقعی cPanel یا سایت زنده را پوشش نمی‌دهد.
+- Zod 4.6.7 با z.config({ jitless: true }) در bootstrap برنامه پیکربندی می‌شود تا مسیر JIT مبتنی بر new Function استفاده نشود؛ سیاست به unsafe-eval نیاز ندارد.
+- Sonner 2.0.8 یک stylesheet ثابت را در عنصر style تزریق می‌کند و React در چند مؤلفه style attribute پویا تولید می‌کند. سیاست کاندید به همین دلیل inline styleها را مجاز می‌کند؛ inline script و unsafe-eval همچنان ممنوع‌اند. این مصالحه باید در threat review حفظ شود و در صورت استخراج CSS/حذف style props پویا محدودتر شود.
+- سیاست کاندید script-src 'self'، connect-src 'self'، worker-src 'self'، object-src 'none'، base-uri 'self'، frame-ancestors 'none' و form-action 'self' دارد؛ منابع تصویر self data: blob: و فونت self data: هستند.
+- artifact بررسی‌شده 116 فایل دارد؛ .htaccess موجود و تمام 115 رکورد SHA256 معتبرند.
+- ریسک باز TM-04: فایل public/.htaccess در مخزن هنوز CSP/security header اعمال نمی‌کند و headerهای واقعی cPanel/psqh.ir بررسی نشده‌اند. هیچ تغییر یا deploy زنده انجام نشده است. تا بررسی response header واقعی و Report-Only قابل پایش روی هاست، CSP production را فعال‌شده تلقی نکنید.
+
+---
+
 # مدل تهدید و ریسک امنیتی دفتر کار
 
 - تاریخ بازبینی: 2026-12-18
