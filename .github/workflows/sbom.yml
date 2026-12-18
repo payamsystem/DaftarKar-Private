@@ -62,13 +62,40 @@ jobs:
           output-file: daftarkar-sbom.cdx.json
           upload-artifact: false
 
+      - name: Record SBOM provenance
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          {
+            printf '%s\n' "repository=$REPOSITORY"
+            printf '%s\n' "commit_sha=$COMMIT_SHA"
+            printf '%s\n' "ref=$REF_NAME"
+            printf '%s\n' "workflow=$WORKFLOW_NAME"
+            printf '%s\n' "run_id=$RUN_ID"
+            printf '%s\n' "run_attempt=$RUN_ATTEMPT"
+          } > daftarkar-sbom-provenance.txt
+
+      - name: Validate generated evidence
+        run: |
+          set -euo pipefail
+          test -s daftarkar-sbom.spdx.json
+          test -s daftarkar-sbom.cdx.json
+          test -s rust-dependency-licenses.json
+          test -s daftarkar-sbom-provenance.txt
+
       - name: Upload SBOM files
         uses: actions/upload-artifact@v4
         with:
-          name: daftarkar-sbom
+          name: daftarkar-sbom-${{ github.run_number }}-${{ github.run_attempt }}
           path: |
             daftarkar-sbom.spdx.json
             daftarkar-sbom.cdx.json
             rust-dependency-licenses.json
+            daftarkar-sbom-provenance.txt
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 90
