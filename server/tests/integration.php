@@ -245,21 +245,23 @@ try {
 expect((new Authenticator($db))->authenticate('Bearer ' . $rotated['access_token']) === null, 'refresh-token replay revokes the whole session');
 
 $deviceEmail = 'device-' . bin2hex(random_bytes(5)) . '@example.test';
+$deviceKey = uuid();
 $deviceRegistration = $auth->register([
     'email' => $deviceEmail,
     'password' => 'another correct horse',
-    'device_key' => uuid(),
+    'device_key' => $deviceKey,
     'platform' => 'android',
 ]);
 $security->sendVerification($deviceRegistration['user']['id']);
 preg_match('/[a-f0-9]{64}/', $mailMessages[array_key_last($mailMessages)]['body'], $deviceVerifyMatch);
 $security->verifyEmail($deviceVerifyMatch[0]);
-$deviceLogin = $auth->login(['email' => $deviceEmail, 'password' => 'another correct horse', 'device_key' => $deviceRegistration['user']['id'], 'platform' => 'android']);
+$deviceLogin = $auth->login(['email' => $deviceEmail, 'password' => 'another correct horse', 'device_key' => $deviceKey, 'platform' => 'android']);
 $devicePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']);
 expect($devicePrincipal instanceof Principal, 'second registered device authenticates');
 $deviceList = $auth->listDevices($devicePrincipal);
 expect(count($deviceList['devices']) === 1 && $deviceList['devices'][0]['current'] === true, 'authenticated user can list their enrolled devices');
-$auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);\nexpect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
+$auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
+expect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
 
 $limitedEmail = 'limited-' . bin2hex(random_bytes(5)) . '@example.test';
 $limitedDevice = uuid();
@@ -287,7 +289,8 @@ try {
     expect($error->getMessage() === 'rate_limited', 'repeated login attempts are rate limited');
 }
 
-\n$recoveryLogin = $auth->login(['email' => $authEmail, 'password' => 'correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+
+$recoveryLogin = $auth->login(['email' => $authEmail, 'password' => 'correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
 $security->requestPasswordReset($authEmail);
 preg_match('/[a-f0-9]{64}/', $mailMessages[array_key_last($mailMessages)]['body'], $resetMatch);
 $resetToken = $resetMatch[0] ?? '';
