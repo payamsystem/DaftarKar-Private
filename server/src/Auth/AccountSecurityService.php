@@ -56,7 +56,13 @@ final class AccountSecurityService
 
     public function verifyEmail(string $token): void
     {
-        $hash = self::tokenHash($token);
+        $this->networkLimiter->consume('email_verify_ip', 10);
+        try {
+            $hash = self::tokenHash($token);
+        } catch (RuntimeException $error) {
+            $this->audit->record(null, 'auth.email_verification', 'rejected');
+            throw $error;
+        }
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
@@ -85,7 +91,6 @@ final class AccountSecurityService
         } catch (Throwable $error) {
             $this->rollback();
             if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_or_expired_token') {
-                $this->networkLimiter->recordFailure('email_verify_ip', 10);
                 $this->audit->record(null, 'auth.email_verification', 'rejected');
             }
             throw $error;
@@ -113,10 +118,16 @@ final class AccountSecurityService
 
     public function resetPassword(string $token, string $password): void
     {
+        $this->networkLimiter->consume('password_reset_token_ip', 10);
         if (strlen($password) < 12 || strlen($password) > 72) {
             throw new RuntimeException('invalid_password');
         }
-        $hash = self::tokenHash($token);
+        try {
+            $hash = self::tokenHash($token);
+        } catch (RuntimeException $error) {
+            $this->audit->record(null, 'auth.password_reset', 'rejected');
+            throw $error;
+        }
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
@@ -151,7 +162,6 @@ final class AccountSecurityService
         } catch (Throwable $error) {
             $this->rollback();
             if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_or_expired_token') {
-                $this->networkLimiter->recordFailure('password_reset_token_ip', 10);
                 $this->audit->record(null, 'auth.password_reset', 'rejected');
             }
             throw $error;
