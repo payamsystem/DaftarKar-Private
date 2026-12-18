@@ -153,3 +153,14 @@
 - پیکربندی کامل branch protection؛ اتصال فعلی نتوانست endpoint حفاظت شاخه را بخواند.
 
 هر مورد بالا باید پس از آزمون واقعی به‌روزرسانی شود؛ وجود این سند به‌تنهایی به معنی بسته‌شدن ریسک نیست.
+
+
+## 11. Web/PWA Content Security Policy status — 2026-12-18
+
+- The Tauri desktop CSP is a separate control and does not protect the hosted Web/PWA origin.
+- The repository `.htaccess` currently configures routing and cache behavior but does not set CSP or the other security response headers.
+- The inline pre-paint theme bootstrap was externalized to `public/theme-init.js` as a preparation step. The script remains synchronous to preserve first-paint theme behavior.
+- Do not copy the desktop CSP blindly to the web host. The hosted app needs a policy based on its actual built assets and runtime behavior. In particular, verify dynamic style attributes, local/blob/data images, font loading, module scripts, and Service Worker/update behavior.
+- `frame-ancestors` is an HTTP-header directive and cannot be relied on via a CSP meta element. `X-Frame-Options` and other headers must likewise be verified at the response layer.
+- Current state: **not enforced**. The live `psqh.ir` headers and cPanel configuration were not accessible for verification. A Report-Only phase needs an observable reporting receiver or a controlled browser-test procedure before production enforcement.
+- Acceptance before enforcement: no unexplained CSP violations during representative navigation, data entry, attachment preview, offline launch, SW update, and reconnect; no weakening with broad wildcards; and verified headers on the deployed origin.

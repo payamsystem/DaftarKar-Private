@@ -669,3 +669,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - بازبینی کد نشان داد محدودیت ۵۰ MiB در UI انتخاب فایل وجود داشت، اما تابع سرویس `parseBackupText` برای همه callerها این سقف را enforce نمی‌کرد؛ این موضوع برای snapshot restore نیز اهمیت دارد.
 - شاخه `security/kan39-backup-size-guard-2026-12` محدودیت را در parser مشترک اعمال و تست ورودی بزرگ را اضافه می‌کند. تا سبزشدن CI و ادغام، این اصلاح را انجام‌شده تلقی نکنید.
 - هیچ dependency، schema، migration، runtime artifact یا Release دیگری در این مرحله تغییر نکرده است.
+
+
+## Web/PWA CSP preparation — 2026-12-18
+
+- Source review covered `index.html`, Vite PWA registration/configuration, and the deployed `.htaccess` template.
+- The synchronous pre-paint theme bootstrap was moved from inline HTML to `public/theme-init.js`. It remains a blocking classic script so saved theme and Android system-bar behavior are preserved while preparing for a stricter `script-src`.
+- The app's primary font is bundled locally. No external runtime API or telemetry endpoint was established by the reviewed source search; this is a source review, not proof about every browser extension or hosting-layer request.
+- A web CSP has **not** been enabled. Dynamic inline style behavior, production asset output, worker requirements, and actual response headers must be verified before enforcement.
+- The live `psqh.ir` response headers and current cPanel deployment could not be inspected through the available connection. No live hosting change or platform release was made.
+- Next: add/confirm a CSP reporting receiver or an equivalent test process, run Report-Only against the deployed web build, triage violations, then enforce only after browser/PWA/Service Worker regression tests.

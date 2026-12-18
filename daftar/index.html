@@ -8,17 +8,8 @@
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
+    <script src="/theme-init.js"></script>
     <title>دفتر کار</title>
-    <script>
-      // apply the last theme before first paint to avoid a flash
-      try {
-        var t = localStorage.getItem('daftar.theme');
-        var dark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
-        if (dark) document.documentElement.classList.add('dark');
-        // Android app: colour the system bars like the page straight away (no-op everywhere else)
-        if (window.DaftarAndroid) window.DaftarAndroid.setDarkTheme(dark);
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>
