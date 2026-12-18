@@ -47,6 +47,7 @@ jobs:
           php server/tests/run.php
           bash server/tests/sync-schema.sh
           bash server/tests/sync-api-contract.sh
+          bash server/tests/auth-api-contract.sh
 
       - name: Validate migration invariants
         run: |
@@ -54,4 +55,6 @@ jobs:
           grep -q 'refresh_token_hash CHAR(64)' server/migrations/001_identity_workspace.sql
           ! grep -qi 'refresh_token[^_a-zA-Z].*TEXT\|refresh_token[^_a-zA-Z].*VARCHAR' server/migrations/001_identity_workspace.sql
           grep -q 'ON DELETE RESTRICT' server/migrations/001_identity_workspace.sql
-          echo "Identity schema security invariants passed."
+          grep -q 'auth_refresh_tokens' server/migrations/004_auth_refresh_rotation.sql
+          grep -q 'auth_rate_limits' server/migrations/004_auth_refresh_rotation.sql
+          echo "Identity and authentication schema security invariants passed."
