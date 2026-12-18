@@ -157,9 +157,9 @@ jobs:
           ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          mapfile -t bundles < <(find src-tauri/gen/android/app/build/outputs/bundle -type f -name '*.aab' -ipath '*/release/*' -print)
+          mapfile -t bundles < <(find src-tauri/gen/android/app/build/outputs/bundle -type f -name '*.aab' -print)
           if [[ "${#bundles[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one signed release AAB; found ${#bundles[@]}."
+            echo "::error::Expected exactly one AAB under the Gradle bundle output directory; found ${#bundles[@]}."
             exit 1
           fi
           version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
