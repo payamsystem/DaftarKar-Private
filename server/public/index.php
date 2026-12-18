@@ -24,6 +24,15 @@ require_once __DIR__ . '/../src/Sync/SyncService.php';
 
 $router = new Router();
 
+function requestClientIp(): string
+{
+    $ip = $_SERVER['REMOTE_ADDR'] ?? null;
+    if (!is_string($ip) || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+        throw new RuntimeException('client_ip_unavailable');
+    }
+    return $ip;
+}
+
 $router->get('/api/v1/health', static function (): Response {
     try {
         Connection::connect();
@@ -44,7 +53,7 @@ $router->post('/api/v1/auth/register', static function (): Response {
             return Response::json(422, ['error' => 'invalid_registration']);
         }
         $db = Connection::connect();
-        $result = (new AuthService($db, $_SERVER['REMOTE_ADDR'] ?? null))->register($input);
+        $result = (new AuthService($db, requestClientIp()))->register($input);
         (new AccountSecurityService($db, null, $_SERVER['REMOTE_ADDR'] ?? null))->sendVerification((string) $result['user']['id']);
         return Response::json(202, ['status' => 'verification_required', 'email' => $result['user']['email']]);
     } catch (JsonException) {
