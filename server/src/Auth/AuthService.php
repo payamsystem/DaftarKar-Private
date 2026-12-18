@@ -129,7 +129,8 @@ final class AuthService
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
-                'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at,
+                'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at, (t.expires_at > UTC_TIMESTAMP(6)) AS token_valid,
+                        (s.expires_at > UTC_TIMESTAMP(6)) AS session_valid,
                         s.user_id, s.device_id, s.revoked_at AS session_revoked, s.expires_at AS session_expires,
                         u.status AS user_status, d.revoked_at AS device_revoked
                  FROM auth_refresh_tokens t
@@ -151,8 +152,8 @@ final class AuthService
             }
             if ($row['session_revoked'] !== null || $row['device_revoked'] !== null
                 || $row['user_status'] !== 'active'
-                || strtotime((string) $row['expires_at']) <= time()
-                || strtotime((string) $row['session_expires']) <= time()) {
+                || (int) $row['token_valid'] !== 1
+                || (int) $row['session_valid'] !== 1) {
                 $this->db->rollBack();
                 throw new RuntimeException('invalid_refresh_token');
             }
@@ -275,15 +276,22 @@ final class AuthService
 
     private function revokeSession(string $sessionId): void
     {
-        $this->db->beginTransaction();
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
         try {
             $session = $this->db->prepare('UPDATE auth_sessions SET revoked_at = UTC_TIMESTAMP(6), updated_at = UTC_TIMESTAMP(6) WHERE id = :id AND revoked_at IS NULL');
             $session->execute(['id' => $sessionId]);
             $tokens = $this->db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE session_id = :id AND revoked_at IS NULL');
             $tokens->execute(['id' => $sessionId]);
-            $this->db->commit();
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
         } catch (Throwable $error) {
-            $this->rollback();
+            if ($ownsTransaction) {
+                $this->rollback();
+            }
             throw $error;
         }
     }
