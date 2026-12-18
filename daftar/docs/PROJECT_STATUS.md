@@ -1,3 +1,29 @@
+## CURRENT PROJECT STATUS — 2026-12-18
+
+این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر صرفاً تاریخچه‌اند.
+
+- Repository: payamsystem/DaftarKar-Private، public، شاخه main.
+- آخرین مبنای کد بررسی‌شده: c845242327194b40452ab00194a27ce5dd16880e (پس از PR #91).
+- Release جامع all-platforms/v1.1.2 منتشر و immutable است: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2 . تعداد 16 asset با state=uploaded تأیید شده‌اند.
+- Release شامل Android APK/AAB + checksum/metadata، Windows installer، Linux AppImage/DEB و Web ZIP است. Web/Windows/Linux نسخه 1.0.0 و Android نسخه 1.1.2.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز نامناسب است؛ macOS/iOS در Release نیستند؛ انتشار GitHub به معنی تأیید فروشگاه نیست.
+- Android workflow امضای production و fingerprint/checksum را بررسی می‌کند. ارسال Bazaar/Myket/Google Play هنوز باید جداگانه انجام و ثبت شود.
+- PR #74 ادغام شده؛ Backup رمزگذاری‌شده Argon2id + AES-256-GCM و Import legacy JSON موجود است. KDF تا benchmark دستگاه واقعی provisional؛ DB و Snapshot محلی رمزگذاری نشده‌اند.
+- CSP در preview ایزوله CI آزموده شده؛ headerهای زنده psqh.ir/cPanel هنوز تأیید/اعمال نشده‌اند.
+- Sync شبکه‌ای و هویت Workspace هنوز عملیاتی نیستند؛ schema/Outbox را Sync end-to-end تلقی نکنید.
+- CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
+- PR #37 برای cookie/syn باز است؛ CI و review باید پیش از merge بازبینی شوند.
+- نصب واقعی یک APK تولیدی 1.1.2 قبلاً تأیید شده؛ این موضوع معادل تست همه قابلیت‌ها یا build دقیق Release جامع نیست.
+
+### Next milestones
+1. پذیرش MVP با KAN-31/KAN-38 و شواهد جداگانه هر پلتفرم.
+2. Privacy، SBOM/license/THIRD_PARTY_NOTICES و Android fingerprint.
+3. Submission دستی Bazaar/Myket و ثبت نتیجه.
+4. CSP زنده و Windows signing.
+5. سپس macOS/iOS، Backend/Workspace، Sync و Module Registry.
+
+---
+
 ## وضعیت تحویل MVP — 2026-12-18
 
 - اولویت محصول MVP-first است: ابتدا نسخه محلی/offline-first قابل استفاده برای Web/PWA، Windows، Linux و Android؛ macOS/iOS و Backend/Sync در فاز بعد باقی می‌مانند.
