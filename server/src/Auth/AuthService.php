@@ -41,7 +41,7 @@ final class AuthService
             $now = 'UTC_TIMESTAMP(6)';
             $user = $this->db->prepare(
                 "INSERT INTO users (id, email, password_hash, status, created_at, updated_at)
-                 VALUES (:id, :email, :password_hash, 'active', {$now}, {$now})"
+                 VALUES (:id, :email, :password_hash, 'pending_email', {$now}, {$now})"
             );
             $user->execute([
                 'id' => $userId,
@@ -60,9 +60,8 @@ final class AuthService
             $membership->execute(['id' => self::uuid(), 'workspace' => $workspaceId, 'user' => $userId]);
             $deviceId = $this->enrollDevice($userId, $device);
             $this->clearRateLimit('register', $email);
-            $tokens = $this->createSession($userId, $deviceId);
             $this->db->commit();
-            return ['user' => ['id' => $userId, 'email' => $email], 'workspace' => ['id' => $workspaceId, 'name' => 'دفترکار']] + $tokens;
+            return ['user' => ['id' => $userId, 'email' => $email], 'workspace' => ['id' => $workspaceId, 'name' => 'دفترکار'], 'verification_required' => true];
         } catch (PDOException $error) {
             $this->rollback();
             if ((string) $error->getCode() === '23000') {
@@ -99,14 +98,14 @@ final class AuthService
         try {
             $this->assertRateAllowed('login', $email);
             $query = $this->db->prepare(
-                "SELECT id, email, password_hash, status FROM users WHERE email = :email LIMIT 1 FOR UPDATE"
+                "SELECT id, email, password_hash, status, email_verified_at FROM users WHERE email = :email LIMIT 1 FOR UPDATE"
             );
             $query->execute(['email' => $email]);
             $user = $query->fetch();
             $dummyHash = '$2y$12$4Umg0rCJwMswRw/l.SwHvuQV01coP0eWmGzd61QH2RvAOMANUBGC.';
             $hash = is_array($user) ? (string) $user['password_hash'] : $dummyHash;
             $valid = password_verify($password, $hash);
-            if (!is_array($user) || !$valid || $user['status'] !== 'active') {
+            if (!is_array($user) || !$valid || $user['status'] !== 'active' || $user['email_verified_at'] === null) {
                 $this->recordRateFailure('login', $email);
                 $this->db->commit();
                 throw new RuntimeException('invalid_credentials');
@@ -140,7 +139,7 @@ final class AuthService
                 'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at, s.refresh_token_hash, (t.expires_at > UTC_TIMESTAMP(6)) AS token_valid,
                         (s.expires_at > UTC_TIMESTAMP(6)) AS session_valid,
                         s.user_id, s.device_id, s.revoked_at AS session_revoked, s.expires_at AS session_expires,
-                        u.status AS user_status, d.revoked_at AS device_revoked
+                        u.status AS user_status, u.email_verified_at AS email_verified_at, d.revoked_at AS device_revoked
                  FROM auth_refresh_tokens t
                  INNER JOIN auth_sessions s ON s.id = t.session_id
                  INNER JOIN users u ON u.id = s.user_id
@@ -160,7 +159,7 @@ final class AuthService
             }
             if ($row['session_revoked'] !== null || $row['device_revoked'] !== null
                 || !hash_equals((string) $row['refresh_token_hash'], $hash)
-                || $row['user_status'] !== 'active'
+                || $row['user_status'] !== 'active' || $row['email_verified_at'] === null
                 || (int) $row['token_valid'] !== 1
                 || (int) $row['session_valid'] !== 1) {
                 $this->db->rollBack();

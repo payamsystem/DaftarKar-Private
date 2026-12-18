@@ -34,6 +34,7 @@ final class Authenticator
                AND s.expires_at > UTC_TIMESTAMP(6)
                AND d.revoked_at IS NULL
                AND u.status = \'active\'
+               AND u.email_verified_at IS NOT NULL
              LIMIT 1'
         );
         $query->execute(['token_hash' => $tokenHash]);

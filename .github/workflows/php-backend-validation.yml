@@ -57,4 +57,7 @@ jobs:
           grep -q 'ON DELETE RESTRICT' server/migrations/001_identity_workspace.sql
           grep -q 'auth_refresh_tokens' server/migrations/004_auth_refresh_rotation.sql
           grep -q 'auth_rate_limits' server/migrations/004_auth_refresh_rotation.sql
+          grep -q 'account_action_tokens' server/migrations/005_account_verification_recovery.sql
+          grep -q 'pending_email' server/src/Auth/AuthService.php
+          grep -q 'email_verified_at IS NOT NULL' server/src/Auth/Authenticator.php
           echo "Identity and authentication schema security invariants passed."

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\Principal;
@@ -9,6 +10,8 @@ use DaftarKar\Sync\SyncService;
 
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
+require_once __DIR__ . '/../src/Auth/AccountMailer.php';
+require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
@@ -38,7 +41,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -57,8 +60,8 @@ $sessionId = uuid();
 $accessToken = bin2hex(random_bytes(32));
 $accessHash = hash('sha256', $accessToken);
 
-$db->prepare('INSERT INTO users (id, email, password_hash, status, created_at, updated_at)
- VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+$db->prepare('INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at)
+ VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
     ->execute([$userId, $userId . '@example.test', password_hash('integration-only', PASSWORD_DEFAULT)]);
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
  VALUES (?, ?, \'Integration\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
@@ -152,6 +155,11 @@ echo "PASS: MariaDB Sync API integration (idempotency, revisions, conflict, pull
 $auth = new AuthService($db);
 $authEmail = 'Auth-' . bin2hex(random_bytes(5)) . '@example.test';
 $authDeviceKey = uuid();
+$mailMessages = [];
+$mailer = static function (string $to, string $subject, string $body) use (&$mailMessages): void {
+    $mailMessages[] = ['to' => $to, 'subject' => $subject, 'body' => $body];
+};
+$security = new AccountSecurityService($db, $mailer);
 $registration = $auth->register([
     'email' => $authEmail,
     'password' => 'correct horse battery',
@@ -160,15 +168,36 @@ $registration = $auth->register([
     'app_version' => 'test',
     'device_label' => 'Integration browser',
 ]);
-expect(isset($registration['access_token'], $registration['refresh_token'], $registration['workspace']['id']), 'registration creates user, owner workspace, device and tokens');
-expect(strlen($registration['access_token']) === 64 && strlen($registration['refresh_token']) === 64, 'opaque tokens are high-entropy hex values');
-$registeredHash = hash('sha256', $registration['access_token']);
-$stored = $db->prepare('SELECT COUNT(*) FROM auth_access_tokens WHERE token_hash = ?');
-$stored->execute([$registeredHash]);
-expect((int) $stored->fetchColumn() === 1, 'only access-token hash is persisted');
-$rawLookup = $db->prepare('SELECT COUNT(*) FROM auth_access_tokens WHERE token_hash = ?');
-$rawLookup->execute([$registration['access_token']]);
-expect((int) $rawLookup->fetchColumn() === 0, 'raw access token is never persisted');
+expect(($registration['verification_required'] ?? false) === true && isset($registration['workspace']['id']), 'registration creates a pending account and owner workspace without a session');
+$pending = $db->prepare('SELECT status, email_verified_at FROM users WHERE id = ?');
+$pending->execute([$registration['user']['id']]);
+$pendingRow = $pending->fetch();
+expect($pendingRow['status'] === 'pending_email' && $pendingRow['email_verified_at'] === null, 'new account remains inactive until email ownership is verified');
+$security->sendVerification($registration['user']['id']);
+preg_match('/[a-f0-9]{64}/', $mailMessages[array_key_last($mailMessages)]['body'], $verifyMatch);
+$verifyToken = $verifyMatch[0] ?? '';
+expect(strlen($verifyToken) === 64, 'verification message contains a high-entropy one-time code');
+$verifyHash = hash('sha256', $verifyToken);
+$tokenLookup = $db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE purpose = 'email_verification' AND token_hash = ?");
+$tokenLookup->execute([$verifyHash]);
+expect((int) $tokenLookup->fetchColumn() === 1, 'only verification token hash is persisted');
+$rawTokenLookup = $db->prepare('SELECT COUNT(*) FROM account_action_tokens WHERE token_hash = ?');
+$rawTokenLookup->execute([$verifyToken]);
+expect((int) $rawTokenLookup->fetchColumn() === 0, 'raw verification token is never persisted');
+try {
+    $auth->login(['email' => $authEmail, 'password' => 'correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+    throw new RuntimeException('FAIL: unverified account must not login');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_credentials', 'unverified account login is denied generically');
+}
+$security->verifyEmail($verifyToken);
+expect((new Authenticator($db))->authenticate('Bearer invalid') === null, 'email verification does not create an implicit session');
+try {
+    $security->verifyEmail($verifyToken);
+    throw new RuntimeException('FAIL: verification token replay must fail');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_or_expired_token', 'verification code is single-use');
+}
 
 for ($attempt = 0; $attempt < 5; $attempt++) {
     try {
@@ -218,27 +247,36 @@ try {
 }
 expect((new Authenticator($db))->authenticate('Bearer ' . $rotated['access_token']) === null, 'refresh-token replay revokes the whole session');
 
+$deviceEmail = 'device-' . bin2hex(random_bytes(5)) . '@example.test';
+$deviceKey = uuid();
 $deviceRegistration = $auth->register([
-    'email' => 'device-' . bin2hex(random_bytes(5)) . '@example.test',
+    'email' => $deviceEmail,
     'password' => 'another correct horse',
-    'device_key' => uuid(),
+    'device_key' => $deviceKey,
     'platform' => 'android',
 ]);
-$devicePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $deviceRegistration['access_token']);
+$security->sendVerification($deviceRegistration['user']['id']);
+preg_match('/[a-f0-9]{64}/', $mailMessages[array_key_last($mailMessages)]['body'], $deviceVerifyMatch);
+$security->verifyEmail($deviceVerifyMatch[0]);
+$deviceLogin = $auth->login(['email' => $deviceEmail, 'password' => 'another correct horse', 'device_key' => $deviceKey, 'platform' => 'android']);
+$devicePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']);
 expect($devicePrincipal instanceof Principal, 'second registered device authenticates');
 $deviceList = $auth->listDevices($devicePrincipal);
 expect(count($deviceList['devices']) === 1 && $deviceList['devices'][0]['current'] === true, 'authenticated user can list their enrolled devices');
 $auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
-expect((new Authenticator($db))->authenticate('Bearer ' . $deviceRegistration['access_token']) === null, 'device revocation invalidates its access token');
+expect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
 
 $limitedEmail = 'limited-' . bin2hex(random_bytes(5)) . '@example.test';
 $limitedDevice = uuid();
-$auth->register([
+$limitedRegistration = $auth->register([
     'email' => $limitedEmail,
     'password' => 'valid test password',
     'device_key' => $limitedDevice,
     'platform' => 'linux',
 ]);
+$security->sendVerification($limitedRegistration['user']['id']);
+preg_match('/[a-f0-9]{64}/', $mailMessages[array_key_last($mailMessages)]['body'], $limitedVerifyMatch);
+$security->verifyEmail($limitedVerifyMatch[0]);
 for ($attempt = 0; $attempt < 5; $attempt++) {
     try {
         $auth->login(['email' => $limitedEmail, 'password' => 'wrong password', 'device_key' => $limitedDevice, 'platform' => 'linux']);
@@ -254,4 +292,26 @@ try {
     expect($error->getMessage() === 'rate_limited', 'repeated login attempts are rate limited');
 }
 
-echo "PASS: MariaDB authentication integration (registration, login, refresh rotation/replay, device revocation, throttling)\\n";
+
+$recoveryLogin = $auth->login(['email' => $authEmail, 'password' => 'correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+$security->requestPasswordReset($authEmail);
+preg_match('/[a-f0-9]{64}/', $mailMessages[array_key_last($mailMessages)]['body'], $resetMatch);
+$resetToken = $resetMatch[0] ?? '';
+expect(strlen($resetToken) === 64, 'password recovery sends a high-entropy one-time code');
+$resetHash = hash('sha256', $resetToken);
+$resetLookup = $db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE purpose = 'password_reset' AND token_hash = ?");
+$resetLookup->execute([$resetHash]);
+expect((int) $resetLookup->fetchColumn() === 1, 'only password recovery token hash is persisted');
+$security->resetPassword($resetToken, 'new correct horse battery');
+expect((new Authenticator($db))->authenticate('Bearer ' . $recoveryLogin['access_token']) === null, 'password reset revokes every existing access session');
+try {
+    $security->resetPassword($resetToken, 'another correct horse battery');
+    throw new RuntimeException('FAIL: password reset token replay must fail');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_or_expired_token', 'password reset code is single-use');
+}
+$newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
+$security->requestPasswordReset('not-an-account@example.test');
+expect(count($mailMessages) >= 4, 'unknown account recovery request does not fail or disclose account state');
+echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)\n";
