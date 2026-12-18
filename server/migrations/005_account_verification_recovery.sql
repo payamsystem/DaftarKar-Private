@@ -15,4 +15,4 @@ CREATE TABLE IF NOT EXISTS account_action_tokens (
     KEY idx_account_action_user_purpose (user_id, purpose, consumed_at, expires_at),
     CONSTRAINT fk_account_action_user FOREIGN KEY (user_id)
         REFERENCES users (id) ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n\n-- Existing accounts must prove email ownership before using account or Sync APIs.\nUPDATE users SET status = 'pending_email' WHERE status = 'active' AND email_verified_at IS NULL;
