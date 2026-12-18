@@ -64,6 +64,11 @@ jobs:
           test -s dist/theme-init.js
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
+          mapfile -t hidden_files < <(find dist -mindepth 1 -name '.*' -print)
+          if [[ "${#hidden_files[@]}" -ne 1 || "${hidden_files[0]}" != "dist/.htaccess" ]]; then
+            printf 'Unexpected hidden files in Web/PWA output:\\n%s\\n' "${hidden_files[*]}"
+            exit 1
+          fi
           (
             cd dist
             find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
@@ -81,3 +86,4 @@ jobs:
           path: daftar/dist/
           if-no-files-found: error
           retention-days: 7
+          include-hidden-files: true
