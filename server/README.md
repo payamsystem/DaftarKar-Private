@@ -49,6 +49,7 @@ The current branch adds these routes:
 - `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device.
 - `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Refresh tokens are single-use; replay revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session.
+- `GET /api/v1/auth/devices`: lists only the authenticated user's enrolled devices and marks the current device.
 - `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/tokens belonging to it.
 
 Registration/login JSON requires `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`). Optional `app_version` and `device_label` are length-bounded. Passwords currently require 12–72 bytes. Access tokens last 15 minutes; refresh sessions last 30 days.
