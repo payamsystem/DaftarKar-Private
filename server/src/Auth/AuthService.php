@@ -137,7 +137,7 @@ final class AuthService
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
-                'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at, (t.expires_at > UTC_TIMESTAMP(6)) AS token_valid,
+                'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at, s.refresh_token_hash, (t.expires_at > UTC_TIMESTAMP(6)) AS token_valid,
                         (s.expires_at > UTC_TIMESTAMP(6)) AS session_valid,
                         s.user_id, s.device_id, s.revoked_at AS session_revoked, s.expires_at AS session_expires,
                         u.status AS user_status, d.revoked_at AS device_revoked
@@ -159,6 +159,7 @@ final class AuthService
                 throw new RuntimeException('refresh_token_reuse_detected');
             }
             if ($row['session_revoked'] !== null || $row['device_revoked'] !== null
+                || !hash_equals((string) $row['refresh_token_hash'], $hash)
                 || $row['user_status'] !== 'active'
                 || (int) $row['token_valid'] !== 1
                 || (int) $row['session_valid'] !== 1) {
@@ -195,6 +196,32 @@ final class AuthService
             $this->rollback();
             throw $error;
         }
+    }
+
+    /** @return array<string, mixed> */
+    public function listDevices(Principal $principal): array
+    {
+        $query = $this->db->prepare(
+            'SELECT id, platform, app_version, label, last_seen_at, created_at, revoked_at,
+                    (id = :current_device) AS is_current
+             FROM devices WHERE user_id = :user_id
+             ORDER BY (revoked_at IS NULL) DESC, last_seen_at DESC, created_at DESC'
+        );
+        $query->execute(['current_device' => $principal->deviceId, 'user_id' => $principal->userId]);
+        $devices = [];
+        foreach ($query->fetchAll() as $row) {
+            $devices[] = [
+                'id' => (string) $row['id'],
+                'platform' => (string) $row['platform'],
+                'app_version' => $row['app_version'] === null ? null : (string) $row['app_version'],
+                'label' => $row['label'] === null ? null : (string) $row['label'],
+                'last_seen_at' => $row['last_seen_at'] === null ? null : (string) $row['last_seen_at'],
+                'created_at' => (string) $row['created_at'],
+                'revoked' => $row['revoked_at'] !== null,
+                'current' => (int) $row['is_current'] === 1,
+            ];
+        }
+        return ['devices' => $devices];
     }
 
     public function logout(Principal $principal): void
