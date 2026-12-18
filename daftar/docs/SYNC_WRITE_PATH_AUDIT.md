@@ -1,10 +1,10 @@
 # ممیزی مسیرهای نوشتن داده برای اتصال Outbox
 
-- تاریخ ممیزی اولیه: 2026-12-07؛ بازتطبیق با main: 2026-12-13
-- شاخه: main
-- Commit مبنای بازتطبیق: `2158370ae7cf00fbd97a19addd112ff108c81fae`
+- تاریخ ممیزی اولیه: 2026-12-07؛ بازتطبیق فنی: PR #109 در 2026-12-19
+- شاخه پیاده‌سازی: `feature/complete-notes-outbox-sync-2026-12`
+- مبنای قبل از تغییر: `598a3e5849ffc53c9de84b0238892e5e783f1956`
 - گزارش AST/DB access: `EXECUTION_STAGE_01_2026-12-13.md`
-- وضعیت: inventory معماری؛ در بازبینی 2026-12-12 همچنان هیچ Service تجاری به Outbox متصل نبود
+- وضعیت: مسیرهای اصلی Notes به Outbox متصل شده‌اند؛ سایر Serviceها عمداً خارج از پایلوت باقی مانده‌اند
 - اسناد مرتبط: `SYNC_ENTITY_MATRIX.md`، `SYNC_PROTOCOL.md`
 
 ## نتیجه اصلی
@@ -56,7 +56,7 @@ Dexie hooks سراسری برای این پروژه راهکار پیش‌فرض
 
 ## ترتیب اتصال Serviceها
 
-1. **Notes pilot:** ایجاد/ویرایش/pin و حذف نرم یادداشت، بدون فایل پیوست. وابستگی‌های اختیاری category/customer/project/idea باید معتبر باشند.
+1. **Notes pilot — پیاده‌سازی در PR #109:** ایجاد/ویرایش/pin، حذف نرم و Restore یادداشت بدون فایل پیوست به Outbox متصل شده‌اند. تغییر محلی و Outbox اتمیک‌اند؛ بدون رضایت صریح، نوشتن محلی باقی می‌ماند. نسخه سرور ذخیره می‌شود و Pull از بازنویسی یادداشت دارای عملیات pending/blocked جلوگیری می‌کند. تست rollback، ترتیب revision و حفظ snapshot تعارض اضافه شده است.
 2. **Ideas / AI tools:** موجودیت‌های کم‌خطر با روابط اختیاری و بدون داده مالی.
 3. **Tasks / Projects:** تغییر وضعیت، ترتیب، تبدیل ایده و رابطه‌های چندگانه.
 4. **CRM:** تبدیل Lead، ارتباط‌ها و پیگیری‌ها به‌صورت commandهای چندجدولی.
@@ -76,4 +76,16 @@ Dexie hooks سراسری برای این پروژه راهکار پیش‌فرض
 
 ## وضعیت فعلی
 
-زیرساخت محلی Dexie نسخه 2 اکنون جدول‌های خالی `sync_state`, `sync_outbox`, `sync_conflicts`, `sync_tombstones` را به‌صورت additive تعریف می‌کند. هنوز هیچ مسیر business write به آن‌ها متصل نیست. این جداسازی عمدی است تا تا قبل از تثبیت commandها، داده‌ها به شکل ناقص یا تکراری queue نشوند.
+## وضعیت فعلی — پس از PR #109
+
+- `content.ts`: `createNote`, `updateNote` و `toggleNotePinned` از helper اتمیک `executeLocalCommandForEnabledWorkspace` استفاده می‌کنند.
+- `trash.ts`: soft-delete و Restore یادداشت نیز به همان مسیر متصل‌اند؛ purge فیزیکی عمداً Sync نمی‌شود.
+- helper فقط وقتی دقیقاً یک workspace دارای رضایت فعال باشد Outbox می‌سازد. در نبود رضایت، همان mutation در transaction محلی انجام می‌شود؛ بیش از یک workspace فعال با خطای صریح رد می‌شود تا داده میان workspaceها نشت نکند.
+- payload از نتیجه نهایی mutation ساخته می‌شود؛ Outbox insert و تغییر business row در transaction واحد هستند.
+- `Note.serverRevision` نسخه آخر پذیرفته/اعمال‌شده را نگه می‌دارد. Pushهای پشت‌سرهم برای یک Note از revision تازه‌شده استفاده می‌کنند.
+- Pull در حضور عملیات محلی pending/blocked، رکورد محلی را بازنویسی نمی‌کند. اگر عملیات blocked باشد، snapshot دریافتی سرور در `sync_conflicts.remoteSnapshot` نگهداری می‌شود و cursor همراه transaction جلو می‌رود.
+- تست‌ها مسیرهای create/update/pin/delete/restore، rollback Outbox، ترتیب revision و جلوگیری از overwrite را پوشش می‌دهند.
+- این پیاده‌سازی هنوز به معنی فعال بودن Sync عمومی نیست: UI ورود/رضایت، secure token storage، conflict resolution UI، bootstrap داده‌های محلی و آزمون واقعی دو دستگاه باقی‌اند.
+- داده محلی هنوز workspace-partitioned نیست؛ به همین دلیل چند workspace opt-in هم‌زمان مجاز نیست.
+- Ideas، AI tools، Tasks، Projects، CRM، Finance، Reminders، Growth، Backup و سایر سرویس‌ها به Outbox متصل نشده‌اند و باید طبق ترتیب همین سند جداگانه بررسی شوند.
+- هیچ migration یا deployment روی cPanel انجام نشده است.

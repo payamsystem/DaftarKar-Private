@@ -20,10 +20,13 @@
 - PR #106 با merge commit `6f9638fccaaf77acbaf65e2f88ca83c19c8f63dc` ادغام شد: ثبت‌نام فقط حساب `pending_email` می‌سازد؛ تأیید ایمیل با کد یک‌بارمصرف ۲۴ساعته؛ بازیابی گذرواژه با کد ۳۰دقیقه‌ای؛ فقط SHA-256 hash توکن ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ resend/recovery دارای cooldown حساب‌محور ۶۰ثانیه‌ای است.
 - migration شماره 005 حساب‌های active قدیمی بدون `email_verified_at` را به `pending_email` می‌برد؛ پیش از هر مهاجرت تولیدی باید اثر re-verification روی کاربران موجود و فرایند اطلاع‌رسانی بررسی شود.
 - مسیر ایمیل فعلی PHP `mail()` از MTA هاست است؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
-- PR #107 در شاخه `backend/auth-network-audit-2026-12` در حال CI است: محدودسازی شبکه‌ای با HMAC کلید IP، استفاده انحصاری از `REMOTE_ADDR` معتبر و بدون اعتماد به forwarding headerها؛ migration شماره 006 برای جدول append-only `auth_audit_events`؛ ثبت رویدادهای ورود/ثبت‌نام/refresh/logout/device/verification/recovery و آزمون‌های MariaDB.
+- PR #107 ادغام شده است: محدودسازی شبکه‌ای با HMAC کلید IP، استفاده انحصاری از `REMOTE_ADDR` معتبر و بدون اعتماد به forwarding headerها؛ migration شماره 006 برای جدول append-only `auth_audit_events`؛ ثبت رویدادهای ورود/ثبت‌نام/refresh/logout/device/verification/recovery و آزمون‌های MariaDB.
 - گیت عملیاتی مرتبط: اگر هاست پشت Cloudflare/reverse proxy باشد باید `REMOTE_ADDR` در Apache با `mod_remoteip` یا ماژول مورد اعتماد هاست به IP واقعی تبدیل شود. retention، backup و دسترسی محدود به audit هنوز باید سیاست‌گذاری شوند.
 - توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت و در ورود موفق در صورت نیاز rehash می‌شود.
 - محدودسازی ورود با HMAC شناسه ایمیل و کلید محیطی `AUTH_RATE_LIMIT_SECRET` انجام می‌شود؛ پنج تلاش ناموفق در پنجره ۱۵ دقیقه‌ای باعث مسدودسازی موقت می‌شود.
+- PR #108 ادغام شده است: کلاینت اولیه حساب و Notes Sync با opt-in صریح و خاموش پیش‌فرض، نشست حافظه‌ای و Push/Pull محدود.
+- PR #109 در حال CI است: مسیرهای create/update/pin/soft-delete/restore یادداشت به Outbox اتمیک متصل شده‌اند؛ revision سرور برای ویرایش‌های زنجیره‌ای ذخیره می‌شود؛ Pull از overwrite یادداشت دارای عملیات pending/blocked جلوگیری می‌کند و snapshot سمت سرور را برای conflict نگه می‌دارد. چند workspace هم‌زمان تا زمان workspace isolation رد می‌شود.
+- گیت‌های باقی‌مانده این پایلوت: UI ورود/رضایت، secure token storage (Web HttpOnly + CSRF و native Keychain/Keystore)، conflict resolution UI، bootstrap داده‌های قبلی، آزمون دو دستگاه و staging. هیچ deployment یا migration تولیدی انجام نشده است.
 - **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** پس از PR #107، پایش عملیاتی، سیاست retention و backup برای audit، تأیید واقعی تحویل ایمیل، پیکربندی trusted proxy، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی می‌مانند. هیچ migration روی cPanel اجرا نشده است.
 - PR #104 فقط API سرور را فراهم می‌کند؛ Sync چنددستگاهی end-to-end تا اتصال Outbox و apply transaction محلی، conflict UX و آزمون دو دستگاه تکمیل نشده است.
 
@@ -44,7 +47,7 @@
 ### اولویت نزدیک
 1. تکمیل CI و ادغام PR #107 برای IP/network throttling و security audit؛ سپس تعیین retention/backup/monitoring.
 2. تأیید عملیاتی ارسال ایمیل و تنظیم trusted proxy در صورت استفاده از Cloudflare؛ بدون استقرار تولیدی تا زمان تأیید.
-3. اتصال Outbox و local apply transaction در کلاینت؛ ابتدا Notes، سپس دو دستگاه واقعی و تست قطع/وصل شبکه.
+3. تکمیل و ادغام PR #109 برای اتصال Outbox و local apply transaction در Notes؛ سپس UI ورود/رضایت، secure token storage و conflict resolution؛ بعد bootstrap و آزمون دو دستگاه واقعی با قطع/وصل شبکه.
 4. به‌روزرسانی Jira KAN-23 و KAN-31 با شواهد PR #104 تا #107؛ KAN-31 برای پذیرش MVP محلی باز می‌ماند.
 5. تکمیل گیت‌های Privacy، مجوزهای Android، fingerprint، CSP زنده و submission بازارها؛ بدون Build غیرضروری.
 

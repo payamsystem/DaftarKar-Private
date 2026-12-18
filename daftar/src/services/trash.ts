@@ -8,6 +8,7 @@ import type { DaftarDB } from '@/db/db';
 import { UserError } from '@/lib/errors';
 import { assert, db, logActivity, now } from './base';
 import { restoreTransaction } from './finance';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 export type TrashTable =
   | 'transactions'
@@ -103,6 +104,26 @@ function table(name: TrashTable): Table<{ id: string; deletedAt: string | null }
 
 export async function softDelete(name: TrashTable, id: string) {
   const d = db();
+  if (name === 'notes') {
+    await executeLocalCommandForEnabledWorkspace({
+      database: d,
+      tables: [d.notes],
+      command: 'note.delete',
+      entityType: 'note',
+      entityId: id,
+      payload: {},
+      payloadFromResult: (note) => ({ note }),
+      mutate: async () => {
+        const row = await d.notes.get(id);
+        assert(row && !row.deletedAt, 'یادداشت پیدا نشد.');
+        const timestamp = now();
+        const updated = { ...row, deletedAt: timestamp, updatedAt: timestamp };
+        await d.notes.put(updated);
+        return updated;
+      },
+    });
+    return;
+  }
   await d.transaction('rw', [table(name), d.activity_log], async () => {
     const row = await table(name).get(id);
     assert(row, 'مورد پیدا نشد.');
@@ -124,6 +145,26 @@ export async function softDelete(name: TrashTable, id: string) {
 
 export async function restore(name: TrashTable, id: string) {
   if (name === 'transactions') return restoreTransaction(id);
+  if (name === 'notes') {
+    const d = db();
+    await executeLocalCommandForEnabledWorkspace({
+      database: d,
+      tables: [d.notes],
+      command: 'note.restore',
+      entityType: 'note',
+      entityId: id,
+      payload: {},
+      payloadFromResult: (note) => ({ note }),
+      mutate: async () => {
+        const row = await d.notes.get(id);
+        assert(row && row.deletedAt, 'یادداشت در سطل بازیافت پیدا نشد.');
+        const updated = { ...row, deletedAt: null, updatedAt: now() };
+        await d.notes.put(updated);
+        return updated;
+      },
+    });
+    return;
+  }
   const row = await table(name).get(id);
   assert(row, 'مورد پیدا نشد.');
   await table(name).update(id, { deletedAt: null } as never);

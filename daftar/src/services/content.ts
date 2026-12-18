@@ -3,6 +3,7 @@ import { IDEA_STATUS, PRICING_TYPE } from '@/domain/labels';
 import { normalizeUrl } from '@/lib/text';
 import { assert, db, logActivity, newId, now, optAmount, optDate, optText, requireRef, requireText } from './base';
 import { createProject, createTask } from './projects';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 // ------------------------------------------------------------------ ideas
 
@@ -233,31 +234,68 @@ async function validateNote(input: NoteInput) {
   };
 }
 
+const NOTE_WRITE_TABLES = (d: ReturnType<typeof db>) =>
+  [d.notes, d.categories, d.customers, d.projects, d.ideas, d.activity_log];
+
+/** Create and Outbox are atomic only for a workspace with explicit consent. */
 export async function createNote(input: NoteInput): Promise<Note> {
   const d = db();
-  return d.transaction('rw', [d.notes, d.categories, d.customers, d.projects, d.ideas, d.activity_log], async () => {
-    const ts = now();
-    const n: Note = { id: newId(), ...(await validateNote(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
-    await d.notes.add(n);
-    if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
-    return n;
+  const id = newId();
+  return executeLocalCommandForEnabledWorkspace({
+    database: d,
+    tables: NOTE_WRITE_TABLES(d),
+    command: 'note.create',
+    entityType: 'note',
+    entityId: id,
+    payload: {},
+    baseRevisions: { note: 0 },
+    payloadFromResult: (note) => ({ note }),
+    mutate: async () => {
+      const ts = now();
+      const n: Note = { id, ...(await validateNote(input)), createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
+      await d.notes.add(n);
+      if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
+      return n;
+    },
   });
 }
 
 export async function updateNote(id: ID, input: NoteInput) {
   const d = db();
-  await d.transaction('rw', [d.notes, d.categories, d.customers, d.projects, d.ideas], async () => {
-    const current = await d.notes.get(id);
-    assert(current && !current.deletedAt, 'یادداشت پیدا نشد.');
-    await d.notes.update(id, { ...(await validateNote(input)), updatedAt: now() });
+  await executeLocalCommandForEnabledWorkspace({
+    database: d,
+    tables: NOTE_WRITE_TABLES(d),
+    command: 'note.update',
+    entityType: 'note',
+    entityId: id,
+    payload: {},
+    payloadFromResult: (note) => ({ note }),
+    mutate: async () => {
+      const current = await d.notes.get(id);
+      assert(current && !current.deletedAt, 'یادداشت پیدا نشد.');
+      const updated: Note = { ...current, ...(await validateNote(input)), updatedAt: now() };
+      await d.notes.put(updated);
+      return updated;
+    },
   });
 }
 
 export async function toggleNotePinned(id: ID) {
   const d = db();
-  await d.transaction('rw', d.notes, async () => {
-    const n = await d.notes.get(id);
-    assert(n && !n.deletedAt, 'یادداشت پیدا نشد.');
-    await d.notes.update(id, { pinned: !n.pinned, updatedAt: now() });
+  await executeLocalCommandForEnabledWorkspace({
+    database: d,
+    tables: NOTE_WRITE_TABLES(d),
+    command: 'note.update',
+    entityType: 'note',
+    entityId: id,
+    payload: {},
+    payloadFromResult: (note) => ({ note }),
+    mutate: async () => {
+      const current = await d.notes.get(id);
+      assert(current && !current.deletedAt, 'یادداشت پیدا نشد.');
+      const updated: Note = { ...current, pinned: !current.pinned, updatedAt: now() };
+      await d.notes.put(updated);
+      return updated;
+    },
   });
 }
