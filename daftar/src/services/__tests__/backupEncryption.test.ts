@@ -85,5 +85,11 @@ describe('encrypted backup container', () => {
     await expect(encryptBackupText(plaintext, 'short'))
       .rejects.toThrow('گذرواژه پشتیبان باید دست‌کم ۱۲ نویسه داشته باشد.');
     expect(isEncryptedBackupText(plaintext)).toBe(false);
+    const plainNoteWithMarker = JSON.stringify({
+      app: 'daftar-business-manager',
+      format: 1,
+      note: '"container":"daftar-encrypted-backup"',
+    });
+    expect(isEncryptedBackupText(plainNoteWithMarker)).toBe(false);
   });
 });
