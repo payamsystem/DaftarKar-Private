@@ -160,6 +160,11 @@ final class AuthService
 
             $newRefresh = bin2hex(random_bytes(32));
             $newTokenId = self::uuid();
+            $insert = $this->db->prepare(
+                'INSERT INTO auth_refresh_tokens (id, session_id, token_hash, expires_at, created_at)
+                 VALUES (:id, :session, :hash, DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::REFRESH_TTL_DAYS . ' DAY), UTC_TIMESTAMP(6))'
+            );
+            $insert->execute(['id' => $newTokenId, 'session' => $row['session_id'], 'hash' => hash('sha256', $newRefresh)]);
             $consume = $this->db->prepare(
                 'UPDATE auth_refresh_tokens SET consumed_at = UTC_TIMESTAMP(6), replaced_by_token_id = :replacement
                  WHERE id = :id AND consumed_at IS NULL'
@@ -171,11 +176,6 @@ final class AuthService
             $revokeAccess = $this->db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE session_id = :session AND revoked_at IS NULL');
             $revokeAccess->execute(['session' => $row['session_id']]);
             $access = $this->newAccessToken((string) $row['user_id'], (string) $row['device_id'], (string) $row['session_id']);
-            $insert = $this->db->prepare(
-                'INSERT INTO auth_refresh_tokens (id, session_id, token_hash, expires_at, created_at)
-                 VALUES (:id, :session, :hash, DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::REFRESH_TTL_DAYS . ' DAY), UTC_TIMESTAMP(6))'
-            );
-            $insert->execute(['id' => $newTokenId, 'session' => $row['session_id'], 'hash' => hash('sha256', $newRefresh)]);
             $session = $this->db->prepare(
                 'UPDATE auth_sessions SET refresh_token_hash = :hash, expires_at = DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::REFRESH_TTL_DAYS . ' DAY), updated_at = UTC_TIMESTAMP(6)
                  WHERE id = :id AND revoked_at IS NULL'
