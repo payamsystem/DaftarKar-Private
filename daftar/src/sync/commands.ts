@@ -12,6 +12,8 @@ export interface ExecuteLocalCommandInput<T> {
   entityType: string;
   entityId: string;
   payload: Record<string, unknown>;
+  /** Build the immutable wire snapshot from the committed local result. */
+  payloadFromResult?: (result: T) => Record<string, unknown>;
   baseRevisions?: Record<string, number>;
   dependencies?: string[];
   /** Supply an existing ID only when retrying the same logical command. */
@@ -72,28 +74,61 @@ export async function executeLocalCommand<T>(input: ExecuteLocalCommandInput<T>)
     throw new TypeError('Dependencies must be non-empty and unique.');
   }
 
-  const timestamp = new Date().toISOString();
-  const operation: SyncOutboxOperation = {
-    id: input.operationId ?? newId(),
-    workspaceId: input.workspaceId,
-    command: input.command,
-    entityType: input.entityType,
-    entityId: input.entityId,
-    payload: input.payload,
-    baseRevisions,
-    dependencies,
-    status: 'pending',
-    attempts: 0,
-    nextAttemptAt: null,
-    lastErrorCode: null,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-
   const transactionTables = [...new Set([...input.tables, input.database.sync_outbox])];
   return input.database.transaction('rw', transactionTables, async (transaction) => {
     const result = await input.mutate(transaction);
+    const payload = input.payloadFromResult?.(result) ?? input.payload;
+    if (!payload || Array.isArray(payload) || typeof payload !== 'object') {
+      throw new TypeError('Sync payload must be a JSON object.');
+    }
+    assertJsonValue(payload);
+    const timestamp = new Date().toISOString();
+    const operation: SyncOutboxOperation = {
+      id: input.operationId ?? newId(),
+      workspaceId: input.workspaceId,
+      command: input.command,
+      entityType: input.entityType,
+      entityId: input.entityId,
+      payload,
+      baseRevisions,
+      dependencies,
+      status: 'pending',
+      attempts: 0,
+      nextAttemptAt: null,
+      lastErrorCode: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
     await input.database.sync_outbox.add(operation);
     return result;
+  });
+}
+
+
+/**
+ * Runs a local-first command and queues it only when exactly one workspace has
+ * explicit Notes Sync consent. The consent lookup and business mutation share
+ * one outer transaction, so disabling consent cannot race an Outbox insert.
+ * Multiple opted-in workspaces are rejected until local data is workspace-
+ * partitioned; silently choosing one would leak data across workspaces.
+ */
+export async function executeLocalCommandForEnabledWorkspace<T>(
+  input: Omit<ExecuteLocalCommandInput<T>, 'workspaceId'>,
+): Promise<T> {
+  const transactionTables = [...new Set([
+    ...input.tables,
+    input.database.sync_state,
+    input.database.sync_outbox,
+  ])];
+  return input.database.transaction('rw', transactionTables, async (transaction) => {
+    const enabled = await input.database.sync_state
+      .filter((state) => state.syncEnabled === true && typeof state.workspaceId === 'string' && state.workspaceId.length > 0)
+      .toArray();
+    if (enabled.length > 1) {
+      throw new Error('Notes Sync requires a single opted-in workspace until local workspace isolation is implemented.');
+    }
+    const workspaceId = enabled[0]?.workspaceId;
+    if (!workspaceId) return input.mutate(transaction);
+    return executeLocalCommand({ ...input, workspaceId });
   });
 }
