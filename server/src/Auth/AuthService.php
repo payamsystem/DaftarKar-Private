@@ -320,7 +320,7 @@ final class AuthService
 
     private function recordRateFailure(string $scope, string $email): void
     {
-        $hash = hash('sha256', $email);
+        $hash = $this->rateSubjectHash($scope, $email);
         $update = $this->db->prepare(
             'UPDATE auth_rate_limits SET blocked_until = IF(attempts >= ' . (self::RATE_MAX_ATTEMPTS - 1) . ', DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE), blocked_until),
              attempts = attempts + 1,
