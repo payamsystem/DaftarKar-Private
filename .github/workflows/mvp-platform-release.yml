@@ -205,6 +205,9 @@ jobs:
           name: daftar-${{ inputs.platform }}-${{ inputs.version }}-${{ github.run_number }}
           path: release-assets
 
+      - name: Verify GitHub CLI
+        run: gh --version
+
       - name: Create immutable-tag draft release
         env:
           GH_TOKEN: ${{ github.token }}
