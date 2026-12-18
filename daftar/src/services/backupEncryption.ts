@@ -94,6 +94,11 @@ function decodeBase64Url(value: string, maxBytes: number): Uint8Array {
   return bytes;
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) return bytes.buffer as ArrayBuffer;
+  return bytes.slice().buffer as ArrayBuffer;
+}
+
 function canonicalHeader(header: EncryptedBackupHeader): Uint8Array {
   // Construct fields in a fixed order; these exact bytes are authenticated as AES-GCM AAD.
   return new TextEncoder().encode(JSON.stringify({
@@ -133,7 +138,7 @@ async function deriveAesKey(passphrase: string, salt: Uint8Array, usage: KeyUsag
       maxmem: KDF_PROFILE.maxmem,
       asyncTick: 10,
     });
-    return await api.subtle.importKey('raw', derived, { name: 'AES-GCM' }, false, usage);
+    return await api.subtle.importKey('raw', toArrayBuffer(derived), { name: 'AES-GCM' }, false, usage);
   } finally {
     passwordBytes.fill(0);
     derived?.fill(0);
@@ -181,9 +186,9 @@ export async function encryptBackupText(plaintext: string, passphrase: string): 
     };
     const key = await deriveAesKey(passphrase, salt, ['encrypt']);
     const encrypted = await api.subtle.encrypt(
-      { name: 'AES-GCM', iv, additionalData: canonicalHeader(header), tagLength: AES_TAG_LENGTH },
+      { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: toArrayBuffer(canonicalHeader(header)), tagLength: AES_TAG_LENGTH },
       key,
-      plaintextBytes,
+      toArrayBuffer(plaintextBytes),
     );
     ciphertextBytes = new Uint8Array(encrypted);
     const output = JSON.stringify({ ...header, ciphertext: encodeBase64Url(ciphertextBytes) });
@@ -243,9 +248,9 @@ export async function decryptBackupText(encryptedText: string, passphrase: strin
     const key = await deriveAesKey(passphrase, salt, ['decrypt']);
     try {
       const decrypted = await api.subtle.decrypt(
-        { name: 'AES-GCM', iv, additionalData: canonicalHeader(header), tagLength: AES_TAG_LENGTH },
+        { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: toArrayBuffer(canonicalHeader(header)), tagLength: AES_TAG_LENGTH },
         key,
-        ciphertext,
+        toArrayBuffer(ciphertext),
       );
       plaintextBytes = new Uint8Array(decrypted);
       if (plaintextBytes.byteLength > MAX_BACKUP_BYTES) {
