@@ -1,3 +1,14 @@
+## KAN-39 — benchmark اولیه Argon2id (2026-12-18)
+
+- PR #70 با squash در main ادغام شد؛ commit: cca1cfe546087507eed0ab94e117fdcced61a981.
+- اجرای benchmark روی runner GitHub با @noble/hashes 2.5.0 و Node v22.23.5 موفق شد؛ workflow run 50295263140، artifact 17225801319.
+- Median زمان‌ها: Argon2id 19 MiB/t=2/p=1 برابر 133.6 ms؛ 12 MiB/t=3/p=1 برابر 120.5 ms؛ 46 MiB/t=1/p=1 برابر 175.8 ms. سه sample برای هر profile ثبت شد.
+- peak RSS کل process برابر 149,172 KiB روی AMD EPYC 7763 x64 با 4 CPU منطقی بود؛ این benchmark فقط host CI است و به دستگاه‌های موبایل تعمیم داده نمی‌شود.
+- package فقط در runner به‌صورت موقت دریافت شد؛ dependency یا lockfile پروژه تغییر نکرد و هیچ داده Backup پردازش نشد.
+- **گام بعدی:** benchmark روی کم‌توان‌ترین Android/iOS هدف و بررسی crypto.subtle در WebView؛ تا قبل از آن پارامتر KDF قطعی نیست و implementation رمزگذاری شروع نمی‌شود.
+
+---
+
 ## KAN-39 — طراحی Backup رمزگذاری‌شده (2026-12-18)
 
 - سند طراحی دوزبانه ENCRYPTED_BACKUP_DESIGN.md اضافه شد؛ این مرحله فقط تصمیم معماری است و هیچ runtime code، dependency، schema، migration، Release یا داده کاربری را تغییر نداده است.
