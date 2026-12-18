@@ -9,7 +9,7 @@
 - Web account and Notes Sync settings UI: sign-in, registration, verification, password recovery, connected-device listing/revocation, explicit consent and manual Sync Now.
 - Web UI is gated by both `VITE_ENABLE_SYNC_ACCOUNT_UI=true` and an HTTPS same-origin `VITE_SYNC_API_BASE_URL`. No default API origin is embedded. The current project build does not set this flag or API URL, so the feature remains unavailable by default.
 - Native Tauri builds deliberately show Sync as unavailable until OS secure storage and network policy are implemented and tested.
-- Access and refresh tokens exist only in JavaScript runtime memory; they are never written to browser storage, IndexedDB, backups or logs. Reloading the Web app ends the session and requires sign-in again.
+- Access and refresh tokens exist only in JavaScript runtime memory; they are never written to browser storage, IndexedDB, backups or logs. Reloading the Web app ends the session and requires sign-in again. Signing out also disables local Notes Sync consent for that workspace; pending Outbox records remain local and are not sent unless the user signs in and explicitly opts in again.
 - Explicit per-workspace Notes Sync opt-in flag; disabled by default.
 - Bounded Notes push/pull service using the existing authenticated Sync API.
 - Pull applies note records and advances the cursor in one Dexie transaction.
