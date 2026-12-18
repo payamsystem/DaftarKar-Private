@@ -16,6 +16,8 @@ require_once __DIR__ . '/../src/Database/Connection.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AccountMailer.php';
+require_once __DIR__ . '/../src/Auth/NetworkRateLimiter.php';
+require_once __DIR__ . '/../src/Auth/AuditLogger.php';
 require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
@@ -42,8 +44,8 @@ $router->post('/api/v1/auth/register', static function (): Response {
             return Response::json(422, ['error' => 'invalid_registration']);
         }
         $db = Connection::connect();
-        $result = (new AuthService($db))->register($input);
-        (new AccountSecurityService($db))->sendVerification((string) $result['user']['id']);
+        $result = (new AuthService($db, $_SERVER['REMOTE_ADDR'] ?? null))->register($input);
+        (new AccountSecurityService($db, null, $_SERVER['REMOTE_ADDR'] ?? null))->sendVerification((string) $result['user']['id']);
         return Response::json(202, ['status' => 'verification_required', 'email' => $result['user']['email']]);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
@@ -52,7 +54,7 @@ $router->post('/api/v1/auth/register', static function (): Response {
             try {
                 $email = is_array($input ?? null) ? ($input['email'] ?? null) : null;
                 if (is_string($email)) {
-                    (new AccountSecurityService(Connection::connect()))->resendVerification($email);
+                    (new AccountSecurityService(Connection::connect(), null, $_SERVER['REMOTE_ADDR'] ?? null))->resendVerification($email);
                 }
             } catch (Throwable $deliveryError) {
                 error_log('DaftarKar registration verification handling failed: ' . $deliveryError->getMessage());
@@ -82,7 +84,7 @@ $router->post('/api/v1/auth/login', static function (): Response {
         if (!is_array($input)) {
             return Response::json(401, ['error' => 'invalid_credentials']);
         }
-        return Response::json(200, (new AuthService(Connection::connect()))->login($input));
+        return Response::json(200, (new AuthService(Connection::connect(), $_SERVER['REMOTE_ADDR'] ?? null))->login($input));
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
