@@ -7,7 +7,7 @@ import { SyncAccountClient } from '@/auth/sync-client';
 function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 }
-const session = { user: { id: 'user-1', email: 'user@example.test' }, workspace: { id: 'workspace-1', name: 'دفترکار' }, access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 };
+const session = { user: { id: 'user-1', email: 'user@example.test' }, workspace: { id: 'workspace-1', name: 'دفترکار' }, device_id: 'device-1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 };
 import { disableNotesSync, enableNotesSync, syncNotesOnce } from '../notes-client';
 
 let database: DaftarDB;
