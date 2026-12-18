@@ -1,0 +1,128 @@
+name: Publish Android draft from verified artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Successful Android market package workflow run ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: android-draft-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-draft:
+    name: Verify prior market artifact and create draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate source workflow run and artifact
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Source run ID must be numeric."
+            exit 1
+          fi
+          run_json="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID")"
+          jq -e '
+            .status == "completed" and
+            .conclusion == "success" and
+            .head_branch == "main" and
+            .path == ".github/workflows/android-market-release.yml" and
+            .event == "workflow_dispatch"
+          ' <<<"$run_json" >/dev/null || {
+            echo "::error::Source run is not a successful trusted Android market workflow on main."
+            exit 1
+          }
+          run_number="$(jq -r '.run_number' <<<"$run_json")"
+          head_sha="$(jq -r '.head_sha' <<<"$run_json")"
+          artifact_name="daftar-android-market-$run_number"
+          artifacts_json="$(gh api "repos/$REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts")"
+          artifact_count="$(jq --arg name "$artifact_name" '[.artifacts[] | select(.name == $name and .expired == false)] | length' <<<"$artifacts_json")"
+          if [[ "$artifact_count" -ne 1 ]]; then
+            echo "::error::Expected exactly one unexpired artifact named $artifact_name; found $artifact_count."
+            exit 1
+          fi
+          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+          echo "run_number=$run_number" >> "$GITHUB_OUTPUT"
+
+      - name: Download exact verified artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ steps.source.outputs.artifact_name }}
+          path: release-assets
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+
+      - name: Verify assets, provenance and create immutable-tag draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          SOURCE_SHA: ${{ steps.source.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find release-assets -type f -name 'Daftar-*-android.apk' -print)
+          if [[ "${#apks[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one production-named APK; found ${#apks[@]}."
+            exit 1
+          fi
+          apk="${apks[0]}"
+          asset_dir="$(dirname "$apk")"
+          version="$(basename "$apk")"
+          version="${version#Daftar-}"
+          version="${version%-android.apk}"
+          aab="$asset_dir/Daftar-${version}-android.aab"
+          apk_checksum="$asset_dir/Daftar-${version}-android.sha256"
+          aab_checksum="$asset_dir/Daftar-${version}-android.aab.sha256"
+          metadata="$asset_dir/RELEASE-METADATA.txt"
+          for file in "$aab" "$apk_checksum" "$aab_checksum" "$metadata"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Required Android release asset is missing: $file"
+              exit 1
+            fi
+          done
+          expected_apk_hash="$(awk '{print $1}' "$apk_checksum")"
+          expected_aab_hash="$(awk '{print $1}' "$aab_checksum")"
+          actual_apk_hash="$(sha256sum "$apk" | awk '{print $1}')"
+          actual_aab_hash="$(sha256sum "$aab" | awk '{print $1}')"
+          if [[ "$expected_apk_hash" != "$actual_apk_hash" || "$expected_aab_hash" != "$actual_aab_hash" ]]; then
+            echo "::error::Android release checksum verification failed."
+            exit 1
+          fi
+          jarsigner -verify "$aab"
+          grep -Fxq "source_commit=$SOURCE_SHA" "$metadata"
+          grep -Fxq "workflow_run=$SOURCE_RUN_ID" "$metadata"
+          grep -Fxq "version=$version" "$metadata"
+          grep -Fxq "signing=production-certificate-verified" "$metadata"
+          tag="android/v${version}"
+          set +e
+          git ls-remote --exit-code --tags "https://github.com/$REPOSITORY.git" "refs/tags/$tag" > "$RUNNER_TEMP/tag-ref.txt"
+          tag_status=$?
+          set -e
+          if [[ "$tag_status" -eq 0 ]]; then
+            echo "::error::Tag $tag already exists; published version tags are immutable."
+            exit 1
+          elif [[ "$tag_status" -ne 2 ]]; then
+            echo "::error::Could not verify whether tag $tag already exists."
+            exit 1
+          fi
+          gh release create "$tag" "$apk" "$aab" "$apk_checksum" "$aab_checksum" "$metadata" \
+            --repo "$REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --draft \
+            --title "DaftarKar Android v${version}" \
+            --notes "Production-signed APK and AAB from verified Android market workflow run $SOURCE_RUN_ID. Checksums and artifact provenance were re-verified. Draft only; marketplace submission is a separate step."
