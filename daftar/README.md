@@ -66,7 +66,7 @@ npm run desktop:build   # on Windows, with Rust + the Tauri prerequisites instal
 # → src-tauri/target/release/bundle/nsis/دفتر کار_1.0.0_x64-setup.exe
 ```
 
-The currently active workflow (`.github/workflows/shared-validation.yml`) runs shared Linux checks only: typecheck, lint, unit tests, architecture/database audits and browser E2E. It does **not** build or upload a Windows installer, run packaged Windows E2E, or publish a Release. The previous Windows workflow records below are historical until a Windows-only workflow is restored.
+The repository now has selective platform workflows: `.github/workflows/mvp-platform-release.yml` for Web/Windows/Linux, `.github/workflows/android-market-release.yml` for Android market packages, `.github/workflows/android-draft-from-artifact.yml` for a Draft from an existing Android artifact, and `.github/workflows/unified-all-platforms-release.yml` for the unified Release. Shared validation remains separate. These workflows do not mean every platform E2E suite runs on every push.
 
 * **Data** lives in WebView2's IndexedDB inside the user profile:
   `%LOCALAPPDATA%\ir.daftar.desktop\EBWebView\` — never in the install folder, so updates and re‑installs keep it.
@@ -94,7 +94,7 @@ npm run android:collect   # → android-release/Daftar-<version>-android.apk + .
   the app holds no storage permission and no `INTERNET` permission.
 * **Identity and versioning** — `src-tauri/tauri.android.conf.json` overrides the identifier (`ir.daftar.mobile`) and
   version (`1.1.2`) for Android only; the Windows app keeps `ir.daftar.desktop` and `1.0.0` from `tauri.conf.json`.
-* **CI** — the current shared workflow does not build an APK or run Android emulator tests. Android build/signing validation must be restored in a separate, explicitly selected Android workflow. Windows and Android data are separate; moving between them is done with a backup file.
+* **CI / release** — Android market packaging and production-signature verification run through the dedicated `.github/workflows/android-market-release.yml` workflow. Emulator E2E remains a separate test track and must not be inferred from a successful package build. Windows and Android data are separate; moving between them is done with a backup file.
 
 ## Architecture
 
@@ -141,7 +141,7 @@ Shortcuts also work with the Persian keyboard layout.
 
 ## Linux desktop app
 
-No Linux-specific build workflow or current Release exists in the cleaned repository. The intended package policy remains one AppImage as the primary Release asset; earlier AppImage/DEB build records are historical, not current artifacts.
+The unified GitHub Release `all-platforms/v1.1.2` includes Linux AppImage and DEB version 1.0.0. This is a published package, not proof of installation acceptance on every target distribution. The next release should preserve one primary recommended package and clearly document the DEB as an additional supported format.
 
 ## macOS desktop app
 
@@ -149,7 +149,7 @@ No macOS build workflow or current DMG artifact exists in the cleaned repository
 
 ## iOS personal-device testing
 
-The current shared CI does not build or launch an iOS Simulator app. The simulator ZIP is not an iPhone IPA; no current iOS artifact or IPA exists. To test on a personal iPhone without public distribution, use a Mac with Xcode, sign in with an Apple ID, select the Xcode Personal Team for automatic signing, and run the generated project on the connected device. A free Personal Team is for personal development/testing and is not an App Store or TestFlight distribution identity. See the iOS user and developer guides in docs/platforms/.
+The current unified Release does not include an iOS package; iOS remains a future platform requiring device signing and real-device validation. The simulator ZIP is not an iPhone IPA; no current iOS artifact or IPA exists. To test on a personal iPhone without public distribution, use a Mac with Xcode, sign in with an Apple ID, select the Xcode Personal Team for automatic signing, and run the generated project on the connected device. A free Personal Team is for personal development/testing and is not an App Store or TestFlight distribution identity. See the iOS user and developer guides in docs/platforms/.
 
 ## Release asset policy
 
@@ -161,4 +161,4 @@ Each platform Release contains one primary package only:
 - macOS-DaftarKar-vX.Y.Z.dmg — local-test DMG while signing/notarization remain unavailable.
 - iOS Simulator artifacts are CI-only and are never published as a device IPA.
 
-SHA-256 and build metadata are recorded in the GitHub Release description, not uploaded as extra assets. The built-in GitHub Releases interface itself cannot be re-skinned; the separate download landing page provides a branded, mobile-friendly guide.
+The unified Release includes platform checksum and metadata files as assets. Release `all-platforms/v1.1.2` is immutable; its current Windows asset filename cannot be corrected in place and must be fixed in a future release. The built-in GitHub Releases interface itself cannot be re-skinned; the separate download landing page provides a branded, mobile-friendly guide.
