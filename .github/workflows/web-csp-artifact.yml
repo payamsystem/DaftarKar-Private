@@ -11,6 +11,9 @@ on:
       - 'daftar/package.json'
       - 'daftar/package-lock.json'
       - 'daftar/tsconfig*.json'
+      - 'daftar/e2e/csp/**'
+      - 'daftar/scripts/csp-report-only-server.mjs'
+      - 'daftar/playwright.csp.config.ts'
       - '.github/workflows/web-csp-artifact.yml'
   push:
     branches: [main]
@@ -55,6 +58,12 @@ jobs:
 
       - name: Build production Web/PWA
         run: npm run build
+
+      - name: Install Chromium for CSP Report-Only audit
+        run: npx playwright install --with-deps chromium
+
+      - name: Run production CSP Report-Only browser audit
+        run: npm run test:csp
 
       - name: Verify and inventory production output
         shell: bash
