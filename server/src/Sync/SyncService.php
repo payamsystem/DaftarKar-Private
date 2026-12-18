@@ -259,8 +259,9 @@ final class SyncService
     private function assertMembership(Principal $principal, string $workspaceId): void
     {
         $query = $this->db->prepare(
-            'SELECT 1 FROM workspace_members
-             WHERE workspace_id = :workspace_id AND user_id = :user_id AND status = \'active\' LIMIT 1'
+            'SELECT 1 FROM workspace_members m
+             INNER JOIN workspaces w ON w.id = m.workspace_id AND w.status = \'active\'
+             WHERE m.workspace_id = :workspace_id AND m.user_id = :user_id AND m.status = \'active\' LIMIT 1'
         );
         $query->execute(['workspace_id' => $workspaceId, 'user_id' => $principal->userId]);
         if ($query->fetchColumn() === false) {
