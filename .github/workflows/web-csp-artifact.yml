@@ -1,0 +1,83 @@
+name: Web CSP Audit Artifact
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'daftar/src/**'
+      - 'daftar/public/**'
+      - 'daftar/index.html'
+      - 'daftar/vite.config.*'
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - 'daftar/tsconfig*.json'
+      - '.github/workflows/web-csp-artifact.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'daftar/src/**'
+      - 'daftar/public/**'
+      - 'daftar/index.html'
+      - 'daftar/vite.config.*'
+      - 'daftar/package.json'
+      - 'daftar/package-lock.json'
+      - 'daftar/tsconfig*.json'
+      - '.github/workflows/web-csp-artifact.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-csp-artifact-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-web-artifact:
+    name: Build production Web/PWA artifact for CSP audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: daftar
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build production Web/PWA
+        run: npm run build
+
+      - name: Verify and inventory production output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/theme-init.js
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          (
+            cd dist
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          )
+          echo "Production Web/PWA files:"
+          find dist -type f -printf '%P\n' | sort
+          echo
+          echo "Service worker and manifest:"
+          ls -lh dist/manifest.webmanifest dist/sw.js dist/workbox-*.js
+
+      - name: Upload production Web/PWA artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daftar-web-dist-${{ github.sha }}
+          path: daftar/dist/
+          if-no-files-found: error
+          retention-days: 7
