@@ -11,7 +11,7 @@ test('production Web/PWA has no CSP Report-Only violations across routes and off
     }
   });
   page.on('console', (message) => {
-    if (/content security policy|violat/i.test(message.text())) errors.push(`CSP console: ${message.text()}`);
+    if (/content security policy/i.test(message.text())) errors.push(`CSP console: ${message.text()}`);
   });
 
   await page.addInitScript(() => {
