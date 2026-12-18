@@ -1,15 +1,17 @@
 ## وضعیت تحویل MVP — 2026-12-18
 
 - اولویت محصول MVP-first است: ابتدا نسخه محلی/offline-first قابل استفاده برای Web/PWA، Windows، Linux و Android؛ macOS/iOS و Backend/Sync در فاز بعد باقی می‌مانند.
-- Jira: KAN-38، KAN-31 و KAN-15 در حال انجام‌اند؛ ماتریس قابلیت‌ها در PR #78 ادغام شد و مسیر انتشار انتخابی در PR #80 در حال بررسی است.
+- Jira: KAN-38، KAN-31 و KAN-15 در حال انجام‌اند؛ ماتریس قابلیت‌ها در PR #78 ادغام شد.
 - PR #75 ادغام شد: مستندسازی TinyFish برای ارزیابی آینده و سیاست کاهش سربار CI.
 - PR #76 ادغام شد: محافظت از mutation رکوردهای missing/recycled در Growth، Ideas، AI Tools، Notes و Marketing؛ Shared Validation و Browser E2E موفق شدند.
 - PR #78 ادغام شد: ماتریس قابلیت‌ها، اولویت MVP و وضعیت فعلی Release/Workflowها.
 - PR #79 ادغام شد: مرحله Upload coverage to Codecov حذف شد؛ `npm run test:coverage`، unit/integration و Browser E2E حفظ و موفق شدند.
+- PR #80 ادغام شد: workflow دستی انتخابی Web/Windows/Linux و گزینه draft release اختیاری برای Android. GitHub Actions هر دو workflow را فعال شناخته است.
 - پشتیبان رمزگذاری‌شده در main پیاده‌سازی و به صفحه Backup متصل است؛ تست‌های round-trip، wrong-passphrase، tamper و اعتبارسنجی envelope وجود دارند. KDF profile تا benchmark دستگاه واقعی provisional است.
-- GitHub Releases فعلی خالی است؛ انتشار رسمی پایدار جدیدی هنوز انجام نشده است.
-- PR #80 مسیر دستی انتخابی Web/Windows/Linux را اضافه می‌کند و workflow Android را برای draft release اختیاری گسترش می‌دهد؛ تا ادغام و اجرای دستی آن هیچ artifact یا Release جدیدی ادعا نمی‌شود.
-- گام بعد: ادغام و اعتبارسنجی PR #80، اجرای build انتخابی Web/Windows/Linux و Android market package در صورت نیاز، سپس بازبینی draftها و انتشار رسمی. هیچ build چندپلتفرمی غیرضروری در این checkpoint اجرا نشده است.
+- GitHub Releases فعلی خالی است؛ هنوز هیچ build یا Release جدیدی از workflowهای تازه اجرا نشده است.
+- CodeQL فعال باقی مانده؛ آپلود Codecov حذف شده ولی اجرای تست پوشش کد حفظ است. SonarCloud در workflow/checkهای فعال فعلی مشاهده نمی‌شود.
+- گام بعد: اجرای دستی Web/PWA با `platform=web`, `version=1.0.0`, `publish_release=false`؛ بررسی ZIP و checksum؛ سپس ساخت انتخابی Windows/Linux و Android market package. انتشار عمومی فقط پس از بازبینی draft و اقدام دستی انجام می‌شود.
+- هیچ build چندپلتفرمی غیرضروری یا ارسال به فروشگاه‌ها در این checkpoint انجام نشده است.
 
 ---
 
