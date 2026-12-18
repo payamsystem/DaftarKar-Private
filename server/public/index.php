@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Database\Connection;
 use DaftarKar\Http\Response;
