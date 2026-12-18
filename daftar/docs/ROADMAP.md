@@ -1,61 +1,60 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-این بخش مرجع فعلی است؛ گزارش‌های پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
+این بخش مرجع فعلی است؛ snapshotهای پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
 
 ### وضعیت محصول و انتشار
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
 - Release جامع `all-platforms/v1.1.2` در 2026-12-18 منتشر و immutable شده؛ 16 asset شامل Android APK/AAB، Windows installer، Linux AppImage/DEB و Web ZIP دارد.
-- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و فقط در Release بعدی اصلاح می‌شود. macOS/iOS در Release نیستند.
-- انتشار GitHub به معنی ارسال یا تأیید Bazaar/Myket/Google Play نیست؛ submission دستی همچنان باز است.
-- نصب واقعی یک APK تولیدی 1.1.2 قبلاً تأیید شده؛ این شاهد معادل تست همه قابلیت‌ها یا تست دقیق تمام assetهای Release جامع نیست.
-- Privacy Policy در سورس `site/privacy/index.html` وجود دارد، اما انتشار عمومی روی `https://psqh.ir/privacy/` هنوز از اتصال فعلی تأیید نشده است.
-- SBOM و Android Gradle audit با provenance و نگهداری ۹۰روزه تنظیم شده‌اند؛ مجوزهای مبهم Android و تکمیل نهایی THIRD_PARTY_NOTICES همچنان نیازمند بررسی‌اند.
+- نصب واقعی یک APK تولیدی 1.1.2 روی دستگاه تأیید شده؛ این شاهد معادل پذیرش تمام قابلیت‌ها یا همه assetهای Release نیست.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و در Release بعدی اصلاح می‌شود. macOS/iOS در Release نیستند.
+- انتشار GitHub به معنی ارسال یا تأیید Bazaar/Myket/Google Play نیست؛ submission دستی و ثبت نتیجه review باز است.
+- Privacy Policy در سورس وجود دارد، اما URL زنده `https://psqh.ir/privacy/` هنوز از اتصال فعلی تأیید نشده است.
+- SBOM/provenance با نگهداری ۹۰روزه وجود دارد؛ مجوزهای مبهم Android و تکمیل نهایی THIRD_PARTY_NOTICES بازند.
 - CSP در preview ایزوله CI آزموده شده، اما headerهای زنده psqh.ir/cPanel تأیید یا اعمال نشده‌اند.
 - Backup قابل‌انتقال رمزگذاری‌شده با Argon2id + AES-256-GCM پیاده‌سازی شده؛ IndexedDB و Snapshotهای محلی به‌صورت سراسری رمزگذاری نشده‌اند.
 
 ### Backend، هویت و Sync — وضعیت واقعی
-- PR #99 زیربنای PHP API و هویت/Workspace را اضافه کرد؛ PR #100 قرارداد و جداول Sync ledger را اضافه کرد.
-- PR #104 با commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد: API پایلوت `POST /api/v1/sync/push` و `GET /api/v1/sync/pull` با بررسی نشست، دستگاه و عضویت Workspace؛ تست واقعی MariaDB برای idempotency، revision، conflict، pagination و جداسازی Workspace موفق است.
-- PR #105 با commit `bceb1a18d81045d77722c569c7a4b8b9a2c590dd` ادغام شد: ثبت‌نام/ورود، Workspace مالک، ثبت دستگاه، access/refresh token، چرخش تک‌مصرف Refresh، تشخیص replay و لغو نشست/دستگاه؛ migration شماره 004 و آزمون‌های MariaDB سبز شدند.
-- PR #106 با merge commit `6f9638fccaaf77acbaf65e2f88ca83c19c8f63dc` ادغام شد: ثبت‌نام فقط حساب `pending_email` می‌سازد؛ تأیید ایمیل با کد یک‌بارمصرف ۲۴ساعته؛ بازیابی گذرواژه با کد ۳۰دقیقه‌ای؛ فقط SHA-256 hash توکن ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ resend/recovery دارای cooldown حساب‌محور ۶۰ثانیه‌ای است.
-- migration شماره 005 حساب‌های active قدیمی بدون `email_verified_at` را به `pending_email` می‌برد؛ پیش از هر مهاجرت تولیدی باید اثر re-verification روی کاربران موجود و فرایند اطلاع‌رسانی بررسی شود.
-- مسیر ایمیل فعلی PHP `mail()` از MTA هاست است؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
-- PR #107 ادغام شده است: محدودسازی شبکه‌ای با HMAC کلید IP، استفاده انحصاری از `REMOTE_ADDR` معتبر و بدون اعتماد به forwarding headerها؛ migration شماره 006 برای جدول append-only `auth_audit_events`؛ ثبت رویدادهای ورود/ثبت‌نام/refresh/logout/device/verification/recovery و آزمون‌های MariaDB.
-- گیت عملیاتی مرتبط: اگر هاست پشت Cloudflare/reverse proxy باشد باید `REMOTE_ADDR` در Apache با `mod_remoteip` یا ماژول مورد اعتماد هاست به IP واقعی تبدیل شود. retention، backup و دسترسی محدود به audit هنوز باید سیاست‌گذاری شوند.
-- توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت و در ورود موفق در صورت نیاز rehash می‌شود.
-- محدودسازی ورود با HMAC شناسه ایمیل و کلید محیطی `AUTH_RATE_LIMIT_SECRET` انجام می‌شود؛ پنج تلاش ناموفق در پنجره ۱۵ دقیقه‌ای باعث مسدودسازی موقت می‌شود.
-- PR #108 ادغام شده است: کلاینت اولیه حساب و Notes Sync با opt-in صریح و خاموش پیش‌فرض، نشست حافظه‌ای و Push/Pull محدود.
-- PR #109 در حال CI است: مسیرهای create/update/pin/soft-delete/restore یادداشت به Outbox اتمیک متصل شده‌اند؛ revision سرور برای ویرایش‌های زنجیره‌ای ذخیره می‌شود؛ Pull از overwrite یادداشت دارای عملیات pending/blocked جلوگیری می‌کند و snapshot سمت سرور را برای conflict نگه می‌دارد. چند workspace هم‌زمان تا زمان workspace isolation رد می‌شود.
-- گیت‌های باقی‌مانده این پایلوت: UI ورود/رضایت، secure token storage (Web HttpOnly + CSRF و native Keychain/Keystore)، conflict resolution UI، bootstrap داده‌های قبلی، آزمون دو دستگاه و staging. هیچ deployment یا migration تولیدی انجام نشده است.
-- **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** پس از PR #107، پایش عملیاتی، سیاست retention و backup برای audit، تأیید واقعی تحویل ایمیل، پیکربندی trusted proxy، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی می‌مانند. هیچ migration روی cPanel اجرا نشده است.
-- PR #104 فقط API سرور را فراهم می‌کند؛ Sync چنددستگاهی end-to-end تا اتصال Outbox و apply transaction محلی، conflict UX و آزمون دو دستگاه تکمیل نشده است.
+- PR #99 زیربنای PHP API و هویت/Workspace؛ PR #100 قرارداد و جداول Sync ledger را اضافه کردند.
+- PR #104 API پایلوت `POST /api/v1/sync/push` و `GET /api/v1/sync/pull` را با بررسی نشست، دستگاه و عضویت Workspace اضافه کرد؛ آزمون MariaDB برای idempotency، revision، conflict، pagination و جداسازی Workspace موفق است.
+- PR #105 ثبت‌نام/ورود، Workspace مالک، ثبت دستگاه، access/refresh token، چرخش تک‌مصرف Refresh، تشخیص replay و لغو نشست/دستگاه را اضافه کرد.
+- PR #106 تأیید ایمیل و بازیابی گذرواژه را اضافه کرد؛ کدها یک‌بارمصرف و hash‌شده‌اند. migration 005 کاربران active قدیمی بدون email_verified_at را pending می‌کند؛ پیش از مهاجرت تولیدی اطلاع‌رسانی و re-verification لازم است.
+- PR #107 محدودسازی شبکه‌ای با HMAC کلید IP و جدول append-only audit را اضافه کرد. trusted proxy، retention، backup و دسترسی محدود audit هنوز باید در عملیات هاست تعیین شوند.
+- PR #108 کلاینت اولیه حساب و Notes Sync را اضافه کرد: نشست حافظه‌ای، opt-in صریح و خاموش پیش‌فرض، Push/Pull محدود.
+- PR #109 با merge commit `86ba8fd15ac72f599d497922d70a8249fdcebfd1` ادغام شد: create/update/pin/soft-delete/restore یادداشت به Outbox اتمیک متصل‌اند؛ serverRevision نگهداری می‌شود؛ Pull یادداشت دارای عملیات pending/blocked را overwrite نمی‌کند و snapshot تعارض سرور حفظ می‌شود. Shared Validation و Web CSP Audit روی آخرین SHA PR هر دو سبز بودند.
+- **وضعیت واقعی Sync:** پایلوت Notes در لایه کلاینت و API پیاده شده، اما تجربه کاربری ورود/رضایت، secure storage، conflict resolution، bootstrap داده‌های قبلی، پیکربندی شبکه پلتفرم‌ها و پذیرش واقعی دو دستگاه کامل نیست. بنابراین Sync عمومی فعال نیست و داده محلی کاربران هنوز خودکار به سرور ارسال نمی‌شود.
+- توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت می‌شود.
+- مسیر ایمیل PHP `mail()` از MTA هاست استفاده می‌کند؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
+- migrationهای 001 تا 006 فقط در repository هستند؛ هیچ migration تولیدی یا deployment روی cPanel انجام نشده است.
 
-### نقشه راه اجرایی
-| فاز | خروجی اصلی | معیار عبور |
+### نقشه راه اجرایی — وضعیت و گام بعد
+| فاز | وضعیت | خروجی/گیت باقیمانده |
 |---|---|---|
-| 0. تثبیت مبنا | اسناد، Jira، نسخه‌ها، Release evidence و امنیت | اسناد مرجع با واقعیت main و Release هم‌خوان باشند |
-| 1. پذیرش MVP محلی | Web/PWA، Windows، Linux، Android؛ offline، restart، Backup/Restore و ارتقا | شواهد build، نصب/اجرا و پذیرش جداگانه هر پلتفرم |
-| 2. گیت‌های امنیت و انتشار | Privacy عمومی، SBOM/license/THIRD_PARTY_NOTICES، Android fingerprint/permissions، CSP زنده و KAN-30/39 | هر ادعای انتشار evidence داشته باشد و گیت بحرانی باز نماند |
-| 3. بازارهای ایران | listing، screenshots، متن فارسی، ناشر و پشتیبانی | submission دستی Bazaar/Myket و نتیجه review ثبت شود |
-| 4. Web/Desktop hardening | CSP زنده، Windows Authenticode، نام‌گذاری artifact | آزمون زنده، امضای معتبر و rollback مستند |
-| 5. Apple | macOS sign/notarize و iOS device archive/TestFlight | تست دستگاه واقعی و credential رسمی |
-| 6. Backend identity | signup/login، verification، recovery، devices، sessions، authorization و abuse controls | تست امنیتی و عملیاتی؛ migrations/recovery بررسی‌شده |
-| 7. Sync چنددستگاهی | Outbox، push/pull، cursor، retry، idempotency، conflict resolution و observability | قطع شبکه، replay، تعارض و عدم ازدست‌رفتن داده روی دو دستگاه |
-| 8. معماری ماژول‌ها | data ownership، قراردادها و Static Module Registry | dependency graph و read/write matrix تأیید شود |
-| 9. کیفیت نهایی | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری و پشتیبانی | release checklist، SBOM/provenance، rollback و عملیات |
+| 0. تثبیت مبنا و مستندات | عمدتاً انجام‌شده؛ نیازمند reconciliation دوره‌ای | همگام‌سازی Jira، ROADMAP، PROJECT_STATUS و شواهد Release |
+| 1. پذیرش MVP محلی | Release جامع موجود؛ پذیرش کامل همه پلتفرم‌ها باز | Web/PWA، Windows، Linux و Android: تست install/upgrade/offline/restart/backup با evidence جداگانه |
+| 2. گیت‌های امنیت و انتشار | باز | Privacy عمومی، Android license/permissions/fingerprint evidence، THIRD_PARTY_NOTICES، CSP زنده و KAN-30/39 |
+| 3. بازارهای ایران | باز | listing فارسی، تصاویر، ناشر/پشتیبانی، submission دستی Bazaar/Myket و ثبت نتیجه |
+| 4. Web/Desktop hardening | باز | CSP زنده، Windows Authenticode، نام‌گذاری artifact و rollback |
+| 5. Apple | بعدی/باز | macOS sign/notarize و iOS device archive/TestFlight با credential و دستگاه واقعی |
+| 6. Backend identity | هسته کد پیاده؛ عملیاتی نشده | UI حساب، تأیید/بازیابی، secure session storage، ایمیل واقعی، trusted proxy، staging و migration/recovery review |
+| 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل | UI رضایت، secure token lifecycle، conflict resolution، bootstrap، network permission/CSP، دو دستگاه و offline/reconnect |
+| 8. معماری ماژول‌ها | بعد از Sync پایدار | data ownership، قراردادها، Static Module Registry و read/write matrix |
+| 9. کیفیت نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
 
-### اولویت نزدیک
-1. تکمیل CI و ادغام PR #107 برای IP/network throttling و security audit؛ سپس تعیین retention/backup/monitoring.
-2. تأیید عملیاتی ارسال ایمیل و تنظیم trusted proxy در صورت استفاده از Cloudflare؛ بدون استقرار تولیدی تا زمان تأیید.
-3. تکمیل و ادغام PR #109 برای اتصال Outbox و local apply transaction در Notes؛ سپس UI ورود/رضایت، secure token storage و conflict resolution؛ بعد bootstrap و آزمون دو دستگاه واقعی با قطع/وصل شبکه.
-4. به‌روزرسانی Jira KAN-23 و KAN-31 با شواهد PR #104 تا #107؛ KAN-31 برای پذیرش MVP محلی باز می‌ماند.
-5. تکمیل گیت‌های Privacy، مجوزهای Android، fingerprint، CSP زنده و submission بازارها؛ بدون Build غیرضروری.
+### اولویت نزدیک — مسیر اجرایی
+1. **Account + Session foundation:** ممیزی و انتخاب راهکار Keychain/Keystore/Credential Manager/Secret Service؛ طراحی متفاوت Web (HttpOnly Secure SameSite + CSRF) و native secure storage؛ بدون ذخیره توکن در localStorage/IndexedDB.
+2. **Account UX:** ورود، ثبت‌نام، تأیید ایمیل، بازیابی گذرواژه، مدیریت نشست/دستگاه و رضایت صریح Notes Sync؛ تا زمان secure storage و API endpoint تأییدشده، قابلیت Sync در UI غیرفعال بماند.
+3. **Platform connectivity/privacy:** تعیین API origin رسمی، CSP connect-src، Android INTERNET permission، iOS/network configuration و اصلاح Privacy Policy عمومی/داخل برنامه قبل از هر ارسال داده.
+4. **Conflict + bootstrap:** UI حل تعارض و فرآیند جداگانه، قابل بازبینی و قابل برگشت برای واردکردن Notes موجود؛ opt-in به‌تنهایی نباید داده‌های قبلی را upload کند.
+5. **Operational readiness:** آزمایش MTA، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون cPanel production deployment تا بسته‌شدن گیت‌ها.
+6. **Two-device acceptance:** replay، idempotency، قطع/وصل شبکه، tombstone، conflict و backup/restore روی دو نصب واقعی؛ فقط پس از آن Notes pilot قابل پذیرش عملیاتی است.
+7. در مسیر موازی اما بدون Build غیرضروری: بستن گیت‌های انتشار MVP و آماده‌سازی submission فروشگاه‌ها.
 
 ### قواعد ثابت
 - ترتیب Sync: Notes؛ سپس Ideas/AI Tools؛ بعد Projects/Tasks و CRM؛ سپس Reminders/Growth/Advertising؛ Finance/Obligations در آخر.
 - Build فقط برای پلتفرم/تغییر لازم؛ Full Release فقط با قصد صریح؛ ابتدا Draft و بازبینی.
 - هیچ استقرار cPanel، migration تولیدی یا انتشار عمومی بدون گیت‌های امنیتی و تصمیم جداگانه انجام نمی‌شود.
 - هر milestone باید PR/commit، CI run، تست واقعی، artifact/checksum و محدودیت‌ها را جدا ثبت کند.
+- گزارش‌های قدیمی‌تر پایین این سند تاریخچه‌اند؛ عبارت‌هایی مانند «Release موجود نیست» یا «PR #109 در حال CI است» وضعیت امروز نیستند.
 
 ---
 ---
