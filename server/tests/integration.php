@@ -226,6 +226,8 @@ $deviceRegistration = $auth->register([
 ]);
 $devicePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $deviceRegistration['access_token']);
 expect($devicePrincipal instanceof Principal, 'second registered device authenticates');
+$deviceList = $auth->listDevices($devicePrincipal);
+expect(count($deviceList['devices']) === 1 && $deviceList['devices'][0]['current'] === true, 'authenticated user can list their enrolled devices');
 $auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
 expect((new Authenticator($db))->authenticate('Bearer ' . $deviceRegistration['access_token']) === null, 'device revocation invalidates its access token');
 
