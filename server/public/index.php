@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Database\Connection;
 use DaftarKar\Http\Response;
@@ -12,6 +13,7 @@ require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
+require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
@@ -23,6 +25,138 @@ $router->get('/api/v1/health', static function (): Response {
         return Response::json(200, ['status' => 'ok', 'database' => 'ok']);
     } catch (Throwable) {
         return Response::json(503, ['status' => 'unavailable', 'database' => 'unavailable']);
+    }
+});
+
+$router->post('/api/v1/auth/register', static function (): Response {
+    try {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 16384) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        if (!is_array($input)) {
+            return Response::json(422, ['error' => 'invalid_registration']);
+        }
+        return Response::json(201, (new AuthService(Connection::connect()))->register($input));
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'rate_limited' => 429,
+            'auth_configuration_error' => 503,
+            'invalid_device', 'invalid_registration' => 422,
+            default => 409,
+        };
+        $code = $status === 503 ? 'service_unavailable' : (in_array($error->getMessage(), ['registration_unavailable'], true) ? 'registration_unavailable' : $error->getMessage());
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/auth/login', static function (): Response {
+    try {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 16384) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        if (!is_array($input)) {
+            return Response::json(401, ['error' => 'invalid_credentials']);
+        }
+        return Response::json(200, (new AuthService(Connection::connect()))->login($input));
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'rate_limited' => 429,
+            'auth_configuration_error' => 503,
+            'invalid_device' => 422,
+            default => 401,
+        };
+        $code = $status === 401 ? 'invalid_credentials' : ($status === 503 ? 'service_unavailable' : $error->getMessage());
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/auth/refresh', static function (): Response {
+    try {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 4096) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $token = is_array($input) ? ($input['refresh_token'] ?? null) : null;
+        if (!is_string($token)) {
+            return Response::json(401, ['error' => 'invalid_refresh_token']);
+        }
+        return Response::json(200, (new AuthService(Connection::connect()))->refresh($token));
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        return Response::json(401, ['error' => $error->getMessage() === 'refresh_token_reuse_detected' ? 'session_revoked' : 'invalid_refresh_token']);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/auth/logout', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        (new AuthService($db))->logout($principal);
+        return Response::json(200, ['status' => 'signed_out']);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->get('/api/v1/auth/devices', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(200, (new AuthService($db))->listDevices($principal));
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/auth/devices/revoke', static function (): Response {
+    try {
+        $raw = file_get_contents('php://input');
+        $input = is_string($raw) ? json_decode($raw, true, 16, JSON_THROW_ON_ERROR) : null;
+        $deviceId = is_array($input) ? ($input['device_id'] ?? null) : null;
+        if (!is_string($deviceId)) {
+            return Response::json(422, ['error' => 'invalid_device']);
+        }
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        (new AuthService($db))->revokeDevice($principal, $deviceId);
+        return Response::json(200, ['status' => 'device_revoked']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        return Response::json(404, ['error' => $error->getMessage() === 'device_not_found' ? 'device_not_found' : 'invalid_device']);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
     }
 });
 

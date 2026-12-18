@@ -1,28 +1,30 @@
-## CURRENT PROJECT STATUS — 2026-12-18
+## CURRENT PROJECT STATUS — 2026-12-19
 
 این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر صرفاً تاریخچه‌اند.
 
-- Repository: payamsystem/DaftarKar-Private، public، شاخه main.
-- آخرین مبنای کد بررسی‌شده: c845242327194b40452ab00194a27ce5dd16880e (پس از PR #91).
-- Release جامع all-platforms/v1.1.2 منتشر و immutable است: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2 . تعداد 16 asset با state=uploaded تأیید شده‌اند.
-- Release شامل Android APK/AAB + checksum/metadata، Windows installer، Linux AppImage/DEB و Web ZIP است. Web/Windows/Linux نسخه 1.0.0 و Android نسخه 1.1.2.
-- Windows Authenticode تأیید نشده؛ نام asset ویندوز نامناسب است؛ macOS/iOS در Release نیستند؛ انتشار GitHub به معنی تأیید فروشگاه نیست.
-- Android workflow امضای production و fingerprint/checksum را بررسی می‌کند. ارسال Bazaar/Myket/Google Play هنوز باید جداگانه انجام و ثبت شود.
-- PR #74 ادغام شده؛ Backup رمزگذاری‌شده Argon2id + AES-256-GCM و Import legacy JSON موجود است. KDF تا benchmark دستگاه واقعی provisional؛ DB و Snapshot محلی رمزگذاری نشده‌اند.
-- CSP در preview ایزوله CI آزموده شده؛ headerهای زنده psqh.ir/cPanel هنوز تأیید/اعمال نشده‌اند.
-- Sync شبکه‌ای و هویت Workspace هنوز عملیاتی نیستند؛ schema/Outbox را Sync end-to-end تلقی نکنید.
+- Repository: `payamsystem/DaftarKar-Private`، public، شاخه اصلی `main`.
+- آخرین Release جامع: `all-platforms/v1.1.2`، منتشر و immutable، شامل 16 asset. URL: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
+- Windows Authenticode هنوز تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است؛ macOS/iOS در Release فعلی نیستند.
+- Android production-signed APK قبلاً روی دستگاه واقعی نصب و اجرا شده؛ این شاهد همه قابلیت‌ها یا تمام assetهای Release را پوشش نمی‌دهد.
+- PR #104 با merge commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد. API پایلوت Sync دارای push/pull احراز هویت‌شده، idempotency، optimistic revision، conflict snapshot و pagination است. MariaDB integration موفق شد.
+- PR #105 در حال CI است: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن‌های opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration `004_auth_refresh_rotation.sql`؛ تست MariaDB و قرارداد API.
+- امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET` (حداقل ۳۲ بایت).
+- گیت‌های باز Auth: تأیید ایمیل، بازیابی گذرواژه، محدودسازی IP/network، audit events و monitoring. این پیاده‌سازی هنوز production-ready نیست.
+- گیت‌های باز Sync: client Outbox/apply transaction، conflict UX، آزمون دو دستگاه، staging، backup/restore drill و پایش. هیچ migration روی cPanel یا deployment انجام نشده است.
+- Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
+- SBOM/provenance/90-day retention در workflowها اضافه شده؛ ممیزی licenseهای مبهم Android و تکمیل notices باز است.
+- CSP preview موفق است؛ CSP و headerهای زنده psqh.ir هنوز بررسی/اعمال نشده‌اند.
 - CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
-- PR #37 برای cookie 0.18.2 → 0.18.4 و تغییر مرتبط syn باز است؛ اجرای Dependabot با نتیجه success روی main دیده شده، اما SHA خود PR هنوز Check Run ندارد و ادغام نشده است.
-- PR #95 باز است: Workflowهای SBOM و Android Gradle audit مقدار retention-days را از ۱ به ۹۰ تغییر می‌دهند، provenance مبتنی بر commit/run می‌افزایند و خروجی‌های SBOM را اعتبارسنجی می‌کنند. اجرای SBOM روی PR موفق شده است؛ اما Artifactهای واقعی با وجود مقدار ۹۰ در workflow هنوز expires_at یک‌روزه دارند. تنظیم repository-level در GitHub Settings → Actions → General باید جداگانه روی ۹۰ روز قرار گیرد و با Artifact جدید تأیید شود. این تغییر هنوز merge نشده و هیچ APK/AAB یا Release جدیدی نمی‌سازد.
-- نصب واقعی یک APK تولیدی 1.1.2 قبلاً تأیید شده؛ این موضوع معادل تست همه قابلیت‌ها یا build دقیق Release جامع نیست.
+- هیچ Build پلتفرمی یا Release جدید برای PR #104/#105 لازم نبوده و ساخته نشده است.
 
 ### Next milestones
-1. پذیرش MVP با KAN-31/KAN-38 و شواهد جداگانه هر پلتفرم.
-2. Privacy، SBOM/license/THIRD_PARTY_NOTICES و Android fingerprint.
-3. Submission دستی Bazaar/Myket و ثبت نتیجه.
-4. CSP زنده و Windows signing.
-5. سپس macOS/iOS، Backend/Workspace، Sync و Module Registry.
+1. سبزکردن همه checkهای PR #105 و ادغام پس از موفقیت.
+2. تأیید ایمیل و password recovery؛ hardening abuse controls.
+3. اتصال Outbox/apply transaction و تست Sync واقعی دو دستگاه برای Notes.
+4. به‌روزرسانی Jira KAN-23/KAN-31 و اسناد پذیرش.
+5. بستن گیت‌های Privacy، Android licensing/fingerprint، CSP زنده و فروشگاه‌ها.
 
+---
 ---
 
 ## وضعیت تحویل MVP — 2026-12-18
