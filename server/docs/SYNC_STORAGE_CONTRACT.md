@@ -1,11 +1,11 @@
 # DaftarKar Sync storage and API contract
 
-Status: authenticated PHP Sync push/pull pilot implemented behind bearer-token and workspace-membership checks. It is not production-activated: login/token issuance, device enrollment, client Outbox integration, conflict UI, rate limiting, staging deployment and operational monitoring remain gates.
+Status: authenticated PHP Sync push/pull pilot and an initial authentication/device lifecycle are implemented in code and covered by CI. Not production-activated: email verification, client Outbox integration, conflict UI, broader abuse controls, audit events, staging deployment, recovery drills and operational monitoring remain gates.
 
 ## API
 
 - `POST /api/v1/sync/push`: accepts one version-1 command for `note`, `task`, or `contact`.
-- `GET /api/v1/sync/pull?workspace_id=UUID&cursor=N&limit=50`: returns ordered batches after the cursor, with a maximum page size of 100.
+- `GET /api/v1/sync/pull?workspace_id=UUID&cursor=N&limit=50`: returns ordered batches after the cursor, with a maximum page size of 100.\n- `POST /api/v1/auth/register`: creates a user, default owner workspace, initial device, session and opaque tokens.\n- `POST /api/v1/auth/login`: verifies credentials, enrolls/updates the supplied device and creates a session.\n- `POST /api/v1/auth/refresh`: rotates refresh and access tokens; reuse of a consumed refresh token revokes the session.\n- `POST /api/v1/auth/logout`: revokes the current session and all its access tokens.\n- `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/access tokens attached to it.\n- Registration/login require `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`); optional `app_version` and `device_label` are bounded. Passwords currently require 12–72 bytes. Access tokens expire after 15 minutes; refresh sessions after 30 days.
 - Both routes require a valid opaque bearer token mapped to an active access-token row, active session, active user and non-revoked device. Every workspace operation independently verifies active membership.
 - Financial entity types are deliberately excluded; financial mutations need domain-specific balance/overpayment invariants and cannot use generic last-write-wins.
 
@@ -26,7 +26,7 @@ All migrations are additive and do not import, rewrite, or delete local IndexedD
 - `sync_changes`: immutable ordered change batches addressed by (workspace_id, sequence).
 - `sync_conflicts`: retained local/server snapshots for explicit conflict resolution.
 - `sync_records`: pilot server-side records with optimistic revision numbers.
-- `auth_access_tokens`: SHA-256 token hashes linked to a specific user, device and session; raw bearer values are never stored.
+- `auth_access_tokens`: SHA-256 token hashes linked to a specific user, device and session; raw bearer values are never stored.\n- `auth_refresh_tokens`: one-way token history supporting single-use rotation and replay detection.\n- `auth_rate_limits`: per-normalized-email hashed attempt counters; raw email is not copied into this table.
 
 Payload columns use LONGTEXT for MySQL/MariaDB compatibility. The API decodes JSON, rejects invalid schema/type combinations, and enforces a 256 KiB request/payload limit.
 
@@ -54,6 +54,8 @@ A failed command rolls back its record mutation, sequence increment, change batc
 
 ## Activation gates
 
-The API currently has no signup/login/refresh-token issuance or device-enrollment flow. A valid token row must be provisioned by a future, audited authentication implementation; do not create production tokens manually or expose this API as a public service yet. Before client integration, add rate limiting, abuse controls, audit events, backup/restore drills, staging deployment, concurrency tests and local Outbox/apply-transaction integration tests.
+The authentication pilot now issues and rotates opaque tokens and supports device revocation. Passwords use PHP `password_hash(PASSWORD_DEFAULT)`, verification uses `password_verify`, and successful login rehashes when PHP reports that the stored hash needs an update. Raw access/refresh tokens are returned once and never stored; SHA-256 hashes are persisted. Refresh tokens are single-use; replay revokes the session and all associated access tokens. Login is throttled after five failures per normalized-email hash in a 15-minute window.
+
+This is still not production-ready. Email verification and recovery/password reset are not implemented; rate limiting is account-keyed rather than IP/network-wide and needs a broader abuse-control layer; no audit event pipeline or operational alerting exists. Registration currently creates active accounts without proving email ownership. Keep public deployment and client Sync activation disabled until email verification, privacy/retention decisions, abuse controls, deployment hardening, backups/recovery and end-to-end client Outbox/apply tests are complete. No migration has been run on cPanel.
 
 MariaDB integration tests cover migrations, authentication, idempotency, revision updates, conflict capture, pull pagination, workspace isolation and token revocation. They run only against an ephemeral CI database.
