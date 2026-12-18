@@ -1,0 +1,79 @@
+name: Sync API Integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/sync-api-integration.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/sync-api-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-api-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mariadb-integration:
+    name: MariaDB Sync API integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: test-root-password
+          MARIADB_DATABASE: daftarkar_test
+          MARIADB_USER: daftarkar
+          MARIADB_PASSWORD: test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=daftarkar_test;charset=utf8mb4
+      DB_USER: daftarkar
+      DB_PASSWORD: test-password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up PHP with MySQL PDO
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Wait for MariaDB
+        run: |
+          php -r '
+          $deadline = time() + 90;
+          do {
+            try {
+              new PDO(getenv("DB_DSN"), getenv("DB_USER"), getenv("DB_PASSWORD"), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+              exit(0);
+            } catch (Throwable $e) {
+              usleep(1000000);
+            }
+          } while (time() < $deadline);
+          fwrite(STDERR, "MariaDB did not become ready.\n");
+          exit(1);
+          '
+      - name: PHP syntax and contract checks
+        run: |
+          set -euo pipefail
+          find server -type f -name '*.php' -print0 | while IFS= read -r -d '' file; do php -l "$file"; done
+          php server/tests/run.php
+          bash server/tests/sync-schema.sh
+          bash server/tests/sync-api-contract.sh
+      - name: Run real MariaDB integration
+        run: php server/tests/integration.php
