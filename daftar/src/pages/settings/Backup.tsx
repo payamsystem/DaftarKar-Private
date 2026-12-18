@@ -52,7 +52,7 @@ export function BackupSettings() {
   }
 
   async function doEncryptedExport() {
-    if (exportPassphrase !== exportPassphraseConfirm) {
+    if (exportPassphrase.normalize('NFC') !== exportPassphraseConfirm.normalize('NFC')) {
       toast.error('گذرواژه و تکرار آن یکسان نیستند.');
       return;
     }
