@@ -1,3 +1,14 @@
+## ممیزی امنیتی KAN-39 — وضعیت 2026-12-18
+
+- CI پس از PR #59 روی main سبز شد: Shared Validation run #361 و CodeQL push run #274؛ تحلیل‌های JavaScript/TypeScript، Rust و Actions موفق‌اند.
+- ممیزی ایستای XSS در main با SHA `f1cc0aa21b00f559028a5176670aa0644c5266ee`: sinkهای مستقیم DOM شناخته‌شده در جست‌وجوی کد یافت نشدند؛ React JSX متن را escape می‌کند. این به معنی تأیید نبود XSS یا انجام penetration test نیست.
+- در Web/PWA، فایل `daftar/public/.htaccess` فاقد CSP و headerهای امنیتی است؛ CSP موجود در `tauri.conf.json` فقط تنظیم WebView بومی را پوشش می‌دهد. بررسی headerهای واقعی cPanel و اعمال CSP وب هنوز باز است.
+- ممیزی Native: یک فرمان سفارشی Rust یعنی `save_file`؛ capabilityهای محدود؛ Android bridge با دو متد محدود؛ release manifest بررسی‌شده فاقد INTERNET و دارای `allowBackup=false`.
+- یافته: navigation guard موبایل schemeهای `data:` و `blob:` و هر `tauri:` را می‌پذیرفت. اصلاح و تست‌های منفی در شاخه `security/kan39-mobile-navigation-audit-2026-12` ثبت شده‌اند؛ هنوز روی main نیستند.
+- Backup JSON/CSV و DB محلی فاقد رمزگذاری application-level تأییدشده‌اند. برای جلوگیری از شکستن داده‌های کاربران، فعلاً migration یا رمزنگاری DB انجام نشده؛ طرح encrypted Backup و سپس طراحی DB encryption/recovery به کار بعدی موکول شد.
+- وضعیت KAN-39: در حال انجام؛ source audit و hardening navigation در جریان است؛ CSP وب، encrypted Backup/DB، آزمون نفوذ مستقل، iOS device testing و امنیت Backend آینده همچنان باز هستند.
+- هیچ build یا release پلتفرمی در این مرحله انجام نشده است.
+
 ## نتیجه ممیزی Android Gradle — 2026-12-17
 
 - اجرای نهایی [Android Gradle audit run 50163459167](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50163459167) روی main با وضعیت `completed / success` تأیید شد؛ تمام مراحل job موفق بودند.
