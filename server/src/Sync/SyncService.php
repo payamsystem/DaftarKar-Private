@@ -29,13 +29,13 @@ final class SyncService
         $entityId = self::uuid($command['entity_id'] ?? null);
         $entityType = $command['entity_type'] ?? null;
         $schemaVersion = $command['schema_version'] ?? null;
-        $baseRevision = $command['base_revision'] ?? null;
+        $baseRevision = $command['base_revision'] ?? 0;
         $payload = $command['payload'] ?? null;
         $deleted = $command['deleted'] ?? false;
 
         if ($workspaceId === null || $operationId === null || $entityId === null
             || !is_string($entityType) || !in_array($entityType, self::ENTITY_TYPES, true)
-            || $schemaVersion !== 1 || (!is_int($baseRevision) && $baseRevision !== null)
+            || $schemaVersion !== 1 || !is_int($baseRevision)
             || !is_array($payload) || !is_bool($deleted)) {
             throw new RuntimeException('invalid_command');
         }
@@ -207,10 +207,14 @@ final class SyncService
         $query = $this->db->prepare(
             'SELECT sequence, operation_id, payload_json, created_at
              FROM sync_changes WHERE workspace_id = :workspace_id AND sequence > :cursor
-             ORDER BY sequence ASC LIMIT ' . $limit
+             ORDER BY sequence ASC LIMIT ' . ($limit + 1)
         );
         $query->execute(['workspace_id' => $workspaceId, 'cursor' => $cursor]);
         $rows = $query->fetchAll();
+        $hasMore = count($rows) > $limit;
+        if ($hasMore) {
+            $rows = array_slice($rows, 0, $limit);
+        }
         $changes = [];
         $nextCursor = $cursor;
         foreach ($rows as $row) {
@@ -223,7 +227,7 @@ final class SyncService
             $nextCursor = (int) $row['sequence'];
         }
 
-        return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => count($changes) === $limit];
+        return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore];
     }
 
     private function assertMembership(Principal $principal, string $workspaceId): void
