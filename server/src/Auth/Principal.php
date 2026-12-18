@@ -10,6 +10,7 @@ final class Principal
         public readonly string $userId,
         public readonly string $deviceId,
         public readonly string $sessionId,
+        public readonly string $accessTokenHash,
     ) {
     }
 }
