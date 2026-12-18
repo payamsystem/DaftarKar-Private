@@ -1,13 +1,16 @@
-> **Current delivery snapshot — 2026-12-18 (supersedes older status notes below):**
+> **Current delivery snapshot — 2026-12-18 (effective after PR #80 is merged):**
 >
-> - Current `main` at review time: `c171f1b3b7ebe5a91f8f5526ab77d8fde1100496`.
+> - Main before PR #80: `78c0012e8128369a345b1b637c505af2f2e56ba2`.
 > - GitHub Releases API returned an empty list; no current formal GitHub Release is registered.
-> - Current active workflow files: `android-gradle-audit.yml`, `android-market-release.yml`, `backup-kdf-benchmark.yml`, `dependency-audit.yml`, `sbom.yml`, `shared-validation.yml`, and `web-csp-artifact.yml`.
-> - `android-market-release.yml` is a manual test/market APK+AAB artifact workflow; it requires production signing secrets for market mode and uploads artifacts, but does not create a GitHub Release.
-> - `web-csp-artifact.yml` builds a Web/PWA artifact for CSP inspection; it is not a general release workflow.
-> - No dedicated Windows, Linux, macOS or iOS release workflow is currently present. These workflows must be restored/created before claiming repeatable platform releases from GitHub Actions.
+> - `mvp-platform-release.yml` provides a manual, one-platform-at-a-time Web/Windows/Linux build. It creates a GitHub **draft** release only when `publish_release=true`; otherwise it uploads a 14-day build artifact.
+> - Web ZIP includes `.htaccess`, an inner file manifest and outer SHA-256 metadata.
+> - Windows builds the configured NSIS installer. It is not Authenticode-signed in this workflow; the release remains a draft and must not be publicly distributed as signed software.
+> - Linux builds AppImage and DEB bundles with SHA-256 metadata.
+> - `android-market-release.yml` keeps test and market modes separate. Market mode requires the protected production signing environment, verifies APK/AAB certificate fingerprints, and can optionally create an Android draft release. Store submission is separate.
+> - No macOS or iOS release workflow exists yet; these remain Phase 2.
 > - Current configured versions: package/Tauri Web+desktop `1.0.0`; Android `1.1.2`. Version lines remain independent.
-> - The older release records and workflow descriptions below are historical snapshots from before the clean-start reset. Do not treat them as current releases or active workflows unless re-verified against live GitHub state.
+> - Manual dispatch only: no platform build or release is triggered by an ordinary push/PR. Select exactly one platform each time.
+> - Draft releases are not public until reviewed and manually published. Version tags are checked for prior existence and treated as immutable.
 >
 >---
 

@@ -11,6 +11,11 @@ on:
           - test
           - market
         default: test
+      publish_release:
+        description: Create a GitHub draft release from verified production-signed APK and AAB
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +39,12 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       NDK_VERSION: 27.2.12479018
     steps:
+      - name: Reject release publication for test builds
+        if: inputs.publish_release && inputs.mode != 'market'
+        run: |
+          echo "::error::GitHub draft releases are allowed only for production-signed market builds."
+          exit 1
+
       - name: Reject production signing from untrusted refs
         if: inputs.mode == 'market'
         working-directory: ${{ github.workspace }}
@@ -169,6 +180,14 @@ jobs:
           ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: node scripts/verify-android-release.mjs
 
+      - name: Generate verified Android release metadata
+        if: inputs.mode == 'market'
+        run: |
+          set -euo pipefail
+          version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
+          printf 'platform=android\nversion=%s\nsource_commit=%s\nworkflow_run=%s\nsigning=production-certificate-verified\n' \
+            "$version" "$GITHUB_SHA" "$GITHUB_RUN_ID" > "android-release/$DAFTAR_ANDROID_RUN_ID/RELEASE-METADATA.txt"
+
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -178,6 +197,82 @@ jobs:
             daftar/android-release/**/*.aab
             daftar/android-release/**/*.sha256
             daftar/android-release/**/.verified
+            daftar/android-release/**/RELEASE-METADATA.txt
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
+
+  publish-draft:
+    name: Create draft Android release
+    needs: android
+    if: inputs.publish_release && inputs.mode == 'market'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified Android market artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: daftar-android-market-${{ github.run_number }}
+          path: release-assets
+
+      - name: Verify GitHub CLI
+        run: gh --version
+
+      - name: Verify release assets and create immutable-tag draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find release-assets -type f -name 'Daftar-*-android.apk' -print)
+          if [[ "${#apks[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one production-named APK; found ${#apks[@]}."
+            exit 1
+          fi
+          apk="${apks[0]}"
+          asset_dir="$(dirname "$apk")"
+          version="$(basename "$apk")"
+          version="${version#Daftar-}"
+          version="${version%-android.apk}"
+          aab="$asset_dir/Daftar-${version}-android.aab"
+          apk_checksum="$asset_dir/Daftar-${version}-android.sha256"
+          aab_checksum="$asset_dir/Daftar-${version}-android.aab.sha256"
+          for file in "$aab" "$apk_checksum" "$aab_checksum"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Required verified Android release asset is missing: $file"
+              exit 1
+            fi
+          done
+          expected_apk_hash="$(awk '{print $1}' "$apk_checksum")"
+          expected_aab_hash="$(awk '{print $1}' "$aab_checksum")"
+          actual_apk_hash="$(sha256sum "$apk" | awk '{print $1}')"
+          actual_aab_hash="$(sha256sum "$aab" | awk '{print $1}')"
+          if [[ "$expected_apk_hash" != "$actual_apk_hash" || "$expected_aab_hash" != "$actual_aab_hash" ]]; then
+            echo "::error::Android release checksum verification failed."
+            exit 1
+          fi
+          metadata="$asset_dir/RELEASE-METADATA.txt"
+          if [[ ! -s "$metadata" ]] ||
+             ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata" ||
+             ! grep -Fxq "version=$version" "$metadata" ||
+             ! grep -Fxq "signing=production-certificate-verified" "$metadata"; then
+            echo "::error::Android release metadata is missing or does not match this workflow run."
+            exit 1
+          fi
+          tag="android/v${version}"
+          set +e
+          git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}" > "$RUNNER_TEMP/tag-ref.txt"
+          tag_status=$?
+          set -e
+          if [[ "$tag_status" -eq 0 ]]; then
+            echo "::error::Tag $tag already exists; published version tags are immutable."
+            exit 1
+          elif [[ "$tag_status" -ne 2 ]]; then
+            echo "::error::Could not verify whether tag $tag already exists."
+            exit 1
+          fi
+          gh release create "$tag" "$apk" "$aab" "$apk_checksum" "$aab_checksum" "$asset_dir/RELEASE-METADATA.txt" \
+            --target "$GITHUB_SHA" \
+            --draft \
+            --title "DaftarKar Android v${version}" \
+            --notes "Production-signed APK and AAB. APK signature and AAB signing certificate were verified against protected production signing secrets. Draft only; marketplace submission is a separate step."
