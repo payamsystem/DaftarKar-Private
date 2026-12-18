@@ -76,7 +76,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential curl wget file pkg-config libssl-dev libxdo-dev \
-            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libfuse2 patchelf xdg-utils
 
       - name: Install locked JavaScript dependencies
         run: npm ci
@@ -90,7 +90,7 @@ jobs:
           const requested = process.env.RELEASE_VERSION;
           const packageVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
           const tauriVersion = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8')).version;
-          if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(requested ?? '')) {
+          if (!/^[0-9]+[.][0-9]+[.][0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(requested ?? '')) {
             throw new Error('Release version must be a valid MAJOR.MINOR.PATCH version.');
           }
           if (packageVersion !== requested || tauriVersion !== requested) {
