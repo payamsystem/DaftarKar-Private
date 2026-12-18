@@ -262,11 +262,14 @@ jobs:
             exit 1
           fi
           metadata="$asset_dir/RELEASE-METADATA.txt"
+          fingerprint_file="$asset_dir/ANDROID-SIGNING-CERTIFICATE-SHA256.txt"
+          fingerprint="$(cat "$fingerprint_file")"
           if [[ ! -s "$metadata" ]] ||
              ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata" ||
              ! grep -Fxq "version=$version" "$metadata" ||
              ! grep -Fxq "signing=production-certificate-verified" "$metadata" ||
-             ! grep -Eq '^certificate_sha256=[A-F0-9]{64}
+             [[ ! "$fingerprint" =~ ^[A-F0-9]{64}$ ]] ||
+             ! grep -Fxq "certificate_sha256=$fingerprint" "$metadata"; then
             echo "::error::Android release metadata is missing or does not match this workflow run."
             exit 1
           fi
