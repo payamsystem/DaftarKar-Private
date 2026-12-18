@@ -123,7 +123,7 @@ $router->post('/api/v1/auth/verify-email', static function (): Response {
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        return Response::json(422, ['error' => $error->getMessage() === 'invalid_or_expired_token' ? 'invalid_or_expired_token' : 'service_unavailable']);
+        return Response::json($error->getMessage() === 'rate_limited' ? 429 : ($error->getMessage() === 'invalid_or_expired_token' ? 422 : 503), ['error' => $error->getMessage() === 'invalid_or_expired_token' ? 'invalid_or_expired_token' : ($error->getMessage() === 'rate_limited' ? 'rate_limited' : 'service_unavailable')]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
@@ -180,8 +180,8 @@ $router->post('/api/v1/auth/password/reset', static function (): Response {
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        $status = match ($error->getMessage()) { 'invalid_password' => 422, 'client_ip_unavailable', 'auth_configuration_error' => 503, default => 400 };
-        $code = $status === 503 ? 'service_unavailable' : ($status === 422 ? 'invalid_password' : 'invalid_or_expired_token');
+        $status = match ($error->getMessage()) { 'invalid_password' => 422, 'rate_limited' => 429, 'client_ip_unavailable', 'auth_configuration_error' => 503, default => 400 };
+        $code = $status === 503 ? 'service_unavailable' : ($status === 422 ? 'invalid_password' : ($status === 429 ? 'rate_limited' : 'invalid_or_expired_token'));
         return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
