@@ -139,7 +139,7 @@ final class AuthService
                 'SELECT t.id AS token_id, t.session_id, t.expires_at, t.consumed_at, s.refresh_token_hash, (t.expires_at > UTC_TIMESTAMP(6)) AS token_valid,
                         (s.expires_at > UTC_TIMESTAMP(6)) AS session_valid,
                         s.user_id, s.device_id, s.revoked_at AS session_revoked, s.expires_at AS session_expires,
-                        u.status AS user_status, d.revoked_at AS device_revoked
+                        u.status AS user_status, u.email_verified_at AS email_verified_at, d.revoked_at AS device_revoked
                  FROM auth_refresh_tokens t
                  INNER JOIN auth_sessions s ON s.id = t.session_id
                  INNER JOIN users u ON u.id = s.user_id
@@ -159,7 +159,7 @@ final class AuthService
             }
             if ($row['session_revoked'] !== null || $row['device_revoked'] !== null
                 || !hash_equals((string) $row['refresh_token_hash'], $hash)
-                || $row['user_status'] !== 'active'
+                || $row['user_status'] !== 'active' || $row['email_verified_at'] === null
                 || (int) $row['token_valid'] !== 1
                 || (int) $row['session_valid'] !== 1) {
                 $this->db->rollBack();
