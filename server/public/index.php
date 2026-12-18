@@ -48,13 +48,24 @@ $router->post('/api/v1/auth/register', static function (): Response {
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
+        if ($error->getMessage() === 'registration_unavailable') {
+            try {
+                $email = is_array($input ?? null) ? ($input['email'] ?? null) : null;
+                if (is_string($email)) {
+                    (new AccountSecurityService(Connection::connect()))->resendVerification($email);
+                }
+            } catch (Throwable $deliveryError) {
+                error_log('DaftarKar registration verification handling failed: ' . $deliveryError->getMessage());
+            }
+            return Response::json(202, ['status' => 'if_registration_is_pending_verification_email_sent']);
+        }
         $status = match ($error->getMessage()) {
             'rate_limited' => 429,
             'auth_configuration_error' => 503,
             'invalid_device', 'invalid_registration' => 422,
             default => 409,
         };
-        $code = $status === 503 ? 'service_unavailable' : (in_array($error->getMessage(), ['registration_unavailable'], true) ? 'registration_unavailable' : $error->getMessage());
+        $code = $status === 503 ? 'service_unavailable' : $error->getMessage();
         return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
