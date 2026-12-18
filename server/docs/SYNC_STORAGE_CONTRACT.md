@@ -10,10 +10,10 @@ Status: authenticated PHP Sync push/pull, account sessions, verified-email activ
 - `POST /api/v1/auth/verify-email` and `POST /api/v1/auth/resend-verification`: verify ownership with single-use codes and generic resend responses.
 - `POST /api/v1/auth/password/forgot` and `POST /api/v1/auth/password/reset`: generic recovery request and one-time reset; reset revokes all sessions/access tokens.
 - Login, refresh, logout, device inventory/revocation remain as specified below.
-- `POST /api/v1/auth/register`: creates a user, default owner workspace, initial device, session and opaque tokens.
 - `POST /api/v1/auth/login`: verifies credentials, enrolls/updates the supplied device and creates a session.
 - `POST /api/v1/auth/refresh`: rotates refresh and access tokens; reuse of a consumed refresh token revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session and all its access tokens.
+- `GET /api/v1/auth/devices`: lists the authenticated user's enrolled devices.
 - `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/access tokens attached to it.
 - Registration/login require `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`); optional `app_version` and `device_label` are bounded. Passwords currently require 12–72 bytes. Access tokens expire after 15 minutes; refresh sessions after 30 days. New accounts remain `pending_email` until a 24-hour single-use verification code is redeemed.
 - Both routes require a valid opaque bearer token mapped to an active access-token row, active session, active user and non-revoked device. Every workspace operation independently verifies active membership.
@@ -30,7 +30,7 @@ Status: authenticated PHP Sync push/pull, account sessions, verified-email activ
 7. Apply `006_auth_network_limits_audit.sql`.
 8. Verify table definitions and indexes before deploying application code.
 
-All migrations are additive and do not import, rewrite, or delete local IndexedDB data. No migration has been run on the production cPanel host.
+Schema changes are additive and do not import, rewrite, or delete local IndexedDB data. Migration 005 intentionally updates active legacy accounts without `email_verified_at` to `pending_email`; this is a user-visible backfill and requires a re-verification communication plan. No migration has been run on the production cPanel host.
 
 ## Tables
 
@@ -42,6 +42,8 @@ All migrations are additive and do not import, rewrite, or delete local IndexedD
 - `auth_access_tokens`: SHA-256 token hashes linked to a specific user, device and session; raw bearer values are never stored.
 - `auth_refresh_tokens`: one-way token history supporting single-use rotation and replay detection.
 - `auth_rate_limits`: per-account and per-IP HMAC attempt counters; raw email and raw IP are not copied into this table. Requires `AUTH_RATE_LIMIT_SECRET` (at least 32 bytes) from server environment.
+- `account_action_tokens`: SHA-256 hashes for one-time email-verification and password-reset codes.
+- `auth_audit_events`: append-only application security events with HMAC IP values; no raw IP, email, password or bearer token is stored.
 - `account_action_tokens`: one-time email-verification and password-reset token hashes with expiry/consumption timestamps.
 - `auth_audit_events`: append-only security event records with user reference, event/outcome, HMAC IP and JSON details; no raw IP, email, password or bearer token.
 
