@@ -8,6 +8,17 @@
 - 26 ردیف POM اعلان مجوز ندارند؛ 6 ردیف نیز غیر Maven یا فاقد PURL هستند.
 - موارد سفارشی/مبهم عمداً به شناسه SPDX حدس‌زده‌شده تبدیل نشده‌اند. برای Bouncy Castle و JDOM باید متن دقیق upstream و شرایط مجوز اختصاصی بررسی شود؛ برای JNA باید انتخاب/version دقیق LGPL 2.1 با متن upstream تطبیق داده شود؛ BSD style نیز بدون متن دقیق نباید به BSD-2-Clause یا BSD-3-Clause تبدیل شود.
 - این گزارش فقط metadata موجود در POMهای cache‌شده Gradle را ثبت می‌کند. نبود اعلان POM، نبود مجوز را ثابت نمی‌کند و نتیجه حاضر جایگزین بررسی متن LICENSE upstream، سازگاری حقوقی یا آزمون artifact نهایی نیست.
+
+
+#### تفکیک وابستگی‌های Android بر اساس scope — بازبینی گراف runtime (2026-12-18)
+
+منبع: artifact ممیزی Gradle از اجرای موفق پیشین [Android Gradle audit run 50163459167](https://github.com/payamsystem/DaftarKar-Private/actions/runs/50163459167)، شامل فایل‌های `android-gradle-release-runtime.txt`، `android-gradle-debug-runtime.txt`، `android-gradle-unit-test-runtime.txt`، `android-gradle-instrumented-test-runtime.txt` و `android-gradle-root-build-environment.txt`. این تفکیک بر مبنای گراف Gradle است و باید در اجرای موفق بعدی و با اسکن APK/AAB نهایی دوباره تأیید شود.
+
+- هر 9 مورد دارای نام/URL مجوز upstream ولی نگاشت‌نشده در گزارش قبلی، فقط در `root buildEnvironment` دیده شدند و در چهار runtime/test classpath برنامه دیده نشدند: سه Bouncy Castle 1.79، ‏JDOM 2.0.6، دو JNA 5.6.0، ‏juniversalchardet 1.0.3، ‏kxml2 2.3.0 و ‏stax-ex 1.8.1. این‌ها در وضعیت فعلی وابستگی‌های ابزار ساخت/Gradle هستند، نه وابستگی‌های runtime شناخته‌شده APK. نام مجوز خام و URLهای POM آن‌ها باید در SBOM حفظ شوند؛ از روی نام یا تشابه مجوز، SPDX حدس زده نمی‌شود.
+- از 26 ردیف فاقد اعلان مجوز در POM، 25 مورد فقط در `root buildEnvironment` دیده شدند و در runtime/test classpath برنامه دیده نشدند.
+- تنها مورد فاقد اعلان POM که در `arm64ReleaseRuntimeClasspath` نیز دیده شد، `com.google.guava:listenablefuture:1.0` است. مستندات upstream آن را ماژول مستقل ListenableFuture معرفی می‌کند و مستندات فنی منتشرشده، مجوز آن را Apache-2.0 ثبت کرده‌اند؛ بنابراین برای اعلان محصول، Apache-2.0 و Copyright مربوط به Google/Guava باید حفظ شود. منابع: [POM نسخه 1.0 در Maven Central](https://central.sonatype.com/artifact/com.google.guava/listenablefuture/1.0)، [توضیح رسمی artifact در مستندات Apache Maven](https://maven.apache.org/components/doxia/doxia-modules/doxia-module-markdown/dependencies.html)، [نمونه اعلان مجوز upstream](https://github.com/google/guava/tree/released-all-futures/).
+- نتیجه scope: از 35 ردیف مورد بررسی (9 ردیف نیازمند نگاشت SPDX و 26 ردیف بدون اعلان POM)، در اجرای مبنا فقط یک مورد به runtime انتشار Android می‌رسد؛ 34 مورد دیگر در گراف ابزار ساخت مشاهده شده‌اند. این نتیجه به معنای حذف آن‌ها از SBOM کامل نیست. قبل از بستن گیت انتشار، حضور/عدم حضور با SBOM تولیدشده از configuration انتشار و اسکن محتوای APK/AAB همان نسخه تطبیق داده شود.
+- اجرای پس از ادغام PR #95 با شناسه `50367022191` در تلاش اول هنگام دریافت artifactهای Kotlin از Maven Central با HTTP 429 شکست خورد؛ تلاش دوم برای همان job مجدداً آغاز شده است. این شکست شبکه‌ای است و هنوز خروجی تازه‌ای برای تأیید تکرارپذیری scope تولید نکرده است.
 - خروجی‌های SBOM غنی‌شده، CSV و summary در artifact نگهداری شده‌اند؛ فایل‌های lock و گزارش‌ها نیز برای ممیزی قابل دریافت‌اند. workflow روی تغییرات مرتبط به‌صورت خودکار اجرا می‌شود.
 
 
