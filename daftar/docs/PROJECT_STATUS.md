@@ -1,3 +1,13 @@
+## وضعیت KAN-39 — artifact وب تأیید شد (2026-12-18)
+
+- PR #65 با commit `fff1f95e5368bced2f13da66b4e0c98fb1f39643` در main ادغام شد؛ اصلاح workflow برای واردکردن کنترل‌شده `.htaccess` انجام شد.
+- CI روی PR سبز است: Web CSP Audit Artifact و Shared Validation؛ تست‌های typecheck، lint، unit/integration، architecture/database audit، native config و Browser E2E موفق.
+- artifact واقعی ZIP بررسی شد: 116 فایل؛ `.htaccess` حاضر؛ تمام 115 رکورد `SHA256SUMS` معتبر و بدون missing/mismatch.
+- اجرای مستقل post-merge روی main در این بررسی هنوز مشاهده نشده؛ بنابراین نتیجه را به‌عنوان تأیید artifact تولیدشده از commit PR ثبت می‌کنیم، نه اجرای post-merge.
+- هیچ deploy به psqh.ir/cPanel، تغییر header زنده، یا فعال‌سازی CSP انجام نشده است. KAN-39/TM-04 همچنان باز است تا origin/worker inventory، DevTools و CSP Report-Only در محیط کنترل‌شده تکمیل شوند.
+
+---
+
 ## وضعیت جاری امنیت وب و KAN-39 — 2026-12-18
 
 - PR #60 (mobile WebView navigation guard) و PR #61 (آماده‌سازی CSP وب) در main ادغام شده‌اند؛ PR #61 در commit `3d5eff7cee4a1d26719a0c647d281e9384f12af0` قرار دارد و CI خود PR سبز بود.

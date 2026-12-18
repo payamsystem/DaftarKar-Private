@@ -1,3 +1,15 @@
+## KAN-39 — تأیید artifact واقعی Web/PWA پس از PR #65 (2026-12-18)
+
+- PR #65 با squash در main ادغام شد؛ commit: `fff1f95e5368bced2f13da66b4e0c98fb1f39643`. تغییر workflow فقط پس از allowlist صریح فایل مخفی `dist/.htaccess`، گزینه `include-hidden-files: true` را فعال می‌کند.
+- اجرای PR #65 برای Web CSP Audit Artifact و Shared Validation هر دو با نتیجه success پایان یافتند؛ Shared Validation شامل typecheck، ESLint، unit/integration + coverage، ممیزی معماری/دسترسی DB، اعتبارسنجی native config و Browser E2E بود.
+- artifact ساخته‌شده از commit بررسی‌شده PR #65 (run `50244230544`, artifact `17202952857`) دانلود و بازبینی شد: 116 فایل داخل ZIP، از جمله `.htaccess` و `SHA256SUMS`.
+- تمام 115 ورودی manifest با فایل‌های داخل ZIP تطبیق داده شد؛ 115/115 SHA-256 معتبر، بدون فایل مفقود یا hash نامعتبر.
+- این artifact از build شاخه PR با همان commit تغییر workflow است؛ تأیید محتوای artifact و اصلاح workflow انجام شده، اما اجرای مستقل post-merge روی main هنوز در این checkpoint مشاهده نشده است.
+- `.htaccess` موجود صرفاً rewrite/cache directives دارد و CSP/security headers اضافه نمی‌کند. هیچ deploy یا تغییر cPanel/psqh.ir انجام نشده و CSP نه Report-Only و نه Enforce فعال نشده است.
+- گام بعدی: تکمیل inventory واقعی asset/originها، بررسی مسیرهای network و worker با DevTools، سپس آزمایش CSP Report-Only در محیط کنترل‌شده. اعمال Enforce فقط پس از رفع violationها و آزمون PWA/Service Worker مجاز است؛ TM-04 و KAN-39 باز می‌مانند.
+
+---
+
 ## KAN-39 — ممیزی منبع‌های CSP وب پس از PR #61 (2026-12-18)
 
 - PR #61 با موفقیت squash و در main ادغام شد: commit `3d5eff7cee4a1d26719a0c647d281e9384f12af0`؛ همه checkهای PR از جمله Shared Validation و Browser E2E سبز بودند. اجرای مستقل push پس از ادغام در فهرست workflowها مشاهده نشد.
