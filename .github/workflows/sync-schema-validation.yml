@@ -33,4 +33,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Validate schema and transaction contract
-        run: bash server/tests/sync-schema.sh
+        run: |
+          bash server/tests/sync-schema.sh
+          bash server/tests/sync-api-contract.sh
