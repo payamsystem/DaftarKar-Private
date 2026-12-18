@@ -205,7 +205,8 @@ export async function encryptBackupText(plaintext: string, passphrase: string): 
     );
     ciphertextBytes = new Uint8Array(encrypted);
     const output = JSON.stringify({ ...header, ciphertext: encodeBase64Url(ciphertextBytes) });
-    // The generated envelope is ASCII-only, so character length equals UTF-8 byte length.\n    if (output.length > MAX_ENCRYPTED_BACKUP_BYTES) {
+    // The generated envelope is ASCII-only, so character length equals UTF-8 byte length.
+    if (output.length > MAX_ENCRYPTED_BACKUP_BYTES) {
       throw new UserError('حجم فایل پشتیبان رمزگذاری‌شده بیش از حد مجاز است.');
     }
     return output;
@@ -220,9 +221,6 @@ export async function encryptBackupText(plaintext: string, passphrase: string): 
 /** Decrypts an encrypted container; authentication failures intentionally share one generic message. */
 export async function decryptBackupText(encryptedText: string, passphrase: string): Promise<string> {
   if (encryptedText.length > MAX_ENCRYPTED_BACKUP_BYTES) {
-    throw new UserError('حجم فایل پشتیبان رمزگذاری‌شده بیش از حد مجاز است.');
-  }
-  if (new TextEncoder().encode(encryptedText).byteLength > MAX_ENCRYPTED_BACKUP_BYTES) {
     throw new UserError('حجم فایل پشتیبان رمزگذاری‌شده بیش از حد مجاز است.');
   }
 
