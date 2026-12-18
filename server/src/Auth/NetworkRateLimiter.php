@@ -75,8 +75,13 @@ final class NetworkRateLimiter
 
     public function consume(string $scope, int $maxAttempts): void
     {
-        $this->assertAllowed($scope);
-        $this->recordFailure($scope, $maxAttempts);
+        if ($this->clientIp === null) {
+            return;
+        }
+        $this->withTransaction(function () use ($scope, $maxAttempts): void {
+            $this->assertAllowed($scope);
+            $this->recordFailure($scope, $maxAttempts);
+        });
     }
 
     private function subjectHash(string $scope): string
