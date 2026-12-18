@@ -3,6 +3,16 @@ import { ROUTES, trackErrors } from '../helpers';
 
 test('production Web/PWA has no CSP Report-Only violations across routes and offline reload', async ({ page, context }) => {
   const errors = trackErrors(page);
+  const externalRequests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol === 'http:' || url.protocol === 'https:') {
+      if (url.origin !== 'http://127.0.0.1:4175') externalRequests.push(request.url());
+    }
+  });
+  page.on('console', (message) => {
+    if (/content security policy|violat/i.test(message.text())) errors.push(`CSP console: ${message.text()}`);
+  });
 
   await page.addInitScript(() => {
     const key = '__daftarCspReportOnlyViolations';
@@ -53,5 +63,6 @@ test('production Web/PWA has no CSP Report-Only violations across routes and off
   );
 
   expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
+  expect(externalRequests).toEqual([]);
   expect(errors).toEqual([]);
 });
