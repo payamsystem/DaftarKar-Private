@@ -69,28 +69,44 @@ function validatePassphrase(passphrase: string): Uint8Array {
 }
 
 function encodeBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  const chunkSize = 0x8000;
+  // 0x6000 is divisible by 3, so only the final chunk can contain Base64 padding.
+  const chunkSize = 0x6000;
+  let encoded = '';
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    const binary = String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    encoded += btoa(binary);
   }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return encoded.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 function decodeBase64Url(value: string, maxBytes: number): Uint8Array {
   if (!/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) {
     throw new UserError('ساختار فایل پشتیبان رمزگذاری‌شده معتبر نیست.');
   }
-  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4);
-  let binary: string;
+  const padding = (4 - (value.length % 4)) % 4;
+  const decodedLength = ((value.length + padding) / 4) * 3 - padding;
+  if (decodedLength > maxBytes) throw new UserError('حجم فایل پشتیبان بیش از حد مجاز است.');
+
+  // Decode in bounded chunks; atob(value) would create another ~50 MiB binary string.
+  const bytes = new Uint8Array(decodedLength);
+  const chunkSize = 0x8000; // divisible by 4, so only the last chunk needs padding
+  let written = 0;
   try {
-    binary = atob(padded);
+    for (let offset = 0; offset < value.length; offset += chunkSize) {
+      let chunk = value.slice(offset, offset + chunkSize).replace(/-/g, '+').replace(/_/g, '/');
+      if (offset + chunkSize >= value.length) chunk += '='.repeat(padding);
+      const binary = atob(chunk);
+      for (let i = 0; i < binary.length; i += 1) bytes[written + i] = binary.charCodeAt(i);
+      written += binary.length;
+    }
   } catch {
+    bytes.fill(0);
     throw new UserError('ساختار فایل پشتیبان رمزگذاری‌شده معتبر نیست.');
   }
-  if (binary.length > maxBytes) throw new UserError('حجم فایل پشتیبان بیش از حد مجاز است.');
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  if (written !== decodedLength) {
+    bytes.fill(0);
+    throw new UserError('ساختار فایل پشتیبان رمزگذاری‌شده معتبر نیست.');
+  }
   return bytes;
 }
 
@@ -192,7 +208,7 @@ export async function encryptBackupText(plaintext: string, passphrase: string): 
     );
     ciphertextBytes = new Uint8Array(encrypted);
     const output = JSON.stringify({ ...header, ciphertext: encodeBase64Url(ciphertextBytes) });
-    if (new TextEncoder().encode(output).byteLength > MAX_ENCRYPTED_BACKUP_BYTES) {
+    // The generated envelope is ASCII-only, so character length equals UTF-8 byte length.\n    if (output.length > MAX_ENCRYPTED_BACKUP_BYTES) {
       throw new UserError('حجم فایل پشتیبان رمزگذاری‌شده بیش از حد مجاز است.');
     }
     return output;
