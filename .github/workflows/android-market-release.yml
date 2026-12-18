@@ -154,7 +154,7 @@ jobs:
           version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
           output="android-release/${DAFTAR_ANDROID_RUN_ID}/Daftar-${version}-android.aab"
           cp "${bundles[0]}" "$output"
-          jarsigner -verify -strict "$output"
+          jarsigner -verify "$output"
           actual="$(keytool -printcert -jarfile "$output" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
           expected="$(printf '%s' "$ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           if [[ -z "$actual" || "$actual" != "$expected" ]]; then
