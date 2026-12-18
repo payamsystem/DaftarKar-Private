@@ -164,7 +164,7 @@ async function deriveAesKey(passphrase: string, salt: Uint8Array, usage: KeyUsag
 export function isEncryptedBackupText(text: string): boolean {
   // Our versioned JSON header places the container marker near the beginning.
   // Avoid parsing the entire large ciphertext twice during file selection.
-  return /"container"\s*:\s*"daftar-encrypted-backup"/.test(text.slice(0, 4096));
+  return /^\s*\{\s*"app"\s*:\s*"daftar-business-manager"\s*,\s*"container"\s*:\s*"daftar-encrypted-backup"/.test(text.slice(0, 512));
 }
 
 /** Encrypts the existing validated-backup JSON without changing its inner format/schema version. */
