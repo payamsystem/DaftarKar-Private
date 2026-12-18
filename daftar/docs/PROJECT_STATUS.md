@@ -1,3 +1,16 @@
+## وضعیت تحویل MVP — 2026-12-18
+
+- اولویت محصول به MVP-first تغییر کرد: ابتدا نسخه محلی/offline-first قابل استفاده برای Web/PWA، Windows، Linux و Android؛ macOS/iOS و Backend/Sync در فاز بعد باقی می‌مانند.
+- Jira: KAN-38 و KAN-31 به In Progress منتقل شدند. ماتریس اولیه قابلیت‌ها در PR #77 ثبت شده است.
+- PR #75 ادغام شد: مستندسازی ارزیابی آینده TinyFish و سیاست کاهش سربار CI؛ این PR هیچ runtime یا workflowای را تغییر نداد.
+- PR #76 در حال CI است: محافظت از mutation رکوردهای missing/recycled در Growth، Ideas، AI Tools، Notes و Marketing، همراه با تست‌های regression هدفمند.
+- پشتیبان رمزگذاری‌شده در main پیاده‌سازی و به صفحه Backup متصل است؛ تست‌های round-trip، wrong-passphrase، tamper و اعتبارسنجی envelope وجود دارند. KDF profile تا benchmark دستگاه واقعی provisional است.
+- آخرین اجرای push روی main پیش از ادغام PR #75 موفق بود؛ PR #75 docs-only با Classify success و Shared Validation به‌صورت مورد انتظار skipped ادغام شد.
+- در فهرست GitHub Releases فعلی، Release رسمی ثبت نشده است. هنوز artifact یا نسخه پایدار جدیدی از این checkpoint منتشر نشده.
+- گام بعد: سبزشدن و ادغام PR #76، ادغام ماتریس محصول PR #77، سپس اجرای پذیرش حداقلی مسیرهای MVP و آماده‌سازی اولین Release رسمی. هیچ build چندپلتفرمی غیرضروری در این مرحله درخواست نشده است.
+
+---
+
 ## ابزارهای آینده و بهینه‌سازی زمان بازخورد (2026-12-18)
 
 - TinyFish ثبت شد تا در فاز بعدی برای اتوماسیون مرورگر و بررسی read-only پنل cPanel/هاست `psqh.ir` و پنل‌های فاقد API ارزیابی شود. فعلاً متصل/فعال نشده و عضو CI یا وابستگی runtime نیست.
