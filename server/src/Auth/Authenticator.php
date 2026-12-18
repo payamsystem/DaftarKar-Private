@@ -43,6 +43,6 @@ final class Authenticator
             return null;
         }
 
-        return new Principal((string) $row['user_id'], (string) $row['device_id'], (string) $row['session_id']);
+        return new Principal((string) $row['user_id'], (string) $row['device_id'], (string) $row['session_id'], $tokenHash);
     }
 }
