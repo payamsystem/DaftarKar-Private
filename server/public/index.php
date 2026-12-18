@@ -44,7 +44,6 @@ $router->post('/api/v1/auth/register', static function (): Response {
             'rate_limited' => 429,
             'auth_configuration_error' => 503,
             'invalid_device', 'invalid_registration' => 422,
-            'auth_configuration_error' => 503,
             default => 409,
         };
         $code = $status === 503 ? 'service_unavailable' : (in_array($error->getMessage(), ['registration_unavailable'], true) ? 'registration_unavailable' : $error->getMessage());
