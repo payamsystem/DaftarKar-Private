@@ -40,7 +40,7 @@ final class AuthService
         $this->db->beginTransaction();
         try {
             $this->assertRateAllowed('register', $email);
-            $this->networkLimiter->assertAllowed('register_ip');
+            $this->networkLimiter->consume('register_ip', 20);
             $userId = self::uuid();
             $workspaceId = self::uuid();
             $deviceId = self::uuid();
@@ -75,7 +75,6 @@ final class AuthService
                 $this->db->beginTransaction();
                 try {
                     $this->recordRateFailure('register', $email);
-                    $this->networkLimiter->recordFailure('register_ip', 20);
                     $this->audit->record(null, 'auth.register', 'rejected', ['reason' => 'duplicate_email']);
                     $this->db->commit();
                 } catch (Throwable $rateError) {
