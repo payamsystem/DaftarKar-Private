@@ -9,8 +9,8 @@
 1. KAN-31: ماتریس قابلیت‌های محصول در PR #78 ادغام شد؛ تکمیل پذیرش هدفمند MVP ادامه دارد.
 2. سلامت داده: PR #76 با commit `1e48fc95911f9d6e1f109c16ab176cdd447574e3` ادغام شد؛ guardهای missing/recycled و تست‌های regression هدفمند روی main هستند.
 3. بهینه‌سازی CI: PR #79 با commit `78c0012e8128369a345b1b637c505af2f2e56ba2` ادغام شد؛ آپلود Codecov حذف شد اما `npm run test:coverage` حفظ است. CodeQL حفظ می‌شود؛ SonarCloud در workflowهای فعال فعلی مشاهده نشد.
-4. KAN-15: workflow دستی انتشار انتخابی Web/Windows/Linux و گزینه ساخت draft release برای Android؛ PR #80 در حال بررسی است. هر اجرا فقط یک پلتفرم را می‌سازد و روی push اجرا نمی‌شود.
-5. پس از تحویل MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
+4. KAN-15: PR #80 ادغام شد و workflow دستی انتشار انتخابی Web/Windows/Linux در GitHub Actions فعال است؛ Android نیز گزینه draft release دارد. گام بعد اجرای دستی Web artifact-only و بازبینی بسته است؛ سپس Linux، Windows و Android market package به‌صورت انتخابی.
+5. پس از اولین Release پایدار MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
 
 ### سیاست تست در فاز تحویل
 - تست جامع و تکراری چندپلتفرمی برای هر تغییر کوچک انجام نشود؛ workflowها باید متناسب با مسیر تغییر اجرا شوند.
