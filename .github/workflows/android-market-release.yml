@@ -207,6 +207,9 @@ jobs:
           name: daftar-android-market-${{ github.run_number }}
           path: release-assets
 
+      - name: Verify GitHub CLI
+        run: gh --version
+
       - name: Verify release assets and create immutable-tag draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -231,11 +234,14 @@ jobs:
               exit 1
             fi
           done
-          (
-            cd "$asset_dir"
-            sha256sum -c "$(basename "$apk_checksum")"
-            sha256sum -c "$(basename "$aab_checksum")"
-          )
+          expected_apk_hash="$(awk '{print $1}' "$apk_checksum")"
+          expected_aab_hash="$(awk '{print $1}' "$aab_checksum")"
+          actual_apk_hash="$(sha256sum "$apk" | awk '{print $1}')"
+          actual_aab_hash="$(sha256sum "$aab" | awk '{print $1}')"
+          if [[ "$expected_apk_hash" != "$actual_apk_hash" || "$expected_aab_hash" != "$actual_aab_hash" ]]; then
+            echo "::error::Android release checksum verification failed."
+            exit 1
+          fi
           printf 'platform=android\nversion=%s\nsource_commit=%s\nworkflow_run=%s\nsigning=production-certificate-verified\n' \
             "$version" "$GITHUB_SHA" "$GITHUB_RUN_ID" > "$asset_dir/RELEASE-METADATA.txt"
           tag="android/v${version}"
