@@ -1,3 +1,19 @@
+> **Current delivery snapshot — 2026-12-18 (effective after PR #80 is merged):**
+>
+> - Main before PR #80: `78c0012e8128369a345b1b637c505af2f2e56ba2`.
+> - GitHub Releases API returned an empty list; no current formal GitHub Release is registered.
+> - `mvp-platform-release.yml` provides a manual, one-platform-at-a-time Web/Windows/Linux build. It creates a GitHub **draft** release only when `publish_release=true`; otherwise it uploads a 14-day build artifact.
+> - Web ZIP includes `.htaccess`, an inner file manifest and outer SHA-256 metadata.
+> - Windows builds the configured NSIS installer. It is not Authenticode-signed in this workflow; the release remains a draft and must not be publicly distributed as signed software.
+> - Linux builds AppImage and DEB bundles with SHA-256 metadata.
+> - `android-market-release.yml` keeps test and market modes separate. Market mode requires the protected production signing environment, verifies APK/AAB certificate fingerprints, and can optionally create an Android draft release. Store submission is separate.
+> - No macOS or iOS release workflow exists yet; these remain Phase 2.
+> - Current configured versions: package/Tauri Web+desktop `1.0.0`; Android `1.1.2`. Version lines remain independent.
+> - Manual dispatch only: no platform build or release is triggered by an ordinary push/PR. Select exactly one platform each time.
+> - Draft releases are not public until reviewed and manually published. Version tags are checked for prior existence and treated as immutable.
+>
+>---
+
 > **Current delivery snapshot — 2026-12-18 (supersedes older status notes below):**
 >
 > - Current `main` at review time: `c171f1b3b7ebe5a91f8f5526ab77d8fde1100496`.
