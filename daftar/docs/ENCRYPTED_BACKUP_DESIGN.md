@@ -78,6 +78,17 @@
 - گذرواژه با NFC به UTF-8 تبدیل شود؛ trim نشود. پیشنهاد UX: حداقل 12 نویسه Unicode، سقف 1024 بایت UTF-8، و توصیه عبارت عبور چندکلمه‌ای. مقدار نهایی باید در هر دو مسیر export/import دقیقاً یکسان پردازش شود.
 - گذرواژه، salt-derived key یا CryptoKey در localStorage، IndexedDB، backup_history، log یا telemetry ذخیره نشود. پاک‌سازی bufferها با fill(0) فقط best-effort است و نباید ادعای پاک‌سازی قطعی حافظه JavaScript شود.
 
+### 3.2.1 نتیجه benchmark اولیه CI (2026-12-18)
+
+- اجرای benchmark: run 50295263140؛ artifact 17225801319؛ package دقیق @noble/hashes 2.5.0، Node v22.23.5، Linux x64، پردازنده AMD EPYC 7763 با 4 CPU منطقی.
+- سه نمونه برای هر پروفایل اجرا شد:
+  - OWASP baseline: 19,456 KiB / t=2 / p=1 — median برابر 133.6 ms (نمونه‌ها: 184.4، 133.6، 123.5 ms).
+  - پروفایل کم‌حافظه: 12,288 KiB / t=3 / p=1 — median برابر 120.5 ms (نمونه‌ها: 120.5، 132.8، 118.3 ms).
+  - پروفایل حافظه بالاتر: 47,104 KiB / t=1 / p=1 — median برابر 175.8 ms (نمونه‌ها: 175.8، 172.4، 182.0 ms).
+- peak RSS کل process برابر 149,172 KiB بود؛ این مقدار حافظه کل Node process است، نه مصرف اختصاصی KDF.
+- این benchmark فقط روی runner x64 انجام شده و هیچ dependency یا lockfile به پروژه اضافه نکرده؛ package در محیط CI به‌صورت موقت و نسخه دقیق دریافت شد. هیچ داده Backup خوانده یا رمزگذاری نشد.
+- نتیجه فعلی: پروفایل 19 MiB/t=2/p=1 برای ادامه prototype مناسب است، اما هنوز پارامتر نهایی نیست. این اعداد قابل تعمیم به Android/iOS یا WebView دستگاه‌های ضعیف نیستند؛ پیش از تثبیت باید روی کم‌توان‌ترین دستگاه‌های هدف زمان، peak memory و وجود crypto.subtle اندازه‌گیری شود.
+
 ### 3.3 رمزگذاری و صحت‌سنجی
 
 - الگوریتم: AES-256-GCM از Web Crypto API؛ کلید 32 بایتی مشتق‌شده از Argon2id.
