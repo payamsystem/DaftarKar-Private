@@ -1,0 +1,36 @@
+name: Sync Schema Contract Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/migrations/**"
+      - "server/docs/SYNC_STORAGE_CONTRACT.md"
+      - "server/tests/sync-schema.sh"
+      - ".github/workflows/sync-schema-validation.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/migrations/**"
+      - "server/docs/SYNC_STORAGE_CONTRACT.md"
+      - "server/tests/sync-schema.sh"
+      - ".github/workflows/sync-schema-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-schema-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-schema-contract:
+    name: Validate Sync ledger schema invariants
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate schema and transaction contract
+        run: bash server/tests/sync-schema.sh
