@@ -9,8 +9,8 @@
 1. KAN-31: ماتریس قابلیت‌های محصول در PR #78 ادغام شد؛ تکمیل پذیرش هدفمند MVP ادامه دارد.
 2. سلامت داده: PR #76 با commit `1e48fc95911f9d6e1f109c16ab176cdd447574e3` ادغام شد؛ guardهای missing/recycled و تست‌های regression هدفمند روی main هستند.
 3. بهینه‌سازی CI: PR #79 با commit `78c0012e8128369a345b1b637c505af2f2e56ba2` ادغام شد؛ آپلود Codecov حذف شد اما `npm run test:coverage` حفظ است. CodeQL حفظ می‌شود؛ SonarCloud در workflowهای فعال فعلی مشاهده نشد.
-4. KAN-15: workflow دستی انتشار انتخابی Web/Windows/Linux و گزینه ساخت draft release برای Android؛ PR #80 در حال بررسی است. هر اجرا فقط یک پلتفرم را می‌سازد و روی push اجرا نمی‌شود.
-5. پس از تحویل MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
+4. KAN-15: PR #80 ادغام شد و workflow دستی انتشار انتخابی Web/Windows/Linux در GitHub Actions فعال است؛ Android نیز گزینه draft release دارد. گام بعد اجرای دستی Web artifact-only و بازبینی بسته است؛ سپس Linux، Windows و Android market package به‌صورت انتخابی.
+5. پس از اولین Release پایدار MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
 
 ### سیاست تست در فاز تحویل
 - تست جامع و تکراری چندپلتفرمی برای هر تغییر کوچک انجام نشود؛ workflowها باید متناسب با مسیر تغییر اجرا شوند.
@@ -39,7 +39,7 @@
 - تست‌های مرتبط با تغییر باید اجرا شوند؛ تست‌های غیرمرتبط/پلتفرم‌های بدون تغییر نباید صرفاً به‌خاطر هر commit دوباره build شوند. اجرای کامل چندپلتفرمی فقط برای تغییرات مشترک پرریسک یا پیش از Release برنامه‌ریزی شود.
 - کنترل‌های اصلی که نباید بدون جایگزین حذف شوند: typecheck/lint متناسب با تغییر، unit/integration مربوط، آزمون‌های امنیتی و dependency، و Browser E2E برای تغییرات مسیرهای کاربری/PWA.
 - ابتدا workflowهای موازی یا تکراری، تحلیل‌های غیرمسدودکننده و uploadهای اختیاری را شناسایی و زمان‌سنجی می‌کنیم؛ سپس با path filters، concurrency/cancellation و جداسازی required از informational اجراها را بهینه می‌کنیم.
-- هیچ تست، workflow، پلاگین یا integration در این ثبت غیرفعال نشده است. تصمیم حذف/غیرفعال‌سازی باید پس از inventory و بررسی اثر بر branch protection، پوشش امنیتی و release gates گرفته شود.
+- در زمان ثبت اولیه TinyFish هیچ تست، workflow یا integration غیرفعال نشده بود. بعداً در PR #79 فقط آپلود Codecov حذف شد و تست پوشش کد حفظ شد. هر حذف دیگر باید پس از بررسی اثر بر branch protection، پوشش امنیتی و release gates انجام شود.
 
 ---
 
