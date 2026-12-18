@@ -14,11 +14,18 @@
 - helperهای لینک و مرز خروج Android schemeهای پشتیبانی‌نشده را رد می‌کنند و تست رگرسیون دارند.
 - **شکاف باقی‌مانده:** CSP در `tauri.conf.json` برای WebView تعریف شده، اما `daftar/public/.htaccess` برای Web/PWA هیچ CSP یا header امنیتی اعمال نمی‌کند. سیاست واقعی میزبان cPanel نیز از سورس قابل اثبات نیست؛ باید قبل از بستن TM-04 در محیط زنده بررسی و سپس header سازگار با خروجی production اضافه شود.
 
+### Web/PWA — ممیزی منبع‌های CSP پس از PR #61
+- PR #61 در commit `3d5eff7cee4a1d26719a0c647d281e9384f12af0` ادغام شد و اسکریپت synchronous تم را از HTML inline به `/theme-init.js` هم‌مبدأ منتقل کرد.
+- ثبت Service Worker با `vite-plugin-pwa`/Workbox و `virtual:pwa-register` در build تولیدی وب انجام می‌شود؛ Workbox فایل‌های build را cache و navigation را به `/index.html` fallback می‌کند.
+- فونت Vazirmatn از dependency محلی بسته‌بندی می‌شود. در source review، inline styleهای React در نمودارها و مؤلفه‌های رابط مشاهده شد؛ بنابراین سیاست سخت‌گیرانه style باید با این الگوها سازگار شود، نه اینکه بدون آزمون enforce شود.
+- لینک‌های خارجی WhatsApp/Instagram مقصدهای navigation کاربرند و به‌تنهایی مجوز `connect-src` خارجی را توجیه نمی‌کنند. فهرست نهایی originها باید از artifact و DevTools Network استخراج شود.
+- `public/.htaccess` هنوز CSP یا security header تعریف نمی‌کند؛ هدرهای واقعی cPanel تأیید نشده‌اند. تا تکمیل بررسی artifact، آزمون Report-Only و regression آفلاین، CSP روی وب enforce نشود.
+
 ### Native / Tauri و Android
 - فرمان سفارشی Rust تنها `save_file` است؛ از دیالوگ ذخیره‌سازی سیستم‌عامل استفاده می‌کند و مسیر فایل را مستقیماً از صفحه دریافت نمی‌کند. capability دسکتاپ فقط `core:default` و capability اندروید علاوه بر آن مجوزهای اعلان و خروج برنامه را دارد؛ مجوز گسترده فایل‌سیستم در capability مشاهده نشد.
 - Android release manifest بررسی‌شده فاقد `INTERNET` است، `allowBackup=false` دارد و فقط `POST_NOTIFICATIONS` را به‌عنوان مجوز عادی نگه می‌دارد؛ این نتیجه باید برای هر artifact نهایی دوباره تأیید شود.
 - پل `DaftarAndroid` با `addJavascriptInterface` دو متد محدود دارد: تغییر تم و بازکردن مقصدهای `tel:`، `mailto:` و `http(s):`. چون این پل در WebView به JavaScript صفحه ارائه می‌شود، مرز navigation باید فقط originهای واقعی برنامه را بپذیرد.
-- **یافته و اصلاح در شاخه ممیزی:** تابع `stays_in_app` پیش‌تر هر URL با schemeهای `blob:` و `data:` و هر URL با scheme برابر `tauri:` را مجاز می‌کرد. این دامنه از نیاز برنامه گسترده‌تر بود. اصلاح، پذیرش را به `http(s)://tauri.localhost`، `tauri://localhost` و `about:blank` محدود می‌کند و برای `data:`، `blob:` و `tauri://evil.example` تست منفی می‌افزاید. تا سبزشدن CI و ادغام PR، این اصلاح روی main اعمال‌شده محسوب نمی‌شود.
+- **یافته و اصلاح PR #60 (ادغام‌شده):** تابع `stays_in_app` اکنون پذیرش را به `http(s)://tauri.localhost`، `tauri://localhost` و دقیقاً `about:blank` محدود می‌کند و برای `data:`، `blob:` و `tauri://evil.example` تست منفی دارد. PR #60 در commit `8d9e4df` با CI سبز ادغام شد.
 - آزمون نفوذ مستقل، بررسی کامل entitlementهای iOS و آزمون روی دستگاه واقعی iOS انجام نشده است.
 
 ### رمزگذاری داده محلی و Backup

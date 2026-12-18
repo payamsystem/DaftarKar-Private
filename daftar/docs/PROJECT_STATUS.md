@@ -1,3 +1,13 @@
+## وضعیت جاری امنیت وب و KAN-39 — 2026-12-18
+
+- PR #60 (mobile WebView navigation guard) و PR #61 (آماده‌سازی CSP وب) در main ادغام شده‌اند؛ PR #61 در commit `3d5eff7cee4a1d26719a0c647d281e9384f12af0` قرار دارد و CI خود PR سبز بود.
+- ممیزی source وب: تم bootstrap هم‌مبدأ خارجی شده؛ Service Worker از vite-plugin-pwa/Workbox تولید می‌شود؛ فونت Vazirmatn محلی است؛ inline styleهای React در چند مؤلفه وجود دارند و باید پیش از CSP سخت‌گیرانه تعیین تکلیف شوند.
+- CSP هنوز در `.htaccess` اعمال نشده؛ هدرهای زنده cPanel و منابع واقعی build production هنوز تأیید نشده‌اند. هیچ deploy یا تغییر هاست در این مرحله انجام نشده است.
+- گام بعد: بررسی artifact واقعی Web/PWA و Network origins، سپس CSP Report-Only و regression test آفلاین/مسیرها؛ پس از شواهد کافی، enforce.
+- encrypted Backup با حفظ import فایل‌های قدیمی، ارزیابی نفوذ مستقل، iOS و Backend/IDOR همچنان باز هستند. DB encryption تا طراحی recovery/key management اجرا نمی‌شود.
+
+---
+
 ## ممیزی امنیتی KAN-39 — وضعیت 2026-12-18
 
 - CI پس از PR #59 روی main سبز شد: Shared Validation run #361 و CodeQL push run #274؛ تحلیل‌های JavaScript/TypeScript، Rust و Actions موفق‌اند.
