@@ -23,7 +23,8 @@
     "android:build": "tauri android build --apk",
     "android:collect": "node scripts/collect-android-release.mjs",
     "test:android": "playwright test -c android-e2e/playwright.android.config.ts",
-    "audit:database": "node scripts/audit-database-access.mjs"
+    "audit:database": "node scripts/audit-database-access.mjs",
+    "test:csp": "playwright test -c playwright.csp.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.3.0",
