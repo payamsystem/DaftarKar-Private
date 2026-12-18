@@ -9,10 +9,10 @@
 - PR #104 با merge commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد. API پایلوت Sync دارای push/pull احراز هویت‌شده، idempotency، optimistic revision، conflict snapshot و pagination است. MariaDB integration موفق شد.
 - PR #105 با merge commit `bceb1a18d81045d77722c569c7a4b8b9a2c590dd` ادغام شد: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن‌های opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration `004_auth_refresh_rotation.sql`؛ PHP و MariaDB integration و Shared Validation همگی سبز هستند.
 - امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET` (حداقل ۳۲ بایت).
-- PR پیاده‌سازی تأیید ایمیل/بازیابی در شاخه `backend/email-verification-password-recovery-2026-12` در حال CI است: حساب جدید تا تأیید ایمیل `pending_email` می‌ماند؛ کد تأیید ۲۴ ساعت و کد بازیابی ۳۰ دقیقه اعتبار و مصرف تک‌باره دارند؛ فقط SHA-256 hash ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ cooldown صدور کد ۶۰ ثانیه است.
+- PR #106 با merge commit `6f9638fccaaf77acbaf65e2f88ca83c19c8f63dc` ادغام شد: تأیید ایمیل و بازیابی گذرواژه اضافه شده‌اند؛ آزمون‌های PHP و MariaDB روی PR سبز شدند. حساب جدید تا تأیید ایمیل `pending_email` می‌ماند؛ کد تأیید ۲۴ ساعت و کد بازیابی ۳۰ دقیقه اعتبار و مصرف تک‌باره دارند؛ فقط SHA-256 hash ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ cooldown صدور کد ۶۰ ثانیه است.
 - migration 005 کاربران active قدیمی بدون `email_verified_at` را pending می‌کند؛ هیچ migration تولیدی اجرا نشده و پیش از استقرار باید اثر re-verification کاربران موجود و اطلاع‌رسانی بررسی شود.
 - ارسال ایمیل فعلاً از PHP `mail()` و MTA هاست انجام می‌شود؛ sender DNS، تحویل واقعی و bounce handling هنوز تأیید نشده است.
-- گیت‌های باز Auth پس از این PR: محدودسازی IP/network، audit events و monitoring. این پیاده‌سازی هنوز production-ready نیست.
+- گیت‌های باز Auth پس از PR #106: محدودسازی IP/network، audit events و monitoring. این پیاده‌سازی هنوز production-ready نیست.
 - گیت‌های باز Sync: client Outbox/apply transaction، conflict UX، آزمون دو دستگاه، staging، backup/restore drill و پایش. هیچ migration روی cPanel یا deployment انجام نشده است.
 - Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
 - SBOM/provenance/90-day retention در workflowها اضافه شده؛ ممیزی licenseهای مبهم Android و تکمیل notices باز است.
@@ -21,8 +21,7 @@
 - هیچ Build پلتفرمی یا Release جدید برای PR #104/#105 لازم نبوده و ساخته نشده است.
 
 ### Next milestones
-1. تکمیل CI و ادغام PR تأیید ایمیل/بازیابی فقط پس از موفقیت همه آزمون‌ها.
-2. پیاده‌سازی IP/network rate limits، audit events و monitoring.
+1. تأیید اجرای post-merge روی main برای PR #106؛ سپس تکمیل IP/network rate limits، audit events و monitoring.
 3. اتصال Outbox/apply transaction و تست Sync واقعی دو دستگاه برای Notes.
 4. به‌روزرسانی Jira KAN-23/KAN-31 و اسناد پذیرش.
 5. بستن گیت‌های Privacy، Android licensing/fingerprint، CSP زنده و فروشگاه‌ها.
