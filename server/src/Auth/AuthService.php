@@ -98,14 +98,14 @@ final class AuthService
         try {
             $this->assertRateAllowed('login', $email);
             $query = $this->db->prepare(
-                "SELECT id, email, password_hash, status FROM users WHERE email = :email LIMIT 1 FOR UPDATE"
+                "SELECT id, email, password_hash, status, email_verified_at FROM users WHERE email = :email LIMIT 1 FOR UPDATE"
             );
             $query->execute(['email' => $email]);
             $user = $query->fetch();
             $dummyHash = '$2y$12$4Umg0rCJwMswRw/l.SwHvuQV01coP0eWmGzd61QH2RvAOMANUBGC.';
             $hash = is_array($user) ? (string) $user['password_hash'] : $dummyHash;
             $valid = password_verify($password, $hash);
-            if (!is_array($user) || !$valid || $user['status'] !== 'active') {
+            if (!is_array($user) || !$valid || $user['status'] !== 'active' || $user['email_verified_at'] === null) {
                 $this->recordRateFailure('login', $email);
                 $this->db->commit();
                 throw new RuntimeException('invalid_credentials');
