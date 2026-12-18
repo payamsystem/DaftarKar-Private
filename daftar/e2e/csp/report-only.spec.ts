@@ -53,6 +53,19 @@ test('production Web/PWA has no CSP violations across routes and offline reload'
   await expect(page.locator('main h1').first()).toBeVisible();
   await context.setOffline(false);
 
+  // Exercise Argon2id + Web Crypto AES-GCM under both Report-Only and enforced CSP.
+  await page.goto('/settings#backup');
+  await page.getByRole('tab', { name: 'پشتیبان‌گیری' }).click();
+  const passphrase = 'عبارت عبور امن و منحصربه‌فرد برای تست';
+  await page.getByRole('button', { name: 'تهیه پشتیبان رمزگذاری‌شده' }).click();
+  await page.getByLabel('گذرواژه پشتیبان (حداقل ۱۲ نویسه)').fill(passphrase);
+  await page.getByLabel('تکرار گذرواژه').fill(passphrase);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'رمزگذاری و دانلود' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/-encrypted\.json$/);
+
   const violations = await page.evaluate(() =>
     JSON.parse(sessionStorage.getItem('__daftarCspReportOnlyViolations') ?? '[]') as Array<{
       directive: string;
