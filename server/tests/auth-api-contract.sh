@@ -4,14 +4,14 @@ set -euo pipefail
 test -s server/src/Auth/AuthService.php
 test -s server/migrations/004_auth_refresh_rotation.sql
 
-grep -q 'password_hash($password, PASSWORD_DEFAULT)' server/src/Auth/AuthService.php
-grep -q 'password_verify($password, $hash)' server/src/Auth/AuthService.php
+grep -Fq 'password_hash($password, PASSWORD_DEFAULT)' server/src/Auth/AuthService.php
+grep -Fq 'password_verify($password, $hash)' server/src/Auth/AuthService.php
 grep -q 'password_needs_rehash' server/src/Auth/AuthService.php
 grep -q 'random_bytes(32)' server/src/Auth/AuthService.php
-grep -q 'hash(\x27sha256\x27' server/src/Auth/AuthService.php
+grep -Fq "hash('sha256'" server/src/Auth/AuthService.php
 grep -q 'refresh_token_reuse_detected' server/src/Auth/AuthService.php
 grep -q 'rateSubjectHash' server/src/Auth/AuthService.php
- grep -q 'AUTH_RATE_LIMIT_SECRET' server/src/Auth/AuthService.php
+grep -q 'AUTH_RATE_LIMIT_SECRET' server/src/Auth/AuthService.php
 grep -q 'auth_refresh_tokens' server/src/Auth/AuthService.php
 grep -q 'revokeDevice' server/src/Auth/AuthService.php
 grep -q 'auth_refresh_tokens' server/migrations/004_auth_refresh_rotation.sql
