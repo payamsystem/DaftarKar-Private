@@ -322,8 +322,8 @@ final class AuthService
     {
         $hash = hash('sha256', $email);
         $update = $this->db->prepare(
-            'UPDATE auth_rate_limits SET attempts = attempts + 1,
-             blocked_until = IF(attempts + 1 >= ' . self::RATE_MAX_ATTEMPTS . ', DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE), blocked_until),
+            'UPDATE auth_rate_limits SET blocked_until = IF(attempts >= ' . (self::RATE_MAX_ATTEMPTS - 1) . ', DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::RATE_WINDOW_MINUTES . ' MINUTE), blocked_until),
+             attempts = attempts + 1,
              updated_at = UTC_TIMESTAMP(6) WHERE scope = :scope AND subject_hash = :hash'
         );
         $update->execute(['scope' => $scope, 'hash' => $hash]);
