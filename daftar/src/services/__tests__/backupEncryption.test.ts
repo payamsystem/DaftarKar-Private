@@ -1,5 +1,5 @@
-import { webcrypto } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
 import {
   decryptBackupText,
   encryptBackupText,
@@ -15,14 +15,6 @@ const plaintext = JSON.stringify({
   mode: 'real',
   counts: { customers: 1 },
   tables: { customers: [{ id: 'customer-1', fullName: 'مشتری آزمایشی' }] },
-});
-
-beforeEach(() => {
-  vi.stubGlobal('crypto', webcrypto as unknown as Crypto);
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('encrypted backup container', () => {
