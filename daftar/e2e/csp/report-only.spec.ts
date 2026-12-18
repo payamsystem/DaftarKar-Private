@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openApp, ROUTES, trackErrors } from '../helpers';
+import { ROUTES, trackErrors } from '../helpers';
 
 test('production Web/PWA has no CSP Report-Only violations across routes and offline reload', async ({ page, context }) => {
   const errors = trackErrors(page);
@@ -21,7 +21,10 @@ test('production Web/PWA has no CSP Report-Only violations across routes and off
     });
   });
 
-  await openApp(page, 'demo');
+  const response = await page.goto('/dashboard');
+  expect(response?.headers()['content-security-policy-report-only']).toContain("script-src 'self'");
+  await page.evaluate(() => localStorage.setItem('daftar.mode', 'demo'));
+  await page.goto('/dashboard');
   await expect(page.locator('main h1').first()).toBeVisible();
 
   for (const route of ROUTES) {
