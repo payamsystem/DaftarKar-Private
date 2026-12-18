@@ -35,7 +35,7 @@ final class SyncService
 
         if ($workspaceId === null || $operationId === null || $entityId === null
             || !is_string($entityType) || !in_array($entityType, self::ENTITY_TYPES, true)
-            || $schemaVersion !== 1 || !is_int($baseRevision)
+            || $schemaVersion !== 1 || !is_int($baseRevision) || $baseRevision < 0
             || !is_array($payload) || !is_bool($deleted)) {
             throw new RuntimeException('invalid_command');
         }
