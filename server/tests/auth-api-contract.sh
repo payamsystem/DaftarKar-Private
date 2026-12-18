@@ -10,7 +10,8 @@ grep -q 'password_needs_rehash' server/src/Auth/AuthService.php
 grep -q 'random_bytes(32)' server/src/Auth/AuthService.php
 grep -q 'hash(\x27sha256\x27' server/src/Auth/AuthService.php
 grep -q 'refresh_token_reuse_detected' server/src/Auth/AuthService.php
-grep -q 'auth_rate_limits' server/src/Auth/AuthService.php
+grep -q 'rateSubjectHash' server/src/Auth/AuthService.php
+ grep -q 'AUTH_RATE_LIMIT_SECRET' server/src/Auth/AuthService.php
 grep -q 'auth_refresh_tokens' server/src/Auth/AuthService.php
 grep -q 'revokeDevice' server/src/Auth/AuthService.php
 grep -q 'auth_refresh_tokens' server/migrations/004_auth_refresh_rotation.sql
