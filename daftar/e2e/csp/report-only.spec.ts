@@ -32,7 +32,8 @@ test('production Web/PWA has no CSP Report-Only violations across routes and off
   });
 
   const response = await page.goto('/dashboard');
-  expect(response?.headers()['content-security-policy-report-only']).toContain("script-src 'self'");
+  const headerName = process.env.CSP_ENFORCE === '1' ? 'content-security-policy' : 'content-security-policy-report-only';
+  expect(response?.headers()[headerName]).toContain("script-src 'self'");
   await page.evaluate(() => localStorage.setItem('daftar.mode', 'demo'));
   await page.goto('/dashboard');
   await expect(page.locator('main h1').first()).toBeVisible();
