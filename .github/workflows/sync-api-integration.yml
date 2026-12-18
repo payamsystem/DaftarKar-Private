@@ -44,6 +44,7 @@ jobs:
       DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=daftarkar_test;charset=utf8mb4
       DB_USER: daftarkar
       DB_PASSWORD: test-password
+      AUTH_RATE_LIMIT_SECRET: ci-only-auth-rate-limit-secret-32-bytes-minimum
     steps:
       - name: Checkout
         uses: actions/checkout@v4
