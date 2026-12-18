@@ -17,7 +17,7 @@ grep -q 'revokeDevice' server/src/Auth/AuthService.php
 grep -q 'auth_refresh_tokens' server/migrations/004_auth_refresh_rotation.sql
 grep -q 'auth_rate_limits' server/migrations/004_auth_refresh_rotation.sql
 
-for route in '/api/v1/auth/register' '/api/v1/auth/login' '/api/v1/auth/refresh' '/api/v1/auth/logout' '/api/v1/auth/devices/revoke'; do
+for route in '/api/v1/auth/register' '/api/v1/auth/login' '/api/v1/auth/refresh' '/api/v1/auth/logout' '/api/v1/auth/devices' '/api/v1/auth/devices/revoke'; do
   grep -Fq "$route" server/public/index.php
 done
 
