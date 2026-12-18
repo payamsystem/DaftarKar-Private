@@ -41,7 +41,7 @@ final class AuthService
             $now = 'UTC_TIMESTAMP(6)';
             $user = $this->db->prepare(
                 "INSERT INTO users (id, email, password_hash, status, created_at, updated_at)
-                 VALUES (:id, :email, :password_hash, 'active', {$now}, {$now})"
+                 VALUES (:id, :email, :password_hash, 'pending_email', {$now}, {$now})"
             );
             $user->execute([
                 'id' => $userId,
@@ -60,9 +60,8 @@ final class AuthService
             $membership->execute(['id' => self::uuid(), 'workspace' => $workspaceId, 'user' => $userId]);
             $deviceId = $this->enrollDevice($userId, $device);
             $this->clearRateLimit('register', $email);
-            $tokens = $this->createSession($userId, $deviceId);
             $this->db->commit();
-            return ['user' => ['id' => $userId, 'email' => $email], 'workspace' => ['id' => $workspaceId, 'name' => 'دفترکار']] + $tokens;
+            return ['user' => ['id' => $userId, 'email' => $email], 'workspace' => ['id' => $workspaceId, 'name' => 'دفترکار'], 'verification_required' => true];
         } catch (PDOException $error) {
             $this->rollback();
             if ((string) $error->getCode() === '23000') {
