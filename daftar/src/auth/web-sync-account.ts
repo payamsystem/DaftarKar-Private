@@ -5,6 +5,7 @@ import { SyncAccountClient, getOrCreateDeviceKey } from './sync-client';
  * No guessed production origin is embedded in the application.
  */
 export function getSyncApiBaseUrl(): string | null {
+  if (import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI !== 'true') return null;
   const configured = import.meta.env.VITE_SYNC_API_BASE_URL?.trim();
   if (!configured) return null;
   try {
