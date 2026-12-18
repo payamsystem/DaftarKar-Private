@@ -1,7 +1,7 @@
 /** Account tokens are memory-only; never persist refresh tokens in browser storage. */
 export interface SyncAccount { id: string; email: string }
 export interface SyncWorkspace { id: string; name: string }
-export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; accessToken: string; refreshToken: string; expiresIn: number }
+export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string; expiresIn: number }
 export interface SyncDeviceInfo {
   deviceKey: string;
   platform: 'web' | 'windows' | 'linux' | 'macos' | 'ios' | 'android';
@@ -12,7 +12,7 @@ export class SyncApiError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); this.name = 'SyncApiError'; }
 }
 type TokenResponse = { access_token: string; refresh_token: string; expires_in: number };
-type LoginResponse = TokenResponse & { user: SyncAccount; workspace: SyncWorkspace };
+type LoginResponse = TokenResponse & { user: SyncAccount; workspace: SyncWorkspace; device_id: string };
 function isRecord(value: unknown): value is Record<string, unknown> { return !!value && typeof value === 'object' && !Array.isArray(value); }
 function tokens(value: unknown): TokenResponse {
   if (!isRecord(value) || typeof value.access_token !== 'string' || typeof value.refresh_token !== 'string' || typeof value.expires_in !== 'number') throw new TypeError('Invalid authentication response.');
@@ -71,14 +71,16 @@ export class SyncAccountClient {
       app_version: this.device.appVersion, device_label: this.device.label ?? 'DaftarKar',
     });
     const t = tokens(result);
-    if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string') throw new TypeError('Invalid account response.');
-    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
+    if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid account response.');
+    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
     return this.#session;
   }
   async refresh(): Promise<void> {
     if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
-    const t = tokens(await this.request<TokenResponse>('/api/v1/auth/refresh', { refresh_token: this.#session.refreshToken }));
-    this.#session = { ...this.#session, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
+    const result = await this.request<LoginResponse>('/api/v1/auth/refresh', { refresh_token: this.#session.refreshToken });
+    const t = tokens(result);
+    if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid refreshed account response.');
+    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
   }
   async authorized<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
     if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
