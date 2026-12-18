@@ -54,7 +54,7 @@ jobs:
             done
             shopt -u nullglob
             if [[ "$platform" == "android" && ! -f "dist/android/SHA256SUMS.txt" ]]; then
-              mapfile -t android_packages < <(find dist/android -maxdepth 1 -type f \\( -name '*.apk' -o -name '*.aab' \\) -print | sort)
+              mapfile -t android_packages < <(find dist/android -maxdepth 1 -type f \( -name '*.apk' -o -name '*.aab' \) -print | sort)
               if [[ "${#android_packages[@]}" -ne 2 ]]; then
                 echo "::error::Expected exactly one Android APK and one AAB before generating the checksum manifest."
                 exit 1
