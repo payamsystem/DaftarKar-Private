@@ -1,0 +1,52 @@
+name: Backup KDF Benchmark
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'daftar/scripts/benchmark-argon2id.mjs'
+      - '.github/workflows/backup-kdf-benchmark.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'daftar/scripts/benchmark-argon2id.mjs'
+      - '.github/workflows/backup-kdf-benchmark.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Benchmark Argon2id profiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Fetch pinned Noble Hashes package
+        working-directory: daftar
+        run: |
+          npm pack @noble/hashes@2.5.0 --pack-destination "$RUNNER_TEMP"
+          archive="$(find "$RUNNER_TEMP" -maxdepth 1 -name 'noble-hashes-2.5.0.tgz' -print -quit)"
+          test -n "$archive"
+          mkdir -p node_modules/@noble/hashes
+          tar -xzf "$archive" -C node_modules/@noble/hashes --strip-components=1
+
+      - name: Benchmark KDF profiles
+        working-directory: daftar
+        env:
+          BENCHMARK_OUTPUT: ${{ runner.temp }}/argon2id-benchmark.json
+        run: node --expose-gc scripts/benchmark-argon2id.mjs
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftar-argon2id-benchmark
+          path: ${{ runner.temp }}/argon2id-benchmark.json
+          retention-days: 7
