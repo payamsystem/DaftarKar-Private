@@ -719,3 +719,12 @@
 - workflow اندروید به بسته پایدار platforms;android-37 تغییر داده شد و ساخت هم‌زمان APK و AAB برای حالت market اضافه شد. AAB پس از ساخت با jarsigner بررسی و fingerprint گواهی آن با secret پیکربندی‌شده مقایسه می‌شود؛ checksum نیز تولید می‌شود.
 - این تغییر هنوز در شاخه PR است؛ تا CI و اجرای واقعی workflow سبز نشوند، رفع مشکل یا آماده‌بودن AAB را قطعی اعلام نکنید. هیچ فایل keystore یا secret تغییر داده نشده است.
 - این اصلاح به‌تنهایی تکمیل ممیزی مجوزهای ثالث، تأیید حقوقی، آزمون دستگاه، انتشار در Bazaar/Myket/Google Play یا آماده‌سازی macOS/iOS نیست.
+
+
+## KAN-39 — تولید artifact مستقل Web/PWA برای ممیزی CSP (2026-12-18)
+
+- چون Shared Validation فعلی فقط typecheck، lint، آزمون‌ها و Browser E2E را اجرا می‌کند و artifact تولیدی Web/PWA را نگه نمی‌دارد، workflow مستقل `.github/workflows/web-csp-artifact.yml` اضافه شد.
+- این workflow فقط با تغییر فایل‌های مرتبط Web/PWA اجرا می‌شود؛ `npm ci` و `npm run build` را اجرا می‌کند، وجود `index.html`، bootstrap تم، manifest و Service Worker را بررسی می‌کند و فهرست فایل‌ها و SHA-256 آن‌ها را در artifact ثبت می‌کند.
+- Artifact با نام مبتنی بر SHA و مهلت نگهداری ۷ روز upload می‌شود؛ هیچ Windows/Linux/Android/macOS/iOS build، امضا، Release یا deploy اجرا نمی‌شود.
+- تغییر در شاخه `security/kan39-web-csp-artifact-build-2026-12` آماده PR است؛ تا CI موفق و artifact واقعی دریافت و بررسی نشود، این مرحله تکمیل‌شده محسوب نمی‌شود.
+- پس از بررسی artifact، باید originها و رفتارهای script/style/font/image/worker را ثبت و Report-Only را در محیط کنترل‌شده آزمایش کنیم. CSP هنوز enforce نمی‌شود و headerهای زنده `psqh.ir`/cPanel همچنان نیازمند بررسی جداگانه‌اند.
