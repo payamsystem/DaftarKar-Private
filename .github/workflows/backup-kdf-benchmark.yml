@@ -17,8 +17,12 @@ permissions:
 
 jobs:
   benchmark:
-    name: Benchmark Argon2id profiles
-    runs-on: ubuntu-latest
+    name: Benchmark Argon2id profiles (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -47,6 +51,6 @@ jobs:
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:
-          name: daftar-argon2id-benchmark
+          name: daftar-argon2id-benchmark-${{ matrix.runner }}
           path: ${{ runner.temp }}/argon2id-benchmark.json
           retention-days: 7
