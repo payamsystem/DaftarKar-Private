@@ -25,6 +25,9 @@ on:
       - 'daftar/package.json'
       - 'daftar/package-lock.json'
       - 'daftar/tsconfig*.json'
+      - 'daftar/e2e/csp/**'
+      - 'daftar/scripts/csp-report-only-server.mjs'
+      - 'daftar/playwright.csp.config.ts'
       - '.github/workflows/web-csp-artifact.yml'
 
 permissions:
@@ -38,7 +41,7 @@ jobs:
   build-web-artifact:
     name: Build production Web/PWA artifact for CSP audit
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: daftar
