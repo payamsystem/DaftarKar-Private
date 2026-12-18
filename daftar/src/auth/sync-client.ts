@@ -25,14 +25,14 @@ export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem
   const created = crypto.randomUUID(); storage.setItem(key, created); return created;
 }
 export class SyncAccountClient {
-  private session: SyncSession | null = null;
+  #session: SyncSession | null = null;
   constructor(readonly apiBaseUrl: string, private readonly device: SyncDeviceInfo, private readonly fetcher: typeof fetch = fetch) {
     const url = new URL(apiBaseUrl);
     if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') throw new TypeError('Sync API must use HTTPS.');
     if (!device.deviceKey.trim() || !device.appVersion.trim()) throw new TypeError('Device identity is incomplete.');
   }
-  get currentSession(): Readonly<SyncSession> | null { return this.session; }
-  get accessToken(): string | null { return this.session?.accessToken ?? null; }
+  get currentSession(): Readonly<SyncSession> | null { return this.#session; }
+  get accessToken(): string | null { return this.#session?.accessToken ?? null; }
   apiUrl(path: string): URL { return new URL(path, this.apiBaseUrl); }
   async fetchWithToken(input: RequestInfo | URL, init: RequestInit, token: string): Promise<Response> {
     const headers = new Headers(init.headers); headers.set('Authorization', 'Bearer ' + token);
@@ -54,26 +54,26 @@ export class SyncAccountClient {
     });
     const t = tokens(result);
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string') throw new TypeError('Invalid account response.');
-    this.session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
-    return this.session;
+    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
+    return this.#session;
   }
   async refresh(): Promise<void> {
-    if (!this.session) throw new SyncApiError(401, 'sign_in_required');
-    const t = tokens(await this.request<TokenResponse>('/api/v1/auth/refresh', { refresh_token: this.session.refreshToken }));
-    this.session = { ...this.session, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
+    if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+    const t = tokens(await this.request<TokenResponse>('/api/v1/auth/refresh', { refresh_token: this.#session.refreshToken }));
+    this.#session = { ...this.#session, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
   }
   async authorized<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
-    if (!this.session) throw new SyncApiError(401, 'sign_in_required');
-    try { return await operation(this.session.accessToken); }
+    if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+    try { return await operation(this.#session.accessToken); }
     catch (error) {
       if (!(error instanceof SyncApiError) || error.status !== 401) throw error;
-      await this.refresh(); if (!this.session) throw new SyncApiError(401, 'sign_in_required');
-      return operation(this.session.accessToken);
+      await this.refresh(); if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+      return operation(this.#session.accessToken);
     }
   }
   async logout(): Promise<void> {
-    const current = this.session; if (!current) return;
-    try { await this.request('/api/v1/auth/logout', {}, current.accessToken); } finally { this.session = null; }
+    const current = this.#session; if (!current) return;
+    try { await this.request('/api/v1/auth/logout', {}, current.accessToken); } finally { this.#session = null; }
   }
-  clearLocalSession(): void { this.session = null; }
+  clearLocalSession(): void { this.#session = null; }
 }
