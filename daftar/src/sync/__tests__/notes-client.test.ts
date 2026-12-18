@@ -3,6 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { freshDb } from '@/test/helpers';
 import { SyncAccountClient } from '@/auth/sync-client';
+
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}
+const session = { user: { id: 'user-1', email: 'user@example.test' }, workspace: { id: 'workspace-1', name: 'دفترکار' }, access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 };
 import { disableNotesSync, enableNotesSync, syncNotesOnce } from '../notes-client';
 
 let database: DaftarDB;
@@ -31,5 +36,66 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_state.get('workspace-1'))?.syncEnabled).toBe(false);
     expect(await database.notes.get('note-local')).toBeDefined();
     expect(await database.sync_outbox.count()).toBe(0);
+  });
+
+  it('uses the newly accepted server revision for later queued edits', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'note-seq', title: 'نسخه دوم', content: 'آخرین متن', categoryId: null, tags: [],
+      customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z', deletedAt: null, serverRevision: 0,
+    });
+    const base = {
+      workspaceId: 'workspace-1', entityType: 'note', entityId: 'note-seq', baseRevisions: { note: 0 },
+      dependencies: [], status: 'pending' as const, attempts: 0, nextAttemptAt: null, lastErrorCode: null,
+    };
+    await database.sync_outbox.bulkAdd([
+      { ...base, id: 'op-create', command: 'note.create', payload: { note: { id: 'note-seq', title: 'نسخه اول', content: 'متن اول', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null } }, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' },
+      { ...base, id: 'op-update', command: 'note.update', payload: { note: { id: 'note-seq', title: 'نسخه دوم', content: 'آخرین متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z', deletedAt: null } }, createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z' },
+    ]);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({ status: 'accepted', revision: 1 }))
+      .mockResolvedValueOnce(jsonResponse({ status: 'accepted', revision: 2 }))
+      .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 0, has_more: false }));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await syncNotesOnce(database, account, 'workspace-1');
+    const pushes = fetcher.mock.calls.filter(([url]) => String(url).includes('/api/v1/sync/push'));
+    expect(pushes.map(([, init]) => JSON.parse(String(init?.body)).base_revision)).toEqual([0, 1]);
+    expect((await database.notes.get('note-seq'))?.serverRevision).toBe(2);
+    expect(await database.sync_outbox.count()).toBe(0);
+  });
+
+  it('does not overwrite a local note when its pending operation conflicts during Pull', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'note-conflict', title: 'نسخه محلی', content: 'ویرایش محلی', categoryId: null, tags: [],
+      customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z', deletedAt: null, serverRevision: 1,
+    });
+    await database.sync_outbox.add({
+      id: 'op-conflict', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'note-conflict',
+      payload: { note: { id: 'note-conflict', title: 'نسخه محلی', content: 'ویرایش محلی', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z', deletedAt: null } },
+      baseRevisions: { note: 1 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null,
+      createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z',
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({ status: 'conflict', conflict_id: 'conflict-1', server_revision: 2 }))
+      .mockResolvedValueOnce(jsonResponse({ changes: [{
+        sequence: 3, operation_id: 'remote-op', change: { entity_type: 'note', entity_id: 'note-conflict', revision: 2, deleted: false,
+          payload: { id: 'note-conflict', title: 'نسخه سرور', content: 'متن سرور', category_id: null, tags: [], customer_id: null, project_id: null, idea_id: null, pinned: false, created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-04T00:00:00.000Z', deleted_at: null } },
+      }], next_cursor: 3, has_more: false }));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await syncNotesOnce(database, account, 'workspace-1');
+    expect((await database.notes.get('note-conflict'))?.title).toBe('نسخه محلی');
+    expect((await database.sync_outbox.get('op-conflict'))?.status).toBe('blocked');
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('3');
   });
 });
