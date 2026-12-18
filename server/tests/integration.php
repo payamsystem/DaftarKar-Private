@@ -121,6 +121,20 @@ expect(count($pageOne['changes']) === 1 && $pageOne['next_cursor'] === 1 && $pag
 $pageTwo = $service->pull($principal, $workspaceId, $pageOne['next_cursor'], 50);
 expect(count($pageTwo['changes']) === 1 && $pageTwo['next_cursor'] === 2, 'pull continues from committed cursor');
 
+$unsharedWorkspace = uuid();
+$db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, \'Unshared\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$unsharedWorkspace, $userId]);
+$forbidden = $create;
+$forbidden['workspace_id'] = $unsharedWorkspace;
+$forbidden['operation_id'] = uuid();
+try {
+    $service->push($principal, $forbidden);
+    throw new RuntimeException('FAIL: non-member cannot push to workspace');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_forbidden', 'workspace membership is enforced');
+}
+
 $db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE token_hash = ?')->execute([$accessHash]);
 try {
     $service->push($principal, $create);
