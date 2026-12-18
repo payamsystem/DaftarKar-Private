@@ -32,11 +32,11 @@
 
 ### ترتیب اولویت نزدیک
 1. تکمیل پذیرش MVP و تمایز artifactهای Release از build قبلاً نصب‌شده.
-2. بازبینی PR #37 (cookie 0.18.2 → 0.18.4 و گروه syn)؛ تا مشاهده CI و review نهایی merge نشود.
-3. بستن گیت‌های privacy، dependency/license/SBOM و اثبات fingerprint Android.
-4. آماده‌سازی و ارسال دستی Bazaar/Myket؛ ساخت بسته جدید فقط در صورت نیاز واقعی.
-5. تکمیل CSP زنده روی psqh.ir و Windows signing.
-6. سپس Apple، Backend/Workspace، Sync و Module Registry.
+2. تعیین‌تکلیف PR #37 (cookie 0.18.2 → 0.18.4 و syn): اجرای سبز Dependabot روی main مشاهده شده، اما برای SHA خود PR هیچ Check Run ثبت نشده؛ تا اعتبارسنجی مستقیم ادغام نشود.
+3. تکمیل PR #95 برای نگهداری ۹۰روزه و provenance در SBOM npm/Rust و Android Gradle؛ اجرای CI آن در حال انجام است.
+4. بستن گیت‌های privacy، ممیزی upstream مجوزهای مبهم/Android Gradle و اثبات fingerprint Android.
+5. آماده‌سازی و ارسال دستی Bazaar/Myket؛ ساخت بسته جدید فقط در صورت نیاز واقعی.
+6. تکمیل CSP زنده روی psqh.ir و Windows signing؛ سپس Apple، Backend/Workspace، Sync و Module Registry.
 
 ### قواعد ثابت
 - ترتیب Sync: Notes؛ سپس Ideas/AI Tools؛ بعد Projects/Tasks و CRM؛ سپس Reminders/Growth/Advertising؛ Finance/Obligations در آخر.
