@@ -6,7 +6,7 @@ use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\Principal;
 use DaftarKar\Sync\SyncService;
 
-require_once __DIR__ . '/../src/Auth/Principal.php';
+require_once __DIR__ . '/../src/Auth/Principal.php';\nrequire_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
@@ -36,7 +36,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -145,3 +145,84 @@ try {
 }
 
 echo "PASS: MariaDB Sync API integration (idempotency, revisions, conflict, pull cursor, token revocation)\n";
+
+
+$auth = new AuthService($db);
+$authEmail = 'Auth-' . bin2hex(random_bytes(5)) . '@example.test';
+$authDeviceKey = uuid();
+$registration = $auth->register([
+    'email' => $authEmail,
+    'password' => 'correct horse battery',
+    'device_key' => $authDeviceKey,
+    'platform' => 'web',
+    'app_version' => 'test',
+    'device_label' => 'Integration browser',
+]);
+expect(isset($registration['access_token'], $registration['refresh_token'], $registration['workspace']['id']), 'registration creates user, owner workspace, device and tokens');
+expect(strlen($registration['access_token']) === 64 && strlen($registration['refresh_token']) === 64, 'opaque tokens are high-entropy hex values');
+$registeredHash = hash('sha256', $registration['access_token']);
+$stored = $db->prepare('SELECT COUNT(*) FROM auth_access_tokens WHERE token_hash = ?');
+$stored->execute([$registeredHash]);
+expect((int) $stored->fetchColumn() === 1, 'only access-token hash is persisted');
+$rawLookup = $db->prepare('SELECT COUNT(*) FROM auth_access_tokens WHERE token_hash = ?');
+$rawLookup->execute([$registration['access_token']]);
+expect((int) $rawLookup->fetchColumn() === 0, 'raw access token is never persisted');
+
+$login = $auth->login([
+    'email' => strtoupper($authEmail),
+    'password' => 'correct horse battery',
+    'device_key' => $authDeviceKey,
+    'platform' => 'web',
+    'app_version' => 'test',
+]);
+expect(isset($login['access_token'], $login['refresh_token']), 'login normalizes email and creates a device session');
+$loginPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $login['access_token']);
+expect($loginPrincipal instanceof Principal, 'login access token authenticates');
+$rotated = $auth->refresh($login['refresh_token']);
+expect(isset($rotated['access_token'], $rotated['refresh_token']), 'refresh rotates both access and refresh tokens');
+expect((new Authenticator($db))->authenticate('Bearer ' . $login['access_token']) === null, 'refresh revokes previous access token');
+expect((new Authenticator($db))->authenticate('Bearer ' . $rotated['access_token']) instanceof Principal, 'rotated access token authenticates');
+
+try {
+    $auth->refresh($login['refresh_token']);
+    throw new RuntimeException('FAIL: consumed refresh token reuse must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'refresh_token_reuse_detected', 'refresh-token replay is detected');
+}
+expect((new Authenticator($db))->authenticate('Bearer ' . $rotated['access_token']) === null, 'refresh-token replay revokes the whole session');
+
+$deviceRegistration = $auth->register([
+    'email' => 'device-' . bin2hex(random_bytes(5)) . '@example.test',
+    'password' => 'another correct horse',
+    'device_key' => uuid(),
+    'platform' => 'android',
+]);
+$devicePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $deviceRegistration['access_token']);
+expect($devicePrincipal instanceof Principal, 'second registered device authenticates');
+$auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
+expect((new Authenticator($db))->authenticate('Bearer ' . $deviceRegistration['access_token']) === null, 'device revocation invalidates its access token');
+
+$limitedEmail = 'limited-' . bin2hex(random_bytes(5)) . '@example.test';
+$limitedDevice = uuid();
+$auth->register([
+    'email' => $limitedEmail,
+    'password' => 'valid test password',
+    'device_key' => $limitedDevice,
+    'platform' => 'linux',
+]);
+for ($attempt = 0; $attempt < 5; $attempt++) {
+    try {
+        $auth->login(['email' => $limitedEmail, 'password' => 'wrong password', 'device_key' => $limitedDevice, 'platform' => 'linux']);
+        throw new RuntimeException('FAIL: invalid password must be rejected');
+    } catch (RuntimeException $error) {
+        expect($error->getMessage() === 'invalid_credentials', 'invalid credentials use a generic failure');
+    }
+}
+try {
+    $auth->login(['email' => $limitedEmail, 'password' => 'valid test password', 'device_key' => $limitedDevice, 'platform' => 'linux']);
+    throw new RuntimeException('FAIL: login throttle must block after repeated failures');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'rate_limited', 'repeated login attempts are rate limited');
+}
+
+echo "PASS: MariaDB authentication integration (registration, login, refresh rotation/replay, device revocation, throttling)\\n";
