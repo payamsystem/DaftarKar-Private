@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-use DaftarKar\Auth\AccountSecurityService;\nuse DaftarKar\Auth\AuditLogger;\nuse DaftarKar\Auth\NetworkRateLimiter;
+use DaftarKar\Auth\AccountSecurityService;
+use DaftarKar\Auth\AuditLogger;
+use DaftarKar\Auth\NetworkRateLimiter;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\Principal;
@@ -11,7 +13,9 @@ use DaftarKar\Sync\SyncService;
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AccountMailer.php';
-require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';\nrequire_once __DIR__ . '/../src/Auth/NetworkRateLimiter.php';\nrequire_once __DIR__ . '/../src/Auth/AuditLogger.php';
+require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
+require_once __DIR__ . '/../src/Auth/NetworkRateLimiter.php';
+require_once __DIR__ . '/../src/Auth/AuditLogger.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
@@ -149,7 +153,8 @@ try {
     expect($error->getMessage() === 'unauthorized', 'revoked token is rechecked inside transaction');
 }
 
-echo "PASS: MariaDB Sync API integration (idempotency, revisions, conflict, pull cursor, token revocation)\n";
+echo "PASS: MariaDB Sync API integration (idempotency, revisions, conflict, pull cursor, token revocation)
+";
 
 
 $auth = new AuthService($db, '203.0.113.10');
@@ -314,4 +319,38 @@ $newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct hors
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
 $security->requestPasswordReset('not-an-account@example.test');
 expect(count($mailMessages) >= 4, 'unknown account recovery request does not fail or disclose account state');
-\n$security->resendVerification($authEmail);\n$networkIp = '198.51.100.77';\n$networkAuth = new AuthService($db, $networkIp);\ntry {\n    $networkAuth->login(['email' => 'unknown-network@example.test', 'password' => 'wrong password', 'device_key' => uuid(), 'platform' => 'web']);\n    throw new RuntimeException('FAIL: unknown account login must fail');\n} catch (RuntimeException $error) {\n    expect($error->getMessage() === 'invalid_credentials', 'network login failure is generic');\n}\n$networkHash = hash_hmac('sha256', 'login_ip:' . $networkIp, getenv('AUTH_RATE_LIMIT_SECRET'));\n$networkQuery = $db->prepare("SELECT attempts FROM auth_rate_limits WHERE scope = 'login_ip' AND subject_hash = ?");\n$networkQuery->execute([$networkHash]);\nexpect((int) $networkQuery->fetchColumn() === 1, 'network failures are counted under an HMAC IP key');\n$db->prepare("UPDATE auth_rate_limits SET attempts = 19, blocked_until = DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 15 MINUTE) WHERE scope = 'login_ip' AND subject_hash = ?")->execute([$networkHash]);\ntry {\n    $networkAuth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);\n    throw new RuntimeException('FAIL: blocked network must be throttled');\n} catch (RuntimeException $error) {\n    expect($error->getMessage() === 'rate_limited', 'network-level rate limit blocks before credential processing');\n}\n$auditQuery = $db->prepare('SELECT event_type, outcome, ip_hash FROM auth_audit_events WHERE user_id = ?');\n$auditQuery->execute([$registration['user']['id']]);\n$auditRows = $auditQuery->fetchAll();\n$auditEvents = array_column($auditRows, 'event_type');\nexpect(in_array('auth.register', $auditEvents, true), 'registration security event is audited');\nexpect(in_array('auth.email_verified', $auditEvents, true), 'email verification security event is audited');\nexpect(in_array('auth.login', $auditEvents, true), 'login security event is audited');\nexpect(in_array('auth.password_reset', $auditEvents, true), 'password reset security event is audited');\n$expectedAuditIpHash = hash_hmac('sha256', 'audit-ip:203.0.113.10', getenv('AUTH_RATE_LIMIT_SECRET'));\nexpect(count(array_filter($auditRows, static fn (array $row): bool => $row['ip_hash'] === $expectedAuditIpHash)) > 0, 'audit stores only a keyed IP hash');\necho "PASS: MariaDB network rate limiting and append-only security audit integration\\n";\necho "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)\n";
+
+$security->resendVerification($authEmail);
+$networkIp = '198.51.100.77';
+$networkAuth = new AuthService($db, $networkIp);
+try {
+    $networkAuth->login(['email' => 'unknown-network@example.test', 'password' => 'wrong password', 'device_key' => uuid(), 'platform' => 'web']);
+    throw new RuntimeException('FAIL: unknown account login must fail');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_credentials', 'network login failure is generic');
+}
+$networkHash = hash_hmac('sha256', 'login_ip:' . $networkIp, getenv('AUTH_RATE_LIMIT_SECRET'));
+$networkQuery = $db->prepare("SELECT attempts FROM auth_rate_limits WHERE scope = 'login_ip' AND subject_hash = ?");
+$networkQuery->execute([$networkHash]);
+expect((int) $networkQuery->fetchColumn() === 1, 'network failures are counted under an HMAC IP key');
+$db->prepare("UPDATE auth_rate_limits SET attempts = 19, blocked_until = DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 15 MINUTE) WHERE scope = 'login_ip' AND subject_hash = ?")->execute([$networkHash]);
+try {
+    $networkAuth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+    throw new RuntimeException('FAIL: blocked network must be throttled');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'rate_limited', 'network-level rate limit blocks before credential processing');
+}
+$auditQuery = $db->prepare('SELECT event_type, outcome, ip_hash FROM auth_audit_events WHERE user_id = ?');
+$auditQuery->execute([$registration['user']['id']]);
+$auditRows = $auditQuery->fetchAll();
+$auditEvents = array_column($auditRows, 'event_type');
+expect(in_array('auth.register', $auditEvents, true), 'registration security event is audited');
+expect(in_array('auth.email_verified', $auditEvents, true), 'email verification security event is audited');
+expect(in_array('auth.login', $auditEvents, true), 'login security event is audited');
+expect(in_array('auth.password_reset', $auditEvents, true), 'password reset security event is audited');
+$expectedAuditIpHash = hash_hmac('sha256', 'audit-ip:203.0.113.10', getenv('AUTH_RATE_LIMIT_SECRET'));
+expect(count(array_filter($auditRows, static fn (array $row): bool => $row['ip_hash'] === $expectedAuditIpHash)) > 0, 'audit stores only a keyed IP hash');
+echo "PASS: MariaDB network rate limiting and append-only security audit integration\
+";
+echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)
+";
