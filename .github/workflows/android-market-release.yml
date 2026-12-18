@@ -69,8 +69,8 @@ jobs:
 
       - name: Install Android SDK components
         run: |
-          # Android 17 API 37 is currently published on the Canary channel as android-37.0.
-          sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
+          # Android 17 / API 37 is stable; do not opt into the Canary channel.
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           echo "${ANDROID_HOME}/build-tools/37.0.0" >> "$GITHUB_PATH"
@@ -126,7 +126,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
-        run: npm run android:build
+        run: npm run tauri -- android build --apk --aab
 
       - name: Collect Debug test APK and checksum
         if: inputs.mode == 'test'
@@ -140,6 +140,29 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_PASSWORD }}
         run: npm run android:collect
 
+      - name: Collect and verify production AAB and checksum
+        if: inputs.mode == 'market'
+        env:
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          mapfile -t bundles < <(find src-tauri/gen/android/app/build/outputs/bundle -type f -name '*.aab' -path '*/release/*' -print)
+          if [[ "${#bundles[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one signed release AAB; found ${#bundles[@]}."
+            exit 1
+          fi
+          version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
+          output="android-release/${DAFTAR_ANDROID_RUN_ID}/Daftar-${version}-android.aab"
+          cp "${bundles[0]}" "$output"
+          jarsigner -verify -strict "$output"
+          actual="$(keytool -printcert -jarfile "$output" | awk -F': ' '/SHA256:/{gsub(":","",$2); print toupper($2); exit}')"
+          expected="$(printf '%s' "$ANDROID_SIGNING_CERT_SHA256" | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if [[ -z "$actual" || "$actual" != "$expected" ]]; then
+            echo "::error::AAB signing certificate fingerprint mismatch."
+            exit 1
+          fi
+          sha256sum "$output" > "${output}.sha256"
+
       - name: Verify APK package, version and signature
         env:
           DAFTAR_ANDROID_MODE: ${{ inputs.mode }}
@@ -152,6 +175,7 @@ jobs:
           name: daftar-android-${{ inputs.mode }}-${{ github.run_number }}
           path: |
             daftar/android-release/**/*.apk
+            daftar/android-release/**/*.aab
             daftar/android-release/**/*.sha256
             daftar/android-release/**/.verified
           if-no-files-found: error
