@@ -697,3 +697,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - workflow اندروید به بسته پایدار platforms;android-37 تغییر داده شد و ساخت هم‌زمان APK و AAB برای حالت market اضافه شد. AAB پس از ساخت با jarsigner بررسی و fingerprint گواهی آن با secret پیکربندی‌شده مقایسه می‌شود؛ checksum نیز تولید می‌شود.
 - این تغییر هنوز در شاخه PR است؛ تا CI و اجرای واقعی workflow سبز نشوند، رفع مشکل یا آماده‌بودن AAB را قطعی اعلام نکنید. هیچ فایل keystore یا secret تغییر داده نشده است.
 - این اصلاح به‌تنهایی تکمیل ممیزی مجوزهای ثالث، تأیید حقوقی، آزمون دستگاه، انتشار در Bazaar/Myket/Google Play یا آماده‌سازی macOS/iOS نیست.
+
+
+## KAN-39 — Web/PWA CSP artifact checkpoint (2026-12-18)
+
+- بررسی Shared Validation نشان داد این workflow artifact تولیدی وب را upload نمی‌کند؛ بنابراین source review به‌تنهایی برای inventory دقیق assetها و worker کافی نیست.
+- workflow مستقل `.github/workflows/web-csp-artifact.yml` در شاخه `security/kan39-web-csp-artifact-build-2026-12` ایجاد شد. دامنه آن فقط build وب است و با تغییر source/public/Vite/package/TypeScript config اجرا می‌شود.
+- خروجی مورد انتظار: `daftar/dist` شامل index، theme bootstrap، manifest، Service Worker، Workbox و SHA256SUMS؛ artifact به‌مدت ۷ روز نگهداری می‌شود.
+- وضعیت فعلی: PR و CI هنوز ایجاد/تأیید نشده‌اند؛ artifact تولید نشده و هیچ deploy یا تغییر cPanel انجام نشده است. CSP وب همچنان Report-Only/Enforce نشده است.
+- پس از ادغام و دریافت artifact، asset/origin inventory و بررسی DevTools/Report-Only انجام می‌شود؛ تا آن زمان TM-04 باز می‌ماند.
