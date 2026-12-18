@@ -170,6 +170,31 @@ $rawLookup = $db->prepare('SELECT COUNT(*) FROM auth_access_tokens WHERE token_h
 $rawLookup->execute([$registration['access_token']]);
 expect((int) $rawLookup->fetchColumn() === 0, 'raw access token is never persisted');
 
+for ($attempt = 0; $attempt < 5; $attempt++) {
+    try {
+        $auth->register([
+            'email' => $authEmail,
+            'password' => 'correct horse battery',
+            'device_key' => uuid(),
+            'platform' => 'web',
+        ]);
+        throw new RuntimeException('FAIL: duplicate registration must be rejected');
+    } catch (RuntimeException $error) {
+        expect($error->getMessage() === 'registration_unavailable', 'duplicate registration returns a generic conflict');
+    }
+}
+try {
+    $auth->register([
+        'email' => $authEmail,
+        'password' => 'correct horse battery',
+        'device_key' => uuid(),
+        'platform' => 'web',
+    ]);
+    throw new RuntimeException('FAIL: repeated registration attempts must be throttled');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'rate_limited', 'registration attempts are throttled');
+}
+
 $login = $auth->login([
     'email' => strtoupper($authEmail),
     'password' => 'correct horse battery',
