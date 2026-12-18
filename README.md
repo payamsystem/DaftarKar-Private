@@ -8,4 +8,4 @@
 - [Documentation hub](daftar/docs/README.md)
 - [GitHub Releases](https://github.com/payamsystem/DaftarKar-Private/releases)
 
-DaftarKar is a Persian-first, offline-first personal business workspace developed by **Payam System**. This repository is public by choice. The only active workflow currently performs shared Linux validation; it does not build platform installers or publish CI artifacts. There are currently no GitHub Releases or platform download assets. Platform build workflows will be restored independently when each platform is ready.
+DaftarKar is a Persian-first, offline-first personal business workspace developed by **Payam System**. This repository is public by choice. A unified, immutable GitHub Release is published: all-platforms/v1.1.2. It contains Web, Windows, Linux and Android assets (16 files total). This does not mean the apps have been accepted by app stores. macOS/iOS are not included; Windows Authenticode is not verified.
