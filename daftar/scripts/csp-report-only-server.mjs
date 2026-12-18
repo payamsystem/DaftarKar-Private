@@ -40,7 +40,7 @@ const server = createServer(async (request, response) => {
 
   try {
     const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-    const candidate = resolve(root, pathname.replace(/^\\/+/, ''));
+    const candidate = resolve(root, pathname.startsWith('/') ? pathname.slice(1) : pathname);
     if (candidate !== root && !candidate.startsWith(root + sep)) {
       response.writeHead(400).end('Bad path');
       return;
