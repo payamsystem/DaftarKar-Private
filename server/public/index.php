@@ -11,7 +11,8 @@ use DaftarKar\Sync\SyncService;
 require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
-require_once __DIR__ . '/../src/Auth/Principal.php';\nrequire_once __DIR__ . '/../src/Auth/AuthService.php';
+require_once __DIR__ . '/../src/Auth/Principal.php';
+require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
