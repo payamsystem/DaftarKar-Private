@@ -1,34 +1,38 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر صرفاً تاریخچه‌اند.
+این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر تاریخچه‌اند.
 
 - Repository: `payamsystem/DaftarKar-Private`، public، شاخه اصلی `main`.
 - آخرین Release جامع: `all-platforms/v1.1.2`، منتشر و immutable، شامل 16 asset. URL: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
-- Windows Authenticode هنوز تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است؛ macOS/iOS در Release فعلی نیستند.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است؛ macOS/iOS در Release فعلی نیستند.
 - Android production-signed APK قبلاً روی دستگاه واقعی نصب و اجرا شده؛ این شاهد همه قابلیت‌ها یا تمام assetهای Release را پوشش نمی‌دهد.
-- PR #108 با merge commit `598a3e5849ffc53c9de84b0238892e5e783f1956` ادغام شد: زیرساخت اولیه کلاینت حساب و Notes Sync اختیاری، نشست حافظه‌ای، opt-in خاموش پیش‌فرض و Push/Pull محدود اضافه شد. Shared Validation و Web CSP Audit پس از merge سبز شدند.
-- PR #109 در حال بررسی است: اتصال اتمیک Notes create/update/pin/soft-delete/restore به Outbox فقط در صورت رضایت صریح؛ ثبت snapshot از نتیجه mutation؛ نگهداری serverRevision؛ جلوگیری از overwrite در Pull و نگهداری remote conflict snapshot. TypeScript و ESLint روی commit اول سبز شدند؛ آزمون‌ها یک ایراد assertion تستی درباره index ناموجود پیدا کردند که اصلاح شد. نتیجه CI روی آخرین commit هنوز در انتظار است.
-- PR #109 شامل هیچ UI ورود/رضایت، secure storage، conflict resolution UI، bootstrap داده‌های قبلی، deployment یا migration نیست. چند workspace هم‌زمان تا زمان جداسازی داده محلی رد می‌شود.
-- PR #104 با merge commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد. API پایلوت Sync دارای push/pull احراز هویت‌شده، idempotency، optimistic revision، conflict snapshot و pagination است. MariaDB integration موفق شد.
-- PR #105 با merge commit `bceb1a18d81045d77722c569c7a4b8b9a2c590dd` ادغام شد: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن‌های opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration `004_auth_refresh_rotation.sql`؛ PHP و MariaDB integration و Shared Validation همگی سبز هستند.
-- امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET` (حداقل ۳۲ بایت).
-- PR #106 با merge commit `6f9638fccaaf77acbaf65e2f88ca83c19c8f63dc` ادغام شد: تأیید ایمیل و بازیابی گذرواژه اضافه شده‌اند؛ آزمون‌های PHP و MariaDB روی PR سبز شدند. حساب جدید تا تأیید ایمیل `pending_email` می‌ماند؛ کد تأیید ۲۴ ساعت و کد بازیابی ۳۰ دقیقه اعتبار و مصرف تک‌باره دارند؛ فقط SHA-256 hash ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ cooldown صدور کد ۶۰ ثانیه است.
-- migration 005 کاربران active قدیمی بدون `email_verified_at` را pending می‌کند؛ هیچ migration تولیدی اجرا نشده و پیش از استقرار باید اثر re-verification کاربران موجود و اطلاع‌رسانی بررسی شود.
+- PR #108 ادغام شد: کلاینت اولیه حساب و Notes Sync اختیاری، نشست حافظه‌ای، opt-in خاموش پیش‌فرض و Push/Pull محدود.
+- PR #109 ادغام شد؛ merge commit `86ba8fd15ac72f599d497922d70a8249fdcebfd1`. Notes create/update/pin/soft-delete/restore به Outbox اتمیک متصل شد؛ serverRevision نگهداری می‌شود؛ Pull از overwrite یادداشت دارای عملیات pending/blocked جلوگیری می‌کند و remote conflict snapshot حفظ می‌شود. Shared Validation و Web CSP Audit روی آخرین SHA PR هر دو success شدند.
+- محدودیت کلیدی Notes Sync: داده محلی workspace-partitioned نیست؛ helper بیش از یک workspace دارای opt-in را رد می‌کند. enable کردن Sync به‌تنهایی داده‌های موجود را upload نمی‌کند. UI ورود/رضایت و bootstrap امن هنوز وجود ندارد.
+- PR #104 ادغام شد: API پایلوت Sync دارای push/pull احراز هویت‌شده، idempotency، optimistic revision، conflict snapshot و pagination است؛ MariaDB integration موفق شد.
+- PR #105 ادغام شد: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration 004.
+- PR #106 ادغام شد: تأیید ایمیل و بازیابی گذرواژه؛ کدهای یک‌بارمصرف و hash‌شده؛ reset همه نشست‌ها را لغو می‌کند؛ migration 005 کاربران active قدیمی بدون email_verified_at را pending می‌کند. هیچ migration تولیدی اجرا نشده است.
+- PR #107 ادغام شد: IP/network throttling با HMAC و append-only security audit؛ migration 006. trusted-proxy، audit retention/backup و monitoring عملیاتی هنوز باید بررسی شوند.
+- امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET`.
 - ارسال ایمیل فعلاً از PHP `mail()` و MTA هاست انجام می‌شود؛ sender DNS، تحویل واقعی و bounce handling هنوز تأیید نشده است.
-- PR #107 با موفقیت ادغام شد: IP/network throttling برای ثبت‌نام، ورود، resend، verification و password reset؛ IP فقط از `REMOTE_ADDR` خوانده می‌شود و raw IP فقط به شکل HMAC در DB می‌رود؛ migration 006 جدول audit append-only را اضافه می‌کند و رویدادهای امنیتی را ثبت می‌کند.
-- گیت‌های باز Auth پس از PR #107: تحویل واقعی ایمیل، trusted-proxy/Cloudflare configuration در صورت نیاز، retention و backup audit، monitoring و alerting. هیچ migration روی cPanel اجرا نشده است.
-- گیت‌های باز Sync پس از PR #109: UI ورود/رضایت، Web HttpOnly refresh cookie + CSRF، native Keychain/Keystore، conflict resolution UI، bootstrap امن داده‌های محلی، آزمون واقعی دو دستگاه، staging، backup/restore drill و پایش. مسیرهای نوشتن Notes به Outbox متصل شده‌اند اما تا بسته‌شدن گیت‌های امنیت و پذیرش، Sync عمومی فعال نیست. هیچ migration روی cPanel یا deployment انجام نشده است.
+- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده، اما account/consent UI، secure storage، Web HttpOnly refresh + CSRF، native Keychain/Keystore، conflict resolution UI، bootstrap، API origin و network configuration پلتفرم‌ها و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
+- Android release manifest فعلی فاقد INTERNET permission است؛ قبل از فعال‌سازی ارتباط Sync روی Android باید permission و متن حریم خصوصی با هم بازبینی شوند. CSP دسکتاپ نیز connect-src فعلی را به self/IPC محدود کرده است؛ origin رسمی API هنوز تعیین/تأیید نشده است.
+- Privacy Policy داخل برنامه و `site/privacy/index.html` هنوز ادعاهای قدیمی «حساب کاربری ندارد / Sync شبکه‌ای وجود ندارد» دارند و قبل از فعال‌سازی یا ارسال داده باید اصلاح و انتشار عمومی آن تأیید شود.
 - Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
 - SBOM/provenance/90-day retention در workflowها اضافه شده؛ ممیزی licenseهای مبهم Android و تکمیل notices باز است.
 - CSP preview موفق است؛ CSP و headerهای زنده psqh.ir هنوز بررسی/اعمال نشده‌اند.
 - CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
-- هیچ Build پلتفرمی یا Release جدید برای PR #104/#105 لازم نبوده و ساخته نشده است.
+- هیچ Build پلتفرمی، Release جدید، cPanel migration یا production deployment برای PR #108/#109 انجام نشده است.
 
 ### Next milestones
-1. تکمیل CI و ادغام PR #107؛ سپس تعیین retention/backup/monitoring برای audit و تأیید MTA.
-2. اتصال Outbox/apply transaction و تست Sync واقعی دو دستگاه برای Notes.
-4. به‌روزرسانی Jira KAN-23/KAN-31 و اسناد پذیرش.
-5. بستن گیت‌های Privacy، Android licensing/fingerprint، CSP زنده و فروشگاه‌ها.
+1. ممیزی و انتخاب secure storage بومی با پشتوانه platform-specific و طراحی Web جداگانه با HttpOnly Secure SameSite + CSRF؛ هیچ توکنی در localStorage/IndexedDB ذخیره نشود.
+2. Account/Consent UI برای login/register/verify/recovery/device sessions و opt-in صریح Notes Sync؛ تا زمان تعیین API origin و تکمیل transport امن، Sync غیرقابل‌فعال‌سازی بماند.
+3. اصلاح Privacy Policy و پیکربندی شبکه: API origin، CSP connect-src، Android INTERNET permission و تست iOS؛ قبل از هر ارسال داده و انتشار فروشگاهی.
+4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی.
+5. عملیات Backend: MTA delivery، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون production deployment تا تأیید.
+6. آزمون واقعی دو دستگاه و offline/reconnect برای Notes؛ سپس تصمیم درباره بازکردن Sync به کاربران.
+7. در مسیر موازی: MVP acceptance matrix و گیت‌های Privacy/Android licensing/fingerprint/CSP live/market submission را با evidence ببند.
+
 
 ---
 ---
