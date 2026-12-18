@@ -352,5 +352,4 @@ $expectedAuditIpHash = hash_hmac('sha256', 'audit-ip:203.0.113.10', getenv('AUTH
 expect(count(array_filter($auditRows, static fn (array $row): bool => $row['ip_hash'] === $expectedAuditIpHash)) > 0, 'audit stores only a keyed IP hash');
 echo "PASS: MariaDB network rate limiting and append-only security audit integration\
 ";
-echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)
-";
+echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)" . PHP_EOL;
