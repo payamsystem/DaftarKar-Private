@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Auth\Authenticator;
 use DaftarKar\Database\Connection;
 use DaftarKar\Http\Response;
 use DaftarKar\Http\Router;
+use DaftarKar\Sync\SyncService;
 
 require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
+require_once __DIR__ . '/../src/Auth/Principal.php';
+require_once __DIR__ . '/../src/Auth/Authenticator.php';
+require_once __DIR__ . '/../src/Sync/SyncService.php';
 
 $router = new Router();
 
@@ -18,6 +23,68 @@ $router->get('/api/v1/health', static function (): Response {
         return Response::json(200, ['status' => 'ok', 'database' => 'ok']);
     } catch (Throwable) {
         return Response::json(503, ['status' => 'unavailable', 'database' => 'unavailable']);
+    }
+});
+
+$router->post('/api/v1/sync/push', static function (): Response {
+    $raw = file_get_contents('php://input');
+    if (!is_string($raw) || strlen($raw) > 262144) {
+        return Response::json(413, ['error' => 'payload_too_large']);
+    }
+    try {
+        $command = json_decode($raw, true, 64, JSON_THROW_ON_ERROR);
+        if (!is_array($command)) {
+            return Response::json(422, ['error' => 'invalid_command']);
+        }
+
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+
+        return Response::json(200, (new SyncService($db))->push($principal, $command));
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'workspace_forbidden' => 403,
+            'payload_too_large' => 413,
+            'operation_in_progress', 'idempotency_key_reused' => 409,
+            'invalid_command', 'invalid_cursor' => 422,
+            default => 503,
+        };
+        $code = $status === 503 ? 'service_unavailable' : $error->getMessage();
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->get('/api/v1/sync/pull', static function (): Response {
+    $workspaceId = $_GET['workspace_id'] ?? null;
+    $cursor = filter_var($_GET['cursor'] ?? '0', FILTER_VALIDATE_INT);
+    $limit = filter_var($_GET['limit'] ?? '50', FILTER_VALIDATE_INT);
+    if (!is_string($workspaceId) || $cursor === false || $limit === false) {
+        return Response::json(422, ['error' => 'invalid_cursor']);
+    }
+
+    try {
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(200, (new SyncService($db))->pull($principal, $workspaceId, $cursor, $limit));
+    } catch (RuntimeException $error) {
+        $status = $error->getMessage() === 'workspace_forbidden' ? 403 : 422;
+        return Response::json($status, ['error' => $error->getMessage()]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
     }
 });
 
