@@ -10,6 +10,7 @@ import { createCategory, deleteCategory } from '../settings';
 import { createGrowthActivity, updateGrowthActivity } from '../growth';
 import { createCampaign, createChannel, deleteChannel, updateCampaign } from '../marketing';
 import { setPlanReminder } from '../reminders';
+import { restore, softDelete } from '../trash';
 
 let db: DaftarDB;
 const today = todayISO();
@@ -78,6 +79,44 @@ describe('note and activity transaction', () => {
     await expect(createNote({ title: 'یادداشت آزمایشی', projectId: project.id })).rejects.toThrow('injected note log failure');
     expect(await db.notes.where('projectId').equals(project.id).count()).toBe(0);
     expect(await db.activity_log.where('projectId').equals(project.id).filter((entry) => entry.entityType === 'note').count()).toBe(0);
+  });
+});
+
+describe('opt-in Notes Outbox write paths', () => {
+  it('queues create, update, pin, soft-delete and restore atomically only after consent', async () => {
+    const timestamp = new Date().toISOString();
+    await db.sync_state.put({
+      id: 'workspace-notes', workspaceId: 'workspace-notes', deviceId: 'device-1', cursor: '0',
+      protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: timestamp, updatedAt: timestamp, syncEnabled: true,
+    });
+    const note = await createNote({ title: 'یادداشت اول', content: 'متن اولیه' });
+    await updateNote(note.id, { title: 'یادداشت دوم', content: 'متن ویرایش‌شده' });
+    await (await import('../content')).toggleNotePinned(note.id);
+    await softDelete('notes', note.id);
+    await restore('notes', note.id);
+
+    expect(await db.notes.get(note.id)).toMatchObject({ title: 'یادداشت دوم', pinned: true, deletedAt: null });
+    const operations = await db.sync_outbox.orderBy('createdAt').toArray();
+    expect(operations.map((operation) => operation.command)).toEqual([
+      'note.create', 'note.update', 'note.update', 'note.delete', 'note.restore',
+    ]);
+    expect(operations.every((operation) => operation.workspaceId === 'workspace-notes' && operation.entityId === note.id)).toBe(true);
+    expect(operations[0].payload.note).toMatchObject({ title: 'یادداشت اول', content: 'متن اولیه' });
+    expect(operations[1].payload.note).toMatchObject({ title: 'یادداشت دوم', content: 'متن ویرایش‌شده' });
+    expect(operations[3].payload.note).toMatchObject({ deletedAt: expect.any(String) });
+    expect(operations[4].payload.note).toMatchObject({ deletedAt: null });
+  });
+
+  it('rolls back a note mutation when its Outbox insert fails', async () => {
+    const timestamp = new Date().toISOString();
+    await db.sync_state.put({
+      id: 'workspace-notes', workspaceId: 'workspace-notes', deviceId: 'device-1', cursor: '0',
+      protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: timestamp, updatedAt: timestamp, syncEnabled: true,
+    });
+    db.sync_outbox.hook('creating', () => { throw new Error('injected Outbox failure'); });
+    await expect(createNote({ title: 'نباید ثبت شود' })).rejects.toThrow('injected Outbox failure');
+    expect(await db.notes.where('title').equals('نباید ثبت شود').count()).toBe(0);
+    expect(await db.sync_outbox.count()).toBe(0);
   });
 });
 
