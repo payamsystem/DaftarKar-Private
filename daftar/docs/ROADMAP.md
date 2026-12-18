@@ -1,3 +1,52 @@
+## CURRENT SOURCE OF TRUTH — 2026-12-18
+
+این بخش مرجع فعلی است. snapshotهای قدیمی پایین سند برای تاریخچه حفظ شده‌اند و در صورت تعارض، وضعیت این بخش ملاک است.
+
+### وضعیت واقعی محصول و انتشار
+- مخزن عمومی: payamsystem/DaftarKar-Private؛ ناشر Payam System.
+- Release جامع DaftarKar v1.1.2 با tag all-platforms/v1.1.2 در 2026-12-18 منتشر و immutable شده است: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
+- 16 asset بارگذاری‌شده: Android APK/AAB با checksum و metadata، Windows installer، Linux AppImage و DEB، و Web ZIP.
+- نسخه‌های پلتفرمی در این Release: Web/Windows/Linux برابر 1.0.0؛ Android برابر 1.1.2.
+- نام فایل Windows در Release فعلی _1.0.0_x64-setup.exe است؛ به‌علت immutable بودن قابل اصلاح نیست و باید در Release بعدی اصلاح شود. Windows Authenticode تأیید نشده است.
+- macOS و iOS در Release فعلی بسته ندارند. انتشار GitHub به معنی ارسال یا تأیید فروشگاه نیست.
+- Workflow بازار Android امضای APK/AAB و checksum/fingerprint را بررسی می‌کند؛ ارسال Bazaar/Myket/Google Play هنوز باید جداگانه انجام و ثبت شود.
+- PR #74 ادغام شده: Backup قابل‌انتقال با encrypted container، Argon2id و AES-256-GCM؛ Import فایل JSON قدیمی و خروجی plaintext اختیاری حفظ شده‌اند. KDF هنوز تا benchmark دستگاه‌های حداقل Android/iOS provisional است.
+- CSP در preview ایزوله CI آزموده شده، اما headerهای زنده psqh.ir/cPanel هنوز تأیید/اعمال نشده‌اند.
+- Sync شبکه‌ای end-to-end عملیاتی نیست؛ schema/Outbox به معنی Sync فعال نیست. Backend/Workspace identity پیش‌نیاز Sync است.
+- رمزگذاری Backup قابل‌انتقال، IndexedDB یا Snapshotهای محلی را رمزگذاری نمی‌کند.
+
+### نقشه راه اجرایی جدید
+
+| فاز | خروجی اصلی | معیار عبور |
+|---|---|---|
+| 0. تثبیت مبنا و حکمرانی | هم‌راستاسازی اسناد، Jira، سیاست نسخه و شواهد انتشار؛ حفظ گزارش‌های تاریخی | اسناد مرجع با Release و workflow واقعی هم‌خوان باشند |
+| 1. پذیرش MVP محلی | تکمیل KAN-31/KAN-38 برای Web/PWA، Windows، Linux و Android؛ smoke/E2E، حفظ داده پس از restart، offline، Backup/Restore و ارتقا | برای هر پلتفرم شواهد build، نصب/اجرا و پذیرش جداگانه ثبت شود |
+| 2. گیت‌های امنیت و انتشار | Privacy Policy عمومی، SBOM/dependency license audit/THIRD_PARTY_NOTICES، Android fingerprint و permission review، KAN-30/KAN-39 و CSP زنده | هیچ گیت بحرانی باز نماند و هر ادعا evidence داشته باشد |
+| 3. بازارهای ایران | listing، screenshots، متن فارسی، سیاست حریم خصوصی، هویت ناشر و پشتیبانی؛ ابتدا Bazaar/Myket | submission دستی و نتیجه review هر فروشگاه ثبت شود |
+| 4. سخت‌سازی Web/Desktop | بررسی هدرهای psqh.ir/cPanel، CSP Report-Only سپس Enforce، Windows Authenticode و نام‌گذاری artifact | آزمون زنده و rollback مستند؛ امضا فقط با evidence معتبر ادعا شود |
+| 5. پلتفرم‌های Apple | macOS build/sign/notarization و iOS device archive/signing/TestFlight یا مسیر منتخب | تست دستگاه واقعی و credential رسمی؛ Simulator کافی نیست |
+| 6. Backend و Workspace | هویت، tenancy، API، authorization/IDOR، نشست، خروج/حذف داده و عملیات backend | threat model، تست دسترسی، حریم خصوصی، migration و recovery |
+| 7. Sync چنددستگاهی | transport، push/pull، cursor، idempotency، conflict resolution، retry و observability؛ ابتدا Notes | تست قطع شبکه، تکرار، تعارض و عدم ازدست‌رفتن داده |
+| 8. معماری ماژول‌ها | data ownership، قراردادها و Static Module Registry پس از Essential/Optional decisions | dependency graph و read/write matrix تأیید؛ خاموش‌کردن ماژول داده را حذف نکند |
+| 9. کیفیت نهایی | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، مستندات پشتیبانی و چرخه نگهداری | release checklist، SBOM/provenance، rollback و پشتیبانی عملیاتی |
+
+### ترتیب اولویت نزدیک
+1. تکمیل پذیرش MVP و تمایز artifactهای Release از build قبلاً نصب‌شده.
+2. بازبینی PR #37 (cookie 0.18.2 → 0.18.4 و گروه syn)؛ تا مشاهده CI و review نهایی merge نشود.
+3. بستن گیت‌های privacy، dependency/license/SBOM و اثبات fingerprint Android.
+4. آماده‌سازی و ارسال دستی Bazaar/Myket؛ ساخت بسته جدید فقط در صورت نیاز واقعی.
+5. تکمیل CSP زنده روی psqh.ir و Windows signing.
+6. سپس Apple، Backend/Workspace، Sync و Module Registry.
+
+### قواعد ثابت
+- ترتیب Sync: Notes؛ سپس Ideas/AI Tools؛ بعد Projects/Tasks و CRM؛ سپس Reminders/Growth/Advertising؛ Finance/Obligations در آخر.
+- Sync پس از Backend و Workspace identity؛ Outbox به‌تنهایی Sync نیست.
+- Module Registry پس از تعیین مالکیت داده؛ غیرفعال‌کردن ماژول نباید داده را حذف کند.
+- Build فقط برای پلتفرم/تغییر لازم؛ Full Release فقط با قصد صریح؛ ابتدا Draft و بازبینی.
+- هر milestone باید PR/commit، CI run، artifact/checksum، تست دستی و محدودیت‌ها را جدا ثبت کند.
+
+---
+
 ## اولویت تحویل محصول — MVP-first (2026-12-18)
 
 ### هدف
