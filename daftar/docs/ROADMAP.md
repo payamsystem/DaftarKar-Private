@@ -1,3 +1,15 @@
+## KAN-39 — طراحی Backup رمزگذاری‌شده (2026-12-18)
+
+- سند طراحی دوزبانه ENCRYPTED_BACKUP_DESIGN.md اضافه شد؛ این مرحله فقط تصمیم معماری است و هیچ runtime code، dependency، schema، migration، Release یا داده کاربری را تغییر نداده است.
+- قالب پیشنهادی یک encrypted container مستقل از BACKUP_FORMAT و BACKUP_SCHEMA_VERSION است؛ payload رمزگشایی‌شده همان JSON فعلی می‌ماند تا Import فایل‌های plaintext قدیمی بدون گذرواژه حفظ شود.
+- پیشنهاد رمزنگاری: Argon2id v1.3 برای مشتق‌سازی کلید (پروفایل اولیه 19 MiB، دو iteration، parallelism=1، salt تصادفی 16 بایتی) و AES-256-GCM با IV تصادفی 12 بایتی و tag 128 بیتی؛ metadata header با AAD احراز اصالت می‌شود.
+- پارامترهای Argon2id تا benchmark روی Web، کم‌توان‌ترین Android و iOS قطعی نیستند. پارامترهای KDF باید allowlist شوند تا فایل مخرب نتواند مصرف RAM/CPU را تحمیل کند.
+- سقف plaintext فعلی 50 MiB حفظ می‌شود؛ encrypted JSON/Base64 سقف جداگانه اولیه 70 MiB و benchmark مصرف حافظه لازم دارد. اگر whole-buffer روی دستگاه کم‌حافظه مناسب نبود، قالب chunked باید پیش از پیاده‌سازی طراحی شود.
+- Snapshotهای محلی و IndexedDB در این طرح رمزگذاری نمی‌شوند؛ این دو موضوع و مدیریت کلید محلی، کار مستقل آینده‌اند. گذرواژه گم‌شده recovery ندارد.
+- **گام بعدی:** benchmark KDF و بررسی پشتیبانی crypto.subtle در WebViewهای Android/iOS/Desktop؛ سپس تثبیت پارامترها و پیاده‌سازی نسخه‌دار همراه با round-trip، wrong-passphrase، tamper، malformed/oversize و legacy-import tests. تا آن زمان پیاده‌سازی رمزگذاری آغاز نشده است.
+
+---
+
 ## KAN-39 — آزمون مرورگر CSP وب تکمیل شد؛ بررسی هاست زنده باقی است (2026-12-18)
 
 - PR #67 با squash در main ادغام شد؛ commit: fcdb726309b837550646eab139cf5f061350a94c.
