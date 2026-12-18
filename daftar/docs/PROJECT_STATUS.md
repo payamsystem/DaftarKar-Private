@@ -689,3 +689,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - A web CSP has **not** been enabled. Dynamic inline style behavior, production asset output, worker requirements, and actual response headers must be verified before enforcement.
 - The live `psqh.ir` response headers and current cPanel deployment could not be inspected through the available connection. No live hosting change or platform release was made.
 - Next: add/confirm a CSP reporting receiver or an equivalent test process, run Report-Only against the deployed web build, triage violations, then enforce only after browser/PWA/Service Worker regression tests.
+
+
+## اصلاح مسیر SDK اندروید و خروجی فروشگاهی — 2026-12-18
+
+- مستندات رسمی Android Developers تأیید می‌کند Android 17 / API 37 از ۱۶ ژوئن ۲۰۲۶ منتشر شده و تنظیمات compileSdk = 37 و targetSdk = 37 پایدار هستند؛ بنابراین استفاده از sdkmanager --channel=3 و بسته android-37.0 در workflow قدیمی، انتخاب اشتباه Canary بوده است.
+- workflow اندروید به بسته پایدار platforms;android-37 تغییر داده شد و ساخت هم‌زمان APK و AAB برای حالت market اضافه شد. AAB پس از ساخت با jarsigner بررسی و fingerprint گواهی آن با secret پیکربندی‌شده مقایسه می‌شود؛ checksum نیز تولید می‌شود.
+- این تغییر هنوز در شاخه PR است؛ تا CI و اجرای واقعی workflow سبز نشوند، رفع مشکل یا آماده‌بودن AAB را قطعی اعلام نکنید. هیچ فایل keystore یا secret تغییر داده نشده است.
+- این اصلاح به‌تنهایی تکمیل ممیزی مجوزهای ثالث، تأیید حقوقی، آزمون دستگاه، انتشار در Bazaar/Myket/Google Play یا آماده‌سازی macOS/iOS نیست.
