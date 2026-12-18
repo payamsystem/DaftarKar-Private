@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\Principal;
 use DaftarKar\Sync\SyncService;
 
-require_once __DIR__ . '/../src/Auth/Principal.php';\nrequire_once __DIR__ . '/../src/Auth/AuthService.php';
+require_once __DIR__ . '/../src/Auth/Principal.php';
+require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
