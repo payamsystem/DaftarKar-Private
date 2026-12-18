@@ -1,0 +1,79 @@
+/** Account tokens are memory-only; never persist refresh tokens in browser storage. */
+export interface SyncAccount { id: string; email: string }
+export interface SyncWorkspace { id: string; name: string }
+export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; accessToken: string; refreshToken: string; expiresIn: number }
+export interface SyncDeviceInfo {
+  deviceKey: string;
+  platform: 'web' | 'windows' | 'linux' | 'macos' | 'ios' | 'android';
+  appVersion: string;
+  label?: string;
+}
+export class SyncApiError extends Error {
+  constructor(public readonly status: number, public readonly code: string) { super(code); this.name = 'SyncApiError'; }
+}
+type TokenResponse = { access_token: string; refresh_token: string; expires_in: number };
+type LoginResponse = TokenResponse & { user: SyncAccount; workspace: SyncWorkspace };
+function isRecord(value: unknown): value is Record<string, unknown> { return !!value && typeof value === 'object' && !Array.isArray(value); }
+function tokens(value: unknown): TokenResponse {
+  if (!isRecord(value) || typeof value.access_token !== 'string' || typeof value.refresh_token !== 'string' || typeof value.expires_in !== 'number') throw new TypeError('Invalid authentication response.');
+  return value as TokenResponse;
+}
+/** Device key is an identifier, not an authentication secret. */
+export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): string {
+  const key = 'daftarkar.sync.device-key.v1'; const existing = storage.getItem(key);
+  if (existing && /^[a-f0-9-]{36}$/i.test(existing)) return existing;
+  const created = crypto.randomUUID(); storage.setItem(key, created); return created;
+}
+export class SyncAccountClient {
+  #session: SyncSession | null = null;
+  constructor(readonly apiBaseUrl: string, private readonly device: SyncDeviceInfo, private readonly fetcher: typeof fetch = fetch) {
+    const url = new URL(apiBaseUrl);
+    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') throw new TypeError('Sync API must use HTTPS.');
+    if (!device.deviceKey.trim() || !device.appVersion.trim()) throw new TypeError('Device identity is incomplete.');
+  }
+  get currentSession(): Readonly<SyncSession> | null { return this.#session; }
+  get accessToken(): string | null { return this.#session?.accessToken ?? null; }
+  apiUrl(path: string): URL { return new URL(path, this.apiBaseUrl); }
+  async fetchWithToken(input: RequestInfo | URL, init: RequestInit, token: string): Promise<Response> {
+    const headers = new Headers(init.headers); headers.set('Authorization', 'Bearer ' + token);
+    return this.fetcher(input, { ...init, headers, cache: 'no-store', credentials: 'omit' });
+  }
+  private async request<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
+    const response = await this.fetcher(this.apiUrl(path), {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) },
+      body: JSON.stringify(body), cache: 'no-store', credentials: 'omit',
+    });
+    const data: unknown = await response.json().catch(() => ({}));
+    if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+    return data as T;
+  }
+  async login(email: string, password: string): Promise<Readonly<SyncSession>> {
+    const result = await this.request<LoginResponse>('/api/v1/auth/login', {
+      email, password, device_key: this.device.deviceKey, platform: this.device.platform,
+      app_version: this.device.appVersion, device_label: this.device.label ?? 'DaftarKar',
+    });
+    const t = tokens(result);
+    if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string') throw new TypeError('Invalid account response.');
+    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
+    return this.#session;
+  }
+  async refresh(): Promise<void> {
+    if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+    const t = tokens(await this.request<TokenResponse>('/api/v1/auth/refresh', { refresh_token: this.#session.refreshToken }));
+    this.#session = { ...this.#session, accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in };
+  }
+  async authorized<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
+    if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+    try { return await operation(this.#session.accessToken); }
+    catch (error) {
+      if (!(error instanceof SyncApiError) || error.status !== 401) throw error;
+      await this.refresh(); if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+      return operation(this.#session.accessToken);
+    }
+  }
+  async logout(): Promise<void> {
+    const current = this.#session; if (!current) return;
+    try { await this.request('/api/v1/auth/logout', {}, current.accessToken); } finally { this.#session = null; }
+  }
+  clearLocalSession(): void { this.#session = null; }
+}
