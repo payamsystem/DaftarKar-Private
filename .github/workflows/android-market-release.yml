@@ -157,7 +157,7 @@ jobs:
           ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          mapfile -t bundles < <(find src-tauri/gen/android/app/build/outputs/bundle -type f -name '*.aab' -path '*/release/*' -print)
+          mapfile -t bundles < <(find src-tauri/gen/android/app/build/outputs/bundle -type f -name '*.aab' -ipath '*/release/*' -print)
           if [[ "${#bundles[@]}" -ne 1 ]]; then
             echo "::error::Expected exactly one signed release AAB; found ${#bundles[@]}."
             exit 1
