@@ -70,7 +70,7 @@ export function AccountSyncSettings() {
       .catch(() => { if (live) setSyncEnabled(false); });
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
-  }, [session?.workspace.id, client]);
+  }, [session, client]);
 
   const withBusy = async (operation: () => Promise<void>) => {
     setBusy(true);
