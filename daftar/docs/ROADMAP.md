@@ -16,10 +16,13 @@
 ### Backend، هویت و Sync — وضعیت واقعی
 - PR #99 زیربنای PHP API و هویت/Workspace را اضافه کرد؛ PR #100 قرارداد و جداول Sync ledger را اضافه کرد.
 - PR #104 با commit `ae76171dc4daf9cf670a4fd96b8fea48a2b7fef6` ادغام شد: API پایلوت `POST /api/v1/sync/push` و `GET /api/v1/sync/pull` با بررسی نشست، دستگاه و عضویت Workspace؛ تست واقعی MariaDB برای idempotency، revision، conflict، pagination و جداسازی Workspace موفق است.
-- PR #105 در حال بررسی است: ثبت‌نام/ورود، ساخت Workspace مالک، ثبت دستگاه، access/refresh token، چرخش تک‌مصرف Refresh، تشخیص replay و لغو نشست/دستگاه؛ migration شماره 004 و آزمون‌های MariaDB اضافه شده‌اند.
+- PR #105 با commit `bceb1a18d81045d77722c569c7a4b8b9a2c590dd` ادغام شد: ثبت‌نام/ورود، Workspace مالک، ثبت دستگاه، access/refresh token، چرخش تک‌مصرف Refresh، تشخیص replay و لغو نشست/دستگاه؛ migration شماره 004 و آزمون‌های MariaDB سبز شدند.
+- PR جدید `backend/email-verification-password-recovery-2026-12` در حال آماده‌سازی است: ثبت‌نام فقط حساب `pending_email` می‌سازد؛ تأیید ایمیل با کد یک‌بارمصرف ۲۴ساعته؛ بازیابی گذرواژه با کد ۳۰دقیقه‌ای؛ فقط SHA-256 hash توکن ذخیره می‌شود؛ reset همه نشست‌ها و access tokenها را لغو می‌کند؛ resend/recovery دارای cooldown حساب‌محور ۶۰ثانیه‌ای است.
+- migration شماره 005 حساب‌های active قدیمی بدون `email_verified_at` را به `pending_email` می‌برد؛ پیش از هر مهاجرت تولیدی باید اثر re-verification روی کاربران موجود و فرایند اطلاع‌رسانی بررسی شود.
+- مسیر ایمیل فعلی PHP `mail()` از MTA هاست است؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
 - توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت و در ورود موفق در صورت نیاز rehash می‌شود.
 - محدودسازی ورود با HMAC شناسه ایمیل و کلید محیطی `AUTH_RATE_LIMIT_SECRET` انجام می‌شود؛ پنج تلاش ناموفق در پنجره ۱۵ دقیقه‌ای باعث مسدودسازی موقت می‌شود.
-- **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** تأیید ایمیل، بازیابی گذرواژه، محدودسازی شبکه‌ای/IP، audit events، پایش عملیاتی، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی مانده‌اند. هیچ migration روی cPanel اجرا نشده است.
+- **Backend/Sync هنوز برای استفاده عمومی فعال نیست.** پس از PR تأیید ایمیل/بازیابی، محدودسازی شبکه‌ای/IP، audit events، پایش عملیاتی، استقرار staging، recovery drill و اتصال Outbox کلاینت باقی می‌مانند. هیچ migration روی cPanel اجرا نشده است.
 - PR #104 فقط API سرور را فراهم می‌کند؛ Sync چنددستگاهی end-to-end تا اتصال Outbox و apply transaction محلی، conflict UX و آزمون دو دستگاه تکمیل نشده است.
 
 ### نقشه راه اجرایی
