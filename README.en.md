@@ -25,12 +25,12 @@ DaftarKar brings everyday finance, customer relationships, projects, tasks, remi
 
 | Platform | Current state | Important note |
 |---|---|---|
-| Web / PWA | App source and offline behavior are present | cPanel ZIP automation is not currently active |
-| Windows | Tauri configuration and desktop E2E sources remain | No current CI installer build or Release |
-| Linux | Tauri configuration and packaging scripts remain | No current CI build or Release |
-| Android | Tauri Android configuration and E2E sources remain | No current CI APK build; production signing still required |
-| macOS | Tauri configuration remains | No current DMG build; signing and notarization required |
-| iOS | iOS configuration and simulator test scaffolding remain | No current Simulator artifact or IPA; device signing required |
+| Web / PWA | Web ZIP 1.0.0 is included in unified v1.1.2 Release | Final acceptance and live CSP checks remain |
+| Windows | Version 1.0.0 installer is included | Authenticode is not verified; current asset name is poor |
+| Linux | Version 1.0.0 AppImage and DEB are included | Installation acceptance on target distributions remains |
+| Android | Version 1.1.2 APK and AAB are included | Production signature is verified; store submission is separate |
+| macOS | No package in current unified Release | Signing, notarization and device testing remain |
+| iOS | No package in current unified Release | Device signing and real-device testing remain |
 
 ## Downloads
 
@@ -45,7 +45,7 @@ Open the [DaftarKar download guide](site/downloads/index.html) for platform note
 | macOS | macOS-DaftarKar-vX.Y.Z.dmg |
 | iOS | Simulator CI artifact; a real-device package requires Xcode signing |
 
-The one-primary-package-per-platform rule remains the release target. At present, the repository has no Releases, tags, or platform Actions artifacts. Only shared Linux validation is active; it does not build installers or publish files. Platform-specific build/release workflows will be restored independently when each platform is ready.
+The one-primary-package-per-platform rule remains. The public repository has a published immutable unified Release, all-platforms/v1.1.2, with 16 assets for Web, Windows, Linux and Android. This is not equivalent to store approval. macOS/iOS are not included. Windows Authenticode is not verified; its current asset filename must be corrected in a future release.
 
 ## Offline-first and privacy
 

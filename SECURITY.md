@@ -23,7 +23,8 @@ Third-party dependency vulnerabilities should also be reported to the relevant u
 
 - DaftarKar is local-first. In the current release, business data is stored locally and is not sent to an application backend during normal operation.
 - Account login, operational backend and multi-device synchronization are not implemented yet.
-- Backup files currently contain unencrypted business data in JSON format. Treat them as highly sensitive documents.
+- Encrypted portable Backup export/import is implemented (PR #74) using a versioned container with Argon2id and AES-256-GCM. Legacy plaintext JSON import and an explicit plaintext export option remain; treat every backup as highly sensitive.
+- Portable backup encryption does not encrypt IndexedDB, local snapshots, or data in application memory. Local-at-rest encryption is not established across all platforms.
 - Local database encryption at the application layer has not been established across all platforms; protection currently depends in part on the operating system and device security.
 - The Android release is documented as requesting `POST_NOTIFICATIONS` only, without `INTERNET` or broad storage access. Verify the final manifest of each release artifact rather than relying only on source configuration.
 - Never include signing keys, passwords, access tokens, customer data or backup contents in source code, issues, CI logs or artifacts.

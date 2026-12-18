@@ -1,3 +1,11 @@
+## 2026-12-18 — Unified release and encrypted backup
+- Published immutable unified Release all-platforms/v1.1.2 with 16 assets: Android APK/AAB, Windows installer, Linux AppImage/DEB and Web ZIP, plus platform metadata/checksums.
+- Merged PR #74: portable encrypted backup container using Argon2id and AES-256-GCM; legacy JSON import preserved. KDF remains provisional pending minimum-device testing.
+- PRs #80–#91 completed selective platform workflows, Android artifact-based draft, unified release workflow, and SDK/AAB/checksum fixes.
+- Open limitations: Windows Authenticode, future Windows asset naming correction, macOS/iOS, live CSP verification, full device acceptance, and store submission/review.
+
+---
+
 # تاریخچه تغییرات DaftarKar
 
 این سند تاریخچه تجمعی کارهای انجام‌شده در مخزن خصوصی است. هر ردیف باید با PR، commit یا شواهد قابل بررسی همراه باشد. این سند وضعیت لحظه‌ای نیست؛ برای وضعیت جاری به [PROJECT_STATUS.md](PROJECT_STATUS.md) مراجعه کنید.

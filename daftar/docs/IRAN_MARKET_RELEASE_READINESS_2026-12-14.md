@@ -1,3 +1,15 @@
+## CURRENT ADDENDUM — 2026-12-18
+
+این گزارش در 2026-12-14 تهیه شده بود؛ snapshot اصلی وضعیت همان تاریخ را نشان می‌دهد و دیگر وضعیت Release فعلی نیست.
+- Release جامع all-platforms/v1.1.2 منتشر شده و APK/AAB تولیدی Android با checksum/metadata و نیز Web/Windows/Linux assets را دارد.
+- Workflow بازار Android امضای APK/AAB و fingerprint را پیش از خروجی بررسی می‌کند؛ اطلاعات کلید و secret نباید در اسناد عمومی درج شوند.
+- انتشار GitHub به معنی بارگذاری یا تأیید کافه‌بازار/مایکت نیست. وضعیت submission/review هر فروشگاه فقط پس از اقدام واقعی ثبت شود.
+- پیش از submission: Privacy Policy عمومی، متن معرفی و screenshots فارسی، هویت ناشر Payam System، پشتیبانی، versionCode، permission inventory، checksum و نصب/upgrade روی دستگاه واقعی کنترل شوند.
+- نصب موفق یک APK تولیدی 1.1.2 روی دستگاه واقعی قبلاً تأیید شده؛ build دقیق Release جامع و همه سناریوهای پذیرش باید جداگانه آزموده شوند.
+- Windows Authenticode، macOS/iOS signing و تأیید فروشگاه‌ها هنوز تکمیل‌شده محسوب نمی‌شوند.
+
+---
+
 # آمادگی انتشار در مارکت‌های ایرانی / Iranian Marketplace Release Readiness
 
 **تاریخ بررسی / Review date:** 2026-12-14  

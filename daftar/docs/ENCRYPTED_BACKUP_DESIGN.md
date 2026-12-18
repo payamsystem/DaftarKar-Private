@@ -1,7 +1,7 @@
 # طراحی پشتیبان رمزگذاری‌شده دفترکار / DaftarKar Encrypted Backup Design
 
 تاریخ: 2026-12-18
-وضعیت: **طراحی مبنا؛ پیاده‌سازی در PR #74 در حال بازبینی است؛ هنوز Release نشده است**
+وضعیت: **پیاده‌سازی PR #74 در main ادغام شده است؛ benchmark دستگاه‌های حداقل Android/iOS و تثبیت KDF هنوز باز است**
 دامنه: فایل قابل‌انتقال Backup؛ نه رمزگذاری پایگاه داده یا Snapshotهای محلی.
 
 ## 1. هدف و مرز امنیتی
@@ -189,4 +189,4 @@ Design a versioned encrypted container for portable DaftarKar backups. Keep the 
 - **UX:** Encrypted export is the primary option; plaintext export remains an explicit secondary option with a clear warning. Import decrypts and validates fully before preview, snapshot, or any database write.
 - **Release gate:** Round-trip, wrong-password, tamper, malformed/oversized input, legacy compatibility, no-write-on-failure, and real-device performance tests are mandatory.
 
-**Status:** Implementation is proposed in PR #74 and remains under CI review. No release, live deployment, DB schema change, migration, local snapshot encryption, or user-data transformation has occurred. The KDF profile is provisional until minimum-device measurements are complete.
+**Status:** PR #74 is merged into main. Encrypted container and password-protected export/import are implemented with tests; legacy plaintext JSON import remains supported. The KDF profile is provisional pending minimum-device Android/iOS and WebView measurements. This does not encrypt IndexedDB or local snapshots.
