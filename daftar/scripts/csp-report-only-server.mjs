@@ -4,6 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 
 const root = resolve(process.cwd(), 'dist');
 const port = Number(process.env.CSP_REPORT_ONLY_PORT ?? 4175);
+const cspHeader = process.env.CSP_ENFORCE === '1' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
 const policy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -65,7 +66,7 @@ const server = createServer(async (request, response) => {
     const body = await readFile(file);
     response.writeHead(200, {
       'Content-Type': contentTypes[extname(file)] ?? 'application/octet-stream',
-      'Content-Security-Policy-Report-Only': policy,
+      [cspHeader]: policy,
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     });
