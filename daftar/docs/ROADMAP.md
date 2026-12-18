@@ -6,14 +6,16 @@
 - macOS و iOS، Backend/Workspace، Sync چنددستگاهی و Static Module Registry از نقشه راه حذف نمی‌شوند؛ پس از تحویل MVP محلی دنبال می‌شوند.
 
 ### اولویت جاری
-1. KAN-31: تکمیل ماتریس قابلیت‌ها و پذیرش MVP؛ PR #77 در حال بررسی.
-2. سلامت داده: guardهای missing/recycled در Growth، Ideas، AI Tools، Notes و Marketing؛ PR #76 در حال CI.
-3. تثبیت artifact و انتشار نسخه‌دار برای چهار پلتفرم MVP، با checksum و source commit مشخص.
-4. پس از تحویل MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
+1. KAN-31: ماتریس قابلیت‌های محصول در PR #78 ادغام شد؛ تکمیل پذیرش هدفمند MVP ادامه دارد.
+2. سلامت داده: PR #76 با commit `1e48fc95911f9d6e1f109c16ab176cdd447574e3` ادغام شد؛ guardهای missing/recycled و تست‌های regression هدفمند روی main هستند.
+3. بهینه‌سازی CI: CodeQL حفظ می‌شود؛ آپلود اختیاری Codecov در PR #79 حذف می‌شود، اما `npm run test:coverage` حفظ خواهد شد. SonarCloud در workflowهای فعال فعلی مشاهده نشد.
+4. تثبیت workflowهای انتشار Web/Windows/Linux/Android و تولید artifact نسخه‌دار با checksum و source commit مشخص.
+5. پس از تحویل MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
 
 ### سیاست تست در فاز تحویل
 - تست جامع و تکراری چندپلتفرمی برای هر تغییر کوچک انجام نشود؛ workflowها باید متناسب با مسیر تغییر اجرا شوند.
 - تست‌های هدفمند تغییر، smoke test مسیرهای اصلی، حفظ داده و Backup/Restore حذف نمی‌شوند.
+- گزارش پوشش با `npm run test:coverage` تولید می‌شود؛ بارگذاری اختیاری آن در Codecov برای کاهش دانلود و ارسال بیرونی حذف می‌شود.
 - آزمون نفوذ کامل، بررسی‌های غیرمسدودکننده و تست‌های گسترده دستگاهی به فاز بعد منتقل می‌شوند؛ آسیب‌پذیری بحرانی یا خطر از دست‌رفتن داده مانع انتشار است.
 
 ### وضعیت دقیق قابلیت‌های مهم
