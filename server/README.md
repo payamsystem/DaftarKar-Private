@@ -66,7 +66,7 @@ Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with 
 - If the domain is behind Cloudflare or another reverse proxy, configure Apache `mod_remoteip` (or the hosting provider's trusted real-IP module) so PHP's `REMOTE_ADDR` is the actual client address. Do not add application-level trust for arbitrary forwarding headers.
 - IP rate-limit keys are HMAC-SHA-256 values derived from `AUTH_RATE_LIMIT_SECRET`; raw client IPs are not stored. Current limits per 15-minute window: up to 20 registration attempts per IP, 20 failed logins per IP, and 10 attempts per IP for verification resend, email verification, password-reset requests and reset-token redemption. Existing per-account login throttling remains in place.
 - `auth_audit_events` is an append-only application write path for registration, login success/failure, refresh replay/rotation, logout, device revocation, email verification and password reset events. It stores user reference, event/outcome, keyed IP hash and small JSON details; it must never contain passwords, raw tokens, email addresses or raw IP addresses.
-- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access for audit records.
+- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access, and update the public privacy policy to disclose pseudonymized IP metadata and security-audit processing.
 - Network limits and audit writes are not enabled in production until migration 006 is reviewed and applied. No migration has been run on cPanel.
 
 
