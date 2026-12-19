@@ -1,6 +1,6 @@
 # Notes Multi-Workspace Isolation — Architecture and Migration Design
 
-> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot server sessions/materialization were implemented in PR #145 (merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978`); the protocol is documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` and the server API checkpoint in `server/docs/SYNC_SNAPSHOT_SERVER_SESSION_API.md`. Client staging and atomic Dexie swap are still pending. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
+> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot server sessions/materialization were implemented in PR #145 (merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978`); the protocol is documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` and the server API checkpoint in `server/docs/SYNC_SNAPSHOT_SERVER_SESSION_API.md`. Client implementation is now in PR #147: Dexie v4 staging, page digest validation, atomic workspace-scoped Notes swap, collision quarantine, Outbox preservation and Pull replay. CI and staging/device acceptance remain required. Snapshot token stays memory-only; a process restart creates a new session. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
 - Date: 2026-12-19
 - Status: multi-Workspace Notes isolation (#139) and stale/ahead cursor guard (#141) are merged. Client-side Snapshot staging/atomic swap and Production activation remain unauthorized.
@@ -95,12 +95,12 @@ Server membership checks alone do not provide local data isolation.
 
 - Merged PR #141 stale-cursor guard adds `min_retained_sequence` (migration 008, default 1), exposes `min_retained_sequence` and `high_water_mark` in valid Pull responses, returns HTTP 409 `resync_required` for a cursor below the retained floor, and HTTP 409 `cursor_ahead` for a cursor beyond the server high-water mark. MariaDB integration covers both conditions.
 - No ledger pruning or retention scheduler is implemented; the floor must remain 1 until a separately reviewed, locked retention operation is approved and tested.
-- Full Snapshot resync is still not implemented; the protocol/acceptance contract is defined in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md`. Define a server snapshot/high-water mark and retained-history floor before any ledger pruning.
+- Server Snapshot sessions/materialization are merged in #145; the Notes client implementation is in PR #147. The protocol/acceptance contract is defined in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md`. The client stages pages in Dexie v4, verifies canonical SHA-256 digests, rejects unsupported entity types, atomically replaces only the selected Workspace's Notes, and replays Pull from the snapshot sequence. No ledger pruning.
 - Cursor older than retained floor returns typed `resync_required`, never an empty success.
 - Cursor ahead of server high-water mark fails closed.
-- Full resync stages and validates a workspace-scoped snapshot, then atomically replaces only that workspace's remote materialization.
+- Full resync stages and validates a workspace-scoped snapshot, then atomically replaces only that workspace's remote Notes materialization. Local-only and other-workspace Notes are preserved.
 - Preserve local-only Notes, pending/blocked Outbox and unresolved conflicts; reconcile rather than erase them.
-- Tombstones survive retention and backup/restore replay. Missing rows in an incomplete page never imply deletion.
+- Tombstones survive the Snapshot as soft-deleted Notes. Missing rows imply deletion only after all pages, metadata and digest have validated and the atomic swap commits.
 - No active ledger pruning or retention job until MariaDB integration and restore/replay tests pass.
 
 ## 9. Phased implementation and exit criteria
@@ -112,7 +112,7 @@ Server membership checks alone do not provide local data isolation.
 | C | Explicit workspace context + query isolation | Implemented in current branch; CI and UI regression acceptance pending |
 | D | Explicit scoped writes + Pull/conflict guards | Implemented in current branch; collision and multi-workspace tests added |
 | E | Staged bootstrap/import UI | Preview + explicit queue exists; per-row selection and snapshot boundary remain |
-| F | Stale cursor/full resync | Typed stale/ahead cursor guard implemented by current PR; resumable Snapshot staging, atomic workspace swap, Outbox/conflict preservation and restore/replay remain |
+| F | Stale cursor/full resync | Server Snapshot #145 merged; client implementation in PR #147. CI/staging acceptance remains; process-restart resume is deliberately not persisted because the bearer token is memory-only |
 | G | Multi-device acceptance | Not accepted; two real installations, multiple workspaces, offline/reconnect, revoke, conflict and backup/restore remain |
 
 ## 10. Safety boundaries
