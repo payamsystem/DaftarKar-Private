@@ -7,6 +7,12 @@ import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
 interface PullChange { sequence: number; operation_id: string; change: { entity_type: string; entity_id: string; revision: number; deleted: boolean; payload: Record<string, unknown> } }
 interface PullResult { changes: PullChange[]; next_cursor: number; has_more: boolean }
+interface SnapshotStartResult { snapshot_id: string; high_water_sequence: number; record_count: number; expires_at: string }
+interface SnapshotRecord { entity_type: string; entity_id: string; revision: number; deleted: boolean; payload: Record<string, unknown> }
+interface SnapshotPageResult {
+  snapshot_id: string; high_water_sequence: number; record_count: number;
+  records: SnapshotRecord[]; next_offset: number; has_more: boolean;
+}
 function baseRevision(operation: SyncOutboxOperation): number {
   const value = operation.baseRevisions.note ?? 0;
   if (!Number.isSafeInteger(value) || value < 0) throw new TypeError('Invalid note base revision.');
@@ -201,6 +207,167 @@ export async function resolveNoteConflict(
     return { entityId: conflict.entityId, serverRevision: revision, queuedLocalUpdate: resolution === 'keep_local' };
   });
 }
+/**
+ * Rebuilds the selected workspace from an immutable server snapshot. All pages
+ * are validated before the single local apply transaction; local-only data,
+ * other workspaces, Outbox entries and unresolved conflicts are preserved.
+ */
+async function recoverNotesFromSnapshot(
+  db: DaftarDB,
+  account: SyncAccountClient,
+  workspaceId: string,
+  expectedCursor: number,
+): Promise<{ cursor: number; pulled: number }> {
+  const started = await account.authorized(async (token) => {
+    const response = await account.fetchWithToken(account.apiUrl('/api/v1/sync/snapshot'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspace_id: workspaceId }),
+    }, token);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'snapshot_failed');
+    return data as SnapshotStartResult;
+  });
+  if (typeof started.snapshot_id !== 'string' || !started.snapshot_id
+      || !Number.isSafeInteger(started.high_water_sequence) || started.high_water_sequence < 0
+      || !Number.isSafeInteger(started.record_count) || started.record_count < 0 || started.record_count > 10000
+      || typeof started.expires_at !== 'string') {
+    throw new TypeError('Invalid Sync snapshot start response.');
+  }
+
+  let offset = 0;
+  let records: SnapshotRecord[] = [];
+  const seen = new Set<string>();
+  try {
+    let firstPage = true;
+    while (firstPage || offset < started.record_count) {
+      firstPage = false;
+      const page = await account.authorized(async (token) => {
+        const url = account.apiUrl('/api/v1/sync/snapshot');
+        url.searchParams.set('workspace_id', workspaceId);
+        url.searchParams.set('snapshot_id', started.snapshot_id);
+        url.searchParams.set('offset', String(offset));
+        url.searchParams.set('limit', '100');
+        const response = await account.fetchWithToken(url, { method: 'GET' }, token);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'snapshot_failed');
+        return data as SnapshotPageResult;
+      });
+      if (page.snapshot_id !== started.snapshot_id || page.high_water_sequence !== started.high_water_sequence
+          || page.record_count !== started.record_count || !Array.isArray(page.records)
+          || !Number.isSafeInteger(page.next_offset) || typeof page.has_more !== 'boolean'
+          || page.records.length > 100 || page.next_offset !== offset + page.records.length
+          || (page.has_more && page.records.length === 0)) {
+        throw new TypeError('Invalid Sync snapshot page.');
+      }
+      for (const record of page.records) {
+        if (typeof record.entity_type !== 'string' || typeof record.entity_id !== 'string'
+            || !Number.isSafeInteger(record.revision) || record.revision < 1
+            || typeof record.deleted !== 'boolean' || !record.payload || typeof record.payload !== 'object'
+            || Array.isArray(record.payload)) {
+          throw new TypeError('Invalid Sync snapshot record.');
+        }
+        const key = record.entity_type + ':' + record.entity_id;
+        if (seen.has(key)) throw new TypeError('Duplicate Sync snapshot record.');
+        seen.add(key);
+        records.push(record);
+      }
+      offset = page.next_offset;
+      if (!page.has_more) break;
+      if (offset >= started.record_count) throw new TypeError('Sync snapshot page boundary is inconsistent.');
+    }
+    if (records.length !== started.record_count || offset !== started.record_count) {
+      throw new TypeError('Sync snapshot is incomplete.');
+    }
+
+    let pulled = 0;
+    await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
+      const latestState = await db.sync_state.get(workspaceId);
+      if (!latestState?.syncEnabled) throw new SyncApiError(403, 'sync_disabled');
+      const latestCursor = Number(latestState.cursor ?? '0');
+      if (!Number.isSafeInteger(latestCursor) || latestCursor !== expectedCursor) {
+        throw new SyncApiError(409, 'sync_cursor_changed');
+      }
+      for (const record of records) {
+        if (record.entity_type !== 'note') continue;
+        const existing = await db.notes.get(record.entity_id);
+        const pending = await db.sync_outbox.where('workspaceId').equals(workspaceId)
+          .filter((operation) => operation.status === 'pending' && operation.entityType === 'note' && operation.entityId === record.entity_id).first();
+        const blocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
+          .filter((operation) => operation.status === 'blocked' && operation.entityType === 'note' && operation.entityId === record.entity_id).first();
+        const priorConflict = await db.sync_conflicts.where('workspaceId').equals(workspaceId)
+          .filter((conflict) => conflict.entityType === 'note' && conflict.entityId === record.entity_id && conflict.resolvedAt === null).first();
+        const remoteSnapshot = { ...record.payload, serverRevision: record.revision };
+        if (pending || blocked || priorConflict) {
+          const protectedOperation = blocked ?? pending ?? await db.sync_outbox.get(priorConflict!.operationId);
+          if (priorConflict) {
+            await db.sync_conflicts.update(priorConflict.id, { remoteSnapshot });
+          } else if (protectedOperation) {
+            const localRaw = protectedOperation.payload.note && typeof protectedOperation.payload.note === 'object'
+              ? protectedOperation.payload.note as Record<string, unknown> : protectedOperation.payload;
+            await db.sync_conflicts.add({
+              id: newId(), workspaceId, operationId: protectedOperation.id, entityType: 'note',
+              entityId: record.entity_id, baseRevision: baseRevision(protectedOperation),
+              localSnapshot: toRemoteNote(localRaw, record.entity_id), remoteSnapshot,
+              reason: 'remote_change_while_local_pending', createdAt: new Date().toISOString(), resolvedAt: null,
+            });
+            await db.sync_outbox.update(protectedOperation.id, {
+              status: 'blocked', lastErrorCode: 'conflict', updatedAt: new Date().toISOString(),
+            });
+          }
+          continue;
+        }
+        if (existing && ((existing.workspaceId ?? null) !== workspaceId || (existing.serverRevision ?? 0) === 0)) {
+          const operationId = newId();
+          const timestamp = new Date().toISOString();
+          await db.sync_outbox.add({
+            id: operationId, workspaceId, command: 'note.workspace_collision', entityType: 'note', entityId: record.entity_id,
+            payload: { note: existing }, baseRevisions: { note: existing.serverRevision ?? 0 }, dependencies: [],
+            status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'workspace_collision',
+            createdAt: timestamp, updatedAt: timestamp,
+          });
+          await db.sync_conflicts.add({
+            id: newId(), workspaceId, operationId, entityType: 'note', entityId: record.entity_id,
+            baseRevision: existing.serverRevision ?? 0,
+            localSnapshot: toRemoteNote(existing as unknown as Record<string, unknown>, existing.id),
+            remoteSnapshot, reason: 'note_workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
+          });
+          continue;
+        }
+        if (record.deleted) {
+          if (existing) {
+            const deletedAt = typeof record.payload.deleted_at === 'string' ? record.payload.deleted_at : new Date().toISOString();
+            await db.notes.update(record.entity_id, { workspaceId, deletedAt, updatedAt: deletedAt, serverRevision: record.revision });
+            pulled += 1;
+          }
+        } else {
+          await db.notes.put(asNote(record.payload, record.entity_id, record.revision, workspaceId));
+          pulled += 1;
+        }
+      }
+      await db.sync_state.put({
+        ...latestState,
+        cursor: String(started.high_water_sequence),
+        lastSuccessfulSyncAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    });
+    return { cursor: started.high_water_sequence, pulled };
+  } finally {
+    try {
+      await account.authorized(async (token) => {
+        const url = account.apiUrl('/api/v1/sync/snapshot');
+        url.searchParams.set('workspace_id', workspaceId);
+        url.searchParams.set('snapshot_id', started.snapshot_id);
+        const response = await account.fetchWithToken(url, { method: 'DELETE' }, token);
+        if (!response.ok) throw new SyncApiError(response.status, 'snapshot_close_failed');
+      });
+    } catch {
+      // Expired snapshots are removed by the server's bounded TTL cleanup.
+    }
+  }
+}
+
 /** One bounded push/pull pass. Disabled by default; local data is never uploaded without opt-in. */
 export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, workspaceId: string): Promise<{ pushed: number; pulled: number }> {
   const state = await db.sync_state.get(workspaceId);
