@@ -112,8 +112,14 @@ export async function executeLocalCommand<T>(input: ExecuteLocalCommandInput<T>)
  * Multiple opted-in workspaces are rejected until local data is workspace-
  * partitioned; silently choosing one would leak data across workspaces.
  */
+/**
+ * Runs a Notes mutation in an explicit data scope. Local-only notes never enter
+ * the Outbox, and a workspace note is queued only when that exact workspace has
+ * explicit consent. Multiple opted-in workspaces are safe because every note
+ * carries its immutable workspaceId.
+ */
 export async function executeLocalCommandForEnabledWorkspace<T>(
-  input: Omit<ExecuteLocalCommandInput<T>, 'workspaceId'>,
+  input: Omit<ExecuteLocalCommandInput<T>, 'workspaceId'> & { workspaceId: string | null },
 ): Promise<T> {
   const transactionTables = [...new Set([
     ...input.tables,
@@ -121,14 +127,10 @@ export async function executeLocalCommandForEnabledWorkspace<T>(
     input.database.sync_outbox,
   ])];
   return input.database.transaction('rw', transactionTables, async (transaction) => {
-    const enabled = await input.database.sync_state
-      .filter((state) => state.syncEnabled === true && typeof state.workspaceId === 'string' && state.workspaceId.length > 0)
-      .toArray();
-    if (enabled.length > 1) {
-      throw new Error('Notes Sync requires a single opted-in workspace until local workspace isolation is implemented.');
-    }
-    const workspaceId = enabled[0]?.workspaceId;
+    const workspaceId = input.workspaceId;
     if (!workspaceId) return input.mutate(transaction);
+    const state = await input.database.sync_state.get(workspaceId);
+    if (!state?.syncEnabled) return input.mutate(transaction);
     return executeLocalCommand({ ...input, workspaceId });
   });
 }
