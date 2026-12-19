@@ -427,6 +427,7 @@ $deletionSchedule = $db->prepare("SELECT status, scheduled_purge_at > DATE_ADD(U
 $deletionSchedule->execute([$newLogin['user']['id']]);
 $scheduleRow = $deletionSchedule->fetch();
 expect($scheduleRow['status'] === 'deletion_pending' && (int) $scheduleRow['future_due'] === 1, 'deletion schedule uses the explicitly configured grace period');
+$db->prepare("UPDATE account_deletion_requests SET scheduled_purge_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 DAY) WHERE user_id = ? AND active_slot = 1")->execute([$newLogin['user']['id']]);
 $deletion->cancelDeletion($deleteCancelToken);
 $restored = $db->prepare('SELECT status FROM users WHERE id = ?');
 $restored->execute([$newLogin['user']['id']]);
