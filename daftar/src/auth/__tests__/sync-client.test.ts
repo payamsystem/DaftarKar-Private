@@ -196,6 +196,8 @@ describe('workspace membership listing', () => {
     expect(client.currentSession?.workspace).toEqual({ id: 'w2', name: 'تیم دوم' });
     await client.refresh();
     expect(client.currentSession?.workspace).toEqual({ id: 'w2', name: 'تیم دوم' });
+    client.clearWorkspaceSelection();
+    expect(client.currentSession?.workspace).toEqual({ id: 'w1', name: 'دفتر اصلی' });
   });
 
   it('rejects malformed workspace membership records', async () => {
