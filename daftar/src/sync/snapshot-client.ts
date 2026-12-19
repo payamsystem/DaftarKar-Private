@@ -35,7 +35,9 @@ function integer(value: unknown, min = 0): value is number {
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (record(value)) return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
-  const encoded = JSON.stringify(value);\n  if (encoded === undefined) throw new TypeError('Unsupported Snapshot JSON value.');\n  return encoded;
+  const encoded = JSON.stringify(value);
+  if (encoded === undefined) throw new TypeError('Unsupported Snapshot JSON value.');
+  return encoded;
 }
 async function digest(items: SnapshotItem[]): Promise<string> {
   const bytes = new TextEncoder().encode(items.map(canonical).join('\n'));
@@ -46,12 +48,12 @@ function toNote(item: SnapshotItem, workspaceId: string): Note {
   const p = item.payload;
   if (item.entity_type !== 'note' || !item.entity_id || !integer(item.revision, 1)
       || typeof item.deleted !== 'boolean' || typeof p.title !== 'string' || typeof p.content !== 'string'
-      || !Array.isArray(p.tags) || typeof p.pinned !== 'boolean'
+      || !Array.isArray(p.tags) || p.tags.some((tag) => typeof tag !== 'string') || typeof p.pinned !== 'boolean'
       || typeof p.created_at !== 'string' || typeof p.updated_at !== 'string') {
     throw new TypeError('Invalid Notes Snapshot item.');
   }
   const deletedAt = typeof p.deleted_at === 'string' ? p.deleted_at : null;
-  if (item.deleted && !deletedAt) throw new TypeError('Snapshot tombstone is missing deleted_at.');
+  if (item.deleted !== (deletedAt !== null)) throw new TypeError('Snapshot deletion marker mismatch.');
   return {
     id: item.entity_id, workspaceId, title: p.title, content: p.content,
     categoryId: null, tags: p.tags.filter((tag): tag is string => typeof tag === 'string'),
@@ -62,9 +64,11 @@ function toNote(item: SnapshotItem, workspaceId: string): Note {
 async function api<T>(account: SyncAccountClient, method: 'GET' | 'POST', path: string, token: string, body?: unknown): Promise<T> {
   return account.authorized(async (accessToken) => {
     const url = account.apiUrl(path);
+    const headers = new Headers(body === undefined ? {} : { 'Content-Type': 'application/json' });
+    if (token) headers.set('X-Snapshot-Token', token);
     const response = await account.fetchWithToken(url, {
-      method,
-      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      method, headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }, accessToken);
     const data: unknown = await response.json().catch(() => ({}));
     if (!response.ok) throw new SyncApiError(response.status, record(data) && typeof data.error === 'string' ? data.error : 'snapshot_failed');
@@ -149,7 +153,6 @@ export async function resyncNotesFromSnapshot(
       const localNotes = await db.notes.where('workspaceId').equals(workspaceId).toArray();
       const outbox = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
       const protectedIds = new Set(outbox.filter((op) => op.status === 'pending' || op.status === 'blocked').map((op) => op.entityId));
-      const localById = new Map(localNotes.map((note) => [note.id, note]));
       const safeRemote: Note[] = [];
       const quarantined: Array<{ note: Note; local: Note }> = [];
       for (const remote of remoteNotes) {
