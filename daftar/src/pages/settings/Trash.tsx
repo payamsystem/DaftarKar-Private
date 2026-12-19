@@ -13,8 +13,10 @@ import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/States';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 
 export function TrashSettings() {
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const d = useData(
     useShallow((s) => ({
       transactions: s.transactions,
@@ -37,8 +39,11 @@ export function TrashSettings() {
   );
   const items: TrashItem[] = useMemo(() => {
     const out: TrashItem[] = [];
-    const add = (table: TrashItem['table'], rows: { id: string; deletedAt: string | null }[], title: (r: never) => string) => {
-      for (const r of rows) if (r.deletedAt) out.push({ table, id: r.id, deletedAt: r.deletedAt, title: title(r as never) });
+    const add = (table: TrashItem['table'], rows: { id: string; deletedAt: string | null; workspaceId?: string | null }[], title: (r: never) => string) => {
+      for (const r of rows) if (r.deletedAt) out.push({
+        table, id: r.id, deletedAt: r.deletedAt, title: title(r as never),
+        ...(table === 'notes' ? { workspaceId: r.workspaceId ?? null } : {}),
+      });
     };
     add('transactions', d.transactions, (t: (typeof d.transactions)[number]) => `${t.description || 'تراکنش'} — ${formatMoney(t.amount)}`);
     add('obligations', d.obligations, (o: (typeof d.obligations)[number]) => `${o.title || o.counterpartyName} — ${formatMoney(o.amount)}`);
@@ -54,11 +59,12 @@ export function TrashSettings() {
     add('advertising_campaigns', d.advertising_campaigns, (c: (typeof d.advertising_campaigns)[number]) => c.name);
     add('ideas', d.ideas, (i: (typeof d.ideas)[number]) => i.title);
     add('ai_tools', d.ai_tools, (t: (typeof d.ai_tools)[number]) => t.name);
-    add('notes', d.notes, (n: (typeof d.notes)[number]) => n.title || n.content.slice(0, 40));
+    add('notes', d.notes.filter((note) => (note.workspaceId ?? null) === activeWorkspaceId), (n: (typeof d.notes)[number]) => n.title || n.content.slice(0, 40));
     add('interactions', d.interactions, (i: (typeof d.interactions)[number]) => i.summary.slice(0, 60));
     return out.sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
-  }, [d]);
+  }, [d, activeWorkspaceId]);
 
+  const hasWorkspaceNotes = items.some((item) => item.table === 'notes' && item.workspaceId);
   return (
     <Card>
       <CardHeader
@@ -71,6 +77,7 @@ export function TrashSettings() {
               variant="ghost"
               className="text-danger"
               icon={<Trash2 className="size-4" />}
+              disabled={hasWorkspaceNotes}
               onClick={() =>
                 askConfirm({
                   title: 'خالی کردن سطل بازیافت',
@@ -86,6 +93,7 @@ export function TrashSettings() {
           )
         }
       />
+      {hasWorkspaceNotes && <p className="px-5 pb-3 text-xs leading-6 text-fg-subtle">یادداشت‌های متصل به Workspace تا زمان تکمیل سیاست حذف سمت سرور قابل حذف دائمی نیستند؛ سایر موارد مستقل را می‌توانید جداگانه مدیریت کنید.</p>}
       {items.length === 0 ? (
         <EmptyState icon={<Trash2 className="size-7" />} title="سطل بازیافت خالی است" />
       ) : (
@@ -102,6 +110,7 @@ export function TrashSettings() {
                 size="sm"
                 variant="ghost"
                 className="text-danger"
+                disabled={it.table === 'notes' && !!it.workspaceId}
                 onClick={() => askConfirm({ title: 'حذف دائمی', message: `«${it.title}» برای همیشه حذف می‌شود.`, confirmLabel: 'حذف دائمی', tone: 'danger', onConfirm: () => purge(it.table, it.id) })}
               >
                 حذف دائمی
