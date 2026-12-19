@@ -7,7 +7,8 @@ import { askConfirm } from '@/store/ui';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Switch } from '@/components/ui/Field';
-import { enableNotesSync, disableNotesSync, syncNotesOnce } from '@/sync/notes-client';
+import { enableNotesSync, disableNotesSync, resolveNoteConflict, syncNotesOnce } from '@/sync/notes-client';
+import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncSession } from '@/auth/sync-client';
 
@@ -26,6 +27,8 @@ function messageFor(error: unknown): string {
     service_unavailable: 'سرویس حساب در دسترس نیست؛ بعداً دوباره تلاش کنید.',
     sync_not_enabled: 'همگام‌سازی این Workspace فعال نیست.',
     workspace_mismatch: 'Workspace نشست با Workspace انتخاب‌شده یکسان نیست.',
+    remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
+    local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
   };
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
@@ -47,6 +50,15 @@ export function AccountSyncSettings() {
   const [syncBusy, setSyncBusy] = useState(false);
   const [result, setResult] = useState<{ pushed: number; pulled: number } | null>(null);
   const [notice, setNotice] = useState('');
+  const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
+  const [conflictBusy, setConflictBusy] = useState<string | null>(null);
+
+  const refreshConflicts = async (workspaceId: string) => {
+    const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
+      .filter((item) => item.entityType === 'note' && item.resolvedAt === null)
+      .toArray();
+    setConflicts(items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+  };
 
   useEffect(() => {
     if (native || demo || !apiBase) return;
@@ -68,11 +80,13 @@ export function AccountSyncSettings() {
     let live = true;
     if (!session) {
       setSyncEnabled(false);
+      setConflicts([]);
       return () => { live = false; };
     }
     getDb().sync_state.get(session.workspace.id)
       .then((state) => { if (live) setSyncEnabled(state?.syncEnabled === true); })
       .catch(() => { if (live) setSyncEnabled(false); });
+    refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
   }, [session, client]);
@@ -200,6 +214,7 @@ export function AccountSyncSettings() {
               try {
                 const stats = await syncNotesOnce(getDb(), accountClient, session.workspace.id);
                 setResult(stats);
+                await refreshConflicts(session.workspace.id);
                 toast.success('همگام‌سازی یادداشت‌ها انجام شد');
               } catch (error) { toast.error(messageFor(error)); }
               finally { setSyncBusy(false); }
@@ -207,7 +222,63 @@ export function AccountSyncSettings() {
               {syncBusy ? 'در حال همگام‌سازی…' : 'همگام‌سازی اکنون'}
             </Button>
             {result && <p className="text-xs text-fg-muted">ارسال‌شده: {result.pushed} · دریافت‌شده: {result.pulled}</p>}
-            <p className="text-xs leading-6 text-fg-subtle">تعارض‌ها در این مرحله حفظ و عملیات مربوطه مسدود می‌شوند؛ ابزار گرافیکی حل تعارض هنوز آماده نیست. این پایلوت برای استفاده عمومی یا داده‌های حساس مالی فعال نشده است.</p>
+            {conflicts.length > 0 && (
+              <div className="space-y-3 rounded-xl border border-warning/40 p-3">
+                <div>
+                  <p className="text-sm font-semibold text-fg">تعارض یادداشت‌ها ({conflicts.length})</p>
+                  <p className="mt-1 text-xs leading-6 text-fg-muted">برای هر یادداشت، نسخه محلی یا نسخه دریافت‌شده از سرور را آگاهانه انتخاب کنید. هیچ‌کدام بدون انتخاب شما اعمال نمی‌شود.</p>
+                </div>
+                {conflicts.map((conflict) => {
+                  const localTitle = typeof conflict.localSnapshot.title === 'string' ? conflict.localSnapshot.title : 'عنوان محلی در دسترس نیست';
+                  const remoteTitle = typeof conflict.remoteSnapshot.title === 'string' ? conflict.remoteSnapshot.title : 'نسخه سرور هنوز کامل دریافت نشده';
+                  const canUseRemote = typeof conflict.remoteSnapshot.serverRevision === 'number'
+                    && typeof conflict.remoteSnapshot.title === 'string'
+                    && typeof conflict.remoteSnapshot.content === 'string'
+                    && Array.isArray(conflict.remoteSnapshot.tags);
+                  return (
+                    <div key={conflict.id} className="space-y-3 rounded-lg bg-surface-2 p-3">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="min-w-0">
+                          <p className="text-xs text-fg-subtle">نسخه محلی</p>
+                          <p className="break-words text-sm font-medium">{localTitle}</p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs text-fg-subtle">نسخه سرور</p>
+                          <p className="break-words text-sm font-medium">{remoteTitle}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="primary" disabled={conflictBusy !== null} onClick={async () => {
+                          setConflictBusy(conflict.id);
+                          try {
+                            await resolveNoteConflict(getDb(), conflict.id, 'keep_local');
+                            await refreshConflicts(session.workspace.id);
+                            toast.success('نسخه محلی حفظ شد و برای ارسال بعدی آماده است');
+                          } catch (error) { toast.error(messageFor(error)); }
+                          finally { setConflictBusy(null); }
+                        }}>{conflictBusy === conflict.id ? 'در حال ثبت…' : 'حفظ نسخه محلی'}</Button>
+                        <Button size="sm" variant="danger" disabled={!canUseRemote || conflictBusy !== null} onClick={() => askConfirm({
+                          title: 'جایگزینی با نسخه سرور',
+                          message: 'با این انتخاب، نسخه محلی فعلی و عملیات صف‌شده این یادداشت کنار گذاشته می‌شوند و نسخه کامل سرور جایگزین خواهد شد. این کار را فقط در صورت اطمینان انجام دهید.',
+                          confirmLabel: 'جایگزینی با نسخه سرور', tone: 'danger',
+                          onConfirm: async () => {
+                            setConflictBusy(conflict.id);
+                            try {
+                              await resolveNoteConflict(getDb(), conflict.id, 'use_remote');
+                              await refreshConflicts(session.workspace.id);
+                              toast.success('نسخه سرور جایگزین شد');
+                            } catch (error) { toast.error(messageFor(error)); }
+                            finally { setConflictBusy(null); }
+                          },
+                        })}>استفاده از نسخه سرور</Button>
+                      </div>
+                      {!canUseRemote && <p className="text-xs text-fg-subtle">برای انتخاب نسخه سرور، ابتدا باید Snapshot کامل آن دریافت شود؛ دوباره همگام‌سازی کنید.</p>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <p className="text-xs leading-6 text-fg-subtle">حل تعارض فقط به‌صورت محلی و با انتخاب صریح شما انجام می‌شود؛ حفظ نسخه محلی آن را برای همگام‌سازی بعدی صف می‌کند و انتخاب نسخه سرور، تغییرات محلی همان یادداشت را کنار می‌گذارد. Sync عمومی همچنان غیرفعال است.</p>
           </CardBody>
         </Card>
       </div>
@@ -280,7 +351,7 @@ export function AccountSyncSettings() {
 
         {notice && <p role="status" className="rounded-xl bg-surface-2 p-3 text-sm leading-6 text-fg-muted">{notice}</p>}
         <p role="alert" className="text-sm text-danger">{notice && notice.includes('انجام نشد') ? notice : ''}</p>
-        <p className="text-xs leading-6 text-fg-subtle">نشست این نسخه فقط تا زمانی که صفحه باز است نگهداری می‌شود؛ توکن‌ها در localStorage، IndexedDB یا Cookie نوشته نمی‌شوند. برای نسخه وب با refresh ماندگار، طراحی HttpOnly Secure SameSite و CSRF هنوز لازم است.</p>
+        <p className="text-xs leading-6 text-fg-subtle">نشست وب با Cookie امن HttpOnly، Secure و SameSite نگهداری می‌شود؛ Access Token فقط در حافظه است و توکن‌ها در localStorage یا IndexedDB ذخیره نمی‌شوند.</p>
       </CardBody>
     </Card>
   );
