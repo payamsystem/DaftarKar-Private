@@ -89,7 +89,7 @@ try {
 } catch {
   fail('aapt could not read the merged APK permission inventory.');
 }
-const requestedPermissions = [...permissionMetadata.matchAll(/^\\s*uses-permission(?:-sdk-\\d+)?:\\s+name='([^']+)'/gm)]
+const requestedPermissions = [...permissionMetadata.matchAll(/^\s*uses-permission(?:-sdk-\d+)?:\s+name='([^']+)'/gm)]
   .map((match) => match[1])
   .sort();
 const expectedPermissions = ['android.permission.POST_NOTIFICATIONS'];
