@@ -1,9 +1,9 @@
 # Notes Multi-Workspace Isolation — Architecture and Migration Design
 
-> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot resync is not implemented; its protocol and acceptance contract are documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md`. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
+> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot server sessions/materialization are being implemented in PR #143; the protocol is documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` and the server API checkpoint in `server/docs/SYNC_SNAPSHOT_SERVER_SESSION_API.md`. Client staging and atomic Dexie swap are still pending. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
 
 - Date: 2026-12-19
-- Status: multi-Workspace Notes isolation (#139) and stale/ahead cursor guard (#141) are merged. Full Snapshot resync runtime and Production activation remain unauthorized.
+- Status: multi-Workspace Notes isolation (#139) and stale/ahead cursor guard (#141) are merged. Client-side Snapshot staging/atomic swap and Production activation remain unauthorized.
 - Related: PR #132, `SYNC_WRITE_PATH_AUDIT.md`, `src/sync/commands.ts`, `src/db/db.ts`, `src/db/types.ts`, `src/pages/Notes.tsx`.
 
 ## 1. Decision
@@ -13,7 +13,7 @@ The original single-opted-in-workspace guard is replaced in the implementation b
 Delivered foundations on main:
 - #135 provides authenticated active membership listing.
 - #137 provides Dexie v3, indexed nullable `workspaceId`, and migration of legacy Notes to local-only.
-- The current implementation branch adds a persisted local scope selector, workspace-aware Notes list/tags/search/global search/trash, explicit scope in Note forms and write paths, and workspace-specific Outbox consent.
+- The merged implementation adds a persisted local scope selector, workspace-aware Notes list/tags/search/global search/trash, explicit scope in Note forms and write paths, and workspace-specific Outbox consent.
 
 Safety rules retained:
 - local-only Notes never enter an Outbox through ordinary create/update/pin/delete/restore.

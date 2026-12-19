@@ -1,10 +1,12 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-### Snapshot resync — گام بزرگ بعدی
-- PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` ادغام شد؛ Pull اکنون Cursor قدیمی را با `409 resync_required` و Cursor جلوتر را با `409 cursor_ahead` fail-closed متوقف می‌کند.
-- migration 008 در مخزن است؛ هنوز Production اجرا نشده. هیچ pruning، compaction یا retention scheduler وجود ندارد.
-- سند قرارداد Full Snapshot Resync در `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` اضافه شده است. این سند مرز snapshot ثابت، session امن، pagination پایدار، staging، atomic swap، حفظ Outbox/conflicts و replay از boundary را الزام می‌کند.
-- این PR فقط قرارداد معماری/پذیرش است؛ endpoint، migration جدید، staging یا client swap را پیاده نمی‌کند. گام اجرایی بعدی، انتخاب و آزمون راهکار immutable snapshot materialization در MariaDB است.
+### Snapshot resync — checkpoint اجرایی جاری
+- PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` ادغام شد؛ Cursor قدیمی با `409 resync_required` و Cursor جلوتر با `409 cursor_ahead` متوقف می‌شود.
+- PR #142 با merge commit `8ec1a127b9baaefc779c584284bb61089e7f7f04` قرارداد Full Snapshot Resync را تثبیت کرد.
+- بسته اجرایی بعدی در PR باز #143: migration 009 برای Snapshot session/item، materialization محدود و immutable تحت قفل همان Workspace Sync state که Push استفاده می‌کند، API احراز‌شده create/page/finish، صفحه‌بندی ترتیبی و آزمون MariaDB برای Push هم‌زمان و replay از مرز Snapshot.
+- محدودیت سرور فعلی: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، صفحه ۱ تا ۱۰۰، انقضای ۳۰ دقیقه؛ توکن ۲۵۶بیتی فقط به‌صورت hash ذخیره می‌شود. tombstoneها در Snapshot باقی می‌مانند.
+- این بسته هنوز client staging، resume پایدار، collision integration یا atomic Dexie swap را پیاده نمی‌کند؛ completion endpoint فقط پس از سرو همه صفحات اجازه پایان می‌دهد و کلاینت باید آن را پس از commit محلی فراخوانی کند.
+- Migration 009 فقط در مخزن است؛ هیچ Migration تولیدی، deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
 این بخش مرجع وضعیت جاری است؛ گزارش‌های پایین‌تر تاریخچه‌اند و ممکن است وضعیت زمان نگارش خود را توصیف کنند.
@@ -14,7 +16,7 @@
 - PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` stale-cursor guard را ادغام کرد؛ migration 008 فیلد `min_retained_sequence` معرفی می‌کند؛ Pull معتبر floor و high-water mark را برمی‌گرداند؛ Cursor قدیمی با `409 resync_required` و Cursor جلوتر با `409 cursor_ahead` متوقف می‌شود.
 - آزمون MariaDB برای floor/high-water و هر دو خطای typed اضافه شده است. این migration هنوز فقط در مخزن است و روی Production اجرا نشده.
 - هیچ pruning، compaction یا retention scheduler اضافه نشده؛ floor باید 1 بماند تا طرح retention جداگانه بررسی و تصویب شود.
-- Full Snapshot resync، staging چندصفحه‌ای، atomic workspace swap و restore/replay هنوز باز هستند و قرارداد آن در سند جدید ثبت شده؛ خطای `resync_required` یک توقف fail-closed است، نه بازیابی خودکار.
+- قرارداد Snapshot و API سمت سرور در PR #142 و بسته اجرایی جاری ثبت شده‌اند؛ client staging، atomic workspace swap و restore/replay هنوز باز هستند. خطای `resync_required` تا تکمیل کلاینت همچنان بازیابی خودکار ایجاد نمی‌کند.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. هیچ deployment، production migration، ledger deletion یا Release در این بسته مجاز نیست.
 
 ### محصول و انتشار
@@ -58,7 +60,7 @@
 
 ### اولویت اجرایی بعدی
 1. اجرای CI و بازبینی بسته جداسازی Notes؛ سپس آزمون staging برای چند عضویت، لغو عضویت، Pull collision و Outbox مستقل. تا زمان این پذیرش، feature flag عمومی Sync خاموش بماند.
-2. پیاده‌سازی Full Snapshot Resync طبق قرارداد جدید: ابتدا materialization immutable در MariaDB، سپس session/page API، client staging و atomic workspace swap با حفظ Outbox و تعارض‌ها؛ هیچ ledger فعالی بدون پروتکل بازیابی prune نشود.
+2. تکمیل Full Snapshot Resync در کلاینت: staging پایدار، resume/abort، collision quarantine و atomic Dexie swap فقط برای Workspace هدف؛ سپس replay از boundary و آزمون restore/recovery. هیچ ledger فعالی بدون پذیرش این پروتکل prune نشود.
 3. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
 4. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
 5. آزمون دو دستگاه و offline/reconnect، تعارض، tombstone، revoke و backup/restore؛ تا آن زمان Sync عمومی خاموش بماند.

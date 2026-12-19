@@ -1,16 +1,18 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-### گام بزرگ جاری: قرارداد Full Snapshot Resync
-- PR #141 ادغام شد (merge commit `acf87efd06697257c659c2c33ede823dee24d882`): cursor قدیمی و جلوتر با خطاهای typed و HTTP 409 fail-closed می‌شوند.
-- سند `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` قرارداد کامل recovery را تثبیت می‌کند: snapshot boundary ثابت، session محدود به user/device/workspace، pagination پایدار، staging محلی، atomic swap فقط برای Workspace هدف، حفظ Local-only/سایر Workspaceها/Outbox/conflicts و replay تغییرات پس از boundary.
-- این تغییر مستندات و قرارداد پذیرش است؛ هنوز runtime snapshot endpoints، immutable server materialization، staging client یا atomic swap پیاده نشده‌اند.
-- گام اجرایی بعدی: انتخاب و اثبات راهکار snapshot immutable در MariaDB با آزمون concurrent Push؛ تا آن زمان full resync و pruning انجام نمی‌شود.
+### گام اجرایی جاری: Snapshot Resync سمت سرور
+- PR #141 ادغام شد (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) و PR #142 قرارداد معماری را با merge commit `8ec1a127b9baaefc779c584284bb61089e7f7f04` ثبت کرد.
+- بسته اجرایی PR #144 شامل migration 009، جدول Session و materialized items، API احراز‌شده create/page/finish و تست MariaDB است.
+- سرور هنگام ایجاد Snapshot همان ردیف `workspace_sync_state` را قفل می‌کند که Push برای تخصیص sequence قفل می‌کند؛ رکوردهای فعلی و tombstoneها در همان transaction به آیتم‌های immutable تبدیل می‌شوند. Pushهای بعدی مرز Snapshot را تغییر نمی‌دهند و از cursor مرزی با Pull عادی replay می‌شوند.
+- حدود فعلی: ۱۰٬۰۰۰ رکورد، ۸ MiB، page size حداکثر ۱۰۰، session با انقضای ۳۰ دقیقه؛ توکن session به صورت hash ذخیره می‌شود، عضویت و principal در هر page/finish بررسی می‌شوند، صفحه‌ها قابل retry هستند ولی skip رو به جلو مجاز نیست و completion پیش از سرو همه صفحه‌ها رد می‌شود.
+- هنوز client staging/resume، collision handling یکپارچه، atomic Dexie swap، client completion acknowledgement پس از commit محلی و restore/replay acceptance پیاده نشده‌اند. PR #144 هنوز باید CI شود و ادغام نشده است.
+- migration 009 فقط در مخزن است؛ Production migration/deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است. Sync عمومی خاموش می‌ماند: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
 ### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری
 - PR #139 در main ادغام شده است: انتخاب Workspace و جداسازی Notes list/search/tags/trash و write paths، Outbox مستقل، collision quarantine و هماهنگی scope بین تب‌ها.
 - PR #141 ادغام‌شده Sync cursor safety را اضافه کرد: migration 008 فیلد `min_retained_sequence` را با مقدار اولیه 1 اضافه می‌کند؛ Pull پاسخ معتبر را همراه retained floor و high-water mark می‌دهد؛ cursor قدیمی با `resync_required` و cursor جلوتر با `cursor_ahead` و HTTP 409 رد می‌شوند.
 - MariaDB integration برای floor/high-water، cursor قدیمی و cursor جلوتر اضافه شده است. این فقط آزمون CI روی پایگاه داده موقت است؛ migration تولیدی اجرا نشده است.
-- Full Snapshot resync هنوز پیاده نشده؛ Outbox و تعارض‌ها در این مرحله تغییر نمی‌کنند و Cursor محلی در خطای Pull جلو نمی‌رود. قبل از pruning باید snapshot staging، atomic swap، replay، tombstone و restore acceptance تکمیل شود.
+- API سمت سرور Full Snapshot Resync در PR #144 در حال پیاده‌سازی است؛ staging کلاینت و atomic swap هنوز انجام نشده‌اند. Outbox و تعارض‌ها در این مرحله دست‌نخورده‌اند و پیش از pruning باید replay، tombstone و restore acceptance تکمیل شود.
 - هیچ pruning/retention job، deployment، Release یا فعال‌سازی Sync انجام نشده؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی می‌ماند.
 - PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ.
 - PR #137 با merge commit `952faff`: Dexie v3 و فیلد nullable/indexed `workspaceId` برای Notes؛ مهاجرت رکوردهای قدیمی به `null` (local-only) بدون تخصیص حدسی Workspace.
@@ -47,7 +49,7 @@
 - گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
-1. پیاده‌سازی Full Snapshot Resync طبق قرارداد جدید؛ ابتدا snapshot materialization immutable و آزمون هم‌زمانی MariaDB، سپس session/page API، client staging و atomic workspace swap.
+1. تکمیل Full Snapshot Resync در کلاینت: staging پایدار، resume/abort، collision quarantine، atomic workspace swap و replay از boundary.
 2. آزمون staging برای چند Workspace، عضویت لغوشده، collision، Outbox مستقل و offline/reconnect.
 3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
 4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
