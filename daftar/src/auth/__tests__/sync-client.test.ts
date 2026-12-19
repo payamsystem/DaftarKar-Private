@@ -184,6 +184,20 @@ describe('workspace membership listing', () => {
     expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('Authorization')).toBe('Bearer access-token');
   });
 
+  it('keeps the selected workspace context across token refresh', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفتر اصلی' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ workspaces: [{ id: 'w1', name: 'دفتر اصلی', role: 'owner' }, { id: 'w2', name: 'تیم دوم', role: 'editor' }] }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفتر اصلی' }, device_id: 'd1', access_token: 'access-2', expires_in: 900 }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    const memberships = await client.listWorkspaces();
+    client.selectWorkspace(memberships[1]);
+    expect(client.currentSession?.workspace).toEqual({ id: 'w2', name: 'تیم دوم' });
+    await client.refresh();
+    expect(client.currentSession?.workspace).toEqual({ id: 'w2', name: 'تیم دوم' });
+  });
+
   it('rejects malformed workspace membership records', async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-token', expires_in: 900 }))
