@@ -15,18 +15,17 @@
 - PR #107 ادغام شد: IP/network throttling با HMAC و append-only security audit؛ migration 006. trusted-proxy، audit retention/backup و monitoring عملیاتی هنوز باید بررسی شوند.
 - امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET`.
 - ارسال ایمیل فعلاً از PHP `mail()` و MTA هاست انجام می‌شود؛ sender DNS، تحویل واقعی و bounce handling هنوز تأیید نشده است.
-- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. PR #111 با merge commit `534d07d020ff8d67dde1df55432f764f241b4812` ادغام شد و UI حساب/رضایت/مدیریت دستگاه را پشت feature flag خاموش اضافه کرد. شاخه `security/web-refresh-cookie-csrf-2026-12` اکنون Web refresh cookie با HttpOnly/Secure/SameSite، CSRF، Origin validation و session restoration را پیاده می‌کند؛ هنوز PR/CI/merge آن تأیید نشده است. Native UI غیرفعال است و secure storage بومی، conflict resolution، bootstrap، حذف حساب/retention، API deployment و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
+- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. PR #111 با merge commit `534d07d020ff8d67dde1df55432f764f241b4812` ادغام شد و UI حساب/رضایت/مدیریت دستگاه را پشت feature flag خاموش اضافه کرد. PR #112 با merge commit `6f8e24a7738fc7d08eaa3d97bbbab84a7f238a0d` ادغام شد: Web refresh cookie با HttpOnly/Secure/SameSite، CSRF، Origin validation و session restoration. چهار Workflow نهایی PR سبز شدند. Native UI غیرفعال است و secure storage بومی، conflict resolution، bootstrap، حذف حساب/retention، API deployment و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
 - Android release manifest فعلی فاقد INTERNET permission است؛ قبل از فعال‌سازی ارتباط Sync روی Android باید permission و متن حریم خصوصی با هم بازبینی شوند. CSP دسکتاپ نیز connect-src فعلی را به self/IPC محدود کرده است؛ origin رسمی API هنوز تعیین/تأیید نشده است.
 - Privacy Policy داخل برنامه و `site/privacy/index.html` هنوز ادعاهای قدیمی «حساب کاربری ندارد / Sync شبکه‌ای وجود ندارد» دارند و قبل از فعال‌سازی یا ارسال داده باید اصلاح و انتشار عمومی آن تأیید شود.
 - Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
 - SBOM/provenance/90-day retention در workflowها اضافه شده؛ ممیزی licenseهای مبهم Android و تکمیل notices باز است.
 - CSP preview موفق است؛ CSP و headerهای زنده psqh.ir هنوز بررسی/اعمال نشده‌اند.
 - CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
-- هیچ Build پلتفرمی، Release جدید، cPanel migration یا production deployment برای PR #108/#109 انجام نشده است.
+- برای PRهای #108 تا #112 هیچ Build پلتفرمی، Release جدید، cPanel migration یا production deployment انجام نشده است.
 
 ### Next milestones
-1. تکمیل CI و بازبینی امنیتی شاخه Web refresh cookie + CSRF + Origin validation + session restoration؛ سپس ادغام در صورت سبز بودن تمام گیت‌ها. Feature flag تا تأیید staging خاموش بماند.
-2. پیاده‌سازی native OS keyring؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
+1. پیاده‌سازی و آزمون Native OS secure storage برای Refresh Token؛ Windows Credential Manager، macOS/iOS Keychain، Linux Secret Service و Android Keystore. Access Token فقط در حافظه بماند و در نبود مخزن امن، عملیات fail closed شود.
 3. API origin/deployment، privacy policy public verification، حذف حساب و retention/deletion workflow؛ سپس conflict resolution و bootstrap کنترل‌شده Notes.
 3. اصلاح Privacy Policy و پیکربندی شبکه: API origin، CSP connect-src، Android INTERNET permission و تست iOS؛ قبل از هر ارسال داده و انتشار فروشگاهی.
 4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی.
@@ -835,3 +834,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Review found that the Android market workflow compared APK/AAB certificates to the protected expected fingerprint but did not retain a public fingerprint proof file.
 - Follow-up PR adds APK/AAB fingerprint equality validation and publishes only the public SHA-256 certificate fingerprint in a dedicated evidence file and release metadata. Private keystore and secret values remain protected.
 - No Android package build or marketplace submission was triggered by this documentation/code preparation. Operational proof remains pending a successful market workflow run and artifact inspection.
+
+
+## Native secure storage — آغاز مرحله 2026-12-19
+
+- PR #112 در main ادغام شده است؛ چهار Workflow نهایی آن (PHP Backend Validation، MariaDB Sync API Integration، Shared Validation و Web CSP Audit Artifact) موفق شدند. Web refresh token از JSON حذف و در HttpOnly/Secure/SameSite cookie نگهداری می‌شود؛ CSRF و Origin validation و بازیابی نشست پس از reload پیاده شده‌اند.
+- بررسی `daftar/src-tauri/Cargo.toml` نشان داد هیچ وابستگی OS keyring در Native وجود ندارد؛ `SyncAccountClient` هنوز refresh token را در حافظهٔ فرایند نگه می‌دارد و ذخیره‌سازی پایدار Native پیاده نشده است.
+- مسیر پیشنهادی بر اساس مستندات رسمی Keyring 4.2: استفاده مستقیم از `keyring-core` و فقط backendهای موردنیاز، نه crate سطح بالای `keyring` با feature مربوط به CLI و انبوه storeهای غیرضروری.
+- Android نیازمند بررسی و پیاده‌سازی جداگانهٔ اتصال Android Keystore به context بومی برنامه است؛ `MainActivity.kt` سفارشی است. تا تأیید این مسیر، هیچ fallback فایل‌محور یا localStorage برای refresh token مجاز نیست.
+- سیاست امنیتی: access token فقط در حافظه؛ refresh token فقط در store امن OS؛ نام service/account ثابت و محدود؛ حذف credential هنگام logout؛ خطا در صورت نبود یا عدم دسترسی به store؛ هیچ secret در log یا خطای قابل‌نمایش قرار نگیرد.
+- در این checkpoint فقط ممیزی و مستندسازی انجام شده است؛ runtime code، dependency، lockfile، manifest/permission، build و release تغییر نکرده‌اند. Feature flag همگام‌سازی همچنان خاموش می‌ماند.
+- گام اجرایی بعدی: تثبیت API و feature matrix هر backend، افزودن آزمون‌های ذخیره/خواندن/چرخش/حذف و شکست امن، سپس ادغام مرحله‌ای backendها بدون فعال‌سازی شبکه یا Sync عمومی.

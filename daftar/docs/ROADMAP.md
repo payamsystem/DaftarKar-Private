@@ -903,3 +903,12 @@
 - بازبینی workflow فروشگاهی نشان داد fingerprint گواهی APK در log چاپ و fingerprint AAB فقط با secret مقایسه می‌شد؛ هیچ مدرک عمومی مستقل در Artifact/Release ذخیره نمی‌شد.
 - اصلاح پیشنهادی در PR جاری: استخراج fingerprint از APK و AAB، تطبیق دقیق دو مقدار، تولید `ANDROID-SIGNING-CERTIFICATE-SHA256.txt` و ثبت مقدار در `RELEASE-METADATA.txt`. فایل عمومی همراه Artifact و Draft Release قرار می‌گیرد؛ هیچ secret یا private keystore منتشر نمی‌شود.
 - این تغییر workflow/script است و به‌خودی‌خود Build یا Release اجرا نمی‌کند. پس از ادغام، برای اثبات عملی باید یک market workflow اجرا و Artifact آن بررسی شود؛ تا آن زمان گیت fingerprint عملیاتی بسته نیست.
+
+
+## گام جاری — Native secure storage (2026-12-19)
+
+- Web session hardening در PR #112 ادغام و CI آن سبز شده است؛ Native refresh-token storage هنوز پیاده نشده.
+- گام بعد: پیاده‌سازی backendهای بومی برای Windows Credential Manager، macOS/iOS Keychain و Linux Secret Service و Android Keystore با fail-closed behavior. از `keyring-core` و backendهای دقیق استفاده شود؛ از CLI feature و storeهای اضافی اجتناب شود.
+- Android نیازمند بررسی دقیق Context/NDK initialization در MainActivity سفارشی است؛ هیچ permission شبکه یا Sync activation در این مرحله اضافه نشود.
+- Access token فقط حافظه‌ای، refresh token فقط در OS secure store؛ logout باید credential را حذف کند. تست‌های منفی برای نبود store/DBus/permission و خطای backend لازم‌اند.
+- Feature flag حساب/Sync خاموش باقی بماند؛ هیچ Build/Release/production deploy تا نیاز واقعی انجام نشود.
