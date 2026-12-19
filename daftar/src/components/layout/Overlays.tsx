@@ -106,6 +106,7 @@ const QUICK: { label: string; hint: string; icon: typeof Users; req: FormRequest
 export function QuickAddDialog() {
   const open = useUI((s) => s.quickAddOpen);
   const setOpen = useUI((s) => s.setQuickAddOpen);
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   return (
     <Modal open={open} onOpenChange={setOpen} title="ثبت سریع" description="چه چیزی می‌خواهید ثبت کنید؟" size="lg">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
@@ -114,7 +115,7 @@ export function QuickAddDialog() {
             key={q.label}
             type="button"
             data-autofocus={i === 0 ? true : undefined}
-            onClick={() => openForm(q.req)}
+            onClick={() => openForm(q.label === 'یادداشت' ? { type: 'note', initial: { workspaceId: activeWorkspaceId } } : q.req)}
             className="group flex flex-col items-start gap-2 rounded-2xl border border-line p-3 text-start transition-colors hover:border-primary/40 hover:bg-surface-2"
           >
             <span className={cn('grid size-10 place-items-center rounded-xl', q.tone)}>
