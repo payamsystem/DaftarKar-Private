@@ -174,25 +174,55 @@ $db->prepare('UPDATE workspace_sync_state SET min_retained_sequence = 1 WHERE wo
     ->execute([$workspaceId]);
 
 // Full Snapshot server materialization is immutable across later Push operations.
+$secondEntity = uuid();
+$secondRecord = $create;
+$secondRecord['operation_id'] = uuid();
+$secondRecord['entity_id'] = $secondEntity;
+$secondRecord['payload'] = ['title' => 'second record'];
+$secondPush = $service->push($principal, $secondRecord);
+expect($secondPush['status'] === 'accepted' && $secondPush['sequence'] === 3,
+    'second record is committed before snapshot creation');
+
 $snapshot = $service->createSnapshot($principal, $workspaceId, 1);
-expect($snapshot['snapshot_sequence'] === 2 && $snapshot['item_count'] === 1,
+expect($snapshot['snapshot_sequence'] === 3 && $snapshot['item_count'] === 2,
     'snapshot captures the current workspace boundary and record count');
 expect(strlen($snapshot['snapshot_token']) === 64, 'snapshot returns a high-entropy one-time session token');
+try {
+    $service->finishSnapshot($principal, $snapshot['session_id'], $snapshot['snapshot_token']);
+    throw new RuntimeException('FAIL: incomplete snapshot cannot be completed');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_incomplete', 'server requires every page before completion');
+}
+try {
+    $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 1);
+    throw new RuntimeException('FAIL: snapshot pages cannot be skipped');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_snapshot_page', 'snapshot pagination rejects skipped pages');
+}
+
 $afterSnapshot = $update;
 $afterSnapshot['operation_id'] = uuid();
 $afterSnapshot['base_revision'] = 2;
 $afterSnapshot['payload'] = ['title' => 'changed after snapshot'];
-$third = $service->push($principal, $afterSnapshot);
-expect($third['status'] === 'accepted' && $third['sequence'] === 3, 'push can continue after snapshot boundary');
-$snapshotPage = $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 0);
-expect($snapshotPage['done'] === true && $snapshotPage['snapshot_sequence'] === 2,
-    'snapshot page reports the immutable boundary');
-expect(($snapshotPage['items'][0]['payload']['title'] ?? null) === 'offline note updated'
-    && $snapshotPage['items'][0]['revision'] === 2,
-    'snapshot page retains record state as of boundary despite a later push');
+$fourth = $service->push($principal, $afterSnapshot);
+expect($fourth['status'] === 'accepted' && $fourth['sequence'] === 4, 'push can continue after snapshot boundary');
+
+$snapshotPageOne = $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 0);
+expect($snapshotPageOne['done'] === false && $snapshotPageOne['snapshot_sequence'] === 3,
+    'first snapshot page reports stable boundary and continuation');
+$snapshotPageTwo = $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 1);
+expect($snapshotPageTwo['done'] === true && count($snapshotPageTwo['items']) === 1,
+    'last snapshot page completes the bounded page sequence');
+$allSnapshotItems = array_merge($snapshotPageOne['items'], $snapshotPageTwo['items']);
+$capturedOriginal = array_values(array_filter($allSnapshotItems,
+    static fn (array $item): bool => $item['entity_id'] === $entityId));
+expect(count($capturedOriginal) === 1
+    && $capturedOriginal[0]['revision'] === 2
+    && ($capturedOriginal[0]['payload']['title'] ?? null) === 'offline note updated',
+    'snapshot preserves record state as of boundary despite a later push');
 $snapshotRetry = $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 0);
-expect($snapshotRetry['page_digest'] === $snapshotPage['page_digest'],
-    'repeating a snapshot page returns identical content and digest');
+expect($snapshotRetry['page_digest'] === $snapshotPageOne['page_digest'],
+    'repeating an earlier snapshot page returns identical content and digest');
 try {
     $service->snapshotPage($principal, $snapshot['session_id'], str_repeat('0', 64), 0);
     throw new RuntimeException('FAIL: wrong snapshot token must be rejected');
@@ -200,7 +230,7 @@ try {
     expect($error->getMessage() === 'invalid_snapshot_session', 'snapshot session token is verified');
 }
 $replay = $service->pull($principal, $workspaceId, $snapshot['snapshot_sequence'], 50);
-expect(count($replay['changes']) === 1 && $replay['changes'][0]['sequence'] === 3,
+expect(count($replay['changes']) === 1 && $replay['changes'][0]['sequence'] === 4,
     'ordinary Pull replays changes committed after snapshot boundary');
 $finishedSnapshot = $service->finishSnapshot($principal, $snapshot['session_id'], $snapshot['snapshot_token']);
 expect($finishedSnapshot['status'] === 'completed', 'snapshot session completes explicitly');
