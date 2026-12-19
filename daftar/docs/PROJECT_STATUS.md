@@ -15,7 +15,7 @@
 - PR #107 ادغام شد: IP/network throttling با HMAC و append-only security audit؛ migration 006. trusted-proxy، audit retention/backup و monitoring عملیاتی هنوز باید بررسی شوند.
 - امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET`.
 - ارسال ایمیل فعلاً از PHP `mail()` و MTA هاست انجام می‌شود؛ sender DNS، تحویل واقعی و bounce handling هنوز تأیید نشده است.
-- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. PR #111 با merge commit `534d07d020ff8d67dde1df55432f764f241b4812` ادغام شد و UI حساب/رضایت/مدیریت دستگاه را پشت feature flag خاموش اضافه کرد. PR #112 با merge commit `6f8e24a7738fc7d08eaa3d97bbbab84a7f238a0d` ادغام شد: Web refresh cookie با HttpOnly/Secure/SameSite، CSRF، Origin validation و session restoration. چهار Workflow نهایی PR سبز شدند. Native UI غیرفعال است و secure storage بومی، conflict resolution، bootstrap، حذف حساب/retention، API deployment و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
+- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. PR #111 با merge commit `534d07d020ff8d67dde1df55432f764f241b4812` UI حساب/رضایت/مدیریت دستگاه را پشت feature flag خاموش اضافه کرد. PR #112 با merge commit `6f8e24a7738fc7d08eaa3d97bbbab84a7f238a0d` Web refresh cookie را با HttpOnly/Secure/SameSite، CSRF، Origin validation و session restoration ایمن کرد. PR #114 چرخه عمر توکن Native را به adapter محدود Tauri وصل کرد؛ PR #115 backend واقعی دسکتاپ را برای Windows Credential Manager، macOS Keychain و Linux Secret Service اضافه کرد. هر سه backend در CI کامپایل و با Mock Store آزموده شده‌اند؛ آزمون تعاملی OS store واقعی هنوز انجام نشده است. Android/iOS فعلاً fail-closed هستند و Keystore/Protected Keychain باقی‌اند. conflict resolution، bootstrap، حذف حساب/retention، API deployment، privacy gates و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
 - Android release manifest فعلی فاقد INTERNET permission است؛ قبل از فعال‌سازی ارتباط Sync روی Android باید permission و متن حریم خصوصی با هم بازبینی شوند. CSP دسکتاپ نیز connect-src فعلی را به self/IPC محدود کرده است؛ origin رسمی API هنوز تعیین/تأیید نشده است.
 - Privacy Policy داخل برنامه و `site/privacy/index.html` هنوز ادعاهای قدیمی «حساب کاربری ندارد / Sync شبکه‌ای وجود ندارد» دارند و قبل از فعال‌سازی یا ارسال داده باید اصلاح و انتشار عمومی آن تأیید شود.
 - Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
@@ -24,8 +24,16 @@
 - CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
 - برای PRهای #108 تا #112 هیچ Build پلتفرمی، Release جدید، cPanel migration یا production deployment انجام نشده است.
 
+### Native credential storage — 2026-12-19
+- PR #114 merged: `NativeCredentialStore` adapter uses fixed Tauri commands; native refresh token is not retained in the in-memory session. Login persists before session acceptance, rotation persists the replacement token, logout deletes local credentials, and a native refresh 401 clears the revoked credential.
+- PR #115 merged: Rust commands `sync_get_refresh_token`, `sync_set_refresh_token`, `sync_delete_refresh_token`; Windows Credential Manager, macOS Keychain and Linux Secret Service backends. Fixed identifiers: `ir.payamsystem.daftar.sync` / `native-refresh-token`; generic errors; no file/localStorage fallback.
+- Rust test workflow: 6/6 tests passed on Windows, macOS and Linux using the test-only Mock Store. Android cargo/Gradle dependency audit and updated SBOM succeeded. These are compile/mock and dependency-audit results, not real OS-store/device acceptance.
+- Android/iOS commands remain fail-closed. No Android keyring dependency/NDK context hook, iOS Protected Keychain entitlement, Android INTERNET permission, production deployment, app build or release was added.
+- `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remains unchanged. Account deletion/retention, conflict resolution, bootstrap, privacy policy publication, staging and two-device acceptance remain release gates.
+- Detailed implementation and pinned dependency versions: `NATIVE_CREDENTIAL_STORE_PLAN_2026-12-19.md`.
+
 ### Next milestones
-1. پیاده‌سازی و آزمون Native OS secure storage برای Refresh Token؛ Windows Credential Manager، macOS/iOS Keychain، Linux Secret Service و Android Keystore. Access Token فقط در حافظه بماند و در نبود مخزن امن، عملیات fail closed شود.
+1. تکمیل Native secure storage موبایل: Android Keystore/EncryptedSharedPreferences و iOS Protected Keychain؛ سپس آزمون عملی OS stores روی Windows/macOS/Linux. backend دسکتاپ در PR #115 پیاده شده و در CI با Mock Store آزموده شده است؛ این هنوز آزمون واقعی دستگاه نیست. Access Token فقط در حافظه می‌ماند و نبود store باید fail-closed باشد.
 3. API origin/deployment، privacy policy public verification، حذف حساب و retention/deletion workflow؛ سپس conflict resolution و bootstrap کنترل‌شده Notes.
 3. اصلاح Privacy Policy و پیکربندی شبکه: API origin، CSP connect-src، Android INTERNET permission و تست iOS؛ قبل از هر ارسال داده و انتشار فروشگاهی.
 4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی.
