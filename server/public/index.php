@@ -5,6 +5,7 @@ declare(strict_types=1);
 use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
+use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Database\Connection;
 use DaftarKar\Http\Response;
 use DaftarKar\Http\Router;
