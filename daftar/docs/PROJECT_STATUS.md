@@ -1,8 +1,14 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
+### گام بزرگ جاری: قرارداد Full Snapshot Resync
+- PR #141 ادغام شد (merge commit `acf87efd06697257c659c2c33ede823dee24d882`): cursor قدیمی و جلوتر با خطاهای typed و HTTP 409 fail-closed می‌شوند.
+- سند `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` قرارداد کامل recovery را تثبیت می‌کند: snapshot boundary ثابت، session محدود به user/device/workspace، pagination پایدار، staging محلی، atomic swap فقط برای Workspace هدف، حفظ Local-only/سایر Workspaceها/Outbox/conflicts و replay تغییرات پس از boundary.
+- این تغییر مستندات و قرارداد پذیرش است؛ هنوز runtime snapshot endpoints، immutable server materialization، staging client یا atomic swap پیاده نشده‌اند.
+- گام اجرایی بعدی: انتخاب و اثبات راهکار snapshot immutable در MariaDB با آزمون concurrent Push؛ تا آن زمان full resync و pruning انجام نمی‌شود.
+
 ### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری
 - PR #139 در main ادغام شده است: انتخاب Workspace و جداسازی Notes list/search/tags/trash و write paths، Outbox مستقل، collision quarantine و هماهنگی scope بین تب‌ها.
-- بسته جاری Sync cursor safety: migration 008 فیلد `min_retained_sequence` را با مقدار اولیه 1 اضافه می‌کند؛ Pull پاسخ معتبر را همراه retained floor و high-water mark می‌دهد؛ cursor قدیمی با `resync_required` و cursor جلوتر با `cursor_ahead` و HTTP 409 رد می‌شوند.
+- PR #141 ادغام‌شده Sync cursor safety را اضافه کرد: migration 008 فیلد `min_retained_sequence` را با مقدار اولیه 1 اضافه می‌کند؛ Pull پاسخ معتبر را همراه retained floor و high-water mark می‌دهد؛ cursor قدیمی با `resync_required` و cursor جلوتر با `cursor_ahead` و HTTP 409 رد می‌شوند.
 - MariaDB integration برای floor/high-water، cursor قدیمی و cursor جلوتر اضافه شده است. این فقط آزمون CI روی پایگاه داده موقت است؛ migration تولیدی اجرا نشده است.
 - Full Snapshot resync هنوز پیاده نشده؛ Outbox و تعارض‌ها در این مرحله تغییر نمی‌کنند و Cursor محلی در خطای Pull جلو نمی‌رود. قبل از pruning باید snapshot staging، atomic swap، replay، tombstone و restore acceptance تکمیل شود.
 - هیچ pruning/retention job، deployment، Release یا فعال‌سازی Sync انجام نشده؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی می‌ماند.
@@ -41,8 +47,8 @@
 - گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
-1. تکمیل CI و merge بسته Notes workspace isolation؛ سپس آزمون staging برای چند Workspace، عضویت لغوشده، collision، Outbox مستقل و offline/reconnect.
-2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ عملیات Outbox و تعارض‌های حل‌نشده.
+1. پیاده‌سازی Full Snapshot Resync طبق قرارداد جدید؛ ابتدا snapshot materialization immutable و آزمون هم‌زمانی MariaDB، سپس session/page API، client staging و atomic workspace swap.
+2. آزمون staging برای چند Workspace، عضویت لغوشده، collision، Outbox مستقل و offline/reconnect.
 3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
 4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
 5. آزمون دو دستگاه، offline/reconnect، conflict، tombstone، revoke و backup/restore؛ Sync عمومی تا آن زمان خاموش.
