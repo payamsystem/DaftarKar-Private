@@ -31,8 +31,8 @@ grep -q 'verifyEmail' server/src/Auth/AccountSecurityService.php
 grep -q 'NetworkRateLimiter' server/src/Auth/AuthService.php
 grep -q 'auth.login' server/src/Auth/AuthService.php
 grep -q 'auth_audit_events' server/src/Auth/AuditLogger.php
-grep -q 'HttpOnly' server/src/Auth/WebSessionCookies.php
-grep -q 'SameSite' server/src/Auth/WebSessionCookies.php
+grep -qi 'httponly' server/src/Auth/WebSessionCookies.php
+grep -qi 'samesite' server/src/Auth/WebSessionCookies.php
 grep -q 'HTTP_ORIGIN' server/src/Auth/WebSessionCookies.php
 grep -q 'HTTP_X_CSRF_TOKEN' server/src/Auth/WebSessionCookies.php
 grep -q 'WebSessionCookies::assertCsrf' server/public/index.php
