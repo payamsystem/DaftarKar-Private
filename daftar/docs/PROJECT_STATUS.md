@@ -1,5 +1,13 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
+### آخرین پیشرفت یکپارچه CI و ممیزی امنیت — 2026-12-19
+- PR #152، #153، #154 و #155 همگی در main ادغام شده‌اند. #152 تکرار اعتبارسنجی PHP/Sync را حذف کرد؛ #153 CSP audit را در مسیر مشترک و شرطی ادغام کرد؛ #154 Shared Validation را به تغییرات برنامه محدود کرد؛ #155 وابستگی coverage را در package.json/lockfile ثبت و نصب موقت CI را حذف کرد.
+- merge commitهای قطعی: #152 `a45c990b44ec291a849750e74cd750b9bb95060f`، #154 `8e326844d3ed2db70777dcea67525f4586cf1b32`، #155 `6d48215af165c46b6305f659d251712d443ae7a1`. PR #153 نیز پیش از #154 ادغام شد.
+- همه چهار check مربوط به PR #155 سبز شدند: Shared Validation، Classify changes، Dependency Security Audit و SBOM. اجرای پس از ادغام روی main در زمان ثبت این وضعیت هنوز در حال اجرا بود و باید جداگانه تأیید شود.
+- وابستگی `@vitest/coverage-v8@5.1.2` اکنون dependency ثبت‌شده است؛ Shared Validation دیگر manifest/lockfile را در زمان اجرا تغییر نمی‌دهد و نصب با `npm ci` انجام می‌شود.
+- مدل تهدید و دفتر ریسک منبع‌محور در `daftar/docs/THREAT_MODEL_AND_SECURITY_RISK_REGISTER_2026-12-19.md` اضافه شده/می‌شود؛ این سند ۱۸ سناریو و مرزهای اعتماد را ثبت می‌کند و گیت‌های staging، دستگاه واقعی، سیاست retention و میزبانی زنده را باز نگه می‌دارد.
+
+
 ### گام اجرایی جاری: Snapshot و atomicity لغو عضویت تکمیل شد؛ پذیرش staging/device باقی است
 - PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` و PR #148 با merge commit `9316df3acd21a3d67a65a995f29903a814d3e0bf` در main ادغام شده‌اند. پیاده‌سازی کلاینت Full Snapshot Resync و بسته تکمیلی پذیرش خودکار دیگر در انتظار merge نیستند.
 - PR #150 با merge commit `d85001b385a54f777498fbbeca6e3f482f5e5ec7` نیز ادغام شد: Pull داخل transaction principal و عضویت فعال را دوباره بررسی می‌کند؛ تمام عملیات Sync ردیف membership و سپس Workspace را در ترتیب ثابت قفل می‌کنند؛ آزمون MariaDB با پردازش مستقل، revocation هم‌زمان با Push و Pull را بررسی می‌کند.
