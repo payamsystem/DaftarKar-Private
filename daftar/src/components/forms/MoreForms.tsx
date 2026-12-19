@@ -433,6 +433,7 @@ export function NoteForm({ req, close }: Props<'note'>) {
   const f = useFormState(() => ({
     title: existing?.title ?? req.initial?.title ?? '',
     content: existing?.content ?? req.initial?.content ?? '',
+    workspaceId: existing ? (existing.workspaceId ?? null) : (req.initial?.workspaceId ?? null),
     categoryId: existing?.categoryId ?? null,
     tagsText: (existing?.tags ?? []).join('، '),
     customerId: existing?.customerId ?? req.initial?.customerId ?? null,
@@ -478,6 +479,9 @@ export function NoteForm({ req, close }: Props<'note'>) {
           <Input value={v.tagsText} onChange={(e) => f.set('tagsText')(e.target.value)} />
         </Field>
       </Grid>
+      {v.workspaceId ? (
+        <p className="rounded-xl border border-line p-3 text-xs leading-6 text-fg-muted">این یادداشت به یک Workspace متصل است؛ برای جلوگیری از نشت اطلاعات، ارتباط با مشتری، پروژه و ایده‌های محلی در این محدوده غیرفعال است.</p>
+      ) : (
       <MoreSection label="ارتباط با مشتری، پروژه یا ایده" defaultOpen={!!(v.customerId || v.projectId || v.ideaId)}>
         <Grid cols={3}>
           <Field label="مشتری">
@@ -491,6 +495,7 @@ export function NoteForm({ req, close }: Props<'note'>) {
           </Field>
         </Grid>
       </MoreSection>
+      )}
       <Checkbox checked={v.pinned} onChange={f.set('pinned')} label="سنجاق به بالای فهرست" />
     </FormModal>
   );
