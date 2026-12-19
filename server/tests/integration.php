@@ -407,6 +407,7 @@ try {
 }
 $db->prepare('DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?')->execute([$newLogin['workspace']['id'], $lateSharedMemberId]);
 $db->prepare('DELETE FROM users WHERE id = ?')->execute([$lateSharedMemberId]);
+putenv('ACCOUNT_DELETION_GRACE_DAYS=7');
 $deletion->confirmDeletion($deleteConfirmToken);
 $cancelMessage = $mailMessages[array_key_last($mailMessages)];
 preg_match('/[a-f0-9]{64}/', $cancelMessage['body'], $deleteCancelMatch);
@@ -416,7 +417,13 @@ $pendingDeletion = $db->prepare('SELECT status FROM users WHERE id = ?');
 $pendingDeletion->execute([$newLogin['user']['id']]);
 expect($pendingDeletion->fetchColumn() === 'deletion_pending', 'confirmed deletion moves account into pending state');
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'confirmed deletion revokes existing access immediately');
-$deletionSchedule = $db->prepare("SELECT status, scheduled_purge_at > UTC_TIMESTAMP(6) AS future_due FROM account_deletion_requests WHERE user_id = ? AND active_slot = 1");
+$revokedSessions = $db->prepare('SELECT COUNT(*) FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL');
+$revokedSessions->execute([$newLogin['user']['id']]);
+expect((int) $revokedSessions->fetchColumn() === 0, 'confirmation revokes every active account session');
+$revokedDevices = $db->prepare('SELECT COUNT(*) FROM devices WHERE user_id = ? AND revoked_at IS NULL');
+$revokedDevices->execute([$newLogin['user']['id']]);
+expect((int) $revokedDevices->fetchColumn() === 0, 'confirmation revokes every active account device');
+$deletionSchedule = $db->prepare("SELECT status, scheduled_purge_at > DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 29 DAY) AS future_due FROM account_deletion_requests WHERE user_id = ? AND active_slot = 1");
 $deletionSchedule->execute([$newLogin['user']['id']]);
 $scheduleRow = $deletionSchedule->fetch();
 expect($scheduleRow['status'] === 'deletion_pending' && (int) $scheduleRow['future_due'] === 1, 'deletion schedule uses the explicitly configured grace period');
