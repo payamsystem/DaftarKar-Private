@@ -1,5 +1,16 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
+## ACCOUNT DELETION LIFECYCLE MILESTONE — 2026-12-19
+
+- PR #121 برای Export حساب در main ادغام شده است.
+- شاخه جاری `feat/account-deletion-lifecycle-2026-12` چرخه درخواست/تأیید ایمیلی/لغو حذف حساب را اضافه می‌کند؛ هنوز PR/CI نهایی نشده است.
+- Migration افزایشی 007 و سه endpoint حذف اضافه شده‌اند؛ تأیید باعث `deletion_pending` و ابطال تمام نشست‌ها، access tokenها و دستگاه‌ها می‌شود.
+- درخواست نیازمند گذرواژه فعلی است؛ تأیید و لغو با token یک‌بارمصرف ایمیلی انجام می‌شود. لغو حساب را فعال می‌کند ولی نشست قبلی را احیا نمی‌کند.
+- مقدار `ACCOUNT_DELETION_GRACE_DAYS` اجباری و بدون default است؛ درخواست حذف در صورت وجود اعضای دیگر در Workspace تحت مالکیت کاربر مسدود می‌شود.
+- هیچ purge/anonymization، cron، backup replay یا retention job پیاده نشده؛ هیچ production migration/deployment انجام نشده است.
+- گیت بعدی: تصویب policyهای retention، backup، email reuse و مالکیت Workspace، سپس purge runner محدود و قابل بازیابی.
+
+
 ## ACCOUNT DATA EXPORT MILESTONE — 2026-12-19
 
 - شاخه کاری: `feat/account-data-export-2026-12`؛ قابلیت Export حساب در حال پیاده‌سازی و اعتبارسنجی است و هنوز merge نشده.
