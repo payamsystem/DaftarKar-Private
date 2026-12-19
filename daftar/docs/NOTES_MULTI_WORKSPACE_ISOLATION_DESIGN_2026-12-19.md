@@ -1,9 +1,9 @@
 # Notes Multi-Workspace Isolation — Architecture and Migration Design
 
-> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged to main. Explicit Workspace selection, Notes query/write isolation, per-Workspace Outbox consent and Pull collision quarantine are implemented. The stale-cursor safety guard is now being added in a separate PR; it does not implement full Snapshot resync. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
+> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot resync is not implemented; its protocol and acceptance contract are documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md`. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
 
 - Date: 2026-12-19
-- Status: multi-Workspace Notes isolation is merged (#139); stale-cursor safety is under implementation in a separate PR. Full Snapshot resync and Production activation remain unauthorized.
+- Status: multi-Workspace Notes isolation (#139) and stale/ahead cursor guard (#141) are merged. Full Snapshot resync runtime and Production activation remain unauthorized.
 - Related: PR #132, `SYNC_WRITE_PATH_AUDIT.md`, `src/sync/commands.ts`, `src/db/db.ts`, `src/db/types.ts`, `src/pages/Notes.tsx`.
 
 ## 1. Decision
@@ -93,9 +93,9 @@ Server membership checks alone do not provide local data isolation.
 
 ## 8. Stale cursor and full resync dependency
 
-- The current stale-cursor guard adds `min_retained_sequence` (migration 008, default 1), exposes `min_retained_sequence` and `high_water_mark` in valid Pull responses, returns HTTP 409 `resync_required` for a cursor below the retained floor, and HTTP 409 `cursor_ahead` for a cursor beyond the server high-water mark. MariaDB integration covers both conditions.
+- Merged PR #141 stale-cursor guard adds `min_retained_sequence` (migration 008, default 1), exposes `min_retained_sequence` and `high_water_mark` in valid Pull responses, returns HTTP 409 `resync_required` for a cursor below the retained floor, and HTTP 409 `cursor_ahead` for a cursor beyond the server high-water mark. MariaDB integration covers both conditions.
 - No ledger pruning or retention scheduler is implemented; the floor must remain 1 until a separately reviewed, locked retention operation is approved and tested.
-- Full Snapshot resync is still not implemented. Define a server snapshot/high-water mark and retained-history floor before any ledger pruning.
+- Full Snapshot resync is still not implemented; the protocol/acceptance contract is defined in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md`. Define a server snapshot/high-water mark and retained-history floor before any ledger pruning.
 - Cursor older than retained floor returns typed `resync_required`, never an empty success.
 - Cursor ahead of server high-water mark fails closed.
 - Full resync stages and validates a workspace-scoped snapshot, then atomically replaces only that workspace's remote materialization.
