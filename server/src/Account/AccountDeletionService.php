@@ -53,12 +53,12 @@ final class AccountDeletionService
                 "SELECT COUNT(*)
                  FROM workspaces w
                  INNER JOIN workspace_members m ON m.workspace_id = w.id
-                 WHERE w.owner_user_id = :user_id
+                 WHERE w.owner_user_id = :owner_id
                    AND w.status = 'active'
-                   AND m.user_id <> :other_user
+                   AND m.user_id <> :member_user
                    AND m.status = 'active'"
             );
-            $ownership->execute(['user_id' => $principal->userId, 'other_user' => $principal->userId]);
+            $ownership->execute(['owner_id' => $principal->userId, 'member_user' => $principal->userId]);
             if ((int) $ownership->fetchColumn() > 0) {
                 throw new RuntimeException('workspace_ownership_transfer_required');
             }
