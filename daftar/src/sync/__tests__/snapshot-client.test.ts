@@ -56,7 +56,7 @@ describe('Full Snapshot Notes resync', () => {
       baseRevisions: { note: 1 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null,
       lastErrorCode: null, createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z' });
 
-    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2)];
+    const tombstone = { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3), deleted: true, payload: { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3).payload, deleted_at: '2026-12-04T00:00:00.000Z' } };\n    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2), tombstone];
     const digest = await pageDigest(items);
     const fetcher = vi.fn()
       .mockResolvedValueOnce(jsonResponse(login))
@@ -64,19 +64,19 @@ describe('Full Snapshot Notes resync', () => {
       .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
       .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111',
         snapshot_token: 'a'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 8,
-        item_count: 2, page_size: 50, expires_in_seconds: 1800 }, 201))
+        item_count: 3, page_size: 50, expires_in_seconds: 1800 }, 201))
       .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111',
         workspace_id: 'workspace-1', snapshot_sequence: 8, page_index: 0, next_page: 1,
-        done: true, item_count: 2, page_count: 1, page_digest: digest, items }))
+        done: true, item_count: 3, page_count: 1, page_digest: digest, items }))
       .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111', status: 'completed' }))
       .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 8, has_more: false }));
     const account = new SyncAccountClient('https://api.example.test', device, fetcher);
     await account.login('user@example.test', 'a sufficiently long password');
     const result = await syncNotesOnce(database, account, 'workspace-1');
 
-    expect(result).toEqual({ pushed: 0, pulled: 1 });
+    expect(result).toEqual({ pushed: 0, pulled: 2 });
     expect(await database.notes.get('stale-remote')).toBeUndefined();
-    expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');
+    expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');\n    expect((await database.notes.get('deleted-note'))?.deletedAt).toBe('2026-12-04T00:00:00.000Z');
     expect((await database.notes.get('local-only'))?.workspaceId ?? null).toBeNull();
     expect((await database.notes.get('other-space'))?.workspaceId).toBe('workspace-2');
     expect((await database.notes.get('pending-note'))?.title).toBe('ویرایش محلی');
