@@ -54,6 +54,11 @@ export function AccountSyncSettings() {
       const account = getWebSyncAccountClient();
       setClient(account);
       setSession(account.currentSession);
+      let live = true;
+      account.restoreSession()
+        .then((restored) => { if (live) setSession(restored); })
+        .catch((error) => { if (live) toast.error(messageFor(error)); });
+      return () => { live = false; };
     } catch (error) {
       toast.error(messageFor(error));
     }
@@ -119,13 +124,13 @@ export function AccountSyncSettings() {
     return (
       <div className="space-y-5">
         <Card>
-          <CardHeader title="حساب متصل" icon={<UserRound className="size-4" />} description="نشست فعلی فقط در حافظه برنامه نگهداری می‌شود." />
+          <CardHeader title="حساب متصل" icon={<UserRound className="size-4" />} description="Access Token در حافظه و Refresh Token در Cookie امن مرورگر نگهداری می‌شود." />
           <CardBody className="space-y-3">
             <div className="rounded-xl bg-surface-2 p-3 text-sm">
               <p className="font-semibold text-fg" dir="ltr">{session.user.email}</p>
               <p className="mt-1 text-xs text-fg-subtle">Workspace: {session.workspace.name}</p>
             </div>
-            <p className="text-xs leading-6 text-fg-subtle">در نسخه وب فعلی، با بستن یا تازه‌سازی صفحه باید دوباره وارد شوید. Refresh token در localStorage، IndexedDB یا Cookie ذخیره نمی‌شود. ورود ماندگار تا تکمیل طراحی HttpOnly Cookie و CSRF فعال نشده است.</p>
+            <p className="text-xs leading-6 text-fg-subtle">در نسخه وب، Refresh Token فقط در Cookie با HttpOnly، Secure و SameSite=Strict نگهداری می‌شود. تمدید نشست با کنترل Origin و CSRF انجام می‌شود؛ توکن در localStorage یا IndexedDB ذخیره نمی‌شود.</p>
             <Button variant="soft" onClick={() => withBusy(async () => { try { await accountClient.logout(); } finally { await disableNotesSync(getDb(), session.workspace.id).catch(() => undefined); setSyncEnabled(false); setSession(null); setResult(null); } toast.success('از حساب خارج شدید؛ رضایت Sync این دستگاه غیرفعال شد'); })} disabled={busy}>خروج از حساب</Button>
           </CardBody>
         </Card>
