@@ -12,7 +12,7 @@
 - PR #127 آزمون MariaDB برای dry-run حذف حساب را اضافه کرد؛ نامزدها، blocker فضای کاری مشترک، redaction خروجی و ثابت‌ماندن شمار ردیف‌های جداول حساس را بررسی می‌کند.
 - این تغییرات هیچ Build انتشار، deployment، migration تولیدی، تغییر permission شبکه یا فعال‌سازی Sync انجام ندادند.
 
-- بسته اجرایی جاری چندفضای‌کاری Notes در شاخه `feat/notes-workspace-isolation-end-to-end-2026-12-19` در حال آماده‌سازی PR است؛ scope آن در ادامه همین سند ثبت شده و تا سبزشدن CI ادغام‌شده محسوب نمی‌شود.
+- بسته اجرایی چندفضای‌کاری Notes در PR #139 در حال CI نهایی است؛ scope آن در ادامه همین سند ثبت شده و تا ادغام موفق، بخشی از main محسوب نمی‌شود.
 
 ### محصول و Release
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ سایت رسمی `https://psqh.ir/`.
@@ -32,7 +32,7 @@
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
 - Bootstrap فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. Bootstrap نیازمند cursor صفر است؛ چند Workspace می‌توانند مستقل opt-in شوند، زیرا هر Note به یک scope صریح bind می‌شود و Outbox با همان Workspace partition می‌شود.
-- بسته اجرایی جاری: Workspace picker در صفحه Notes، جداسازی Notes list/tags/search/global search/trash، حفظ scope در فرم، writeهای create/update/pin/delete/restore، Outbox مستقل و Pull collision quarantine. یادداشت Workspace به دسته یا CRM محلی لینک نمی‌شود؛ Bootstrap یادداشت‌های دارای وابستگی محلی را منتقل نمی‌کند. حذف دائمی محلی آن تا اجرای سیاست حذف سمت سرور ممنوع است.
+- بسته اجرایی جاری در PR #139: Workspace picker در صفحه Notes، جداسازی Notes list/tags/search/global search/trash و صفحات CRM/Project، حفظ scope در فرم و Quick Add، هماهنگی scope بین تب‌ها، writeهای create/update/pin/delete/restore، Outbox مستقل و Pull collision quarantine. یادداشت Workspace به دسته یا CRM محلی لینک نمی‌شود؛ Bootstrap یادداشت‌های دارای وابستگی محلی را منتقل نمی‌کند. حذف دائمی محلی آن تا اجرای سیاست حذف سمت سرور ممنوع است.
 - گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
