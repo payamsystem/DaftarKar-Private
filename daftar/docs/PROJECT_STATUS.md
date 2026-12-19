@@ -1,6 +1,7 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
 ### آخرین تغییرات ادغام‌شده
+- PR #132 با commit `5b55986`: Notes bootstrap با پیش‌نمایش فقط‌خواندنی، تأیید صریح، صف محلی بدون درخواست شبکه، شمارش یادداشت‌های synced/queued/deleted و جلوگیری از تخصیص چند Workspace. CI: Shared code validation، Classify changes و Web CSP audit همگی موفق.
 - PR #128 با commit `487dacb`: runbook پذیرش واقعی Native Credential Store برای پنج خانواده پلتفرم.
 - PR #120 با commit `e024d9c`: حل تعارض Notes در هسته؛ انتخاب تراکنشی keep-local یا use-remote با Snapshot معتبر و بدون upload خودکار.
 - PR #129 با commit `0d871be`: رابط وب حل تعارض در تنظیمات حساب؛ نمایش نسخه محلی/سرور، تأیید صریح جایگزینی و غیرفعال‌بودن انتخاب سرور تا دریافت Snapshot کامل.
@@ -25,15 +26,17 @@
 - #120 هسته حل تعارض را اضافه کرد و #129 UI وب را به آن متصل کرد. حفظ نسخه محلی فقط عملیات را برای Sync بعدی صف می‌کند؛ انتخاب نسخه سرور با تأیید جداگانه انجام می‌شود. هیچ ارسال خودکار یا background Sync وجود ندارد.
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
-- گیت‌های باز: bootstrap/import صریح Notes موجود، multi-workspace isolation، stale-cursor/full-resync، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration.
+- Bootstrap اولیه فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. در این نسخه cursor باید صفر باشد و دقیقاً یک Workspace opt-in داشته باشد؛ queue موجود در هر Workspace مانع نسبت‌دادن مجدد همان Note می‌شود.
+- گیت‌های باز: multi-workspace isolation واقعی در مدل داده/رابط، stale-cursor/full-resync، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration.
 
 ### گام‌های بعدی به ترتیب
-1. طراحی و پیاده‌سازی bootstrap امن Notes با preview و رضایت صریح؛ opt-in به‌تنهایی نباید داده موجود را upload کند.
-2. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
-3. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
-4. آزمون دو دستگاه، offline/reconnect، conflict، tombstone، revoke و backup/restore؛ Sync عمومی تا آن زمان خاموش.
-5. اخذ تصمیم‌های مکتوب retention/deletion؛ هیچ purge بدون approval و staging recovery drill.
-6. ادامه بستن گیت‌های MVP و فروشگاه‌ها به‌صورت موازی و بدون buildهای غیرضروری.
+1. طراحی و پیاده‌سازی جداسازی واقعی Notes بین Workspaceها؛ تا زمان تکمیل، محدودیت یک Workspace حفظ شود.
+2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ عملیات Outbox و تعارض‌های حل‌نشده.
+3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
+4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
+5. آزمون دو دستگاه، offline/reconnect، conflict، tombstone، revoke و backup/restore؛ Sync عمومی تا آن زمان خاموش.
+6. اخذ تصمیم‌های مکتوب retention/deletion؛ هیچ purge بدون approval و staging recovery drill.
+7. ادامه بستن گیت‌های MVP و فروشگاه‌ها به‌صورت موازی و بدون buildهای غیرضروری.
 
 این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر تاریخچه‌اند و نباید به‌عنوان وضعیت جاری تفسیر شوند.
 

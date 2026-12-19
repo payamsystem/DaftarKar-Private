@@ -19,7 +19,8 @@
 - #120 حل تعارض تراکنشی را در هسته اضافه کرد: حفظ نسخه محلی یا انتخاب نسخه سرور با Snapshot معتبر؛ انتخاب محلی برای ارسال بعدی صف می‌شود و انتخاب سرور تغییرات محلی همان یادداشت را کنار می‌گذارد.
 - #129 رابط وب تعارض‌ها را در تنظیمات حساب نمایش می‌دهد؛ انتخاب نسخه سرور نیازمند Snapshot کامل و تأیید صریح است. هیچ آپلود خودکار یا Sync پس‌زمینه‌ای ایجاد نشده است.
 - #114/#115/#117 backendهای Native Credential Store را برای Windows Credential Manager، macOS Keychain، Linux Secret Service، Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain اضافه کرده‌اند. #128 runbook پذیرش واقعی این Storeها را مستند کرده است؛ تست Mock/compile جای آزمون واقعی دستگاه و سیستم‌عامل را نمی‌گیرد.
-- bootstrap امن یادداشت‌های محلی موجود، stale-cursor/full-resync، API staging/production، Privacy/CSP/network permissions، آزمون واقعی OS storeها و پذیرش دو دستگاه/offline-reconnect هنوز بازند.
+- PR #132 با commit `5b55986` bootstrap اولیه Notes را با preview فقط‌خواندنی، رضایت صریح، صف محلی بدون شبکه، جلوگیری از صف تکراری بین Workspaceها و fail-closed برای cursor غیرصفر/چند Workspace اضافه کرد. این هنوز multi-workspace isolation یا full-resync نیست.
+- گیت‌های باز: جداسازی واقعی داده Notes بین چند Workspace، stale-cursor/full-resync، API staging/production، Privacy/CSP/network permissions، آزمون واقعی OS storeها و پذیرش دو دستگاه/offline-reconnect.
 - ریسک شناخته‌شده: داده محلی Notes به‌صورت عمومی workspace-partitioned نیست؛ مسیر opt-in باید چند Workspace را fail-closed نگه دارد. opt-in نباید به‌تنهایی داده‌های موجود را upload کند.
 
 ### نقشه راه کلان
@@ -32,17 +33,18 @@
 | 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
 | 5. Apple | باز/بعدی | macOS signing/notarization و iOS signed device/TestFlight |
 | 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
-| 7. Sync چنددستگاهی | پایلوت Notes و حل تعارض UI پیاده؛ پذیرش عملیاتی باز | bootstrap/stale cursor، OS-store واقعی، دو دستگاه و privacy/network gates |
+| 7. Sync چنددستگاهی | Notes pilot، حل تعارض UI و bootstrap preview/queue پیاده؛ پذیرش عملیاتی باز | multi-workspace isolation، stale-cursor/full-resync، OS-store واقعی، دو دستگاه و privacy/network gates |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
-1. تکمیل bootstrap امن Notes: preview/import صریح داده‌های محلی، جلوگیری از upload ناخواسته، تشخیص چند Workspace و پروتکل stale-cursor/full-resync.
-2. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
-3. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
-4. آزمون دو دستگاه و offline/reconnect، تعارض، tombstone، revoke و backup/restore؛ تا آن زمان Sync عمومی خاموش بماند.
-5. تکمیل تصمیم‌های سیاست حذف حساب و retention؛ purge فقط پس از تصویب مکتوب و طراحی اجرایی جداگانه.
-6. در مسیر موازی، بستن پذیرش MVP و گیت‌های انتشار/فروشگاه بدون Build غیرضروری.
+1. طراحی و پیاده‌سازی جداسازی واقعی Notes بین Workspaceها؛ تا پیش از آن، multi-workspace opt-in باید fail-closed بماند.
+2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ Outbox و تعارض‌ها؛ هیچ ledger فعالی بدون پروتکل بازیابی prune نشود.
+3. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
+4. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
+5. آزمون دو دستگاه و offline/reconnect، تعارض، tombstone، revoke و backup/restore؛ تا آن زمان Sync عمومی خاموش بماند.
+6. تکمیل تصمیم‌های سیاست حذف حساب و retention؛ purge فقط پس از تصویب مکتوب و طراحی اجرایی جداگانه.
+7. در مسیر موازی، بستن پذیرش MVP و گیت‌های انتشار/فروشگاه بدون Build غیرضروری.
 
 ### قواعد اجرایی ثابت
 - Build فقط برای تغییر/پلتفرم لازم؛ Full Release فقط با قصد انتشار مشخص.
