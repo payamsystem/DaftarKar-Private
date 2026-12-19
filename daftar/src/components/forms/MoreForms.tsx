@@ -436,9 +436,9 @@ export function NoteForm({ req, close }: Props<'note'>) {
     workspaceId: existing ? (existing.workspaceId ?? null) : (req.initial?.workspaceId ?? null),
     categoryId: existing?.categoryId ?? null,
     tagsText: (existing?.tags ?? []).join('، '),
-    customerId: existing?.customerId ?? req.initial?.customerId ?? null,
-    projectId: existing?.projectId ?? req.initial?.projectId ?? null,
-    ideaId: existing?.ideaId ?? req.initial?.ideaId ?? null,
+    customerId: existing?.workspaceId ? null : (existing?.customerId ?? req.initial?.customerId ?? null),
+    projectId: existing?.workspaceId ? null : (existing?.projectId ?? req.initial?.projectId ?? null),
+    ideaId: existing?.workspaceId ? null : (existing?.ideaId ?? req.initial?.ideaId ?? null),
     pinned: existing?.pinned ?? false,
   }));
   const v = f.values;
