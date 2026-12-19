@@ -73,7 +73,7 @@ export class DaftarDB extends Dexie {
   sync_outbox!: Table<SyncOutboxOperation, string>;
   sync_conflicts!: Table<SyncConflict, string>;
   sync_tombstones!: Table<SyncTombstone, string>;
-  snapshot_staging!: Table<{ id: string; sessionId: string; workspaceId: string; ordinal: number; item: Record<string, unknown> }, string>;
+  snapshot_staging!: Table<{ id: string; sessionId: string; workspaceId: string; ordinal: number; createdAt: string; item: Record<string, unknown> }, string>;
 
   constructor(name: string) {
     super(name);
@@ -137,7 +137,7 @@ export class DaftarDB extends Dexie {
       sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
       sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
       sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
-      snapshot_staging: 'id, sessionId, workspaceId, ordinal, [sessionId+ordinal], [workspaceId+sessionId]',
+      snapshot_staging: 'id, sessionId, workspaceId, ordinal, createdAt, [sessionId+ordinal], [workspaceId+sessionId], [workspaceId+createdAt]',
     });
   }
 }
