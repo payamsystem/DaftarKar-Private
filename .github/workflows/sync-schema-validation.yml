@@ -1,20 +1,7 @@
 name: Sync Schema Contract Validation
 
+# Schema and contract checks run in the consolidated sync-api-integration.yml.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "server/migrations/**"
-      - "server/docs/SYNC_STORAGE_CONTRACT.md"
-      - "server/tests/sync-schema.sh"
-      - ".github/workflows/sync-schema-validation.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "server/migrations/**"
-      - "server/docs/SYNC_STORAGE_CONTRACT.md"
-      - "server/tests/sync-schema.sh"
-      - ".github/workflows/sync-schema-validation.yml"
   workflow_dispatch:
 
 permissions:
