@@ -1,8 +1,8 @@
 # Native Credential Store Acceptance Runbook
 # راهنمای پذیرش عملی مخزن امن اعتبارنامه بومی
 
-**Date:** 2026-12-19  
-**Status:** Test plan only — no runtime acceptance is claimed by this document.  
+**Date:** 2026-12-19
+**Status:** Test plan only — no runtime acceptance is claimed by this document.
 **Related design:** `NATIVE_CREDENTIAL_STORE_PLAN_2026-12-19.md`
 
 ## 1. Purpose and safety boundary
