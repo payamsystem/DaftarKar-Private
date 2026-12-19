@@ -51,7 +51,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql', '009_sync_snapshot_sessions.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -172,6 +172,44 @@ try {
 }
 $db->prepare('UPDATE workspace_sync_state SET min_retained_sequence = 1 WHERE workspace_id = ?')
     ->execute([$workspaceId]);
+
+// Full Snapshot server materialization is immutable across later Push operations.
+$snapshot = $service->createSnapshot($principal, $workspaceId, 1);
+expect($snapshot['snapshot_sequence'] === 2 && $snapshot['item_count'] === 1,
+    'snapshot captures the current workspace boundary and record count');
+expect(strlen($snapshot['snapshot_token']) === 64, 'snapshot returns a high-entropy one-time session token');
+$afterSnapshot = $update;
+$afterSnapshot['operation_id'] = uuid();
+$afterSnapshot['base_revision'] = 2;
+$afterSnapshot['payload'] = ['title' => 'changed after snapshot'];
+$third = $service->push($principal, $afterSnapshot);
+expect($third['status'] === 'accepted' && $third['sequence'] === 3, 'push can continue after snapshot boundary');
+$snapshotPage = $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 0);
+expect($snapshotPage['done'] === true && $snapshotPage['snapshot_sequence'] === 2,
+    'snapshot page reports the immutable boundary');
+expect(($snapshotPage['items'][0]['payload']['title'] ?? null) === 'offline note updated'
+    && $snapshotPage['items'][0]['revision'] === 2,
+    'snapshot page retains record state as of boundary despite a later push');
+$snapshotRetry = $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 0);
+expect($snapshotRetry['page_digest'] === $snapshotPage['page_digest'],
+    'repeating a snapshot page returns identical content and digest');
+try {
+    $service->snapshotPage($principal, $snapshot['session_id'], str_repeat('0', 64), 0);
+    throw new RuntimeException('FAIL: wrong snapshot token must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_snapshot_session', 'snapshot session token is verified');
+}
+$replay = $service->pull($principal, $workspaceId, $snapshot['snapshot_sequence'], 50);
+expect(count($replay['changes']) === 1 && $replay['changes'][0]['sequence'] === 3,
+    'ordinary Pull replays changes committed after snapshot boundary');
+$finishedSnapshot = $service->finishSnapshot($principal, $snapshot['session_id'], $snapshot['snapshot_token']);
+expect($finishedSnapshot['status'] === 'completed', 'snapshot session completes explicitly');
+try {
+    $service->snapshotPage($principal, $snapshot['session_id'], $snapshot['snapshot_token'], 0);
+    throw new RuntimeException('FAIL: completed snapshot must not serve more pages');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_session_inactive', 'completed snapshot session is terminal');
+}
 
 $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
