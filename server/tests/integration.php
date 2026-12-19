@@ -340,10 +340,48 @@ $twoDeviceFinished = $service->finishSnapshot($secondPrincipal, $twoDeviceSnapsh
 expect($twoDeviceFinished['status'] === 'completed', 'second device completes its Snapshot session');
 echo "PASS: two-device Snapshot boundary and cross-device Pull replay" . PHP_EOL;
 
+$bootstrapMissingId = uuid();
+$beforeBootstrapPreview = [
+    'records' => (int) $db->query('SELECT COUNT(*) FROM sync_records')->fetchColumn(),
+    'operations' => (int) $db->query('SELECT COUNT(*) FROM sync_operations')->fetchColumn(),
+    'changes' => (int) $db->query('SELECT COUNT(*) FROM sync_changes')->fetchColumn(),
+];
+$bootstrapPreview = $service->previewNoteBootstrap($principal, $workspaceId, [$entityId, $bootstrapMissingId]);
+expect(($bootstrapPreview['mode'] ?? null) === 'read_only_preview'
+    && ($bootstrapPreview['database_mutations'] ?? true) === false, 'Notes bootstrap preview declares a read-only non-mutating mode');
+expect(($bootstrapPreview['requested_count'] ?? null) === 2
+    && ($bootstrapPreview['existing_ids'] ?? []) === [$entityId]
+    && ($bootstrapPreview['missing_ids'] ?? []) === [$bootstrapMissingId]
+    && ($bootstrapPreview['existing_count'] ?? null) === 1
+    && ($bootstrapPreview['missing_count'] ?? null) === 1, 'Notes bootstrap preview identifies only caller-supplied existing and missing IDs');
+$afterBootstrapPreview = [
+    'records' => (int) $db->query('SELECT COUNT(*) FROM sync_records')->fetchColumn(),
+    'operations' => (int) $db->query('SELECT COUNT(*) FROM sync_operations')->fetchColumn(),
+    'changes' => (int) $db->query('SELECT COUNT(*) FROM sync_changes')->fetchColumn(),
+];
+expect($afterBootstrapPreview === $beforeBootstrapPreview, 'Notes bootstrap preview does not mutate Sync records, operations, or change ledger');
+expect(!array_key_exists('payload', $bootstrapPreview) && !array_key_exists('notes', $bootstrapPreview), 'Notes bootstrap preview never returns note content');
+
+foreach ([[], [$entityId, $entityId], ['not-a-uuid']] as $invalidIds) {
+    try {
+        $service->previewNoteBootstrap($principal, $workspaceId, $invalidIds);
+        throw new RuntimeException('FAIL: malformed Notes bootstrap preview IDs must be rejected');
+    } catch (RuntimeException $error) {
+        expect($error->getMessage() === 'invalid_command', 'Notes bootstrap preview rejects empty, duplicate, and malformed ID lists');
+    }
+}
+
 $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
  VALUES (?, ?, \'Unshared\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
     ->execute([$unsharedWorkspace, $userId]);
+
+try {
+    $service->previewNoteBootstrap($principal, $unsharedWorkspace, [$entityId]);
+    throw new RuntimeException('FAIL: non-member cannot preview Notes bootstrap for workspace');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_forbidden', 'Notes bootstrap preview enforces workspace membership');
+}
 $forbidden = $create;
 $forbidden['workspace_id'] = $unsharedWorkspace;
 $forbidden['operation_id'] = uuid();

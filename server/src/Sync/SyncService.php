@@ -195,6 +195,65 @@ final class SyncService
         }
     }
 
+    /**
+     * Read-only preflight for an explicit local Notes bootstrap.
+     *
+     * Only caller-supplied UUIDs are checked; note content is never accepted,
+     * returned, or written by this endpoint. Batches are deliberately bounded.
+     *
+     * @param list<string> $noteIds
+     * @return array<string, mixed>
+     */
+    public function previewNoteBootstrap(Principal $principal, string $workspaceId, array $noteIds): array
+    {
+        if (self::uuid($workspaceId) === null || !array_is_list($noteIds)
+            || count($noteIds) < 1 || count($noteIds) > 100) {
+            throw new RuntimeException('invalid_command');
+        }
+
+        $normalizedIds = [];
+        foreach ($noteIds as $noteId) {
+            $normalized = self::uuid($noteId);
+            if ($normalized === null) {
+                throw new RuntimeException('invalid_command');
+            }
+            $normalizedIds[] = $normalized;
+        }
+        if (count(array_unique($normalizedIds)) !== count($normalizedIds)) {
+            throw new RuntimeException('invalid_command');
+        }
+
+        $this->assertMembership($principal, $workspaceId);
+
+        $placeholders = [];
+        $parameters = ['workspace_id' => $workspaceId];
+        foreach ($normalizedIds as $index => $noteId) {
+            $key = 'note_id_' . $index;
+            $placeholders[] = ':' . $key;
+            $parameters[$key] = $noteId;
+        }
+        $query = $this->db->prepare(
+            "SELECT entity_id FROM sync_records
+             WHERE workspace_id = :workspace_id AND entity_type = 'note'
+               AND entity_id IN (" . implode(', ', $placeholders) . ')'
+        );
+        $query->execute($parameters);
+        $existingIds = array_map('strval', $query->fetchAll(PDO::FETCH_COLUMN));
+        sort($existingIds, SORT_STRING);
+        $missingIds = array_values(array_diff($normalizedIds, $existingIds));
+        sort($missingIds, SORT_STRING);
+
+        return [
+            'mode' => 'read_only_preview',
+            'database_mutations' => false,
+            'requested_count' => count($normalizedIds),
+            'existing_ids' => $existingIds,
+            'missing_ids' => $missingIds,
+            'existing_count' => count($existingIds),
+            'missing_count' => count($missingIds),
+        ];
+    }
+
     /** @return array<string, mixed> */
     public function pull(Principal $principal, string $workspaceId, int $cursor, int $limit): array
     {
