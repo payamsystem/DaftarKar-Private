@@ -57,8 +57,8 @@ export interface NotesBootstrapPreview {
 
 /**
  * Read-only inventory for an explicit first-time Notes import.
- * Local-only notes may be bootstrapped into the sole opted-in workspace. Notes
- * already scoped to a different workspace are excluded. Nothing is sent to the network.
+ * Local-only notes may be bootstrapped into the explicitly selected workspace.
+ * Notes already scoped to a different workspace are excluded. Nothing is sent to the network.
  */
 export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): Promise<NotesBootstrapPreview> {
   const state = await db.sync_state.get(workspaceId);
@@ -66,10 +66,6 @@ export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): 
   const cursor = Number(state.cursor ?? '0');
   if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
   if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
-  const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
-  if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
-    throw new SyncApiError(409, 'single_workspace_required');
-  }
   const [notes, queued] = await Promise.all([
     db.notes.toArray(),
     db.sync_outbox.toArray(),
@@ -101,10 +97,6 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
     const cursor = Number(state.cursor ?? '0');
     if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
     if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
-    const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
-    if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
-      throw new SyncApiError(409, 'single_workspace_required');
-    }
     const [notes, queued] = await Promise.all([
       db.notes.toArray(),
       db.sync_outbox.toArray(),
@@ -118,6 +110,7 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
       if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
       if (revision > 0 || queuedIds.has(note.id)) continue;
       const payload = toRemoteNote(note as unknown as Record<string, unknown>, note.id);
+      await db.notes.update(note.id, { workspaceId });
       operations.push({
         id: newId(), workspaceId, command: 'note.create', entityType: 'note', entityId: note.id,
         payload: { note: payload }, baseRevisions: { note: 0 }, dependencies: [], status: 'pending',
@@ -232,12 +225,17 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         if (!Number.isSafeInteger(result.revision) || (result.revision ?? 0) < 1) {
           throw new TypeError('Invalid accepted Sync revision.');
         }
-        await db.transaction('rw', [db.notes, db.sync_outbox], async () => {
+        const committed = await db.transaction('rw', [db.notes, db.sync_outbox], async () => {
           const latest = await db.notes.get(op.entityId);
-          if (latest) await db.notes.update(op.entityId, { serverRevision: result.revision });
+          if (latest?.workspaceId && latest.workspaceId !== workspaceId) {
+            await db.sync_outbox.update(op.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString() });
+            return false;
+          }
+          if (latest) await db.notes.update(op.entityId, { workspaceId, serverRevision: result.revision });
           await db.sync_outbox.delete(op.id);
+          return true;
         });
-        pushed += 1;
+        if (committed) pushed += 1;
       }
       else if (result.status === 'conflict') {
         await db.transaction('rw', [db.sync_outbox, db.sync_conflicts], async () => {
@@ -270,6 +268,25 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       for (const item of result.changes) {
         const change = item.change;
         if (change.entity_type !== 'note' || !Number.isSafeInteger(change.revision) || change.revision < 1) continue;
+        const existing = await db.notes.get(change.entity_id);
+        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
+          const operationId = newId();
+          const timestamp = new Date().toISOString();
+          await db.sync_outbox.add({
+            id: operationId, workspaceId, command: 'note.workspace_collision', entityType: 'note', entityId: change.entity_id,
+            payload: { note: existing }, baseRevisions: { note: existing.serverRevision ?? 0 }, dependencies: [],
+            status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'workspace_collision',
+            createdAt: timestamp, updatedAt: timestamp,
+          });
+          await db.sync_conflicts.add({
+            id: newId(), workspaceId, operationId, entityType: 'note', entityId: change.entity_id,
+            baseRevision: existing.serverRevision ?? 0,
+            localSnapshot: toRemoteNote(existing as unknown as Record<string, unknown>, existing.id),
+            remoteSnapshot: { ...change.payload, serverRevision: change.revision },
+            reason: 'note_workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
+          });
+          continue;
+        }
         const localPending = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'pending' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
@@ -299,11 +316,10 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
           continue;
         }
         if (change.deleted) {
-          const existing = await db.notes.get(change.entity_id);
           if (existing) {
             const deletedAt = typeof change.payload.deleted_at === 'string'
               ? change.payload.deleted_at : (typeof change.payload.updated_at === 'string' ? change.payload.updated_at : new Date().toISOString());
-            await db.notes.update(change.entity_id, { deletedAt, updatedAt: deletedAt, serverRevision: change.revision });
+            await db.notes.update(change.entity_id, { workspaceId, deletedAt, updatedAt: deletedAt, serverRevision: change.revision });
           }
         } else await db.notes.put(asNote(change.payload, change.entity_id, change.revision, workspaceId));
         pulled += 1;
