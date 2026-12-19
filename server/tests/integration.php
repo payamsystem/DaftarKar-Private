@@ -11,6 +11,7 @@ use DaftarKar\Auth\Principal;
 use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Sync\SyncService;
 
+require_once __DIR__ . '/../src/Account/AccountExportService.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AccountMailer.php';
@@ -120,6 +121,15 @@ $update['base_revision'] = 1;
 $update['payload'] = ['title' => 'offline note updated'];
 $second = $service->push($principal, $update);
 expect($second['status'] === 'accepted' && $second['sequence'] === 2 && $second['revision'] === 2, 'second revision receives next sequence');
+
+$accountExport = (new AccountExportService($db))->export($principal);
+expect(($accountExport['format'] ?? null) === 'daftarkar-account-export' && ($accountExport['format_version'] ?? null) === 1, 'account export has a versioned portable format');
+expect(($accountExport['summary']['workspace_count'] ?? null) === 1 && ($accountExport['summary']['record_count'] ?? null) === 1, 'account export includes only active memberships and current workspace records');
+expect(($accountExport['workspaces'][0]['records'][0]['payload']['title'] ?? null) === 'offline note updated', 'account export includes the latest synced record payload');
+$exportJson = json_encode($accountExport, JSON_THROW_ON_ERROR);
+expect(!str_contains($exportJson, 'access_token') && !str_contains($exportJson, 'refresh_token') && !str_contains($exportJson, 'device_key') && !str_contains($exportJson, 'token_hash'), 'account export excludes credentials and device secrets');
+expect(!array_key_exists('members', $accountExport['workspaces'][0]), 'account export excludes other members personal identity data');
+
 
 $stale = $create;
 $stale['operation_id'] = uuid();
