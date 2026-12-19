@@ -10,7 +10,7 @@ import { createCategory, deleteCategory } from '../settings';
 import { createGrowthActivity, updateGrowthActivity } from '../growth';
 import { createCampaign, createChannel, deleteChannel, updateCampaign } from '../marketing';
 import { setPlanReminder } from '../reminders';
-import { restore, softDelete } from '../trash';
+import { purge, restore, softDelete } from '../trash';
 
 let db: DaftarDB;
 const today = todayISO();
@@ -123,6 +123,19 @@ describe('opt-in Notes Outbox write paths', () => {
     expect(await db.sync_outbox.count()).toBe(2);
     expect(await db.sync_outbox.where('workspaceId').equals('workspace-a').count()).toBe(1);
     expect(await db.sync_outbox.where('workspaceId').equals('workspace-b').count()).toBe(1);
+    await updateNote(inB.id, { title: 'فضای ب ویرایش‌شده' });
+    await softDelete('notes', inA.id);
+    expect((await db.notes.get(inB.id))?.workspaceId).toBe('workspace-b');
+    expect((await db.notes.get(inA.id))?.workspaceId).toBe('workspace-a');
+    expect(await db.sync_outbox.where('workspaceId').equals('workspace-a').count()).toBe(2);
+    expect(await db.sync_outbox.where('workspaceId').equals('workspace-b').count()).toBe(2);
+  });
+
+  it('blocks permanent local deletion of workspace-bound Notes', async () => {
+    const note = await createNote({ title: 'یادداشت همگام‌شده', workspaceId: 'workspace-remote' });
+    await softDelete('notes', note.id);
+    await expect(purge('notes', note.id)).rejects.toThrow('حذف دائمی محلی مجاز نیست');
+    expect(await db.notes.get(note.id)).toBeDefined();
   });
 
   it('rejects local CRM references on workspace-bound Notes', async () => {
