@@ -36,7 +36,7 @@ grep -q 'SameSite' server/src/Auth/WebSessionCookies.php
 grep -q 'HTTP_ORIGIN' server/src/Auth/WebSessionCookies.php
 grep -q 'HTTP_X_CSRF_TOKEN' server/src/Auth/WebSessionCookies.php
 grep -q 'WebSessionCookies::assertCsrf' server/public/index.php
-grep -q 'unset($result\[''refresh_token''\])' server/public/index.php
+grep -Fq "unset(\$result['refresh_token'])" server/public/index.php
 grep -q 'REMOTE_ADDR' server/public/index.php
 ! grep -q 'HTTP_X_FORWARDED_FOR' server/public/index.php
 grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
