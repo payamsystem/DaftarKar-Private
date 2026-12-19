@@ -106,7 +106,6 @@ export async function resyncNotesFromSnapshot(
   const snapshotToken = created.snapshot_token;
   let completed = false;
   try {
-    await db.snapshot_staging.where('workspaceId').equals(workspaceId).delete();
     const pageCount = Math.max(1, Math.ceil(created.item_count / created.page_size));
     let received = 0;
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
