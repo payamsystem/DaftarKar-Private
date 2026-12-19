@@ -21,7 +21,7 @@ interface SnapshotPage {
   page_digest: string; items: SnapshotItem[];
 }
 interface SnapshotStageItem {
-  id: string; sessionId: string; workspaceId: string; ordinal: number; item: SnapshotItem;
+  id: string; sessionId: string; workspaceId: string; ordinal: number; item: Record<string, unknown>;
 }
 export interface SnapshotResyncResult {
   workspaceId: string; snapshotSequence: number; received: number; applied: number; quarantined: number;
@@ -130,7 +130,7 @@ export async function resyncNotesFromSnapshot(
       staged.forEach((entry) => {
         if (entry.ordinal >= created.item_count) throw new TypeError('Snapshot item count overflow.');
         if (entry.item.entity_type !== 'note') throw new SyncApiError(409, 'snapshot_contains_unsupported_entity');
-        toNote(entry.item, workspaceId);
+        toNote(entry.item as unknown as SnapshotItem, workspaceId);
       });
       await db.snapshot_staging.bulkPut(staged);
       received += staged.length;
@@ -140,7 +140,7 @@ export async function resyncNotesFromSnapshot(
     }
 
     const staged = await db.snapshot_staging.where('sessionId').equals(sessionId).sortBy('ordinal');
-    const remoteNotes = staged.map((entry) => toNote(entry.item, workspaceId));
+    const remoteNotes = staged.map((entry) => toNote(entry.item as unknown as SnapshotItem, workspaceId));
     const seen = new Set<string>();
     for (const note of remoteNotes) {
       if (seen.has(note.id)) throw new SyncApiError(409, 'snapshot_duplicate_entity');
