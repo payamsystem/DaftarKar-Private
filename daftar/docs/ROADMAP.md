@@ -24,7 +24,7 @@
 - PR #137 با merge commit `952faff`، Dexie v3 و فیلد nullable/indexed `workspaceId` را اضافه کرد؛ Notes قدیمی local-only (`null`) باقی می‌مانند و هیچ Workspace حدس زده نمی‌شود.
 - بسته اجرایی جاری جداسازی را در صفحه Notes، فهرست/فیلتر دسته و برچسب، جست‌وجوی سراسری، سطل بازیافت، فرم و مسیرهای create/update/pin/delete/restore پیاده می‌کند. Outbox فقط برای همان Workspace دارای رضایت فعال می‌شود؛ چند Workspace می‌توانند مستقل opt-in باشند. Pull در برخورد شناسه با یادداشت محلی یا متعلق به Workspace دیگر، داده را بازنویسی نمی‌کند و تعارض صریح ایجاد می‌کند؛ حل تعارض نیز اجازه انتقال یادداشت متعلق به Workspace دیگر را نمی‌دهد.
 - این پیاده‌سازی هنوز پشت `VITE_ENABLE_SYNC_ACCOUNT_UI=false` خاموش است و تا اجرای CI، staging و آزمون‌های عملیاتی، قابلیت آماده انتشار عمومی محسوب نمی‌شود.
-- گیت‌های باز: stale-cursor/full-resync و snapshot boundary، revoke/concurrent membership tests، پذیرش واقعی OS storeها، دو دستگاه و offline/reconnect، API staging/production و Privacy/CSP/network permissions.
+- PR #140 پروتکل stale-cursor، snapshot پایدار، بازیابی کامل Notes و قفل عضویت در Push/Pull را پیاده‌سازی کرده و در CI است؛ هنوز retention pruning یا اجرای Production ندارد. گیت‌های بعدی: آزمون staging و race واقعی، پذیرش OS storeها، دو دستگاه/offline-reconnect و Privacy/CSP/network permissions.
 - ریسک/محدودیت شناخته‌شده: یادداشت Workspace به دسته یا مشتری/پروژه/ایده محلی لینک نمی‌شود؛ Bootstrap نیز این یادداشت‌های وابسته را از انتقال کنار می‌گذارد. حذف دائمی محلی یادداشت Workspace ممنوع است تا سیاست حذف سمت سرور اجرا شود. Bootstrap فعلی همه یادداشت‌های واجد شرایط local-only را به Workspace انتخاب‌شده صف می‌کند و هنوز انتخاب ردیف‌به‌ردیف ندارد.
 
 ### نقشه راه کلان
@@ -37,13 +37,13 @@
 | 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
 | 5. Apple | باز/بعدی | macOS signing/notarization و iOS signed device/TestFlight |
 | 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
-| 7. Sync چنددستگاهی | Notes workspace scope، picker و جداسازی query/write/Outbox در پیاده‌سازی؛ feature flag خاموش و پذیرش عملیاتی باز | stale-cursor/full-resync، revocation/race tests، OS-store واقعی، دو دستگاه و privacy/network gates |
+| 7. Sync چنددستگاهی | Notes workspace scope/picker و query/write/Outbox در main؛ snapshot recovery و membership locks در PR #140 تحت CI؛ feature flag خاموش | پذیرش staging و race واقعی، retention policy/pruning، OS-store واقعی، دو دستگاه و privacy/network gates |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
 1. اجرای CI و بازبینی بسته جداسازی Notes؛ سپس آزمون staging برای چند عضویت، لغو عضویت، Pull collision و Outbox مستقل. تا زمان این پذیرش، feature flag عمومی Sync خاموش بماند.
-2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ Outbox و تعارض‌ها؛ هیچ ledger فعالی بدون پروتکل بازیابی prune نشود.
+2. تکمیل CI و پذیرش PR #140 برای snapshot/full-resync و revocation locks؛ سپس طراحی retention policy و pruning جداگانه با dry-run و تأیید صریح. هیچ ledger فعالی بدون سیاست retention prune نشود.
 3. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
 4. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
 5. آزمون دو دستگاه و offline/reconnect، تعارض، tombstone، revoke و backup/restore؛ تا آن زمان Sync عمومی خاموش بماند.
@@ -85,7 +85,7 @@
 - Self-service account deletion/export و purge job هنوز در API وجود ندارند.
 - FKهای restrictive مانع حذف ساده user/workspace هستند؛ مالکیت workspace مشترک و device provenance باید حفظ شوند.
 - `auth_audit_events` append-only و user_id آن nullable با `ON DELETE SET NULL` است، اما retention policy/job تعریف نشده.
-- Sync ledger برای workspace فعال نباید prune شود تا stale-cursor bootstrap/full-resync آماده باشد.
+- PR #140 پروتکل stale-cursor/full-resync را اضافه می‌کند؛ با این حال تا تصویب retention policy و اجرای آزمون restore/replay، هیچ pruning یا حذف ledger مجاز نیست.
 - grace period، audit/IP-HMAC retention، backup expiry، email reuse و ownership transfer هنوز تصمیم سیاستی می‌خواهند؛ هیچ مقدار زمانی حدس یا hardcode نشده.
 - سند طراحی: `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`. فعلاً فقط audit/design است؛ هیچ endpoint، destructive migration، cron purge یا deployment انجام نشده است.
 
