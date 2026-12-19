@@ -168,25 +168,28 @@ describe('SyncAccountClient', () => {
 
 describe('workspace membership listing', () => {
   it('uses the authenticated API and validates workspace membership records', async () => {
-    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({
-      workspaces: [{ id: 'workspace-a', name: 'دفتر اصلی', role: 'owner' }, { id: 'workspace-b', name: 'تیم', role: 'editor' }],
-    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-    const client = createClient(fetcher);
-    await loginClient(client);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-token', expires_in: 900 }))
+      .mockResolvedValueOnce(json({
+        workspaces: [{ id: 'workspace-a', name: 'دفتر اصلی', role: 'owner' }, { id: 'workspace-b', name: 'تیم', role: 'editor' }],
+      }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
     const workspaces = await client.listWorkspaces();
     expect(workspaces).toEqual([
       { id: 'workspace-a', name: 'دفتر اصلی', role: 'owner' },
       { id: 'workspace-b', name: 'تیم', role: 'editor' },
     ]);
-    const request = fetcher.mock.calls.at(-1);
-    expect(String(request?.[0])).toContain('/api/v1/auth/workspaces');
-    expect(new Headers(request?.[1]?.headers).get('Authorization')).toBe('Bearer access-token');
+    expect(new URL(String(fetcher.mock.calls[1][0])).pathname).toBe('/api/v1/auth/workspaces');
+    expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('Authorization')).toBe('Bearer access-token');
   });
 
   it('rejects malformed workspace membership records', async () => {
-    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ workspaces: [{ id: 'workspace-a', name: 'دفتر' }] }), { status: 200 }));
-    const client = createClient(fetcher);
-    await loginClient(client);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-token', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ workspaces: [{ id: 'workspace-a', name: 'دفتر' }] }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
     await expect(client.listWorkspaces()).rejects.toThrow('Invalid workspace membership response.');
   });
 });
