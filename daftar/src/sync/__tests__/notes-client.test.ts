@@ -8,7 +8,7 @@ function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 }
 const session = { user: { id: 'user-1', email: 'user@example.test' }, workspace: { id: 'workspace-1', name: 'دفترکار' }, device_id: 'device-1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 };
-import { disableNotesSync, enableNotesSync, syncNotesOnce } from '../notes-client';
+import { disableNotesSync, enableNotesSync, resolveNoteConflict, syncNotesOnce } from '../notes-client';
 
 let database: DaftarDB;
 beforeEach(async () => { database = await freshDb(); });
@@ -67,6 +67,83 @@ describe('opt-in Notes Sync gate', () => {
     expect(pushes.map(([, init]) => JSON.parse(String(init?.body)).base_revision)).toEqual([0, 1]);
     expect((await database.notes.get('note-seq'))?.serverRevision).toBe(2);
     expect(await database.sync_outbox.count()).toBe(0);
+  });
+
+
+  it('rebases the latest local note as one fresh operation when keeping local conflict data', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'note-keep', title: 'آخرین نسخه محلی', content: 'متن جدیدتر', categoryId: null, tags: ['محلی'],
+      customerId: null, projectId: null, ideaId: null, pinned: true,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-05T00:00:00.000Z', deletedAt: null, serverRevision: 1,
+    });
+    await database.sync_outbox.bulkAdd([
+      { id: 'op-old-1', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'note-keep',
+        payload: { note: { title: 'نسخه قبلی' } }, baseRevisions: { note: 1 }, dependencies: [], status: 'blocked',
+        attempts: 0, nextAttemptAt: null, lastErrorCode: 'conflict', createdAt: '2026-12-04T00:00:00.000Z', updatedAt: '2026-12-04T00:00:00.000Z' },
+      { id: 'op-old-2', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'note-keep',
+        payload: { note: { title: 'نسخه میانی' } }, baseRevisions: { note: 1 }, dependencies: [], status: 'pending',
+        attempts: 0, nextAttemptAt: null, lastErrorCode: null, createdAt: '2026-12-05T00:00:00.000Z', updatedAt: '2026-12-05T00:00:00.000Z' },
+    ]);
+    await database.sync_conflicts.add({
+      id: 'conflict-keep', workspaceId: 'workspace-1', operationId: 'op-old-1', entityType: 'note', entityId: 'note-keep',
+      baseRevision: 1, localSnapshot: { title: 'نسخه قدیمی' },
+      remoteSnapshot: { title: 'نسخه سرور', content: 'remote', category_id: null, tags: [], customer_id: null,
+        project_id: null, idea_id: null, pinned: false, created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-06T00:00:00.000Z', deleted_at: null, serverRevision: 3 },
+      reason: 'server_revision_conflict', createdAt: '2026-12-06T00:00:00.000Z', resolvedAt: null,
+    });
+
+    const result = await resolveNoteConflict(database, 'conflict-keep', 'keep_local');
+    const queued = await database.sync_outbox.toArray();
+    expect(result).toMatchObject({ entityId: 'note-keep', serverRevision: 3, queuedLocalUpdate: true });
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({ command: 'note.update', entityId: 'note-keep', status: 'pending', baseRevisions: { note: 3 } });
+    expect(queued[0].payload.note).toMatchObject({ title: 'آخرین نسخه محلی', content: 'متن جدیدتر', tags: ['محلی'], pinned: true });
+    expect((await database.notes.get('note-keep'))?.serverRevision).toBe(3);
+    expect((await database.sync_conflicts.get('conflict-keep'))?.resolvedAt).toBeTruthy();
+  });
+
+  it('applies the remote snapshot and discards queued local operations when choosing remote', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'note-remote', title: 'نسخه محلی', content: 'local', categoryId: null, tags: [], customerId: null,
+      projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-02T00:00:00.000Z', deletedAt: null, serverRevision: 1,
+    });
+    await database.sync_outbox.add({
+      id: 'op-remote', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'note-remote',
+      payload: { note: { title: 'نسخه محلی' } }, baseRevisions: { note: 1 }, dependencies: [], status: 'blocked',
+      attempts: 0, nextAttemptAt: null, lastErrorCode: 'conflict', createdAt: '2026-12-03T00:00:00.000Z',
+      updatedAt: '2026-12-03T00:00:00.000Z',
+    });
+    await database.sync_conflicts.add({
+      id: 'conflict-remote', workspaceId: 'workspace-1', operationId: 'op-remote', entityType: 'note', entityId: 'note-remote',
+      baseRevision: 1, localSnapshot: { title: 'نسخه محلی' },
+      remoteSnapshot: { title: 'نسخه سرور', content: 'remote', category_id: null, tags: ['سرور'], customer_id: null,
+        project_id: null, idea_id: null, pinned: true, created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-04T00:00:00.000Z', deleted_at: null, serverRevision: 2 },
+      reason: 'server_revision_conflict', createdAt: '2026-12-04T00:00:00.000Z', resolvedAt: null,
+    });
+
+    const result = await resolveNoteConflict(database, 'conflict-remote', 'use_remote');
+    expect(result.queuedLocalUpdate).toBe(false);
+    expect(await database.sync_outbox.count()).toBe(0);
+    expect(await database.notes.get('note-remote')).toMatchObject({ title: 'نسخه سرور', content: 'remote', tags: ['سرور'], pinned: true, serverRevision: 2 });
+    expect((await database.sync_conflicts.get('conflict-remote'))?.resolvedAt).toBeTruthy();
+  });
+
+  it('refuses to resolve a conflict until its remote snapshot has been pulled', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.sync_conflicts.add({
+      id: 'conflict-incomplete', workspaceId: 'workspace-1', operationId: 'op-missing', entityType: 'note', entityId: 'note-missing',
+      baseRevision: 1, localSnapshot: { title: 'local' }, remoteSnapshot: {},
+      reason: 'server_revision_conflict', createdAt: '2026-12-04T00:00:00.000Z', resolvedAt: null,
+    });
+    await expect(resolveNoteConflict(database, 'conflict-incomplete', 'keep_local')).rejects.toMatchObject({
+      status: 409, code: 'remote_snapshot_unavailable',
+    });
+    expect((await database.sync_conflicts.get('conflict-incomplete'))?.resolvedAt).toBeNull();
   });
 
   it('does not overwrite a local note when its pending operation conflicts during Pull', async () => {
