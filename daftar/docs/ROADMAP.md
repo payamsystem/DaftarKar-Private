@@ -21,15 +21,16 @@
 - PR #107 محدودسازی شبکه‌ای با HMAC کلید IP و جدول append-only audit را اضافه کرد. trusted proxy، retention، backup و دسترسی محدود audit هنوز باید در عملیات هاست تعیین شوند.
 - PR #108 کلاینت اولیه حساب و Notes Sync را اضافه کرد: نشست حافظه‌ای، opt-in صریح و خاموش پیش‌فرض، Push/Pull محدود.
 - PR #109 با merge commit `86ba8fd15ac72f599d497922d70a8249fdcebfd1` ادغام شد: create/update/pin/soft-delete/restore یادداشت به Outbox اتمیک متصل‌اند؛ serverRevision نگهداری می‌شود؛ Pull یادداشت دارای عملیات pending/blocked را overwrite نمی‌کند و snapshot تعارض سرور حفظ می‌شود. Shared Validation و Web CSP Audit روی آخرین SHA PR هر دو سبز بودند.
-- **وضعیت واقعی Sync:** پایلوت Notes در API و Outbox پیاده شده است. PR #111 رابط حساب/رضایت وب را با feature flag خاموش اضافه کرد و PR #112 نشست وب را با HttpOnly/Secure/SameSite refresh cookie، CSRF، Origin validation و session restoration ایمن کرد. PR #114 چرخه عمر توکن Native را به command adapter محدود Tauri متصل کرد؛ PR #115 backend واقعی دسکتاپ را برای Windows Credential Manager، macOS Keychain و Linux Secret Service اضافه کرد. این سه backend در CI کامپایل و با Mock Store آزموده شده‌اند، اما هنوز آزمون تعاملی با مخزن واقعی هر سیستم‌عامل انجام نشده است. Android و iOS فعلاً fail-closed هستند و Keystore/Protected Keychain هنوز پیاده نشده‌اند. حذف حساب/retention، conflict resolution، bootstrap، API deployment، privacy gates و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
+- **وضعیت واقعی Sync:** پایلوت Notes در API و Outbox پیاده شده است. PR #111 رابط حساب/رضایت وب را با feature flag خاموش اضافه کرد و PR #112 نشست وب را با HttpOnly/Secure/SameSite refresh cookie، CSRF، Origin validation و session restoration ایمن کرد. PR #114 چرخه عمر توکن Native را به command adapter محدود Tauri متصل کرد؛ PR #115 backend دسکتاپ را برای Windows Credential Manager، macOS Keychain و Linux Secret Service اضافه کرد؛ PR #117 backendهای Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain را به همان فرمان‌ها متصل کرد. Desktop Rust tests، Android Cargo/Gradle audit و iOS ARM64 compile در CI موفق‌اند؛ اما آزمون تعاملی با OS store واقعی و signed-device acceptance هنوز انجام نشده است. حذف حساب/retention، conflict resolution، bootstrap، API deployment، privacy gates و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
 - توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت می‌شود.
 - مسیر ایمیل PHP `mail()` از MTA هاست استفاده می‌کند؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
 - migrationهای 001 تا 006 فقط در repository هستند؛ هیچ migration تولیدی یا deployment روی cPanel انجام نشده است.
 
 ### Native credential storage checkpoint — 2026-12-19
-- PR #114 و PR #115 در main ادغام شده‌اند. Native refresh token فقط از طریق سه فرمان محدود Tauri خوانده/ذخیره/حذف می‌شود؛ شناسه‌های service/account ثابت‌اند و هیچ fallback فایل‌محور یا browser storage وجود ندارد.
-- Windows Credential Manager، macOS Keychain و Linux Secret Service پیاده شده‌اند. Rust CI روی هر سه سیستم‌عامل ۶ تست از ۶ تست را با Mock Store گذرانده است؛ Android cargo/Gradle dependency audit و SBOM نیز موفق شده‌اند.
-- این شواهد compile و Mock lifecycle را ثابت می‌کنند، نه آزمون واقعی OS credential store. Android و iOS هنوز fail-closed هستند؛ Android Keystore، iOS Protected Keychain، NDK context و signing/entitlements باقی‌اند.
+- PR #114، #115 و #117 در main ادغام شده‌اند. Native refresh token فقط از طریق سه فرمان محدود Tauri خوانده/ذخیره/حذف می‌شود؛ شناسه‌های service/account ثابت‌اند و هیچ fallback فایل‌محور یا browser storage وجود ندارد.
+- Windows Credential Manager، macOS Keychain، Linux Secret Service، Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain به backend متصل‌اند.
+- Rust CI روی Windows/macOS/Linux با ۶ تست از ۶ تست در هر سیستم‌عامل موفق شد؛ iOS ARM64 target compile و Android Cargo/Gradle dependency audit و SBOM نیز موفق‌اند.
+- این شواهد compile و Mock lifecycle را ثابت می‌کنند، نه آزمون واقعی OS credential store. signed Android/iOS runtime acceptance و آزمون تعاملی desktop stores باقی است.
 - هیچ APK/AAB، Release، permission شبکه، production deployment یا feature-flag activation انجام نشده است.
 - جزئیات نسخه‌ها و ریسک‌ها: `NATIVE_CREDENTIAL_STORE_PLAN_2026-12-19.md`.
 
@@ -42,13 +43,13 @@
 | 3. بازارهای ایران | باز | listing فارسی، تصاویر، ناشر/پشتیبانی، submission دستی Bazaar/Myket و ثبت نتیجه |
 | 4. Web/Desktop hardening | باز | CSP زنده، Windows Authenticode، نام‌گذاری artifact و rollback |
 | 5. Apple | بعدی/باز | macOS sign/notarize و iOS device archive/TestFlight با credential و دستگاه واقعی |
-| 6. Backend identity | هسته کد پیاده؛ desktop secure token storage اضافه شده؛ عملیاتی نشده | Android Keystore و iOS Protected Keychain، ایمیل واقعی، trusted proxy، account deletion/retention، staging و migration/recovery review |
-| 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل؛ Web session و desktop secure token store پیاده شده‌اند | mobile secure storage، conflict resolution، bootstrap، network permission/CSP، API deployment، دو دستگاه و offline/reconnect |
+| 6. Backend identity | هسته کد و secure token backend برای هر ۵ پلتفرم پیاده؛ عملیاتی نشده | signed-device acceptance، ایمیل واقعی، trusted proxy، account deletion/retention، staging و migration/recovery review |
+| 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل؛ Web session و native secure-store backends پیاده شده‌اند | آزمون واقعی OS stores، conflict resolution، bootstrap، API deployment، دو دستگاه و offline/reconnect |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | data ownership، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
 
 ### اولویت نزدیک — مسیر اجرایی
-1. **Account + Session foundation:** Web HttpOnly Secure SameSite refresh cookie + CSRF + Origin validation + session restoration در PR #112 کامل شده؛ چرخه عمر frontend Native در PR #114 و backend دسکتاپ در PR #115 ادغام شده‌اند (Windows Credential Manager، macOS Keychain، Linux Secret Service). گام بعد Android Keystore و iOS Protected Keychain و سپس آزمون واقعی هر store است. تا آن زمان Native موبایل fail-closed و feature flag خاموش می‌ماند؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
+1. **Account + Session foundation:** Web cookie/CSRF/session restoration در PR #112 و Native credential lifecycle در PR #114–#117 پیاده شده‌اند؛ هر پنج پلتفرم مسیر OS store دارند. گام بعد پذیرش واقعی storeها با signed Android/iOS builds و نشست‌های واقعی است؛ پس از آن account deletion/retention، privacy gates، conflict resolution و staging. تا پایان این گیت‌ها feature flag خاموش می‌ماند؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
 2. **Account UX:** ورود، ثبت‌نام، تأیید ایمیل، بازیابی گذرواژه، مدیریت دستگاه و رضایت صریح Notes Sync در UI وب اضافه شده؛ UI تا تنظیم صریح feature flag و API origin خاموش است. تکمیل UX native و حذف حساب باقی است.
 3. **Platform connectivity/privacy:** تعیین API origin رسمی، CSP connect-src، Android INTERNET permission، iOS/network configuration و اصلاح Privacy Policy عمومی/داخل برنامه قبل از هر ارسال داده.
 4. **Conflict + bootstrap:** UI حل تعارض و فرآیند جداگانه، قابل بازبینی و قابل برگشت برای واردکردن Notes موجود؛ opt-in به‌تنهایی نباید داده‌های قبلی را upload کند.
