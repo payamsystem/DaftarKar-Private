@@ -291,6 +291,28 @@ $devicePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $deviceLog
 expect($devicePrincipal instanceof Principal, 'second registered device authenticates');
 $deviceList = $auth->listDevices($devicePrincipal);
 expect(count($deviceList['devices']) === 1 && $deviceList['devices'][0]['current'] === true, 'authenticated user can list their enrolled devices');
+
+$workspaceList = $auth->listWorkspaces($devicePrincipal);
+expect(count($workspaceList['workspaces']) === 1 && $workspaceList['workspaces'][0]['id'] === $deviceLogin['workspace']['id'], 'workspace list returns only active memberships for authenticated user');
+$secondWorkspaceId = uuid();
+$db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$secondWorkspaceId, $deviceLogin['user']['id'], 'Shared Workspace']);
+$db->prepare('INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'editor\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([uuid(), $secondWorkspaceId, $deviceLogin['user']['id']]);
+$inactiveWorkspaceId = uuid();
+$db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([$inactiveWorkspaceId, $deviceLogin['user']['id'], 'Inactive Membership']);
+$db->prepare('INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'editor\', \'revoked\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([uuid(), $inactiveWorkspaceId, $deviceLogin['user']['id']]);
+$workspaceList = $auth->listWorkspaces($devicePrincipal);
+expect(count($workspaceList['workspaces']) === 2, 'workspace list includes all and only active memberships');
+expect($workspaceList['workspaces'][1]['id'] === $secondWorkspaceId && $workspaceList['workspaces'][1]['role'] === 'editor', 'workspace list exposes the current users membership role');
+expect(!in_array($inactiveWorkspaceId, array_column($workspaceList['workspaces'], 'id'), true), 'revoked workspace membership is excluded');
+
 $auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
 expect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
 
