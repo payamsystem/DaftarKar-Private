@@ -27,6 +27,7 @@ import { faDigits } from '@/lib/digits';
 import { useUI, openForm } from '@/store/ui';
 import { useData, useSettings } from '@/store/data';
 import { globalSearch, SEARCH_GROUP_LABEL, type SearchGroup, type SearchResult } from '@/domain/search';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 import { ATTENTION_LABEL, type AttentionItem } from '@/domain/attention';
 import { isReminderActive, reminderTriggerAt } from '@/domain/reminders';
 import { useAttention, useReminderGuard } from '@/hooks/useDerived';
@@ -105,6 +106,7 @@ const QUICK: { label: string; hint: string; icon: typeof Users; req: FormRequest
 export function QuickAddDialog() {
   const open = useUI((s) => s.quickAddOpen);
   const setOpen = useUI((s) => s.setQuickAddOpen);
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   return (
     <Modal open={open} onOpenChange={setOpen} title="ثبت سریع" description="چه چیزی می‌خواهید ثبت کنید؟" size="lg">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
@@ -113,7 +115,7 @@ export function QuickAddDialog() {
             key={q.label}
             type="button"
             data-autofocus={i === 0 ? true : undefined}
-            onClick={() => openForm(q.req)}
+            onClick={() => openForm(q.label === 'یادداشت' ? { type: 'note', initial: { workspaceId: activeWorkspaceId } } : q.req)}
             className="group flex flex-col items-start gap-2 rounded-2xl border border-line p-3 text-start transition-colors hover:border-primary/40 hover:bg-surface-2"
           >
             <span className={cn('grid size-10 place-items-center rounded-xl', q.tone)}>
@@ -141,6 +143,7 @@ export function SearchDialog() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [active, setActive] = useState(0);
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const data = useData(
     useShallow((s) => ({
       customers: s.customers,
@@ -166,7 +169,7 @@ export function SearchDialog() {
       setDebounced('');
     }
   }, [open]);
-  const results = useMemo(() => globalSearch(data, debounced), [data, debounced]);
+  const results = useMemo(() => globalSearch(data, debounced, 6, activeWorkspaceId), [data, debounced, activeWorkspaceId]);
   const flat: SearchResult[] = useMemo(() => GROUP_ORDER.flatMap((g) => results[g]), [results]);
   useEffect(() => setActive(0), [debounced]);
   function choose(r: SearchResult) {

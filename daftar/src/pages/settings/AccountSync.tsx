@@ -11,6 +11,7 @@ import { enableNotesSync, disableNotesSync, previewNotesBootstrap, queueNotesBoo
 import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncSession } from '@/auth/sync-client';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 
 type AuthMode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
@@ -26,11 +27,12 @@ function messageFor(error: unknown): string {
     invalid_password: 'گذرواژه شرایط امنیتی لازم را ندارد.',
     service_unavailable: 'سرویس حساب در دسترس نیست؛ بعداً دوباره تلاش کنید.',
     sync_not_enabled: 'همگام‌سازی این Workspace فعال نیست.',
-    single_workspace_required: 'تا زمانی که داده‌های محلی از هم تفکیک نشده‌اند، فقط یک Workspace می‌تواند همگام‌سازی فعال داشته باشد.',
     bootstrap_requires_fresh_cursor: 'برای انتقال اولیه امن، ابتدا باید همگام‌سازی از ابتدای سابقه سرور آغاز شود؛ این Workspace قبلاً همگام‌سازی شده و به بررسی تکمیلی نیاز دارد.',
     workspace_mismatch: 'Workspace نشست با Workspace انتخاب‌شده یکسان نیست.',
     remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
     local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
+    note_workspace_scope_mismatch: 'این یادداشت متعلق به Workspace دیگری است؛ برای جلوگیری از انتقال یا بازنویسی بین فضاها، تعارض از این Workspace قابل حل نیست.',
+    note_local_references_unavailable: 'این یادداشت هنوز به دسته، مشتری، پروژه یا ایده محلی وابسته است. ابتدا در حالت محلی این ارتباط‌ها را حذف کنید؛ سپس تعارض را دوباره بررسی کنید.',
   };
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
@@ -57,6 +59,8 @@ export function AccountSyncSettings() {
   const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
   const [bootstrapNotice, setBootstrapNotice] = useState('');
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
+  const setActiveWorkspaceId = useNotesWorkspace((s) => s.setActiveWorkspaceId);
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
@@ -80,6 +84,27 @@ export function AccountSyncSettings() {
       toast.error(messageFor(error));
     }
   }, [native, demo, apiBase]);
+
+  const sessionUserId = session?.user.id;
+  useEffect(() => {
+    if (!client || !sessionUserId) return;
+    let live = true;
+    if (!activeWorkspaceId) {
+      client.clearWorkspaceSelection();
+      setSession(client.currentSession);
+      return () => { live = false; };
+    }
+    client.listWorkspaces()
+      .then((memberships) => {
+        if (!live) return;
+        const selected = memberships.find((membership) => membership.id === activeWorkspaceId);
+        if (selected) client.selectWorkspace(selected);
+        else setActiveWorkspaceId(null);
+        if (live) setSession(client.currentSession);
+      })
+      .catch((error) => { if (live) toast.error(messageFor(error)); });
+    return () => { live = false; };
+  }, [activeWorkspaceId, client, sessionUserId, setActiveWorkspaceId]);
 
   useEffect(() => {
     let live = true;
@@ -219,16 +244,16 @@ export function AccountSyncSettings() {
               description="خاموش به‌صورت پیش‌فرض؛ غیرفعال‌سازی مانع صف‌شدن عملیات جدید می‌شود."
             />
             {syncEnabled && bootstrapNotice && <p className="rounded-xl border border-warning/40 p-3 text-xs leading-6 text-fg-muted">{bootstrapNotice}</p>}
-            {syncEnabled && bootstrapPreview && bootstrapPreview.eligible > 0 && (
+            {syncEnabled && bootstrapPreview && (bootstrapPreview.eligible > 0 || bootstrapPreview.localReferences > 0) && (
               <div className="space-y-3 rounded-xl border border-line p-3">
                 <div>
                   <p className="text-sm font-semibold text-fg">یادداشت‌های قدیمی این دستگاه</p>
                   <p className="mt-1 text-xs leading-6 text-fg-muted">
-                    {bootstrapPreview.eligible} یادداشت محلی هنوز در سرور ثبت نشده‌اند؛ {bootstrapPreview.alreadySynced} مورد قبلاً نسخه سروری دارند و {bootstrapPreview.alreadyQueued} مورد از قبل در صف هستند.
+                    {bootstrapPreview.eligible} یادداشت محلی بدون وابستگی محلی برای انتقال آماده‌اند؛ {bootstrapPreview.localReferences} مورد به دسته/مشتری/پروژه/ایده محلی وابسته‌اند و منتقل نمی‌شوند؛ {bootstrapPreview.alreadySynced} مورد قبلاً نسخه سروری دارند و {bootstrapPreview.alreadyQueued} مورد از قبل در صف هستند.
                     {bootstrapPreview.deleted > 0 ? ` شامل ${bootstrapPreview.deleted} یادداشت حذف‌نرم‌شده.` : ''}
                   </p>
                 </div>
-                <Button variant="soft" disabled={bootstrapBusy || syncBusy} onClick={() => askConfirm({
+                {bootstrapPreview.eligible > 0 && <Button variant="soft" disabled={bootstrapBusy || syncBusy} onClick={() => askConfirm({
                   title: 'آماده‌سازی انتقال یادداشت‌های موجود',
                   message: `تعداد ${bootstrapPreview.eligible} یادداشت محلی برای Workspace فعلی در صف ارسال قرار می‌گیرند. در این مرحله هیچ داده‌ای به شبکه ارسال نمی‌شود؛ ارسال فقط با زدن «همگام‌سازی اکنون» انجام خواهد شد. اگر شناسه یادداشتی از قبل در سرور وجود داشته باشد، به‌جای بازنویسی خودکار تعارض ایجاد می‌شود.`,
                   confirmLabel: 'تأیید و آماده‌سازی صف',
@@ -242,7 +267,7 @@ export function AccountSyncSettings() {
                     } catch (error) { toast.error(messageFor(error)); }
                     finally { setBootstrapBusy(false); }
                   },
-                })}>آماده‌سازی انتقال یادداشت‌های موجود ({bootstrapPreview.eligible})</Button>
+                })}>آماده‌سازی انتقال یادداشت‌های موجود ({bootstrapPreview.eligible})</Button>}
               </div>
             )}
             <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || syncBusy} onClick={async () => {

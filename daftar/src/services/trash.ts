@@ -105,9 +105,13 @@ function table(name: TrashTable): Table<{ id: string; deletedAt: string | null }
 export async function softDelete(name: TrashTable, id: string) {
   const d = db();
   if (name === 'notes') {
+    const before = await d.notes.get(id);
+    assert(before && !before.deletedAt, 'یادداشت پیدا نشد.');
+    const workspaceId = before.workspaceId ?? null;
     await executeLocalCommandForEnabledWorkspace({
       database: d,
       tables: [d.notes],
+      workspaceId,
       command: 'note.delete',
       entityType: 'note',
       entityId: id,
@@ -116,6 +120,7 @@ export async function softDelete(name: TrashTable, id: string) {
       mutate: async () => {
         const row = await d.notes.get(id);
         assert(row && !row.deletedAt, 'یادداشت پیدا نشد.');
+        assert((row.workspaceId ?? null) === workspaceId, 'دامنه Workspace یادداشت تغییر کرده است؛ عملیات دوباره انجام شود.');
         const timestamp = now();
         const updated = { ...row, deletedAt: timestamp, updatedAt: timestamp };
         await d.notes.put(updated);
@@ -147,9 +152,13 @@ export async function restore(name: TrashTable, id: string) {
   if (name === 'transactions') return restoreTransaction(id);
   if (name === 'notes') {
     const d = db();
+    const before = await d.notes.get(id);
+    assert(before && before.deletedAt, 'یادداشت در سطل بازیافت پیدا نشد.');
+    const workspaceId = before.workspaceId ?? null;
     await executeLocalCommandForEnabledWorkspace({
       database: d,
       tables: [d.notes],
+      workspaceId,
       command: 'note.restore',
       entityType: 'note',
       entityId: id,
@@ -158,6 +167,7 @@ export async function restore(name: TrashTable, id: string) {
       mutate: async () => {
         const row = await d.notes.get(id);
         assert(row && row.deletedAt, 'یادداشت در سطل بازیافت پیدا نشد.');
+        assert((row.workspaceId ?? null) === workspaceId, 'دامنه Workspace یادداشت تغییر کرده است؛ عملیات دوباره انجام شود.');
         const updated = { ...row, deletedAt: null, updatedAt: now() };
         await d.notes.put(updated);
         return updated;
@@ -197,6 +207,9 @@ export async function purge(name: TrashTable, id: string, opts: { ignoreMissing?
     if (!row && opts.ignoreMissing) return;
     assert(row, 'مورد پیدا نشد.');
     if (!row.deletedAt) throw new UserError('فقط موارد داخل سطل بازیافت را می‌توان برای همیشه حذف کرد.');
+    if (name === 'notes' && (row as { workspaceId?: string | null }).workspaceId) {
+      throw new UserError('یادداشت متصل به Workspace تا زمان اجرای سیاست حذف سمت سرور، حذف دائمی محلی نمی‌شود.');
+    }
     // Capture history that will become orphaned BEFORE detaching foreign keys below.
     // Once customerId/leadId is nulled, querying by the deleted parent can no longer find it.
     const orphanFollowUpIds =
@@ -241,9 +254,13 @@ export interface TrashItem {
   id: string;
   title: string;
   deletedAt: string;
+  workspaceId?: string | null;
 }
 
 export async function emptyTrash(items: TrashItem[]) {
+  if (items.some((item) => item.table === 'notes' && item.workspaceId)) {
+    throw new UserError('سطل بازیافت شامل یادداشت Workspace است؛ حذف دائمی گروهی تا تکمیل سیاست حذف سمت سرور غیرفعال است.');
+  }
   // Purge each item in a nested transaction under one outer transaction. Dexie
   // reuses compatible nested transactions, so a failure rolls back the whole batch.
   // Include the union of every store that purge() may touch for these items.

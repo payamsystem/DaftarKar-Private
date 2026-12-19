@@ -40,7 +40,7 @@ type Data = Pick<
 >;
 
 /** Global search across entities, grouped by type. Persian text is normalised (ی/ي، ک/ك، digits…). */
-export function globalSearch(data: Data, query: string, perGroup = 6): Record<SearchGroup, SearchResult[]> {
+export function globalSearch(data: Data, query: string, perGroup = 6, workspaceId: string | null = null): Record<SearchGroup, SearchResult[]> {
   const out: Record<SearchGroup, SearchResult[]> = {
     customers: [],
     leads: [],
@@ -107,7 +107,7 @@ export function globalSearch(data: Data, query: string, perGroup = 6): Record<Se
       push('ai_tools', { id: a.id, title: a.name, subtitle: [category, a.whatItDoes || a.description].filter(Boolean).join(' • ').slice(0, 90) });
   }
   for (const n of data.notes) {
-    if (n.deletedAt) continue;
+    if (n.deletedAt || (n.workspaceId ?? null) !== workspaceId) continue;
     if (matchesQuery(query, n.title, n.content, n.tags))
       push('notes', { id: n.id, title: n.title || 'یادداشت بدون عنوان', subtitle: n.content.slice(0, 80) });
   }

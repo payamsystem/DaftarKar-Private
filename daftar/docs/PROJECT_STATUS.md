@@ -1,8 +1,8 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-### آخرین تغییرات ادغام‌شده
-- PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ. CI کامل روی SHA `0ede2e0dc8d4a2b28792e52f616d8a52f5d72571` سبز شد: PHP foundation، MariaDB integration، Shared Validation (typecheck، lint، unit/integration، architecture/database audits، native config و browser E2E) و Web CSP audit.
-- PR #137 با merge commit `952faff`: Dexie v3 و فیلد nullable/indexed `workspaceId` برای Notes؛ مهاجرت رکوردهای قدیمی به `null` (local-only) بدون تخصیص حدسی Workspace؛ Notes جدید محلی نیز scope محلی دارند و Notes دریافتی از Sync به Workspace مبدأ متصل می‌شوند. Bootstrap یادداشت‌های متعلق به Workspace دیگر را وارد صف نمی‌کند. CI روی head `97129ee1f4806a6a14aa3f097195609f5c98e3b1` موفق شد: Shared Validation، Web/PWA production build + CSP audit و Classify Changes.
+### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری
+- PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ.
+- PR #137 با merge commit `952faff`: Dexie v3 و فیلد nullable/indexed `workspaceId` برای Notes؛ مهاجرت رکوردهای قدیمی به `null` (local-only) بدون تخصیص حدسی Workspace.
 - PR #134 طرح معماری multi-workspace Notes را اضافه کرد؛ PR #133 وضعیت #132 را در نقشه راه و وضعیت پروژه بازتطبیق کرد.
 - PR #132 با commit `5b55986`: Notes bootstrap با پیش‌نمایش فقط‌خواندنی، تأیید صریح، صف محلی بدون درخواست شبکه، شمارش یادداشت‌های synced/queued/deleted و جلوگیری از تخصیص چند Workspace. CI: Shared code validation، Classify changes و Web CSP audit همگی موفق.
 - PR #128 با commit `487dacb`: runbook پذیرش واقعی Native Credential Store برای پنج خانواده پلتفرم.
@@ -11,6 +11,8 @@
 - CI نهایی PR #129 روی SHA `2c6473791801da35ab4402a4073af90a691c0047` موفق شد: Shared Validation و Web CSP Audit Artifact.
 - PR #127 آزمون MariaDB برای dry-run حذف حساب را اضافه کرد؛ نامزدها، blocker فضای کاری مشترک، redaction خروجی و ثابت‌ماندن شمار ردیف‌های جداول حساس را بررسی می‌کند.
 - این تغییرات هیچ Build انتشار، deployment، migration تولیدی، تغییر permission شبکه یا فعال‌سازی Sync انجام ندادند.
+
+- بسته اجرایی چندفضای‌کاری Notes در PR #139 در حال CI نهایی است؛ scope آن در ادامه همین سند ثبت شده و تا ادغام موفق، بخشی از main محسوب نمی‌شود.
 
 ### محصول و Release
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ سایت رسمی `https://psqh.ir/`.
@@ -29,11 +31,12 @@
 - #120 هسته حل تعارض را اضافه کرد و #129 UI وب را به آن متصل کرد. حفظ نسخه محلی فقط عملیات را برای Sync بعدی صف می‌کند؛ انتخاب نسخه سرور با تأیید جداگانه انجام می‌شود. هیچ ارسال خودکار یا background Sync وجود ندارد.
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
-- Bootstrap اولیه فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. در این نسخه cursor باید صفر باشد و دقیقاً یک Workspace opt-in داشته باشد؛ queue موجود در هر Workspace مانع نسبت‌دادن مجدد همان Note می‌شود.
-- گیت‌های باز: workspace picker و جداسازی کامل query/UI/write/Outbox (schema scope در #137 اضافه شده اما همه مصرف‌کننده‌ها هنوز workspace-aware نیستند)، stale-cursor/full-resync، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration.
+- Bootstrap فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. Bootstrap نیازمند cursor صفر است؛ چند Workspace می‌توانند مستقل opt-in شوند، زیرا هر Note به یک scope صریح bind می‌شود و Outbox با همان Workspace partition می‌شود.
+- بسته اجرایی جاری در PR #139: Workspace picker در صفحه Notes، جداسازی Notes list/tags/search/global search/trash و صفحات CRM/Project، حفظ scope در فرم و Quick Add، هماهنگی scope بین تب‌ها، writeهای create/update/pin/delete/restore، Outbox مستقل و Pull collision quarantine. یادداشت Workspace به دسته یا CRM محلی لینک نمی‌شود؛ Bootstrap یادداشت‌های دارای وابستگی محلی را منتقل نمی‌کند. حذف دائمی محلی آن تا اجرای سیاست حذف سمت سرور ممنوع است.
+- گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
-1. workspace-aware کردن queryها و عملیات Notes (فهرست، جست‌وجو، برچسب‌ها، trash، انتخاب Workspace و write/Outbox) بر پایه Dexie v3؛ schema و مهاجرت local-only در #137 ادغام شد. محدودیت امن یک Workspace تا تکمیل جداسازی حفظ شود.
+1. تکمیل CI و merge بسته Notes workspace isolation؛ سپس آزمون staging برای چند Workspace، عضویت لغوشده، collision، Outbox مستقل و offline/reconnect.
 2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ عملیات Outbox و تعارض‌های حل‌نشده.
 3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
 4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
@@ -50,7 +53,7 @@
 - Android production-signed APK قبلاً روی دستگاه واقعی نصب و اجرا شده؛ این شاهد همه قابلیت‌ها یا تمام assetهای Release را پوشش نمی‌دهد.
 - PR #108 ادغام شد: کلاینت اولیه حساب و Notes Sync اختیاری، نشست حافظه‌ای، opt-in خاموش پیش‌فرض و Push/Pull محدود.
 - PR #109 ادغام شد؛ merge commit `86ba8fd15ac72f599d497922d70a8249fdcebfd1`. Notes create/update/pin/soft-delete/restore به Outbox اتمیک متصل شد؛ serverRevision نگهداری می‌شود؛ Pull از overwrite یادداشت دارای عملیات pending/blocked جلوگیری می‌کند و remote conflict snapshot حفظ می‌شود. Shared Validation و Web CSP Audit روی آخرین SHA PR هر دو success شدند.
-- محدودیت کلیدی Notes Sync: داده محلی workspace-partitioned نیست؛ helper بیش از یک workspace دارای opt-in را رد می‌کند. enable کردن Sync به‌تنهایی داده‌های موجود را upload نمی‌کند. UI ورود/رضایت و bootstrap امن هنوز وجود ندارد.
+- وضعیت تاریخی #108/#109: در آن زمان داده‌های محلی workspace-partitioned نبودند و helper بیش از یک workspace opt-in را رد می‌کرد. این محدودیت در بسته اجرایی جاری با scope صریح Notes جایگزین می‌شود؛ تا ادغام و پذیرش، به‌عنوان قابلیت Production فعال تلقی نشود.
 - PR #104 ادغام شد: API پایلوت Sync دارای push/pull احراز هویت‌شده، idempotency، optimistic revision، conflict snapshot و pagination است؛ MariaDB integration موفق شد.
 - PR #105 ادغام شد: ثبت‌نام/ورود، Workspace مالک، enrollment دستگاه، توکن opaque، refresh rotation/replay detection، logout و لغو دستگاه؛ migration 004.
 - PR #106 ادغام شد: تأیید ایمیل و بازیابی گذرواژه؛ کدهای یک‌بارمصرف و hash‌شده؛ reset همه نشست‌ها را لغو می‌کند؛ migration 005 کاربران active قدیمی بدون email_verified_at را pending می‌کند. هیچ migration تولیدی اجرا نشده است.

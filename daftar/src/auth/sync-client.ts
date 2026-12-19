@@ -34,6 +34,8 @@ export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem
 }
 export class SyncAccountClient {
   #session: SyncSession | null = null;
+  #serverWorkspace: SyncWorkspace | null = null;
+  #workspaceOverride: SyncWorkspace | null = null;
   constructor(readonly apiBaseUrl: string, private readonly device: SyncDeviceInfo, private readonly fetcher: typeof fetch = fetch, private readonly nativeCredentials: NativeCredentialStore = createTauriNativeCredentialStore()) {
     const url = new URL(apiBaseUrl);
     if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') throw new TypeError('Sync API must use HTTPS.');
@@ -90,6 +92,8 @@ export class SyncAccountClient {
     }
   }
   async login(email: string, password: string): Promise<Readonly<SyncSession>> {
+    this.#workspaceOverride = null;
+    this.#serverWorkspace = null;
     const result = await this.request<LoginResponse>('/api/v1/auth/login', {
       email, password, device_key: this.device.deviceKey, platform: this.device.platform,
       app_version: this.device.appVersion, device_label: this.device.label ?? 'DaftarKar',
@@ -97,7 +101,8 @@ export class SyncAccountClient {
     const t = tokens(result, this.device.platform !== 'web');
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid account response.');
     if (this.device.platform !== 'web') await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
-    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
+    this.#serverWorkspace = result.workspace as SyncWorkspace;
+    this.#session = { user: result.user as SyncAccount, workspace: this.#workspaceOverride ?? this.#serverWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
     return this.#session;
   }
   async refresh(): Promise<void> {
@@ -111,6 +116,8 @@ export class SyncAccountClient {
       // A revoked/expired native refresh token must not remain available for a later retry.
       if (!isWeb && error instanceof SyncApiError && error.status === 401) {
         this.#session = null;
+        this.#serverWorkspace = null;
+        this.#workspaceOverride = null;
         await this.nativeCredentials.deleteRefreshToken();
       }
       throw error;
@@ -118,7 +125,18 @@ export class SyncAccountClient {
     const t = tokens(result, !isWeb);
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid refreshed account response.');
     if (!isWeb) await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
-    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
+    this.#serverWorkspace = result.workspace as SyncWorkspace;
+    this.#session = { user: result.user as SyncAccount, workspace: this.#workspaceOverride ?? this.#serverWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
+  }
+  selectWorkspace(workspace: SyncWorkspaceMembership): void {
+    if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+    if (!workspace.id.trim() || !workspace.name.trim() || !workspace.role.trim()) throw new TypeError('Invalid workspace membership.');
+    this.#workspaceOverride = { id: workspace.id, name: workspace.name };
+    this.#session = { ...this.#session, workspace: this.#workspaceOverride };
+  }
+  clearWorkspaceSelection(): void {
+    this.#workspaceOverride = null;
+    if (this.#session && this.#serverWorkspace) this.#session = { ...this.#session, workspace: this.#serverWorkspace };
   }
   async restoreSession(): Promise<Readonly<SyncSession> | null> {
     try {
@@ -127,6 +145,8 @@ export class SyncAccountClient {
     } catch (error) {
       if (error instanceof SyncApiError && error.status === 401) {
         this.#session = null;
+        this.#serverWorkspace = null;
+        this.#workspaceOverride = null;
         if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
         return null;
       }
@@ -180,11 +200,15 @@ export class SyncAccountClient {
       if (current) await this.request('/api/v1/auth/logout', {}, current.accessToken);
     } finally {
       this.#session = null;
+      this.#serverWorkspace = null;
+      this.#workspaceOverride = null;
       if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
     }
   }
   async clearLocalSession(): Promise<void> {
     this.#session = null;
+    this.#serverWorkspace = null;
+    this.#workspaceOverride = null;
     if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
   }
 }

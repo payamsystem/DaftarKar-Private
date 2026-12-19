@@ -14,9 +14,9 @@ function baseRevision(operation: SyncOutboxOperation): number {
 }
 function toRemoteNote(value: Record<string, unknown>, id: string): Record<string, unknown> {
   return {
-    id, title: value.title, content: value.content, category_id: value.categoryId ?? value.category_id ?? null,
-    tags: value.tags, customer_id: value.customerId ?? value.customer_id ?? null,
-    project_id: value.projectId ?? value.project_id ?? null, idea_id: value.ideaId ?? value.idea_id ?? null,
+    id, title: value.title, content: value.content, category_id: null,
+    tags: value.tags, customer_id: null,
+    project_id: null, idea_id: null,
     pinned: value.pinned, created_at: value.createdAt ?? value.created_at,
     updated_at: value.updatedAt ?? value.updated_at, deleted_at: value.deletedAt ?? value.deleted_at ?? null,
   };
@@ -27,9 +27,9 @@ function asNote(payload: Record<string, unknown>, id: string, serverRevision: nu
     throw new TypeError('Invalid remote note payload.');
   }
   const nullable = (v: unknown) => typeof v === 'string' ? v : null;
-  return { id, workspaceId, title: payload.title, content: payload.content, categoryId: nullable(payload.category_id),
-    tags: payload.tags.filter((v): v is string => typeof v === 'string'), customerId: nullable(payload.customer_id),
-    projectId: nullable(payload.project_id), ideaId: nullable(payload.idea_id), pinned: payload.pinned,
+  return { id, workspaceId, title: payload.title, content: payload.content, categoryId: null,
+    tags: payload.tags.filter((v): v is string => typeof v === 'string'), customerId: null,
+    projectId: null, ideaId: null, pinned: payload.pinned,
     createdAt: payload.created_at, updatedAt: payload.updated_at, deletedAt: nullable(payload.deleted_at), serverRevision };
 }
 /** Explicit opt-in; enabling never uploads existing data by itself. */
@@ -53,12 +53,13 @@ export interface NotesBootstrapPreview {
   alreadyQueued: number;
   deleted: number;
   otherWorkspace: number;
+  localReferences: number;
 }
 
 /**
  * Read-only inventory for an explicit first-time Notes import.
- * Local-only notes may be bootstrapped into the sole opted-in workspace. Notes
- * already scoped to a different workspace are excluded. Nothing is sent to the network.
+ * Local-only notes may be bootstrapped into the explicitly selected workspace.
+ * Notes already scoped to a different workspace are excluded. Nothing is sent to the network.
  */
 export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): Promise<NotesBootstrapPreview> {
   const state = await db.sync_state.get(workspaceId);
@@ -66,26 +67,23 @@ export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): 
   const cursor = Number(state.cursor ?? '0');
   if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
   if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
-  const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
-  if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
-    throw new SyncApiError(409, 'single_workspace_required');
-  }
   const [notes, queued] = await Promise.all([
     db.notes.toArray(),
     db.sync_outbox.toArray(),
   ]);
   const queuedIds = new Set(queued.filter((op) => op.entityType === 'note').map((op) => op.entityId));
-  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0; let otherWorkspace = 0;
+  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0; let otherWorkspace = 0; let localReferences = 0;
   for (const note of notes) {
     if (note.workspaceId && note.workspaceId !== workspaceId) { otherWorkspace += 1; continue; }
     const revision = note.serverRevision ?? 0;
     if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
     if (revision > 0) { alreadySynced += 1; continue; }
     if (queuedIds.has(note.id)) { alreadyQueued += 1; continue; }
+    if (note.categoryId || note.customerId || note.projectId || note.ideaId) { localReferences += 1; continue; }
     eligible += 1;
     if (note.deletedAt) deleted += 1;
   }
-  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted, otherWorkspace };
+  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted, otherWorkspace, localReferences };
 }
 
 /**
@@ -101,10 +99,6 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
     const cursor = Number(state.cursor ?? '0');
     if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
     if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
-    const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
-    if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
-      throw new SyncApiError(409, 'single_workspace_required');
-    }
     const [notes, queued] = await Promise.all([
       db.notes.toArray(),
       db.sync_outbox.toArray(),
@@ -117,7 +111,9 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
       const revision = note.serverRevision ?? 0;
       if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
       if (revision > 0 || queuedIds.has(note.id)) continue;
+      if (note.categoryId || note.customerId || note.projectId || note.ideaId) continue;
       const payload = toRemoteNote(note as unknown as Record<string, unknown>, note.id);
+      await db.notes.update(note.id, { workspaceId });
       operations.push({
         id: newId(), workspaceId, command: 'note.create', entityType: 'note', entityId: note.id,
         payload: { note: payload }, baseRevisions: { note: 0 }, dependencies: [], status: 'pending',
@@ -155,6 +151,13 @@ export async function resolveNoteConflict(
     if (conflict.entityType !== 'note') throw new SyncApiError(400, 'unsupported_conflict_entity');
     const state = await db.sync_state.get(conflict.workspaceId);
     if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+    const currentNote = await db.notes.get(conflict.entityId);
+    if (currentNote?.workspaceId && currentNote.workspaceId !== conflict.workspaceId) {
+      throw new SyncApiError(409, 'note_workspace_scope_mismatch');
+    }
+    if (currentNote && (currentNote.categoryId || currentNote.customerId || currentNote.projectId || currentNote.ideaId)) {
+      throw new SyncApiError(409, 'note_local_references_unavailable');
+    }
 
     const serverRevision = conflict.remoteSnapshot.serverRevision;
     if (!Number.isSafeInteger(serverRevision) || (serverRevision as number) < 1) {
@@ -214,7 +217,14 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       .filter((item) => item.status === 'blocked' && item.entityType === 'note' && item.entityId === op.entityId).first();
     if (blockedForEntity) continue;
     const localNote = await db.notes.get(op.entityId);
-    const currentBaseRevision = localNote?.serverRevision ?? baseRevision(op);
+    if (!localNote || (localNote.workspaceId && localNote.workspaceId !== workspaceId)
+        || localNote.categoryId || localNote.customerId || localNote.projectId || localNote.ideaId) {
+      await db.sync_outbox.update(op.id, {
+        status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString(),
+      });
+      continue;
+    }
+    const currentBaseRevision = localNote.serverRevision ?? baseRevision(op);
     const raw = op.payload.note && typeof op.payload.note === 'object' ? op.payload.note as Record<string, unknown> : op.payload;
     const payload = toRemoteNote(raw, op.entityId);
     const command = { workspace_id: workspaceId, operation_id: op.id, entity_id: op.entityId, entity_type: 'note',
@@ -232,12 +242,17 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         if (!Number.isSafeInteger(result.revision) || (result.revision ?? 0) < 1) {
           throw new TypeError('Invalid accepted Sync revision.');
         }
-        await db.transaction('rw', [db.notes, db.sync_outbox], async () => {
+        const committed = await db.transaction('rw', [db.notes, db.sync_outbox], async () => {
           const latest = await db.notes.get(op.entityId);
-          if (latest) await db.notes.update(op.entityId, { serverRevision: result.revision });
+          if (!latest || (latest.workspaceId && latest.workspaceId !== workspaceId)) {
+            await db.sync_outbox.update(op.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString() });
+            return false;
+          }
+          if (latest) await db.notes.update(op.entityId, { workspaceId, serverRevision: result.revision });
           await db.sync_outbox.delete(op.id);
+          return true;
         });
-        pushed += 1;
+        if (committed) pushed += 1;
       }
       else if (result.status === 'conflict') {
         await db.transaction('rw', [db.sync_outbox, db.sync_conflicts], async () => {
@@ -270,6 +285,7 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       for (const item of result.changes) {
         const change = item.change;
         if (change.entity_type !== 'note' || !Number.isSafeInteger(change.revision) || change.revision < 1) continue;
+        const existing = await db.notes.get(change.entity_id);
         const localPending = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'pending' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
@@ -298,12 +314,29 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
           });
           continue;
         }
+        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
+          const operationId = newId();
+          const timestamp = new Date().toISOString();
+          await db.sync_outbox.add({
+            id: operationId, workspaceId, command: 'note.workspace_collision', entityType: 'note', entityId: change.entity_id,
+            payload: { note: existing }, baseRevisions: { note: existing.serverRevision ?? 0 }, dependencies: [],
+            status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'workspace_collision',
+            createdAt: timestamp, updatedAt: timestamp,
+          });
+          await db.sync_conflicts.add({
+            id: newId(), workspaceId, operationId, entityType: 'note', entityId: change.entity_id,
+            baseRevision: existing.serverRevision ?? 0,
+            localSnapshot: toRemoteNote(existing as unknown as Record<string, unknown>, existing.id),
+            remoteSnapshot: { ...change.payload, serverRevision: change.revision },
+            reason: 'note_workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
+          });
+          continue;
+        }
         if (change.deleted) {
-          const existing = await db.notes.get(change.entity_id);
           if (existing) {
             const deletedAt = typeof change.payload.deleted_at === 'string'
               ? change.payload.deleted_at : (typeof change.payload.updated_at === 'string' ? change.payload.updated_at : new Date().toISOString());
-            await db.notes.update(change.entity_id, { deletedAt, updatedAt: deletedAt, serverRevision: change.revision });
+            await db.notes.update(change.entity_id, { workspaceId, deletedAt, updatedAt: deletedAt, serverRevision: change.revision });
           }
         } else await db.notes.put(asNote(change.payload, change.entity_id, change.revision, workspaceId));
         pulled += 1;
