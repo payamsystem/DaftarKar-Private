@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-use DaftarKar\\Database\\Connection;
+use DaftarKar\Database\Connection;
 
 require_once __DIR__ . '/../src/Database/Connection.php';
 
 if (PHP_SAPI !== 'cli') {
-    fwrite(STDERR, "This command is CLI-only.\\n");
+    fwrite(STDERR, "This command is CLI-only.\n");
     exit(2);
 }
 
 $options = getopt('', ['limit:', 'json']);
 $limit = isset($options['limit']) ? filter_var($options['limit'], FILTER_VALIDATE_INT) : 20;
 if (!is_int($limit) || $limit < 1 || $limit > 100) {
-    fwrite(STDERR, "--limit must be an integer from 1 to 100.\\n");
+    fwrite(STDERR, "--limit must be an integer from 1 to 100.\n");
     exit(2);
 }
 
@@ -141,7 +141,7 @@ try {
     $output = [
         'report' => 'daftarkar-account-deletion-dry-run',
         'report_version' => 1,
-        'generated_at_utc' => gmdate('Y-m-d\\TH:i:s\\Z'),
+        'generated_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
         'mode' => 'read_only_dry_run',
         'database_mutations' => false,
         'purge_performed' => false,
@@ -155,18 +155,18 @@ try {
     if (isset($options['json'])) {
         fwrite(STDOUT, $json . PHP_EOL);
     } else {
-        fwrite(STDOUT, "DaftarKar account deletion dry-run (read-only)\\n");
-        fwrite(STDOUT, "Due candidates: " . count($reports) . "\\n");
+        fwrite(STDOUT, "DaftarKar account deletion dry-run (read-only)\n");
+        fwrite(STDOUT, "Due candidates: " . count($reports) . "\n");
         foreach ($reports as $report) {
             fwrite(STDOUT, sprintf(
-                "- request %s | user %s | blockers: %s | disposition: %s\\n",
+                "- request %s | user %s | blockers: %s | disposition: %s\n",
                 $report['request_id'],
                 $report['user_id'],
                 $report['hard_blockers'] === [] ? 'none detected' : implode(', ', $report['hard_blockers']),
                 $report['disposition']
             ));
         }
-        fwrite(STDOUT, "No records were changed or deleted. Use --json for the complete count report.\\n");
+        fwrite(STDOUT, "No records were changed or deleted. Use --json for the complete count report.\n");
     }
 } catch (Throwable $error) {
     if (isset($db) && $db instanceof PDO && $db->inTransaction()) {
