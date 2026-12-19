@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useData } from '@/store/data';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 import { askConfirm, openForm } from '@/store/ui';
 import { useToday } from '@/hooks/useToday';
 import { usePaidMaps } from '@/hooks/useDerived';
@@ -50,6 +51,7 @@ export default function CustomerDetail() {
   const { id = '' } = useParams();
   const today = useToday();
   const navigate = useNavigate();
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const d = useData(
     useShallow((s) => ({
       customers: s.customers,
@@ -97,10 +99,10 @@ export default function CustomerDetail() {
       tasks: d.tasks.filter((t) => !t.deletedAt && t.customerId === id),
       followUps: d.follow_ups.filter((f) => !f.deletedAt && f.customerId === id),
       interactions: d.interactions.filter((i) => !i.deletedAt && i.customerId === id).sort((a, b) => (a.date < b.date ? 1 : -1)),
-      notes: d.notes.filter((n) => !n.deletedAt && n.customerId === id),
+      notes: d.notes.filter((n) => !n.deletedAt && n.customerId === id && (n.workspaceId ?? null) === activeWorkspaceId),
       activity: d.activity.filter((a) => a.customerId === id),
     };
-  }, [c, d, id, paid, today]);
+  }, [c, d, id, paid, today, activeWorkspaceId]);
 
   if (!c || !data) return <ErrorState title="مشتری پیدا نشد" description="ممکن است این مشتری حذف شده باشد." onRetry={() => navigate('/customers')} />;
   const activeFu = sortFollowUps(data.followUps.filter(isFollowUpActive));
@@ -441,8 +443,10 @@ export default function CustomerDetail() {
             count: data.notes.length,
             content: (
               <Card>
-                <CardHeader title="یادداشت‌ها" actions={<Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => openForm({ type: 'note', initial: { customerId: c.id } })}>یادداشت</Button>} />
-                {data.notes.length === 0 ? (
+                <CardHeader title="یادداشت‌ها" actions={!activeWorkspaceId ? <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => openForm({ type: 'note', initial: { customerId: c.id } })}>یادداشت</Button> : undefined} />
+                {activeWorkspaceId ? (
+                  <EmptyState compact title="یادداشت‌های مرتبط با مشتری فقط در محدوده محلی نگهداری می‌شوند." />
+                ) : data.notes.length === 0 ? (
                   <EmptyState compact title="یادداشتی ثبت نشده" />
                 ) : (
                   <ul className="divide-y divide-line">
