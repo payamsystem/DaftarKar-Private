@@ -248,6 +248,59 @@ try {
     expect($error->getMessage() === 'snapshot_session_inactive', 'completed snapshot session is terminal');
 }
 
+// Operational Snapshot lifecycle: membership revocation, explicit abort and expiry fail closed.
+$abortSnapshot = $service->createSnapshot($principal, $workspaceId, 50);
+$aborted = $service->finishSnapshot($principal, $abortSnapshot['session_id'], $abortSnapshot['snapshot_token'], true);
+expect($aborted['status'] === 'aborted', 'client can explicitly abort an active Snapshot session');
+try {
+    $service->snapshotPage($principal, $abortSnapshot['session_id'], $abortSnapshot['snapshot_token'], 0);
+    throw new RuntimeException('FAIL: aborted Snapshot must not serve pages');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_session_inactive', 'aborted Snapshot session is terminal');
+}
+
+$expiredSnapshot = $service->createSnapshot($principal, $workspaceId, 50);
+$db->prepare('UPDATE sync_snapshot_sessions SET expires_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 SECOND) WHERE id = ?')
+    ->execute([$expiredSnapshot['session_id']]);
+try {
+    $service->snapshotPage($principal, $expiredSnapshot['session_id'], $expiredSnapshot['snapshot_token'], 0);
+    throw new RuntimeException('FAIL: expired Snapshot must not serve pages');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_expired', 'expired Snapshot session is rejected');
+}
+$expiredStatus = $db->prepare('SELECT status FROM sync_snapshot_sessions WHERE id = ?');
+$expiredStatus->execute([$expiredSnapshot['session_id']]);
+expect($expiredStatus->fetchColumn() === 'expired', 'expired Snapshot state is persisted');
+
+$sharedOwnerId = uuid();
+$revokedWorkspaceId = uuid();
+$db->prepare("INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at)
+ VALUES (?, ?, ?, 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$sharedOwnerId, $sharedOwnerId . '@snapshot-owner.example.test', password_hash('integration-only', PASSWORD_DEFAULT)]);
+$db->prepare("INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, 'Revocation test', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$revokedWorkspaceId, $sharedOwnerId]);
+$membershipId = uuid();
+$db->prepare("INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, 'editor', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$membershipId, $revokedWorkspaceId, $userId]);
+$revokedMembershipSnapshot = $service->createSnapshot($principal, $revokedWorkspaceId, 50);
+$db->prepare("UPDATE workspace_members SET status = 'revoked', updated_at = UTC_TIMESTAMP(6) WHERE id = ?")
+    ->execute([$membershipId]);
+try {
+    $service->snapshotPage($principal, $revokedMembershipSnapshot['session_id'], $revokedMembershipSnapshot['snapshot_token'], 0);
+    throw new RuntimeException('FAIL: revoked workspace member must not continue Snapshot download');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_forbidden', 'membership revocation blocks subsequent Snapshot pages');
+}
+try {
+    $service->finishSnapshot($principal, $revokedMembershipSnapshot['session_id'], $revokedMembershipSnapshot['snapshot_token']);
+    throw new RuntimeException('FAIL: revoked workspace member must not finish Snapshot');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_forbidden', 'membership revocation blocks Snapshot completion');
+}
+echo "PASS: Snapshot lifecycle integration (abort, expiry, membership revocation)" . PHP_EOL;
+
 $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
  VALUES (?, ?, \'Unshared\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
