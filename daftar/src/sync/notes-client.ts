@@ -1,6 +1,7 @@
 import type { DaftarDB } from '@/db/db';
 import type { Note } from '@/db/types';
 import type { SyncOutboxOperation } from './types';
+import { newId } from '@/lib/id';
 import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
 
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
@@ -42,6 +43,76 @@ export async function enableNotesSync(db: DaftarDB, workspaceId: string, deviceI
 export async function disableNotesSync(db: DaftarDB, workspaceId: string): Promise<void> {
   const current = await db.sync_state.get(workspaceId);
   if (current) await db.sync_state.put({ ...current, syncEnabled: false, updatedAt: new Date().toISOString() });
+}
+
+export type NoteConflictResolution = 'keep_local' | 'use_remote';
+
+/**
+ * Resolve an already-fetched Notes conflict explicitly.
+ *
+ * The remote snapshot must have arrived through Pull before this operation can
+ * proceed. "keep_local" coalesces every queued operation for the note into one
+ * fresh update based on the latest server revision. "use_remote" applies the
+ * server snapshot and discards queued local operations for that note. Neither
+ * choice sends data immediately; the next explicit Sync Now performs the push.
+ */
+export async function resolveNoteConflict(
+  db: DaftarDB,
+  conflictId: string,
+  resolution: NoteConflictResolution,
+): Promise<{ entityId: string; serverRevision: number; queuedLocalUpdate: boolean }> {
+  if (resolution !== 'keep_local' && resolution !== 'use_remote') {
+    throw new TypeError('Invalid Notes conflict resolution.');
+  }
+  const timestamp = new Date().toISOString();
+  return db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
+    const conflict = await db.sync_conflicts.get(conflictId);
+    if (!conflict || conflict.resolvedAt) throw new SyncApiError(404, 'conflict_not_found');
+    if (conflict.entityType !== 'note') throw new SyncApiError(400, 'unsupported_conflict_entity');
+    const state = await db.sync_state.get(conflict.workspaceId);
+    if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+
+    const serverRevision = conflict.remoteSnapshot.serverRevision;
+    if (!Number.isSafeInteger(serverRevision) || (serverRevision as number) < 1) {
+      throw new SyncApiError(409, 'remote_snapshot_unavailable');
+    }
+    const revision = serverRevision as number;
+    const remotePayload = { ...conflict.remoteSnapshot };
+    delete remotePayload.serverRevision;
+    // Validate the full remote note for either resolution choice; a revision
+    // number without a usable snapshot is not enough to rebase local work.
+    const remote = asNote(remotePayload, conflict.entityId, revision);
+    const queued = await db.sync_outbox.where('workspaceId').equals(conflict.workspaceId)
+      .filter((operation) => operation.entityType === 'note' && operation.entityId === conflict.entityId).toArray();
+
+    if (resolution === 'keep_local') {
+      const local = await db.notes.get(conflict.entityId);
+      if (!local) throw new SyncApiError(409, 'local_note_missing');
+      const rebased: Note = { ...local, serverRevision: revision };
+      const payload = toRemoteNote(rebased as unknown as Record<string, unknown>, rebased.id);
+      await db.notes.put(rebased);
+      await db.sync_outbox.bulkDelete(queued.map((operation) => operation.id));
+      const operation: SyncOutboxOperation = {
+        id: newId(), workspaceId: conflict.workspaceId, command: 'note.update',
+        entityType: 'note', entityId: conflict.entityId, payload: { note: payload },
+        baseRevisions: { note: revision }, dependencies: [], status: 'pending',
+        attempts: 0, nextAttemptAt: null, lastErrorCode: null,
+        createdAt: timestamp, updatedAt: timestamp,
+      };
+      await db.sync_outbox.add(operation);
+    } else {
+      await db.notes.put(remote);
+      await db.sync_outbox.bulkDelete(queued.map((operation) => operation.id));
+    }
+
+    const openConflicts = await db.sync_conflicts.where('workspaceId').equals(conflict.workspaceId)
+      .filter((item) => item.entityType === 'note' && item.entityId === conflict.entityId && item.resolvedAt === null)
+      .toArray();
+    for (const item of openConflicts) {
+      await db.sync_conflicts.update(item.id, { resolvedAt: timestamp });
+    }
+    return { entityId: conflict.entityId, serverRevision: revision, queuedLocalUpdate: resolution === 'keep_local' };
+  });
 }
 /** One bounded push/pull pass. Disabled by default; local data is never uploaded without opt-in. */
 export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, workspaceId: string): Promise<{ pushed: number; pulled: number }> {
@@ -120,15 +191,27 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'blocked' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         // Never replace a local edit that has not been accepted by the server.
+        // A remote change can race with a local edit created after the Push phase
+        // began; preserve that snapshot as a conflict before advancing the cursor.
         if (localPending || localBlocked) {
-          if (localBlocked) {
-            const conflict = await db.sync_conflicts.where('operationId').equals(localBlocked.id).first();
-            if (conflict) {
-              await db.sync_conflicts.update(conflict.id, {
-                remoteSnapshot: { ...change.payload, serverRevision: change.revision },
-              });
-            }
+          const protectedOperation = localBlocked ?? localPending!;
+          const remoteSnapshot = { ...change.payload, serverRevision: change.revision };
+          const conflict = await db.sync_conflicts.where('operationId').equals(protectedOperation.id).first();
+          if (conflict) {
+            await db.sync_conflicts.update(conflict.id, { remoteSnapshot });
+          } else {
+            const localRaw = protectedOperation.payload.note && typeof protectedOperation.payload.note === 'object'
+              ? protectedOperation.payload.note as Record<string, unknown> : protectedOperation.payload;
+            await db.sync_conflicts.add({
+              id: newId(), workspaceId, operationId: protectedOperation.id, entityType: 'note',
+              entityId: protectedOperation.entityId, baseRevision: baseRevision(protectedOperation),
+              localSnapshot: toRemoteNote(localRaw, protectedOperation.entityId), remoteSnapshot,
+              reason: 'remote_change_while_local_pending', createdAt: new Date().toISOString(), resolvedAt: null,
+            });
           }
+          await db.sync_outbox.update(protectedOperation.id, {
+            status: 'blocked', lastErrorCode: 'conflict', updatedAt: new Date().toISOString(),
+          });
           continue;
         }
         if (change.deleted) {
