@@ -247,10 +247,11 @@ const NOTE_WRITE_TABLES = (d: ReturnType<typeof db>) =>
 export async function createNote(input: NoteInput): Promise<Note> {
   const d = db();
   const id = newId();
+  const workspaceId = input.workspaceId?.trim() || null;
   return executeLocalCommandForEnabledWorkspace({
     database: d,
     tables: NOTE_WRITE_TABLES(d),
-    workspaceId: input.workspaceId ?? null,
+    workspaceId,
     command: 'note.create',
     entityType: 'note',
     entityId: id,
@@ -259,7 +260,7 @@ export async function createNote(input: NoteInput): Promise<Note> {
     payloadFromResult: (note) => ({ note }),
     mutate: async () => {
       const ts = now();
-      const n: Note = { id, ...(await validateNote(input)), workspaceId: input.workspaceId ?? null, createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
+      const n: Note = { id, ...(await validateNote({ ...input, workspaceId })), workspaceId, createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
       await d.notes.add(n);
       if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
       return n;
