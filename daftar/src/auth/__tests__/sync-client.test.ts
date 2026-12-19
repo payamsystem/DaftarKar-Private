@@ -8,10 +8,10 @@ describe('SyncAccountClient', () => {
   it('rejects non-HTTPS API endpoints', () => {
     expect(() => new SyncAccountClient('http://example.test', device)).toThrow('HTTPS');
   });
-  it('keeps tokens in memory, rotates them on refresh and clears on logout', async () => {
+  it('keeps Web refresh credentials in HttpOnly cookies and clears on logout', async () => {
     const fetcher = vi.fn()
-      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
-      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', expires_in: 900 }))
       .mockResolvedValueOnce(json({ status: 'signed_out' }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
     await client.login('a@example.test', 'a sufficiently long password');
@@ -19,10 +19,13 @@ describe('SyncAccountClient', () => {
     await client.refresh();
     expect(client.accessToken).toBe('access-2');
     expect(client.currentSession?.deviceId).toBe('d1');
+    expect(client.currentSession?.refreshToken).toBeNull();
     expect(JSON.stringify(client)).not.toContain('refresh-2');
     await client.logout();
     expect(client.currentSession).toBeNull();
-    expect(fetcher.mock.calls[0][1]?.credentials).toBe('omit');
+    expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
+    expect(JSON.stringify(fetcher.mock.calls[1][1]?.body)).toBe('{}');
+    expect(JSON.stringify(fetcher.mock.calls[1][1]?.body)).not.toContain('refresh-1');
     expect(JSON.stringify(fetcher.mock.calls[0][1]?.body)).not.toContain('access-1');
   });
   it('supports registration, verification, recovery and device lifecycle endpoints', async () => {
