@@ -14,6 +14,9 @@ final class SyncService
 {
     private const ENTITY_TYPES = ['note', 'task', 'contact'];
     private const MAX_PAYLOAD_BYTES = 262144;
+    private const MAX_SNAPSHOT_RECORDS = 10000;
+    private const MAX_SNAPSHOT_BYTES = 8388608;
+    private const SNAPSHOT_TTL_MINUTES = 30;
 
     public function __construct(private readonly PDO $db)
     {
@@ -201,33 +204,249 @@ final class SyncService
         if (self::uuid($workspaceId) === null || $cursor < 0) {
             throw new RuntimeException('invalid_cursor');
         }
-        $this->assertMembership($principal, $workspaceId);
         $limit = max(1, min($limit, 100));
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $stateInsert = $this->db->prepare(
+                'INSERT IGNORE INTO workspace_sync_state (workspace_id, last_sequence, retained_from_sequence, updated_at)
+                 VALUES (:workspace_id, 0, 1, UTC_TIMESTAMP(6))'
+            );
+            $stateInsert->execute(['workspace_id' => $workspaceId]);
+            $stateQuery = $this->db->prepare(
+                'SELECT last_sequence, retained_from_sequence FROM workspace_sync_state
+                 WHERE workspace_id = :workspace_id FOR UPDATE'
+            );
+            $stateQuery->execute(['workspace_id' => $workspaceId]);
+            $state = $stateQuery->fetch();
+            if (!is_array($state)) {
+                throw new RuntimeException('sync_state_unavailable');
+            }
+            $lastSequence = (int) $state['last_sequence'];
+            $retainedFrom = max(1, (int) $state['retained_from_sequence']);
+            if ($cursor > $lastSequence) {
+                throw new RuntimeException('invalid_cursor');
+            }
+            if ($cursor < $retainedFrom - 1) {
+                throw new RuntimeException('resync_required');
+            }
 
-        $query = $this->db->prepare(
-            'SELECT sequence, operation_id, payload_json, created_at
-             FROM sync_changes WHERE workspace_id = :workspace_id AND sequence > :cursor
-             ORDER BY sequence ASC LIMIT ' . ($limit + 1)
-        );
-        $query->execute(['workspace_id' => $workspaceId, 'cursor' => $cursor]);
-        $rows = $query->fetchAll();
-        $hasMore = count($rows) > $limit;
-        if ($hasMore) {
-            $rows = array_slice($rows, 0, $limit);
+            $query = $this->db->prepare(
+                'SELECT sequence, operation_id, payload_json, created_at
+                 FROM sync_changes WHERE workspace_id = :workspace_id AND sequence > :cursor
+                 ORDER BY sequence ASC LIMIT ' . ($limit + 1)
+            );
+            $query->execute(['workspace_id' => $workspaceId, 'cursor' => $cursor]);
+            $rows = $query->fetchAll();
+            $hasMore = count($rows) > $limit;
+            if ($hasMore) {
+                $rows = array_slice($rows, 0, $limit);
+            }
+            $changes = [];
+            $nextCursor = $cursor;
+            foreach ($rows as $row) {
+                $payload = json_decode((string) $row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
+                $changes[] = [
+                    'sequence' => (int) $row['sequence'],
+                    'operation_id' => (string) $row['operation_id'],
+                    'change' => $payload,
+                ];
+                $nextCursor = (int) $row['sequence'];
+            }
+            $this->db->commit();
+            return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
         }
-        $changes = [];
-        $nextCursor = $cursor;
-        foreach ($rows as $row) {
-            $payload = json_decode((string) $row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
-            $changes[] = [
-                'sequence' => (int) $row['sequence'],
-                'operation_id' => (string) $row['operation_id'],
-                'change' => $payload,
+    }
+
+    /** @return array<string, mixed> */
+    public function beginSnapshot(Principal $principal, string $workspaceId): array
+    {
+        if (self::uuid($workspaceId) === null) {
+            throw new RuntimeException('invalid_snapshot');
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $stateInsert = $this->db->prepare(
+                'INSERT IGNORE INTO workspace_sync_state (workspace_id, last_sequence, retained_from_sequence, updated_at)
+                 VALUES (:workspace_id, 0, 1, UTC_TIMESTAMP(6))'
+            );
+            $stateInsert->execute(['workspace_id' => $workspaceId]);
+            $stateQuery = $this->db->prepare(
+                'SELECT last_sequence FROM workspace_sync_state WHERE workspace_id = :workspace_id FOR UPDATE'
+            );
+            $stateQuery->execute(['workspace_id' => $workspaceId]);
+            $highWater = (int) $stateQuery->fetchColumn();
+
+            $sizeQuery = $this->db->prepare(
+                'SELECT COUNT(*) AS record_count, COALESCE(SUM(OCTET_LENGTH(payload_json)), 0) AS payload_bytes
+                 FROM sync_records WHERE workspace_id = :workspace_id'
+            );
+            $sizeQuery->execute(['workspace_id' => $workspaceId]);
+            $size = $sizeQuery->fetch();
+            $recordCount = (int) ($size['record_count'] ?? 0);
+            $payloadBytes = (int) ($size['payload_bytes'] ?? 0);
+            if ($recordCount > self::MAX_SNAPSHOT_RECORDS || $payloadBytes > self::MAX_SNAPSHOT_BYTES) {
+                throw new RuntimeException('snapshot_too_large');
+            }
+
+            $cleanup = $this->db->prepare(
+                'DELETE FROM sync_snapshot_sessions WHERE workspace_id = :workspace_id AND expires_at <= UTC_TIMESTAMP(6)'
+            );
+            $cleanup->execute(['workspace_id' => $workspaceId]);
+            $snapshotId = self::newUuid();
+            $insert = $this->db->prepare(
+                'INSERT INTO sync_snapshot_sessions
+                 (id, workspace_id, user_id, device_id, high_water_sequence, record_count, expires_at, created_at)
+                 VALUES (:id, :workspace_id, :user_id, :device_id, :high_water, :record_count,
+                         DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . self::SNAPSHOT_TTL_MINUTES . ' MINUTE), UTC_TIMESTAMP(6))'
+            );
+            $insert->execute([
+                'id' => $snapshotId,
+                'workspace_id' => $workspaceId,
+                'user_id' => $principal->userId,
+                'device_id' => $principal->deviceId,
+                'high_water' => $highWater,
+                'record_count' => $recordCount,
+            ]);
+            $copy = $this->db->prepare(
+                'INSERT INTO sync_snapshot_records
+                 (snapshot_id, entity_type, entity_id, revision, payload_json, deleted_at, updated_at)
+                 SELECT :snapshot_id, entity_type, entity_id, revision, payload_json, deleted_at, updated_at
+                 FROM sync_records WHERE workspace_id = :workspace_id'
+            );
+            $copy->execute(['snapshot_id' => $snapshotId, 'workspace_id' => $workspaceId]);
+            $expiry = $this->db->prepare('SELECT expires_at FROM sync_snapshot_sessions WHERE id = :id');
+            $expiry->execute(['id' => $snapshotId]);
+            $expiresAt = (string) $expiry->fetchColumn();
+            $this->db->commit();
+            return [
+                'snapshot_id' => $snapshotId,
+                'high_water_sequence' => $highWater,
+                'record_count' => $recordCount,
+                'expires_at' => $expiresAt,
             ];
-            $nextCursor = (int) $row['sequence'];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
         }
+    }
 
-        return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore];
+    /** @return array<string, mixed> */
+    public function snapshotPage(
+        Principal $principal,
+        string $workspaceId,
+        string $snapshotId,
+        int $offset,
+        int $limit,
+    ): array {
+        if (self::uuid($workspaceId) === null || self::uuid($snapshotId) === null || $offset < 0) {
+            throw new RuntimeException('invalid_cursor');
+        }
+        $limit = max(1, min($limit, 100));
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $sessionQuery = $this->db->prepare(
+                'SELECT high_water_sequence, record_count FROM sync_snapshot_sessions
+                 WHERE id = :snapshot_id AND workspace_id = :workspace_id AND user_id = :user_id
+                   AND device_id = :device_id AND expires_at > UTC_TIMESTAMP(6) FOR UPDATE'
+            );
+            $sessionQuery->execute([
+                'snapshot_id' => $snapshotId,
+                'workspace_id' => $workspaceId,
+                'user_id' => $principal->userId,
+                'device_id' => $principal->deviceId,
+            ]);
+            $session = $sessionQuery->fetch();
+            if (!is_array($session)) {
+                throw new RuntimeException('snapshot_not_found');
+            }
+            $query = $this->db->prepare(
+                'SELECT entity_type, entity_id, revision, payload_json, deleted_at
+                 FROM sync_snapshot_records WHERE snapshot_id = :snapshot_id
+                 ORDER BY entity_type ASC, entity_id ASC LIMIT ' . ($limit + 1) . ' OFFSET ' . $offset
+            );
+            $query->execute(['snapshot_id' => $snapshotId]);
+            $rows = $query->fetchAll();
+            $hasMore = count($rows) > $limit;
+            if ($hasMore) {
+                $rows = array_slice($rows, 0, $limit);
+            }
+            $records = [];
+            foreach ($rows as $row) {
+                $payload = json_decode((string) $row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
+                if (!is_array($payload)) {
+                    throw new RuntimeException('snapshot_invalid');
+                }
+                $payload['deleted_at'] = $row['deleted_at'];
+                $records[] = [
+                    'entity_type' => (string) $row['entity_type'],
+                    'entity_id' => (string) $row['entity_id'],
+                    'revision' => (int) $row['revision'],
+                    'deleted' => $row['deleted_at'] !== null,
+                    'payload' => $payload,
+                ];
+            }
+            $nextOffset = $offset + count($rows);
+            $this->db->commit();
+            return [
+                'snapshot_id' => $snapshotId,
+                'high_water_sequence' => (int) $session['high_water_sequence'],
+                'record_count' => (int) $session['record_count'],
+                'records' => $records,
+                'next_offset' => $nextOffset,
+                'has_more' => $hasMore,
+            ];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    public function closeSnapshot(Principal $principal, string $workspaceId, string $snapshotId): array
+    {
+        if (self::uuid($workspaceId) === null || self::uuid($snapshotId) === null) {
+            throw new RuntimeException('invalid_snapshot');
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $delete = $this->db->prepare(
+                'DELETE FROM sync_snapshot_sessions
+                 WHERE id = :snapshot_id AND workspace_id = :workspace_id AND user_id = :user_id AND device_id = :device_id'
+            );
+            $delete->execute([
+                'snapshot_id' => $snapshotId,
+                'workspace_id' => $workspaceId,
+                'user_id' => $principal->userId,
+                'device_id' => $principal->deviceId,
+            ]);
+            if ($delete->rowCount() !== 1) {
+                throw new RuntimeException('snapshot_not_found');
+            }
+            $this->db->commit();
+            return ['closed' => true];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
 
     private function assertPrincipalActive(Principal $principal): void
@@ -261,7 +480,7 @@ final class SyncService
         $query = $this->db->prepare(
             'SELECT 1 FROM workspace_members m
              INNER JOIN workspaces w ON w.id = m.workspace_id AND w.status = \'active\'
-             WHERE m.workspace_id = :workspace_id AND m.user_id = :user_id AND m.status = \'active\' LIMIT 1'
+             WHERE m.workspace_id = :workspace_id AND m.user_id = :user_id AND m.status = \'active\' LIMIT 1 FOR UPDATE'
         );
         $query->execute(['workspace_id' => $workspaceId, 'user_id' => $principal->userId]);
         if ($query->fetchColumn() === false) {
