@@ -336,16 +336,17 @@ describe('explicit Notes bootstrap', () => {
       { id: 'local-new', title: 'محلی', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null },
       { id: 'remote-known', title: 'قبلی', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 2 },
       { id: 'local-deleted', title: 'حذف‌شده', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z', deletedAt: '2026-12-02T00:00:00.000Z' },
+      { id: 'local-referenced', title: 'وابسته به دسته محلی', content: 'نباید منتقل شود', categoryId: 'local-category', tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null },
     ]);
     const preview = await previewNotesBootstrap(database, 'workspace-1');
-    expect(preview).toMatchObject({ totalLocal: 4, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1, otherWorkspace: 1 });
+    expect(preview).toMatchObject({ totalLocal: 5, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1, otherWorkspace: 1, localReferences: 1 });
     const queued = await queueNotesBootstrap(database, 'workspace-1');
     expect(queued).toBe(2);
     expect(await database.sync_outbox.count()).toBe(2);
-    expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known' || operation.entityId === 'other-workspace').count()).toBe(0);
+    expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known' || operation.entityId === 'other-workspace' || operation.entityId === 'local-referenced').count()).toBe(0);
     expect(await database.notes.get('local-new')).toMatchObject({ workspaceId: 'workspace-1' });
     expect(await database.notes.get('local-deleted')).toMatchObject({ workspaceId: 'workspace-1' });
-    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2, otherWorkspace: 1 });
+    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2, otherWorkspace: 1, localReferences: 1 });
   });
 
   it('does not queue a second copy of a note already present in the Outbox', async () => {
