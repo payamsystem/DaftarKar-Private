@@ -1,5 +1,18 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
+### به‌روزرسانی اجرایی CI و امنیت — پس از PRهای #152 تا #155
+- PR #152 (merge: `a45c990b44ec291a849750e74cd750b9bb95060f`) اعتبارسنجی PHP/Sync را در مسیر مشترک تجمیع کرد و اجرای خودکار workflowهای تکراری PHP/Sync را حذف کرد؛ مسیر MariaDB integration حفظ شد.
+- PR #153 (merge در main پیش از #154) ممیزی CSP وب را به Shared Validation منتقل کرد؛ build/CSP/browser audit فقط برای تغییرات مرتبط وب اجرا می‌شود و workflow مستقل CSP فقط دستی باقی مانده است.
+- PR #154 (merge: `8e326844d3ed2db70777dcea67525f4586cf1b32`) triggerهای Shared Validation را به `daftar/**` و خود workflow محدود کرد؛ تغییرات صرفاً server-side به‌طور بی‌مورد Node/Chromium/Web validation را اجرا نمی‌کنند. مسیر مستقل Sync API Integration حفظ شد.
+- PR #155 (merge: `6d48215af165c46b6305f659d251712d443ae7a1`) وابستگی دقیق `@vitest/coverage-v8@5.1.2` را به `devDependencies` و lockfile ثبت کرد و نصب موقت/تغییردهنده manifest را از CI حذف کرد؛ `npm ci` اکنون از manifest و lockfile ثبت‌شده استفاده می‌کند.
+- CI پس از merge #155 در main هنوز در حال تکمیل است؛ اجرای PR #155 شامل Shared Validation، Dependency Security Audit و SBOM بود و هر چهار check آن سبز شدند. اجرای main باید جداگانه بررسی شود.
+- نتیجه: مسیر CI ساده‌تر و نصب npm بازتولیدپذیرتر شده است؛ این تغییرها پوشش تست را حذف نکرده‌اند و به معنی حل همه هزینه‌های Actions یا تکمیل پذیرش محصول نیست.
+
+### گام امنیتی جاری
+- مدل تهدید و دفتر ریسک منبع‌محور در `daftar/docs/THREAT_MODEL_AND_SECURITY_RISK_REGISTER_2026-12-19.md` اضافه می‌شود/شده است؛ مرزهای اعتماد، دارایی‌ها، ۱۸ تهدید، شواهد کنترل‌ها و گیت‌های باقیمانده را ثبت می‌کند.
+- اولویت عملیاتی همچنان staging مجزا و دو دستگاه واقعی برای Sync، پذیرش Native Credential Store، backup/restore/replay و بررسی TLS/CSP/Privacy است. Sync عمومی خاموش می‌ماند و هیچ Production migration یا Release جدیدی از این تغییرات نتیجه نمی‌شود.
+
+
 ### Full Snapshot Resync — وضعیت جاری پس از PR #148
 - PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` stale/ahead cursor guard را اضافه کرد؛ cursor قدیمی با `409 resync_required` و cursor جلوتر با `409 cursor_ahead` fail-closed متوقف می‌شود.
 - PR #142 قرارداد معماری Snapshot و replay را تثبیت کرد؛ PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` session/itemهای immutable و API احراز‌شده create/page/finish را اضافه کرد.
