@@ -191,15 +191,27 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'blocked' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         // Never replace a local edit that has not been accepted by the server.
+        // A remote change can race with a local edit created after the Push phase
+        // began; preserve that snapshot as a conflict before advancing the cursor.
         if (localPending || localBlocked) {
-          if (localBlocked) {
-            const conflict = await db.sync_conflicts.where('operationId').equals(localBlocked.id).first();
-            if (conflict) {
-              await db.sync_conflicts.update(conflict.id, {
-                remoteSnapshot: { ...change.payload, serverRevision: change.revision },
-              });
-            }
+          const protectedOperation = localBlocked ?? localPending!;
+          const remoteSnapshot = { ...change.payload, serverRevision: change.revision };
+          const conflict = await db.sync_conflicts.where('operationId').equals(protectedOperation.id).first();
+          if (conflict) {
+            await db.sync_conflicts.update(conflict.id, { remoteSnapshot });
+          } else {
+            const localRaw = protectedOperation.payload.note && typeof protectedOperation.payload.note === 'object'
+              ? protectedOperation.payload.note as Record<string, unknown> : protectedOperation.payload;
+            await db.sync_conflicts.add({
+              id: newId(), workspaceId, operationId: protectedOperation.id, entityType: 'note',
+              entityId: protectedOperation.entityId, baseRevision: baseRevision(protectedOperation),
+              localSnapshot: toRemoteNote(localRaw, protectedOperation.entityId), remoteSnapshot,
+              reason: 'remote_change_while_local_pending', createdAt: new Date().toISOString(), resolvedAt: null,
+            });
           }
+          await db.sync_outbox.update(protectedOperation.id, {
+            status: 'blocked', lastErrorCode: 'conflict', updatedAt: new Date().toISOString(),
+          });
           continue;
         }
         if (change.deleted) {
