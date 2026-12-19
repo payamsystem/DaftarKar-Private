@@ -35,7 +35,7 @@ function integer(value: unknown, min = 0): value is number {
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (record(value)) return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
-  return JSON.stringify(value);
+  const encoded = JSON.stringify(value);\n  if (encoded === undefined) throw new TypeError('Unsupported Snapshot JSON value.');\n  return encoded;
 }
 async function digest(items: SnapshotItem[]): Promise<string> {
   const bytes = new TextEncoder().encode(items.map(canonical).join('\n'));
