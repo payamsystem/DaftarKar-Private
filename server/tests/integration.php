@@ -386,6 +386,49 @@ foreach ([
     }
 }
 
+foreach (['pull', 'push'] as $raceMode) {
+    $db->prepare('UPDATE workspace_members SET status = \'active\', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?')
+        ->execute([$workspaceId, $deviceLogin['user']['id']]);
+    $lockDb = new PDO($dsn, $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $lockDb->beginTransaction();
+    $lockMembership = $lockDb->prepare('SELECT id FROM workspace_members WHERE workspace_id = ? AND user_id = ? FOR UPDATE');
+    $lockMembership->execute([$workspaceId, $deviceLogin['user']['id']]);
+    expect($lockMembership->fetchColumn() !== false, 'race fixture membership exists');
+    $marker = tempnam(sys_get_temp_dir(), 'daftarkar-sync-lock-');
+    if (!is_string($marker)) {
+        throw new RuntimeException('Cannot create Sync membership race marker.');
+    }
+    $worker = __DIR__ . '/sync-membership-lock-worker.php';
+    $process = proc_open(
+        [PHP_BINARY, $worker, $raceMode, $workspaceId, $deviceLogin['access_token'], $marker],
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes
+    );
+    if (!is_resource($process)) {
+        $lockDb->rollBack();
+        @unlink($marker);
+        throw new RuntimeException('Cannot start Sync membership race worker.');
+    }
+    fclose($pipes[0]);
+    $deadline = microtime(true) + 5;
+    while (!file_exists($marker) && microtime(true) < $deadline) {
+        usleep(10000);
+    }
+    expect(file_exists($marker), 'race worker authenticates before the membership lock is released');
+    usleep(100000);
+    $lockDb->prepare('UPDATE workspace_members SET status = \'revoked\', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?')
+        ->execute([$workspaceId, $deviceLogin['user']['id']]);
+    $lockDb->commit();
+    $workerOutput = stream_get_contents($pipes[1]);
+    $workerError = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $workerExit = proc_close($process);
+    @unlink($marker);
+    expect($workerExit === 0 && trim($workerOutput) === 'workspace_forbidden' && trim($workerError) === '',
+        'membership revocation wins the lock race and denies concurrent ' . $raceMode);
+}
+
 $db->prepare('UPDATE sync_snapshot_sessions SET expires_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 MINUTE) WHERE id = ?')
     ->execute([$revocationSnapshot['snapshot_id']]);
 $expiredSessionCount = $db->prepare('SELECT COUNT(*) FROM sync_snapshot_sessions WHERE id = ?');
