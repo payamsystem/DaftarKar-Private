@@ -146,6 +146,46 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_conflicts.get('conflict-incomplete'))?.resolvedAt).toBeNull();
   });
 
+  it('captures a remote change that races with a local edit during Pull before advancing the cursor', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'note-race', title: 'نسخه محلی تازه', content: 'ویرایش هم‌زمان', categoryId: null, tags: [], customerId: null,
+      projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-07T00:00:00.000Z', deletedAt: null, serverRevision: 1,
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockImplementationOnce(async (url: RequestInfo | URL) => {
+        expect(String(url)).toContain('/api/v1/sync/pull');
+        // Simulate an edit arriving after the initial Outbox snapshot but before Pull applies its page.
+        await database.sync_outbox.add({
+          id: 'op-race', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'note-race',
+          payload: { note: { id: 'note-race', title: 'نسخه محلی تازه', content: 'ویرایش هم‌زمان', categoryId: null,
+            tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+            createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-07T00:00:00.000Z', deletedAt: null } },
+          baseRevisions: { note: 1 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null,
+          lastErrorCode: null, createdAt: '2026-12-07T00:00:00.000Z', updatedAt: '2026-12-07T00:00:00.000Z',
+        });
+        return jsonResponse({ changes: [{
+          sequence: 4, operation_id: 'remote-race', change: { entity_type: 'note', entity_id: 'note-race', revision: 2,
+            deleted: false, payload: { id: 'note-race', title: 'نسخه سرور جدید', content: 'remote change',
+              category_id: null, tags: [], customer_id: null, project_id: null, idea_id: null, pinned: false,
+              created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-08T00:00:00.000Z', deleted_at: null } },
+        }], next_cursor: 4, has_more: false });
+      });
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await syncNotesOnce(database, account, 'workspace-1');
+
+    expect((await database.notes.get('note-race'))?.title).toBe('نسخه محلی تازه');
+    expect((await database.sync_outbox.get('op-race'))?.status).toBe('blocked');
+    const conflict = await database.sync_conflicts.where('operationId').equals('op-race').first();
+    expect(conflict?.remoteSnapshot).toMatchObject({ title: 'نسخه سرور جدید', serverRevision: 2 });
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('4');
+  });
+
   it('does not overwrite a local note when its pending operation conflicts during Pull', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     await database.notes.put({
