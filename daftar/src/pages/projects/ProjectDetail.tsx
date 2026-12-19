@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useData } from '@/store/data';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 import { askConfirm, openForm } from '@/store/ui';
 import { useToday } from '@/hooks/useToday';
 import { usePaidMaps } from '@/hooks/useDerived';
@@ -49,6 +50,7 @@ export default function ProjectDetail() {
   const { id = '' } = useParams();
   const today = useToday();
   const navigate = useNavigate();
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const d = useData(
     useShallow((s) => ({
       projects: s.projects,
@@ -81,7 +83,7 @@ export default function ProjectDetail() {
   const txs = d.transactions.filter((t) => !t.deletedAt && t.projectId === id).sort((a, b) => (a.date < b.date ? 1 : -1));
   const obligations = d.obligations.filter((o) => !o.deletedAt && o.projectId === id).map((o) => ({ o, s: obligationSummary(o, paid.obligations.get(o.id) ?? 0, today) }));
   const plans = d.plans.filter((x) => !x.deletedAt && x.projectId === id).map((x) => ({ x, s: planSummary(x, d.installments, paid.installments, today) }));
-  const notes = d.notes.filter((n) => !n.deletedAt && n.projectId === id).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const notes = d.notes.filter((n) => !n.deletedAt && n.projectId === id && (n.workspaceId ?? null) === activeWorkspaceId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   const accMap = new Map(d.accounts.map((a) => [a.id, a.name]));
   const catMap = new Map(d.categories.map((c) => [c.id, c.name]));
   const openTasks = tasks.filter((t) => t.status === 'todo' || t.status === 'in_progress');
@@ -355,7 +357,9 @@ export default function ProjectDetail() {
             count: notes.length,
             content: (
               <Card>
-                <form
+                {activeWorkspaceId ? (
+                  <p className="border-b border-line p-3 text-xs leading-6 text-fg-subtle">یادداشت‌های وابسته به پروژه فقط در محدوده محلی نگهداری می‌شوند. برای افزودن یا مشاهده آن‌ها، محدوده یادداشت‌ها را به حالت محلی تغییر دهید.</p>
+                ) : <form
                   className="border-b border-line p-3"
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -372,7 +376,7 @@ export default function ProjectDetail() {
                       ثبت یادداشت
                     </Button>
                   </div>
-                </form>
+                </form>}
                 {notes.length === 0 ? (
                   <EmptyState compact title="یادداشتی ثبت نشده" />
                 ) : (
