@@ -501,6 +501,70 @@ expect(count($workspaceList['workspaces']) === 2, 'workspace list includes all a
 expect($workspaceList['workspaces'][1]['id'] === $secondWorkspaceId && $workspaceList['workspaces'][1]['role'] === 'editor', 'workspace list exposes the current users membership role');
 expect(!in_array($inactiveWorkspaceId, array_column($workspaceList['workspaces'], 'id'), true), 'revoked workspace membership is excluded');
 
+// Prove that in-flight Pull and Push wait for an uncommitted membership revocation.
+foreach (['pull', 'push'] as $raceMode) {
+    $db->prepare("UPDATE workspace_members SET status = 'active', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?")
+        ->execute([$secondWorkspaceId, $deviceLogin['user']['id']]);
+
+    $lockDb = new PDO($dsn, $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $lockDb->beginTransaction();
+    // Publish the revocation inside an uncommitted transaction before starting the worker.
+    // A non-locking authorization read would still see the old active row and incorrectly proceed.
+    $lockDb->prepare("UPDATE workspace_members SET status = 'revoked', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?")
+        ->execute([$secondWorkspaceId, $deviceLogin['user']['id']]);
+
+    $marker = tempnam(sys_get_temp_dir(), 'daftarkar-sync-lock-');
+    if (!is_string($marker)) {
+        $lockDb->rollBack();
+        throw new RuntimeException('Cannot create Sync membership race marker.');
+    }
+    @unlink($marker);
+    $worker = __DIR__ . '/sync-membership-lock-worker.php';
+    $process = proc_open(
+        [PHP_BINARY, $worker, $raceMode, $secondWorkspaceId, $deviceLogin['access_token'], $marker],
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes
+    );
+    if (!is_resource($process)) {
+        $lockDb->rollBack();
+        @unlink($marker);
+        throw new RuntimeException('Cannot start Sync membership race worker.');
+    }
+    fclose($pipes[0]);
+
+    $deadline = microtime(true) + 5;
+    while (!file_exists($marker) && microtime(true) < $deadline) {
+        usleep(10000);
+    }
+    if (!file_exists($marker)) {
+        $lockDb->rollBack();
+        proc_terminate($process);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+        @unlink($marker);
+        throw new RuntimeException('Sync membership race worker did not authenticate in time.');
+    }
+
+    // The worker has authenticated and is entering Sync while revocation is uncommitted.
+    // A locking authorization read must wait; after commit it must observe revoked.
+    usleep(250000);
+    $workerWasBlockedByMembershipRevocation = proc_get_status($process)['running'] === true;
+    $lockDb->commit();
+
+    $workerOutput = stream_get_contents($pipes[1]);
+    $workerError = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $workerExit = proc_close($process);
+    @unlink($marker);
+
+    expect($workerWasBlockedByMembershipRevocation, 'concurrent ' . $raceMode . ' waits for uncommitted membership revocation');
+    expect($workerExit === 0 && trim($workerOutput) === 'workspace_forbidden' && trim($workerError) === '',
+        'membership revocation denies concurrent ' . $raceMode . ' after commit');
+}
+
+
 $auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
 expect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
 

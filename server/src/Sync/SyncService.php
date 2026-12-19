@@ -201,55 +201,64 @@ final class SyncService
         if (self::uuid($workspaceId) === null || $cursor < 0) {
             throw new RuntimeException('invalid_cursor');
         }
-        $this->assertMembership($principal, $workspaceId);
         $limit = max(1, min($limit, 100));
 
-        // Cursor metadata is authoritative for this workspace. The retained floor
-        // is the first sequence that may still be returned; clients must resync
-        // when their cursor is older than floor - 1.
-        $state = $this->db->prepare(
-            'SELECT last_sequence, min_retained_sequence FROM workspace_sync_state
-             WHERE workspace_id = :workspace_id'
-        );
-        $state->execute(['workspace_id' => $workspaceId]);
-        $syncState = $state->fetch();
-        $highWaterMark = is_array($syncState) ? (int) $syncState['last_sequence'] : 0;
-        $retainedFloor = is_array($syncState) ? (int) $syncState['min_retained_sequence'] : 1;
+        // Keep authorization and the returned page in one transaction. The membership
+        // row lock makes revocation serialize with an in-flight Pull.
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
 
-        if ($cursor > $highWaterMark) {
-            throw new RuntimeException('cursor_ahead');
-        }
-        if ($cursor < $retainedFloor - 1) {
-            throw new RuntimeException('resync_required');
-        }
+            $state = $this->db->prepare(
+                'SELECT last_sequence, min_retained_sequence FROM workspace_sync_state
+                 WHERE workspace_id = :workspace_id'
+            );
+            $state->execute(['workspace_id' => $workspaceId]);
+            $syncState = $state->fetch();
+            $highWaterMark = is_array($syncState) ? (int) $syncState['last_sequence'] : 0;
+            $retainedFloor = is_array($syncState) ? (int) $syncState['min_retained_sequence'] : 1;
 
-        $query = $this->db->prepare(
-            'SELECT sequence, operation_id, payload_json, created_at
-             FROM sync_changes WHERE workspace_id = :workspace_id AND sequence > :cursor
-             ORDER BY sequence ASC LIMIT ' . ($limit + 1)
-        );
-        $query->execute(['workspace_id' => $workspaceId, 'cursor' => $cursor]);
-        $rows = $query->fetchAll();
-        $hasMore = count($rows) > $limit;
-        if ($hasMore) {
-            $rows = array_slice($rows, 0, $limit);
-        }
-        $changes = [];
-        $nextCursor = $cursor;
-        foreach ($rows as $row) {
-            $payload = json_decode((string) $row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
-            $changes[] = [
-                'sequence' => (int) $row['sequence'],
-                'operation_id' => (string) $row['operation_id'],
-                'change' => $payload,
-            ];
-            $nextCursor = (int) $row['sequence'];
-        }
+            if ($cursor > $highWaterMark) {
+                throw new RuntimeException('cursor_ahead');
+            }
+            if ($cursor < $retainedFloor - 1) {
+                throw new RuntimeException('resync_required');
+            }
 
-        return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore,
-            'min_retained_sequence' => $retainedFloor, 'high_water_mark' => $highWaterMark];
+            $query = $this->db->prepare(
+                'SELECT sequence, operation_id, payload_json, created_at
+                 FROM sync_changes WHERE workspace_id = :workspace_id AND sequence > :cursor
+                 ORDER BY sequence ASC LIMIT ' . ($limit + 1)
+            );
+            $query->execute(['workspace_id' => $workspaceId, 'cursor' => $cursor]);
+            $rows = $query->fetchAll();
+            $hasMore = count($rows) > $limit;
+            if ($hasMore) {
+                $rows = array_slice($rows, 0, $limit);
+            }
+            $changes = [];
+            $nextCursor = $cursor;
+            foreach ($rows as $row) {
+                $payload = json_decode((string) $row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
+                $changes[] = [
+                    'sequence' => (int) $row['sequence'],
+                    'operation_id' => (string) $row['operation_id'],
+                    'change' => $payload,
+                ];
+                $nextCursor = (int) $row['sequence'];
+            }
+
+            $this->db->commit();
+            return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore,
+                'min_retained_sequence' => $retainedFloor, 'high_water_mark' => $highWaterMark];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
-
 
     /**
      * Materialize a bounded, immutable workspace snapshot while holding the same
@@ -542,13 +551,24 @@ final class SyncService
 
     private function assertMembership(Principal $principal, string $workspaceId): void
     {
-        $query = $this->db->prepare(
-            'SELECT 1 FROM workspace_members m
-             INNER JOIN workspaces w ON w.id = m.workspace_id AND w.status = \'active\'
-             WHERE m.workspace_id = :workspace_id AND m.user_id = :user_id AND m.status = \'active\' LIMIT 1'
+        // Lock membership first, then the Workspace row in a stable order. A joined
+        // locking read can acquire the Workspace before membership and deadlock with
+        // a revocation UPDATE that owns the membership row.
+        $membership = $this->db->prepare(
+            'SELECT id FROM workspace_members
+             WHERE workspace_id = :workspace_id AND user_id = :user_id AND status = \'active\'
+             LIMIT 1 FOR UPDATE'
         );
-        $query->execute(['workspace_id' => $workspaceId, 'user_id' => $principal->userId]);
-        if ($query->fetchColumn() === false) {
+        $membership->execute(['workspace_id' => $workspaceId, 'user_id' => $principal->userId]);
+        if ($membership->fetchColumn() === false) {
+            throw new RuntimeException('workspace_forbidden');
+        }
+
+        $workspace = $this->db->prepare(
+            'SELECT status FROM workspaces WHERE id = :workspace_id LIMIT 1 FOR UPDATE'
+        );
+        $workspace->execute(['workspace_id' => $workspaceId]);
+        if ($workspace->fetchColumn() !== 'active') {
             throw new RuntimeException('workspace_forbidden');
         }
     }
