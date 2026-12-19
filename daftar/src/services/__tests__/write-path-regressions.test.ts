@@ -142,7 +142,7 @@ describe('opt-in Notes Outbox write paths', () => {
   it('blocks permanent local deletion of workspace-bound Notes', async () => {
     const note = await createNote({ title: 'یادداشت همگام‌شده', workspaceId: 'workspace-remote' });
     await softDelete('notes', note.id);
-    await expect(purge('notes', note.id)).rejects.toThrow('حذف دائمی محلی مجاز نیست');
+    await expect(purge('notes', note.id)).rejects.toThrow('حذف دائمی محلی نمی‌شود');
     expect(await db.notes.get(note.id)).toBeDefined();
   });
 
