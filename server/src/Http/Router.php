@@ -21,6 +21,12 @@ final class Router
         $this->routes['POST ' . $this->normalizePath($path)] = $handler;
     }
 
+    /** @param callable(): Response $handler */
+    public function delete(string $path, callable $handler): void
+    {
+        $this->routes['DELETE ' . $this->normalizePath($path)] = $handler;
+    }
+
     /** @return callable(): Response|null */
     public function resolve(string $method, string $path): ?callable
     {
