@@ -336,14 +336,14 @@ $router->post('/api/v1/account/deletion/request', static function (): Response {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
-            'invalid_credentials' => 403,
+            'invalid_credentials', 'csrf_rejected', 'web_origin_rejected' => 403,
             'workspace_ownership_transfer_required', 'deletion_already_pending' => 409,
             'rate_limited' => 429,
             'deletion_policy_not_configured', 'auth_configuration_error', 'client_ip_unavailable' => 503,
             default => 503,
         };
         $code = match ($status) {
-            403 => 'invalid_credentials',
+            403 => in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 'request_rejected' : 'invalid_credentials',
             409 => $error->getMessage(),
             429 => 'rate_limited',
             default => 'service_unavailable',
