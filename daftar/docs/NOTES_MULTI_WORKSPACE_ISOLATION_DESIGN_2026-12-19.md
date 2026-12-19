@@ -50,10 +50,10 @@ Workspace context and the primary Notes surfaces are implemented in the current 
 - An explicit selector offers Local-only and server-returned active memberships; only the selected scope appears in Notes list and global Notes search.
 - Tags and filters derive only from the selected scope; the recycle bin uses the same active scope.
 - New Note forms inherit the selected scope; edits preserve the existing immutable scope.
-- Switching scope does not move or duplicate rows. The selected ID is stored locally; no credentials or tokens are persisted.
+- Switching scope does not move or duplicate rows. The selected ID is stored locally and synchronized across browser tabs through the storage event; no credentials or tokens are persisted.
 - If membership cannot be loaded offline, previously selected local data remains visible; server requests remain subject to server membership validation.
 - Customers, projects, ideas and categories remain global today. Workspace-bound Notes cannot link to local CRM records; the Notes-only selector does not claim to isolate those entities.
-- Remaining: audit every secondary note lookup/selector and test membership revocation, suspension and cross-tab scope changes.
+- Remaining: audit every secondary note lookup/selector and test membership revocation, suspension and cross-tab session races. Cross-tab scope propagation has a regression test.
 
 ## 5. Command and Outbox contract
 
