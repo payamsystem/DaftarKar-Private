@@ -199,10 +199,6 @@ final class AccountDeletionService
                  WHERE user_id = :user_id AND revoked_at IS NULL'
             )->execute(['user_id' => $row['user_id']]);
             $this->db->prepare(
-                'UPDATE devices SET revoked_at = UTC_TIMESTAMP(6), updated_at = UTC_TIMESTAMP(6)
-                 WHERE user_id = :user_id AND revoked_at IS NULL'
-            )->execute(['user_id' => $row['user_id']]);
-            $this->db->prepare(
                 "UPDATE account_action_tokens SET consumed_at = UTC_TIMESTAMP(6)
                  WHERE user_id = :user_id AND consumed_at IS NULL"
             )->execute(['user_id' => $row['user_id']]);
