@@ -1,0 +1,115 @@
+import Dexie from 'dexie';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DaftarDB } from '@/db/db';
+import { freshDb } from '@/test/helpers';
+import { SyncAccountClient } from '@/auth/sync-client';
+import { syncNotesOnce } from './notes-client';
+
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object') {
+    const item = value as Record<string, unknown>;
+    return '{' + Object.keys(item).sort().map((key) => JSON.stringify(key) + ':' + canonical(item[key])).join(',') + '}';
+  }
+  const encoded = JSON.stringify(value);
+  if (encoded === undefined) throw new TypeError('unsupported value');
+  return encoded;
+}
+async function pageDigest(items: unknown[]): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(items.map(canonical).join('\n')));
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+const login = {
+  user: { id: 'user-1', email: 'user@example.test' },
+  workspace: { id: 'workspace-1', name: 'دفترکار' }, device_id: 'device-1',
+  access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900,
+};
+const noteItem = (id: string, title: string, revision = 1) => ({
+  entity_type: 'note', entity_id: id, revision, deleted: false,
+  payload: { title, content: 'متن سرور', tags: ['سرور'], pinned: false,
+    created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-02T00:00:00.000Z', deleted_at: null },
+});
+const device = { deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web' as const, appVersion: '1.1.2' };
+
+let database: DaftarDB;
+beforeEach(async () => { database = await freshDb(); });
+afterEach(async () => { const name = database.name; database.close(); await Dexie.delete(name); });
+
+describe('Full Snapshot Notes resync', () => {
+  it('atomically replaces one workspace, preserves local data and quarantines pending collisions, then replays Pull', async () => {
+    await database.sync_state.put({ id: 'workspace-1', workspaceId: 'workspace-1', deviceId: 'device-1',
+      cursor: '1', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z', syncEnabled: true });
+    const baseNote = { categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null,
+      pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null };
+    await database.notes.bulkPut([
+      { ...baseNote, id: 'stale-remote', workspaceId: 'workspace-1', title: 'قدیمی', content: 'حذف شود' },
+      { ...baseNote, id: 'local-only', workspaceId: null, title: 'محلی', content: 'باقی بماند' },
+      { ...baseNote, id: 'other-space', workspaceId: 'workspace-2', title: 'فضای دیگر', content: 'باقی بماند' },
+      { ...baseNote, id: 'pending-note', workspaceId: 'workspace-1', title: 'ویرایش محلی', content: 'نباید overwrite شود' },
+    ]);
+    await database.sync_outbox.add({ id: 'pending-op', workspaceId: 'workspace-1', command: 'note.update',
+      entityType: 'note', entityId: 'pending-note', payload: { note: { title: 'ویرایش محلی' } },
+      baseRevisions: { note: 1 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null,
+      lastErrorCode: null, createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z' });
+
+    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2)];
+    const digest = await pageDigest(items);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(login))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111',
+        snapshot_token: 'a'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 8,
+        item_count: 2, page_size: 50, expires_in_seconds: 1800 }, 201))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111',
+        workspace_id: 'workspace-1', snapshot_sequence: 8, page_index: 0, next_page: 1,
+        done: true, item_count: 2, page_count: 1, page_digest: digest, items }))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111', status: 'completed' }))
+      .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 8, has_more: false }));
+    const account = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    const result = await syncNotesOnce(database, account, 'workspace-1');
+
+    expect(result).toEqual({ pushed: 0, pulled: 2 });
+    expect(await database.notes.get('stale-remote')).toBeUndefined();
+    expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');
+    expect((await database.notes.get('local-only'))?.workspaceId ?? null).toBeNull();
+    expect((await database.notes.get('other-space'))?.workspaceId).toBe('workspace-2');
+    expect((await database.notes.get('pending-note'))?.title).toBe('ویرایش محلی');
+    expect((await database.sync_outbox.get('pending-op'))?.status).toBe('blocked');
+    expect((await database.sync_conflicts.toArray()).some((item) => item.entityId === 'pending-note')).toBe(true);
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('8');
+    expect(await database.snapshot_staging.count()).toBe(0);
+    const pageCall = fetcher.mock.calls.find(([url]) => String(url).includes('/snapshot/page'));
+    expect(new Headers(pageCall?.[1]?.headers).get('X-Snapshot-Token')).toBe('a'.repeat(64));
+  });
+
+  it('rejects a page digest mismatch without changing live Notes or cursor', async () => {
+    await database.sync_state.put({ id: 'workspace-1', workspaceId: 'workspace-1', deviceId: 'device-1',
+      cursor: '1', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z', syncEnabled: true });
+    await database.notes.put({ id: 'keep', workspaceId: 'workspace-1', title: 'نسخه امن', content: 'موجود',
+      categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null });
+    const items = [noteItem('remote', 'نسخه جدید')];
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(login))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '22222222-2222-4222-8222-222222222222',
+        snapshot_token: 'b'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 9,
+        item_count: 1, page_size: 50, expires_in_seconds: 1800 }, 201))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '22222222-2222-4222-8222-222222222222',
+        workspace_id: 'workspace-1', snapshot_sequence: 9, page_index: 0, next_page: 1,
+        done: true, item_count: 1, page_count: 1, page_digest: '0'.repeat(64), items }))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '22222222-2222-4222-8222-222222222222', status: 'aborted' }));
+    const account = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toMatchObject({ code: 'snapshot_digest_mismatch' });
+    expect((await database.notes.get('keep'))?.title).toBe('نسخه امن');
+    expect(await database.notes.get('remote')).toBeUndefined();
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('1');
+  });
+});
