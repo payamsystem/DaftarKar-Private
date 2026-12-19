@@ -1,28 +1,53 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-## Account deletion lifecycle and safety gates — current
+این بخش مرجع وضعیت جاری است؛ گزارش‌های پایین‌تر تاریخچه‌اند و ممکن است وضعیت زمان نگارش خود را توصیف کنند.
 
-- PR #121/#122 account export and verified deletion request/confirmation/cancellation are merged. Confirmation revokes sessions and access tokens; cancellation requires a fresh login.
-- PR #124 added a CLI-only, read-only dry-run audit. It reports due candidates, direct user foreign-key counts, workspace relationships and devices referenced by Sync operations. Every candidate remains `manual_policy_review_required`.
-- PR #125 reconciled status/roadmap documentation. PR #126 merged the purge policy and execution design: explicit policy approvals, locked claim/revalidation, bounded idempotent phases, recovery and staged acceptance.
-- No purge runner, cron, legal-hold registry, backup restore replay, retention job, anonymization or production deletion exists. No production migration/deployment or destructive operation has been performed.
-- A follow-up MariaDB regression test is being added for the dry-run CLI: synthetic due candidate, shared-workspace blocker, redacted output and unchanged protected-table row counts. It must pass CI before merge.
-- Destructive purge remains blocked until product/legal/privacy decisions are recorded for grace period, legal/operational holds, audit/IP-HMAC retention, backup expiry and restore replay, email reuse, shared workspace/data disposition, Sync provenance, export/attachments and cPanel execution.
+### محصول و انتشار
+- مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
+- Release جامع و immutable نسخه `all-platforms/v1.1.2` با ۱۶ دارایی منتشر شده است. نصب و اجرای APK امضاشده تولیدی Android روی دستگاه واقعی تأیید شده؛ این شاهد پذیرش کامل همه پلتفرم‌ها یا تأیید فروشگاه‌ها نیست.
+- پذیرش کامل Web/PWA، Windows، Linux و Android با شواهد مستقل هنوز باید تکمیل شود. Windows Authenticode، macOS/iOS، ارسال Bazaar/Myket/Google Play، Privacy Policy زنده، CSP زنده و ممیزی نهایی مجوزهای ثالث Android بازند.
+- نام installer ویندوز در Release immutable فعلی نامناسب است و در Release بعدی اصلاح می‌شود.
 
-## Current product and release position
+### Backend، حساب و حذف حساب
+- هسته PHP API، هویت، Workspace، دستگاه، نشست‌ها، تأیید ایمیل/بازیابی گذرواژه، محدودسازی درخواست و audit در PRهای #99 تا #107 اضافه شده‌اند؛ migrationهای 001 تا 007 فقط در مخزن‌اند و روی Production اجرا نشده‌اند.
+- Account export و چرخه درخواست/تأیید/لغو حذف در #121/#122 پیاده شده‌اند. #124 ابزار CLI فقط‌خواندنی dry-run و #127 آزمون MariaDB برای اثبات عدم تغییر داده‌ها را اضافه کردند. تمام نامزدها همچنان `manual_policy_review_required` هستند.
+- #126 طراحی اجرای purge را مستند کرده، اما purge runner، cron، legal-hold registry، retention job، anonymization، backup restore replay یا حذف واقعی وجود ندارد.
+- پیش از هر purge، تصمیم‌های مکتوب grace period، legal/operational holds، audit و IP-HMAC retention، backup expiry/restore replay، email reuse، workspace ownership/data disposition، Sync provenance، export/attachments و اجرای امن cPanel لازم‌اند.
 
-- Active repository: `payamsystem/DaftarKar-Private`; brand Payam System / DaftarKar; official site `https://psqh.ir/`.
-- Immutable GitHub release `all-platforms/v1.1.2` contains 16 assets. Real installation and launch of the production-signed Android APK are confirmed, but full platform acceptance and store approval are not.
-- Windows Authenticode, macOS/iOS release acceptance, Bazaar/Myket/Google Play submissions, live privacy URL/CSP, final Android license notices and backend production operations remain open.
-- Backend identity, account lifecycle, Notes Sync pilot and native credential-store backends are implemented in source; Sync remains disabled pending real OS-store/device acceptance, conflict/bootstrap, privacy and two-device tests.
-- No platform build or release is required for the current MariaDB dry-run test.
+### Notes Sync و اعتبارنامه
+- API پایلوت Push/Pull، ledger، idempotency، revision/conflict، نشست وب و Outbox محلی پیاده شده‌اند؛ Sync عمومی همچنان خاموش است و `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی می‌ماند.
+- #120 حل تعارض تراکنشی را در هسته اضافه کرد: حفظ نسخه محلی یا انتخاب نسخه سرور با Snapshot معتبر؛ انتخاب محلی برای ارسال بعدی صف می‌شود و انتخاب سرور تغییرات محلی همان یادداشت را کنار می‌گذارد.
+- #129 رابط وب تعارض‌ها را در تنظیمات حساب نمایش می‌دهد؛ انتخاب نسخه سرور نیازمند Snapshot کامل و تأیید صریح است. هیچ آپلود خودکار یا Sync پس‌زمینه‌ای ایجاد نشده است.
+- #114/#115/#117 backendهای Native Credential Store را برای Windows Credential Manager، macOS Keychain، Linux Secret Service، Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain اضافه کرده‌اند. #128 runbook پذیرش واقعی این Storeها را مستند کرده است؛ تست Mock/compile جای آزمون واقعی دستگاه و سیستم‌عامل را نمی‌گیرد.
+- bootstrap امن یادداشت‌های محلی موجود، stale-cursor/full-resync، API staging/production، Privacy/CSP/network permissions، آزمون واقعی OS storeها و پذیرش دو دستگاه/offline-reconnect هنوز بازند.
+- ریسک شناخته‌شده: داده محلی Notes به‌صورت عمومی workspace-partitioned نیست؛ مسیر opt-in باید چند Workspace را fail-closed نگه دارد. opt-in نباید به‌تنهایی داده‌های موجود را upload کند.
 
-## Next major milestones
+### نقشه راه کلان
+| فاز | وضعیت | گیت بعدی |
+|---|---|---|
+| 0. مبنا، معماری و مستندات | عمدتاً انجام‌شده | همگام‌سازی Jira، ROADMAP و PROJECT_STATUS با شواهد واقعی |
+| 1. MVP محلی و آفلاین | Release v1.1.2 موجود؛ پذیرش کامل باز | نصب/ارتقا، offline/restart، Backup/Restore و سلامت داده در چهار پلتفرم هدف |
+| 2. امنیت و آمادگی انتشار | باز | Privacy عمومی، Android license notices/permissions/fingerprint، CSP زنده، Windows signing و rollback |
+| 3. بازارهای ایران | باز | listing و ارسال دستی Bazaar/Myket؛ ثبت نتیجه review |
+| 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
+| 5. Apple | باز/بعدی | macOS signing/notarization و iOS signed device/TestFlight |
+| 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
+| 7. Sync چنددستگاهی | پایلوت Notes و حل تعارض UI پیاده؛ پذیرش عملیاتی باز | bootstrap/stale cursor، OS-store واقعی، دو دستگاه و privacy/network gates |
+| 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
+| 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
-1. Prove the dry-run audit's non-mutating behavior with MariaDB integration tests and CI.
-2. Obtain and record policy approvals before any purge implementation.
-3. After approval, implement a separately reviewed staged purge engine with explicit per-table handlers, claim locking, idempotent retry, crash recovery and backup restore replay tests.
-4. Continue native secure-store acceptance and Notes Sync conflict/bootstrap in parallel, keeping public Sync disabled.
+### اولویت اجرایی بعدی
+1. تکمیل bootstrap امن Notes: preview/import صریح داده‌های محلی، جلوگیری از upload ناخواسته، تشخیص چند Workspace و پروتکل stale-cursor/full-resync.
+2. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
+3. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
+4. آزمون دو دستگاه و offline/reconnect، تعارض، tombstone، revoke و backup/restore؛ تا آن زمان Sync عمومی خاموش بماند.
+5. تکمیل تصمیم‌های سیاست حذف حساب و retention؛ purge فقط پس از تصویب مکتوب و طراحی اجرایی جداگانه.
+6. در مسیر موازی، بستن پذیرش MVP و گیت‌های انتشار/فروشگاه بدون Build غیرضروری.
+
+### قواعد اجرایی ثابت
+- Build فقط برای تغییر/پلتفرم لازم؛ Full Release فقط با قصد انتشار مشخص.
+- هیچ Production migration، cPanel deployment، purge، ارسال داده یا فعال‌سازی Sync بدون گیت‌های امنیتی و تصمیم جداگانه انجام نشود.
+- برای هر milestone، PR/commit، CI، تست واقعی، artifact/checksum و محدودیت‌ها جداگانه ثبت شوند.
 
 ---
 

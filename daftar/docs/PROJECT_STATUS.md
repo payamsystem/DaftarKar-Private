@@ -1,32 +1,42 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-## Account deletion and privacy lifecycle — current checkpoint
+### آخرین تغییرات ادغام‌شده
+- PR #128 با commit `487dacb`: runbook پذیرش واقعی Native Credential Store برای پنج خانواده پلتفرم.
+- PR #120 با commit `e024d9c`: حل تعارض Notes در هسته؛ انتخاب تراکنشی keep-local یا use-remote با Snapshot معتبر و بدون upload خودکار.
+- PR #129 با commit `0d871be`: رابط وب حل تعارض در تنظیمات حساب؛ نمایش نسخه محلی/سرور، تأیید صریح جایگزینی و غیرفعال‌بودن انتخاب سرور تا دریافت Snapshot کامل.
+- CI نهایی PR #129 روی SHA `2c6473791801da35ab4402a4073af90a691c0047` موفق شد: Shared Validation و Web CSP Audit Artifact.
+- PR #127 آزمون MariaDB برای dry-run حذف حساب را اضافه کرد؛ نامزدها، blocker فضای کاری مشترک، redaction خروجی و ثابت‌ماندن شمار ردیف‌های جداول حساس را بررسی می‌کند.
+- این تغییرات هیچ Build انتشار، deployment، migration تولیدی، تغییر permission شبکه یا فعال‌سازی Sync انجام ندادند.
 
-- PR #121/#122: account export and verified request/confirmation/cancellation lifecycle are merged. Confirmation revokes sessions/access tokens; cancellation restores account status but never resurrects old sessions.
-- PR #124: read-only CLI audit is merged at `server/bin/account-deletion-dry-run.php`. It enumerates due candidates, direct user-FK counts, workspace relationships and Sync-referenced devices. Every candidate remains `manual_policy_review_required`.
-- PR #125: roadmap/status documentation reconciled with the dry-run boundary.
-- PR #126: purge policy and execution design merged. It defines approval gates, lock/claim, idempotency, recovery and staged acceptance; it does not implement a purge worker, cron, legal-hold registry, backup replay or retention job.
-- No production migration, deployment, cron schedule, anonymization or destructive account operation has occurred. A due date is not authorization to erase data.
-- Current follow-up PR adds MariaDB integration coverage for the dry-run CLI: synthetic due candidate, shared-workspace blocker, redacted output and unchanged protected-table row counts. This remains pending CI/merge until checks pass.
-- Required policy approvals remain: grace-period policy/version, legal/operational holds, audit and IP-HMAC retention, backup expiry plus restore replay/tombstones, email reuse, shared workspace/data disposition, Sync provenance, exports/attachments and cPanel execution controls.
+### محصول و Release
+- مخزن فعال: `payamsystem/DaftarKar-Private`؛ سایت رسمی `https://psqh.ir/`.
+- Release immutable `all-platforms/v1.1.2` دارای ۱۶ asset است. نصب و اجرای APK تولیدی امضاشده روی دستگاه واقعی تأیید شده، اما پذیرش کامل همه پلتفرم‌ها یا تأیید فروشگاه‌ها نیست.
+- باز: Windows Authenticode، پذیرش macOS/iOS، submission دستی Bazaar/Myket/Google Play، URL زنده Privacy Policy، CSP/headerهای زنده، تکمیل Android THIRD_PARTY_NOTICES و آزمون‌های کامل پلتفرمی.
+- Web deployment قبلی روی cPanel در آزمون‌های refresh route، ماندگاری Note، logout/login و offline/reconnect موفق گزارش شده؛ این موضوع جایگزین ممیزی headerهای زنده و پذیرش نسخه/پلتفرم جدید نیست.
 
-## Product and release checkpoint
+### Backend و حذف حساب
+- هویت، Workspace، نشست، device lifecycle، email verification/recovery، throttling، audit و Sync API pilot در سورس پیاده شده‌اند. migrationهای repository هنوز Production اجرا نشده‌اند.
+- Account export و درخواست/تأیید/لغو حذف پیاده شده‌اند؛ #124 dry-run فقط‌خواندنی و #127 آزمون MariaDB عدم تغییر داده‌ها را پوشش می‌دهند.
+- #126 فقط طراحی purge است. هیچ purge runner/cron، anonymization، retention job، backup replay یا عملیات حذف واقعی وجود ندارد. همه نامزدهای dry-run نیازمند بررسی دستی‌اند.
+- سیاست‌های grace period، legal holds، audit/IP-HMAC retention، backup expiry/replay، email reuse، workspace/data disposition، Sync provenance و cPanel execution هنوز نیازمند تصمیم مکتوب‌اند.
 
-- Active repository: `payamsystem/DaftarKar-Private`; official site: `https://psqh.ir/`.
-- Immutable all-platform release: [v1.1.2](https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2), 16 assets. A production-signed Android APK was installed and launched on a real device; this is not full platform acceptance or store approval.
-- Windows Authenticode, macOS/iOS release acceptance, Bazaar/Myket/Google Play submission, live privacy URL, live CSP headers, final Android third-party license notices and operational backend deployment remain open.
-- Backend identity, account lifecycle, Notes Sync pilot and native credential-store backends are in source; public Sync remains disabled pending signed-device acceptance, real OS-store tests, conflict/bootstrap, API deployment, privacy and two-device acceptance.
-- No platform build or release is part of the current dry-run test work.
+### Notes Sync و Native Credential Store
+- Web refresh cookie با HttpOnly/Secure/SameSite، CSRF و Origin validation پیاده شده؛ Native credential adapter و backendهای Windows/macOS/Linux/Android/iOS نیز در سورس هستند.
+- #120 هسته حل تعارض را اضافه کرد و #129 UI وب را به آن متصل کرد. حفظ نسخه محلی فقط عملیات را برای Sync بعدی صف می‌کند؛ انتخاب نسخه سرور با تأیید جداگانه انجام می‌شود. هیچ ارسال خودکار یا background Sync وجود ندارد.
+- #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
+- Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
+- گیت‌های باز: bootstrap/import صریح Notes موجود، multi-workspace isolation، stale-cursor/full-resync، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration.
 
-## Next major gates
+### گام‌های بعدی به ترتیب
+1. طراحی و پیاده‌سازی bootstrap امن Notes با preview و رضایت صریح؛ opt-in به‌تنهایی نباید داده موجود را upload کند.
+2. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
+3. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
+4. آزمون دو دستگاه، offline/reconnect، conflict، tombstone، revoke و backup/restore؛ Sync عمومی تا آن زمان خاموش.
+5. اخذ تصمیم‌های مکتوب retention/deletion؛ هیچ purge بدون approval و staging recovery drill.
+6. ادامه بستن گیت‌های MVP و فروشگاه‌ها به‌صورت موازی و بدون buildهای غیرضروری.
 
-1. Complete MariaDB regression coverage for the read-only deletion audit and verify it on CI.
-2. Reconcile all account-deletion policy decisions with product/legal/privacy owners; do not infer or hardcode missing retention decisions.
-3. Only after approvals, design a separately reviewed staged purge implementation with explicit table handlers, claim locking, retry/recovery and restore replay tests.
-4. In parallel, continue native secure-store real-device acceptance and Notes Sync conflict/bootstrap readiness without enabling public Sync.
+این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر تاریخچه‌اند و نباید به‌عنوان وضعیت جاری تفسیر شوند.
 
-
-این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر تاریخچه‌اند.
 
 - Repository: `payamsystem/DaftarKar-Private`، public، شاخه اصلی `main`.
 - آخرین Release جامع: `all-platforms/v1.1.2`، منتشر و immutable، شامل 16 asset. URL: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
