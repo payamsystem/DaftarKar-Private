@@ -56,6 +56,7 @@ export function AccountSyncSettings() {
   const [conflictBusy, setConflictBusy] = useState<string | null>(null);
   const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
+  const [bootstrapNotice, setBootstrapNotice] = useState('');
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
@@ -217,6 +218,7 @@ export function AccountSyncSettings() {
               label="رضایت و فعال‌سازی Notes Sync"
               description="خاموش به‌صورت پیش‌فرض؛ غیرفعال‌سازی مانع صف‌شدن عملیات جدید می‌شود."
             />
+            {syncEnabled && bootstrapNotice && <p className="rounded-xl border border-warning/40 p-3 text-xs leading-6 text-fg-muted">{bootstrapNotice}</p>}
             {syncEnabled && bootstrapPreview && bootstrapPreview.eligible > 0 && (
               <div className="space-y-3 rounded-xl border border-line p-3">
                 <div>
