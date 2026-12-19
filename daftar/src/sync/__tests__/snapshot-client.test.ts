@@ -182,4 +182,50 @@ describe('Full Snapshot Notes resync', () => {
     expect(await database.snapshot_staging.count()).toBe(0);
   });
 
+  it('recovers after an offline interruption by starting a fresh Snapshot session', async () => {
+    await database.sync_state.put({ id: 'workspace-1', workspaceId: 'workspace-1', deviceId: 'device-1',
+      cursor: '2', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z', syncEnabled: true });
+    const first = [noteItem('recovered-one', 'یادداشت اول')];
+    const second = [noteItem('recovered-two', 'یادداشت دوم')];
+    const firstDigest = await pageDigest(first);
+    const secondDigest = await pageDigest(second);
+    const sessionOne = '66666666-6666-4666-8666-666666666666';
+    const sessionTwo = '77777777-7777-4777-8777-777777777777';
+    const page = (sessionId: string, token: string, pageIndex: number, items: unknown[], digestValue: string) =>
+      jsonResponse({ session_id: sessionId, workspace_id: 'workspace-1', snapshot_sequence: 20,
+        page_index: pageIndex, next_page: pageIndex + 1, done: pageIndex === 1,
+        item_count: 2, page_count: 2, page_digest: digestValue, items });
+    const create = (sessionId: string, token: string) => jsonResponse({ session_id: sessionId,
+      snapshot_token: token, workspace_id: 'workspace-1', snapshot_sequence: 20,
+      item_count: 2, page_size: 1, expires_in_seconds: 1800 }, 201);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(login))
+      // First attempt: page 1 is staged, then the connection drops before page 2.
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(create(sessionOne, '1'.repeat(64)))
+      .mockResolvedValueOnce(page(sessionOne, '1'.repeat(64), 0, first, firstDigest))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse({ session_id: sessionOne, status: 'aborted' }))
+      // Second explicit Sync Now: a new server session is created and fully applied.
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(create(sessionTwo, '2'.repeat(64)))
+      .mockResolvedValueOnce(page(sessionTwo, '2'.repeat(64), 0, first, firstDigest))
+      .mockResolvedValueOnce(page(sessionTwo, '2'.repeat(64), 1, second, secondDigest))
+      .mockResolvedValueOnce(jsonResponse({ session_id: sessionTwo, status: 'completed' }))
+      .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 20, has_more: false }));
+    const account = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toThrow('Failed to fetch');
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('2');
+    expect(await database.notes.get('recovered-one')).toBeUndefined();
+    expect(await database.snapshot_staging.count()).toBe(0);
+
+    await syncNotesOnce(database, account, 'workspace-1');
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('20');
+    expect((await database.notes.get('recovered-one'))?.title).toBe('یادداشت اول');
+    expect((await database.notes.get('recovered-two'))?.title).toBe('یادداشت دوم');
+    expect(await database.snapshot_staging.count()).toBe(0);
+  });
+
 });
