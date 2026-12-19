@@ -21,13 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
+      web_changed: ${{ steps.classify.outputs.web_changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Detect documentation-only changes
+      - name: Detect documentation-only and web-relevant changes
         id: classify
         shell: bash
         env:
@@ -43,10 +44,11 @@ jobs:
             base_sha="$BEFORE_SHA"
           fi
 
-          # Unknown base, manual dispatch, or first push: fail closed and run checks.
+          # Unknown base, manual dispatch, or first push: fail closed and run all checks.
           if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]] || ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
-            echo "No trustworthy base commit; full shared validation is required."
+            echo "web_changed=true" >> "$GITHUB_OUTPUT"
+            echo "No trustworthy base commit; full validation and web audit are required."
             exit 0
           fi
 
@@ -54,7 +56,8 @@ jobs:
 
           if [[ ! -s "$RUNNER_TEMP/changed-files.txt" ]]; then
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
-            echo "Empty diff; fail closed and run full shared validation."
+            echo "web_changed=true" >> "$GITHUB_OUTPUT"
+            echo "Empty diff; fail closed and run full validation and web audit."
             exit 0
           fi
 
@@ -62,14 +65,17 @@ jobs:
 
           node --test daftar/scripts/classify-ci-changes.test.mjs
           docs_only="$(node daftar/scripts/classify-ci-changes.mjs "$RUNNER_TEMP/changed-files.txt")"
+          web_changed="$(node daftar/scripts/classify-ci-changes.mjs "$RUNNER_TEMP/changed-files.txt" web)"
 
           if [[ "$docs_only" == "true" ]]; then
             git diff --check "$base_sha" "$GITHUB_SHA"
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "web_changed=false" >> "$GITHUB_OUTPUT"
             echo "Documentation-only change: whitespace validation only."
           else
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
-            echo "Code, configuration, assets, or workflow changes: run shared checks."
+            echo "web_changed=$web_changed" >> "$GITHUB_OUTPUT"
+            echo "Code/configuration change: shared checks required; web audit=$web_changed."
           fi
 
   shared-checks:
@@ -77,7 +83,7 @@ jobs:
     needs: classify
     if: needs.classify.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: daftar
@@ -148,8 +154,59 @@ jobs:
           console.log('Native configuration JSON is valid; desktop publisher is Payam System.');
           NODE
 
-      - name: Install Chromium for browser E2E
+      - name: Install Chromium for browser E2E and CSP audits
         run: npx playwright install --with-deps chromium
 
       - name: Browser end-to-end tests
         run: npm run test:e2e
+
+      - name: Build production Web/PWA for CSP audit
+        if: needs.classify.outputs.web_changed == 'true'
+        run: npm run build
+
+      - name: Run production CSP Report-Only browser audit
+        if: needs.classify.outputs.web_changed == 'true'
+        run: npm run test:csp
+        env:
+          CSP_TEST: '1'
+
+      - name: Verify candidate CSP in enforced mode on isolated preview
+        if: needs.classify.outputs.web_changed == 'true'
+        run: npm run test:csp
+        env:
+          CSP_TEST: '1'
+          CSP_ENFORCE: '1'
+
+      - name: Verify and inventory production output
+        if: needs.classify.outputs.web_changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/theme-init.js
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          mapfile -t hidden_files < <(find dist -mindepth 1 -name '.*' -print)
+          if [[ "${#hidden_files[@]}" -ne 1 || "${hidden_files[0]}" != "dist/.htaccess" ]]; then
+            printf 'Unexpected hidden files in Web/PWA output:\n%s\n' "${hidden_files[*]}"
+            exit 1
+          fi
+          (
+            cd dist
+            find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          )
+          echo "Production Web/PWA files:"
+          find dist -type f -printf '%P\n' | sort
+          echo
+          echo "Service worker and manifest:"
+          ls -lh dist/manifest.webmanifest dist/sw.js dist/workbox-*.js
+
+      - name: Upload production Web/PWA artifact
+        if: needs.classify.outputs.web_changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daftar-web-dist-${{ github.sha }}
+          path: daftar/dist/
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: true
