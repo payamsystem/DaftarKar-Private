@@ -1,22 +1,29 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-## ACCOUNT DELETION LIFECYCLE — MERGED
+## Account deletion and privacy lifecycle — current checkpoint
 
-- PR #121 (Export حساب) و PR #122 (درخواست/تأیید/لغو حذف حساب) در main ادغام شده‌اند.
-- PR #122 با commit `a853f7d7a17929ef84bf0edb7a9f25b582c18b14` ادغام شد؛ هر چهار workflow الزامی روی آخرین SHA موفق شدند، از جمله اجرای migrationهای 001–007 و تست lifecycle روی MariaDB واقعی CI.
-- endpointهای request/confirm/cancel و migration افزایشی 007 در main موجودند؛ تأیید، حساب را `deletion_pending` می‌کند و session/access tokenها را باطل می‌کند؛ لغو نیازمند ورود مجدد است.
-- `ACCOUNT_DELETION_GRACE_DAYS` باید صریحاً تنظیم شود و default ندارد. مالکیت Workspace مشترک در درخواست و تأیید کنترل می‌شود.
-- purge نهایی، anonymization، زمان‌بندی cron، backup replay و retention job هنوز وجود ندارند. هیچ migration/deployment تولیدی یا حذف داده انجام نشده است.
-- گام بعد: dry-run eligibility audit و طراحی purge با حالت fail-closed؛ تا تصویب سیاست‌های نگهداری/بکاپ/ایمیل/Workspace هیچ حذف مخربی مجاز نیست.
+- PR #121/#122: account export and verified request/confirmation/cancellation lifecycle are merged. Confirmation revokes sessions/access tokens; cancellation restores account status but never resurrects old sessions.
+- PR #124: read-only CLI audit is merged at `server/bin/account-deletion-dry-run.php`. It enumerates due candidates, direct user-FK counts, workspace relationships and Sync-referenced devices. Every candidate remains `manual_policy_review_required`.
+- PR #125: roadmap/status documentation reconciled with the dry-run boundary.
+- PR #126: purge policy and execution design merged. It defines approval gates, lock/claim, idempotency, recovery and staged acceptance; it does not implement a purge worker, cron, legal-hold registry, backup replay or retention job.
+- No production migration, deployment, cron schedule, anonymization or destructive account operation has occurred. A due date is not authorization to erase data.
+- Current follow-up PR adds MariaDB integration coverage for the dry-run CLI: synthetic due candidate, shared-workspace blocker, redacted output and unchanged protected-table row counts. This remains pending CI/merge until checks pass.
+- Required policy approvals remain: grace-period policy/version, legal/operational holds, audit and IP-HMAC retention, backup expiry plus restore replay/tombstones, email reuse, shared workspace/data disposition, Sync provenance, exports/attachments and cPanel execution controls.
 
-## ACCOUNT DATA EXPORT MILESTONE — 2026-12-19
+## Product and release checkpoint
 
-- شاخه کاری: `feat/account-data-export-2026-12`؛ قابلیت Export حساب در حال پیاده‌سازی و اعتبارسنجی است و هنوز merge نشده.
-- API جدید `GET /api/v1/account/export` خروجی JSON نسخه‌دار و احراز هویت‌شده برای حساب فعلی، دستگاه‌های خود کاربر، عضویت‌های فعال، رکوردها و snapshot تعارض‌های Sync در Workspaceهای مجاز را فراهم می‌کند.
-- محدودیت‌ها: ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد/تعارض و ۸ MiB payload؛ خروجی ناقص در حالت عبور از سقف بازگردانده نمی‌شود. credentials، token/session، device_key، PII سایر اعضا، audit و Sync provenance خارج از خروجی‌اند.
-- پاسخ no-store است و audit فقط شمارنده‌ها را ثبت می‌کند. این قابلیت API-only است؛ UI دانلود و attachmentهای خارجی در دامنه نیستند. داده‌های local-only که هنوز به Sync ارسال نشده‌اند نیز در این خروجی نیستند.
-- هیچ migration، cPanel deployment، production database change، Sync activation، platform build یا Release انجام نشده است.
-- حذف حساب، لغو/تأیید، purge، retention و backup expiry همچنان پیاده نشده‌اند و تا تصویب سیاست‌ها نباید عملیات مخرب ایجاد یا اجرا شود.
+- Active repository: `payamsystem/DaftarKar-Private`; official site: `https://psqh.ir/`.
+- Immutable all-platform release: [v1.1.2](https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2), 16 assets. A production-signed Android APK was installed and launched on a real device; this is not full platform acceptance or store approval.
+- Windows Authenticode, macOS/iOS release acceptance, Bazaar/Myket/Google Play submission, live privacy URL, live CSP headers, final Android third-party license notices and operational backend deployment remain open.
+- Backend identity, account lifecycle, Notes Sync pilot and native credential-store backends are in source; public Sync remains disabled pending signed-device acceptance, real OS-store tests, conflict/bootstrap, API deployment, privacy and two-device acceptance.
+- No platform build or release is part of the current dry-run test work.
+
+## Next major gates
+
+1. Complete MariaDB regression coverage for the read-only deletion audit and verify it on CI.
+2. Reconcile all account-deletion policy decisions with product/legal/privacy owners; do not infer or hardcode missing retention decisions.
+3. Only after approvals, design a separately reviewed staged purge implementation with explicit table handlers, claim locking, retry/recovery and restore replay tests.
+4. In parallel, continue native secure-store real-device acceptance and Notes Sync conflict/bootstrap readiness without enabling public Sync.
 
 
 این بخش مرجع وضعیت امروز است؛ snapshotهای پایین‌تر تاریخچه‌اند.

@@ -30,3 +30,7 @@ The limit is 1–100 and defaults to 20. The command is CLI-only, opens a read-o
 - The script does not implement a purge runner or cron job. Never schedule it as a deletion job.
 
 The report is an inventory aid for reviewing the foreign-key graph and shared Sync dependencies before a separately approved purge design.
+
+## MariaDB integration coverage
+
+The shared MariaDB integration suite also invokes this CLI against a synthetic due account. It verifies candidate filtering, shared-workspace blocker detection, the fixed manual-review disposition, omission of the account email, and unchanged row counts across users, workspaces, memberships, deletion requests and security audit events. The test runs only against the ephemeral CI database; it does not connect to production or authorize purge.
