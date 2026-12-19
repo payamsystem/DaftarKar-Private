@@ -24,22 +24,28 @@ mod desktop {
             return Ok(());
         }
 
-        #[cfg(target_os = "windows")]
+        #[cfg(test)]
+        {
+            let store = keyring_core::mock::Store::new().map_err(|_| ())?;
+            keyring_core::set_default_store(store).map_err(|_| ())?;
+        }
+
+        #[cfg(all(not(test), target_os = "windows"))]
         {
             let store = windows_native_keyring_store::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store);
+            keyring_core::set_default_store(store).map_err(|_| ())?;
         }
 
-        #[cfg(target_os = "macos")]
+        #[cfg(all(not(test), target_os = "macos"))]
         {
             let store = apple_native_keyring_store::keychain::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store);
+            keyring_core::set_default_store(store).map_err(|_| ())?;
         }
 
-        #[cfg(target_os = "linux")]
+        #[cfg(all(not(test), target_os = "linux"))]
         {
             let store = zbus_secret_service_keyring_store::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store);
+            keyring_core::set_default_store(store).map_err(|_| ())?;
         }
 
         *ready = true;
@@ -160,5 +166,22 @@ mod tests {
     fn credential_identity_is_fixed_and_application_scoped() {
         assert_eq!(SERVICE, "ir.payamsystem.daftar.sync");
         assert_eq!(ACCOUNT, "native-refresh-token");
+    }
+
+    #[test]
+    fn credential_commands_round_trip_and_delete_using_the_mock_store() {
+        assert_eq!(super::get_refresh_token().unwrap(), None);
+        super::set_refresh_token("test-refresh-token".to_owned()).unwrap();
+        assert_eq!(
+            super::get_refresh_token().unwrap(),
+            Some("test-refresh-token".to_owned())
+        );
+        super::delete_refresh_token().unwrap();
+        assert_eq!(super::get_refresh_token().unwrap(), None);
+    }
+
+    #[test]
+    fn credential_commands_reject_empty_refresh_tokens() {
+        assert!(super::set_refresh_token(String::new()).is_err());
     }
 }
