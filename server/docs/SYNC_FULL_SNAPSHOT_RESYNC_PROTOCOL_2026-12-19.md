@@ -1,6 +1,6 @@
 # Full Snapshot Resync — Protocol and Acceptance Contract
 
-Status: architecture contract approved for implementation planning; runtime endpoints and client staging are not implemented.
+Status: server Snapshot sessions/API are implemented in merged PR #145; Notes client staging/atomic resync is implemented in PR #147 pending CI and staging acceptance.
 
 Date: 2026-12-19
 Depends on: merged PR #141 (stale/ahead cursor fail-closed guard), #139 (workspace-isolated Notes and Outbox), #120 (explicit conflict resolution).
@@ -30,7 +30,7 @@ A session is bound to the initiating device and workspace. It cannot be replayed
 
 The snapshot represents the latest state of each supported remote entity as of `snapshot_sequence`, including tombstones required to represent deletion. It must not be built by reading the mutable `sync_records` table page-by-page without a stable boundary: later Push operations may update rows between pages.
 
-Implementation must choose and test one of these safe strategies before coding:
+Implemented in #145 using immutable materialization under the workspace sync-state row lock shared with Push. Implementation must retain and test this safe strategy:
 1. materialize an immutable snapshot manifest/items set at session creation under a consistent database snapshot/transaction; or
 2. maintain versioned record history that can answer state-as-of-sequence queries.
 
@@ -50,15 +50,15 @@ If the current ledger cannot guarantee retention for the required recovery windo
 
 ## 5. Client staging and atomic workspace replacement
 
-Client implementation must use an isolated staging namespace/table keyed by snapshot session and workspace. Downloaded pages are validated and written only to staging. Existing live Notes remain visible and unchanged until the entire snapshot has been fetched, validated, and reconciled.
+PR #147 implements an isolated Dexie v4 staging table keyed by session/workspace. Downloaded pages are validated in order, their canonical SHA-256 digest is checked against the server, and only then are they written to staging. Existing live Notes remain unchanged until the entire Notes-only snapshot has been fetched and validated.
 
 Before commit, validate:
 - session/workspace identity and immutable boundary;
-- contiguous page sequence and terminal page;
-- record schema/version, IDs, revisions and tombstone semantics;
-- no duplicate IDs or cross-workspace ownership violations;
-- expected page/record counts and integrity digest/manifest;
-- no unhandled collisions with Local-only Notes or Notes owned by another Workspace.
+- contiguous page sequence, page metadata and terminal page;
+- Notes schema, IDs, revisions and tombstone semantics; unknown entity types fail closed;
+- no duplicate IDs;
+- expected page/record counts and canonical SHA-256 digest;
+- Local-only and other-Workspace ID collisions are quarantined, never overwritten.
 
 Completion uses one Dexie transaction to replace only the selected Workspace's remote materialization with the staged snapshot and set that Workspace cursor to B. It must not delete or rewrite:
 - Local-only Notes (`workspaceId = null`);
@@ -66,13 +66,13 @@ Completion uses one Dexie transaction to replace only the selected Workspace's r
 - pending or blocked Outbox operations;
 - unresolved conflict records or their local/server snapshots.
 
-If staged server state collides with local-only or other-workspace IDs, do not overwrite or auto-reassign IDs. Quarantine the collision and require explicit resolution before commit, or define a separately reviewed deterministic remapping protocol. No partial live-table replacement is allowed.
+If staged server state collides with local-only or other-workspace IDs, do not overwrite or auto-reassign IDs. PR #147 preserves the local row and creates/updates a blocked conflict carrying the remote snapshot. No partial live-table replacement is allowed. Workspace-bound Notes with pending/blocked Outbox entries are likewise preserved and their operations blocked when a Snapshot collision must be resolved.
 
-A crash before commit leaves live data untouched and staging resumable or safely abortable. A crash during commit is all-or-nothing through the database transaction. A successful commit is idempotent; repeating completion cannot duplicate records or move the cursor beyond B.
+A crash before commit leaves live data untouched. The Snapshot bearer token is intentionally memory-only and is never persisted in localStorage/IndexedDB; therefore a process restart creates a new server session rather than resuming the old one. Abandoned staging rows are expired/cleaned after the server's 30-minute session window. A crash during commit is all-or-nothing through the Dexie transaction. A successful commit sets the cursor exactly to B; Pull then replays changes after B.
 
 ## 6. Outbox and conflict preservation
 
-Snapshot recovery is a Pull recovery mechanism, not permission to discard local intent. Pending/blocked Outbox entries and unresolved conflicts survive byte-for-byte unless a specific reconciliation rule is explicitly reviewed and tested.
+Snapshot recovery is a Pull recovery mechanism, not permission to discard local intent. Unrelated pending/blocked Outbox entries and unresolved conflicts remain untouched. Explicit exception: when the Snapshot reveals a collision for a note with a pending operation, that operation is moved to blocked and its existing conflict is enriched with the validated remote snapshot; this prevents an unsafe Push and preserves both versions.
 
 After commit, Outbox Push continues through existing idempotency and optimistic revision rules. If a pending operation's base revision no longer matches the snapshot record, the existing explicit conflict path must preserve both versions. Never automatically prefer the server or local copy during snapshot installation.
 
@@ -95,7 +95,7 @@ Handle:
 - account/session/device revocation;
 - snapshot expiry during download;
 - duplicate/reordered page requests;
-- client crash/restart and quota exhaustion;
+- client crash/restart and quota exhaustion (restart safely creates a new session; cross-restart resume is not implemented);
 - server retry after transaction/deadlock;
 - workspace deletion/ownership change (must fail closed);
 - malformed/tampered page cursor and cross-session token reuse.
@@ -118,11 +118,12 @@ Do not hold a long database transaction open across client network requests. Sna
 
 ### Vitest / Dexie
 - interrupted page download leaves live Notes and cursor unchanged;
-- resume downloads only missing pages and validates identical retries;
+- page digest mismatch, malformed metadata, unsupported entity and duplicate IDs fail closed;
+- same-process retries are supported by the server's idempotent page endpoint; process-restart resume is intentionally not implemented because the bearer token is memory-only;
 - invalid, duplicate, reordered, truncated or cross-session pages fail closed;
 - atomic commit replaces only target Workspace;
 - Local-only and other-Workspace Notes remain unchanged;
-- pending/blocked Outbox and unresolved conflicts remain unchanged;
+- unrelated pending/blocked Outbox and unresolved conflicts remain unchanged; collisions block the matching operation and preserve local/remote snapshots;
 - ID collisions are quarantined; no silent overwrite;
 - tombstones remove/mark only records in target Workspace;
 - crash/abort/expiry before commit leaves live data untouched;
@@ -142,9 +143,9 @@ Do not hold a long database transaction open across client network requests. Sna
 
 1. **Schema and server materialization design:** choose immutable materialization strategy; add migrations and bounded session lifecycle.
 2. **Server API:** create session, page retrieval, abort and completion acknowledgement; enforce principal, device and membership checks.
-3. **Client staging:** isolated storage, page validation, resumability and cleanup of terminal staging sessions.
-4. **Atomic swap:** target-workspace-only Dexie transaction, cursor set to B, preserve Outbox/conflicts/local-only/other workspaces.
-5. **Replay and race acceptance:** Pull from B, concurrent Push, revoke, tombstones, restore/replay.
+3. **Client staging:** implemented in PR #147 with Dexie v4, ordered page validation, canonical digest and stale-stage expiry; cross-restart resume is not implemented.
+4. **Atomic swap:** implemented in PR #147 as a target-workspace-only Dexie transaction; preserves local-only/other workspaces and unrelated Outbox/conflicts, quarantines collisions, sets cursor to B.
+5. **Replay and race acceptance:** Pull from B is wired; staging/device tests for concurrent Push, membership revoke, tombstones, offline/reconnect and backup/restore remain.
 6. **Staging/device acceptance:** two devices and offline/reconnect before any feature-flag decision.
 
 A milestone is not complete merely because endpoints compile. All database and client tests plus staging/device acceptance must pass.
