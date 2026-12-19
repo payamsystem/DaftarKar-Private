@@ -10,15 +10,17 @@
 
 The original single-opted-in-workspace guard is replaced in the implementation branch by explicit per-Note scope. Multiple workspaces may opt in independently only when each Note is bound to exactly one scope and the server validates membership on every request. Do not enable the public feature flag or production API until CI and staging acceptance pass.
 
-Verified current constraints:
-- `Note` has no `workspaceId`; Dexie is schema version 2.
-- NotesPage reads the global Notes collection.
-- create/update/pin/delete/restore route through `executeLocalCommandForEnabledWorkspace`, which infers a workspace only when exactly one is opted in.
-- Outbox and conflicts are workspace-scoped, but the business Note is currently global.
-- Login/session exposes one workspace; no workspace list/switching workflow exists.
-- PR #132 bootstrap requires cursor zero and exactly one opted-in workspace. It only queues locally; a separate Sync Now sends.
+Delivered foundations on main:
+- #135 provides authenticated active membership listing.
+- #137 provides Dexie v3, indexed nullable `workspaceId`, and migration of legacy Notes to local-only.
+- The current implementation branch adds a persisted local scope selector, workspace-aware Notes list/tags/search/global search/trash, explicit scope in Note forms and write paths, and workspace-specific Outbox consent.
 
-Relaxing the guard alone would make data attribution ambiguous and can leak Notes between workspaces.
+Safety rules retained:
+- local-only Notes never enter an Outbox through ordinary create/update/pin/delete/restore.
+- a workspace-bound Note can enqueue only into its own workspace.
+- Pull collisions with local-only or other-workspace Notes are quarantined as explicit conflicts; no silent overwrite.
+- conflict resolution cannot move or replace a Note already owned by a different workspace.
+- workspace Notes cannot reference local-only CRM records; local permanent purge is blocked until server retention/deletion policy exists.
 
 ## 2. Required data semantics
 
@@ -44,24 +46,25 @@ A separate mapping table is not recommended initially: the Note row should be th
 
 ## 4. UI and query isolation
 
-Before exposing multiple workspaces:
-- Add an explicit workspace context including a Local-only option.
-- Filter Notes list, search, tags, counts, recycle-bin views, selectors and all note lookups by active context. No component may fetch all Notes and merely label them as workspace-specific.
-- Switching context must not move or duplicate rows.
-- If membership is revoked or a workspace is unavailable, its Notes remain locally stored but Sync is disabled; never reassign them.
-- Customers, projects and categories are also global today. A Notes-only workspace selector must not imply these related entities are isolated. Keep such references local-only or define their ownership before syncing them.
+Workspace context and the primary Notes surfaces are implemented in the current branch:
+- An explicit selector offers Local-only and server-returned active memberships; only the selected scope appears in Notes list and global Notes search.
+- Tags and filters derive only from the selected scope; the recycle bin uses the same active scope.
+- New Note forms inherit the selected scope; edits preserve the existing immutable scope.
+- Switching scope does not move or duplicate rows. The selected ID is stored locally; no credentials or tokens are persisted.
+- If membership cannot be loaded offline, previously selected local data remains visible; server requests remain subject to server membership validation.
+- Customers, projects, ideas and categories remain global today. Workspace-bound Notes cannot link to local CRM records; the Notes-only selector does not claim to isolate those entities.
+- Remaining: audit every secondary note lookup/selector and test membership revocation, suspension and cross-tab scope changes.
 
 ## 5. Command and Outbox contract
 
-Replace implicit workspace inference with explicit scope, but only after data/UI migration:
+Explicit scoped write behavior is implemented in the current branch:
 - Local-only mutations do not create Outbox entries.
-- Workspace-bound mutations receive workspaceId from trusted active app context and verify the Note's existing binding.
-- A Note bound to workspace A can never enqueue into workspace B.
-- Local mutation and Outbox insertion remain in one Dexie transaction.
-- Pull may update only a Note bound to that workspace. A mismatched binding is a quarantined protocol error, never a reassignment.
-- Conflict resolution verifies conflict.workspaceId equals Note.workspaceId.
-- Operation ID and workspace ID remain stable across retries.
-- Keep the existing single-workspace helper as a compatibility guard until all call sites migrate; do not weaken it first.
+- Workspace-bound mutations pass the Note's immutable workspaceId; the consent lookup and business mutation/Outbox insertion share a Dexie transaction.
+- Multiple workspaces may opt in independently; a Note bound to A cannot enqueue into B.
+- Pull applies remote materialization only to the same scope. A scope collision creates a blocked operation and explicit conflict rather than overwriting the local row.
+- Conflict resolution rejects attempts to move or replace a Note already bound to another workspace. Local-only collision resolution requires explicit user choice.
+- Workspace Notes cannot link to local-only CRM entities; local permanent purge is blocked pending server retention policy.
+- Remaining: test revocation races, retry behavior after a scope collision, and server-side tombstone/retention semantics.
 
 ## 6. Bootstrap/import contract
 
@@ -80,12 +83,11 @@ Do not upload records with unresolved customer/project/category dependencies unt
 
 ## 7. API and membership prerequisites
 
-Before offering multiple workspaces, add:
-- Authenticated API to list active workspace memberships and metadata.
-- Deliberate workspace selection; every request still validates membership server-side.
-- Refresh behavior that cannot silently switch the selected workspace.
-- Tests for membership removal, workspace suspension, shared membership and concurrent revocation during Push/Pull.
+Membership listing is delivered in #135. The current branch adds deliberate client-side workspace selection from server-returned memberships and preserves that selected context across token refresh. Every API request remains server-authoritative for membership.
+Remaining API acceptance:
+- Membership removal, workspace suspension, shared membership and concurrent revocation during Push/Pull.
 - Clear separation between account-wide device management and workspace-scoped Sync.
+- Revalidation of selected membership after session restoration and across multiple browser tabs.
 
 Server membership checks alone do not provide local data isolation.
 
@@ -103,13 +105,13 @@ Server membership checks alone do not provide local data isolation.
 
 | Step | Scope | Exit criteria |
 |---|---|---|
-| A | API membership listing/selection | Multi-membership, revocation and no-cross-workspace API tests |
-| B | Dexie v3 Note scope + backup compatibility | Existing Notes remain local-only after upgrade/restore |
-| C | Explicit workspace context + query isolation | List/search/tags/trash/selectors prove scope isolation |
-| D | Explicit scoped writes + Pull/conflict guards | No cross-workspace enqueue or apply in regression tests |
-| E | Staged bootstrap/import UI | User-selected rows only; collisions/dependencies visible; no upload before Sync Now |
-| F | Stale cursor/full resync | Snapshot boundary, typed resync, queue preservation and restore/replay tests |
-| G | Multi-device acceptance | Two real installations, multiple workspaces, offline/reconnect, revoke, conflict and backup/restore |
+| A | API membership listing/selection | #135 delivered; revocation/race acceptance remains |
+| B | Dexie v3 Note scope + backup compatibility | #137 delivered; legacy Notes remain local-only |
+| C | Explicit workspace context + query isolation | Implemented in current branch; CI and UI regression acceptance pending |
+| D | Explicit scoped writes + Pull/conflict guards | Implemented in current branch; collision and multi-workspace tests added |
+| E | Staged bootstrap/import UI | Preview + explicit queue exists; per-row selection and snapshot boundary remain |
+| F | Stale cursor/full resync | Not implemented; snapshot boundary, typed resync, queue preservation and restore/replay tests remain |
+| G | Multi-device acceptance | Not accepted; two real installations, multiple workspaces, offline/reconnect, revoke, conflict and backup/restore remain |
 
 ## 10. Safety boundaries
 
