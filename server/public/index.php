@@ -231,6 +231,9 @@ $router->post('/api/v1/auth/refresh', static function (): Response {
         $code = $error->getMessage() === 'refresh_token_reuse_detected' ? 'session_revoked'
             : (in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 'request_rejected'
             : ($status === 503 ? 'service_unavailable' : 'invalid_refresh_token'));
+        if ($cookieMode && $status === 401) {
+            WebSessionCookies::clear();
+        }
         return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
