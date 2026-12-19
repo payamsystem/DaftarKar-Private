@@ -518,8 +518,113 @@ $router->get('/api/v1/sync/pull', static function (): Response {
         }
         return Response::json(200, (new SyncService($db))->pull($principal, $workspaceId, $cursor, $limit));
     } catch (RuntimeException $error) {
-        $status = $error->getMessage() === 'workspace_forbidden' ? 403 : 422;
-        return Response::json($status, ['error' => $error->getMessage()]);
+        $status = match ($error->getMessage()) {
+            'workspace_forbidden' => 403,
+            'unauthorized' => 401,
+            'resync_required' => 409,
+            'invalid_cursor' => 422,
+            default => 503,
+        };
+        $code = $status === 503 ? 'service_unavailable' : $error->getMessage();
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/sync/snapshot', static function (): Response {
+    $raw = file_get_contents('php://input');
+    if (!is_string($raw) || strlen($raw) > 4096) {
+        return Response::json(413, ['error' => 'payload_too_large']);
+    }
+    try {
+        $body = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $workspaceId = is_array($body) ? ($body['workspace_id'] ?? null) : null;
+        if (!is_string($workspaceId)) {
+            return Response::json(422, ['error' => 'invalid_snapshot']);
+        }
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(201, (new SyncService($db))->beginSnapshot($principal, $workspaceId));
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'workspace_forbidden' => 403,
+            'unauthorized' => 401,
+            'snapshot_too_large' => 413,
+            'invalid_snapshot' => 422,
+            default => 503,
+        };
+        $code = $status === 503 ? 'service_unavailable' : $error->getMessage();
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->get('/api/v1/sync/snapshot', static function (): Response {
+    $workspaceId = $_GET['workspace_id'] ?? null;
+    $snapshotId = $_GET['snapshot_id'] ?? null;
+    $offset = filter_var($_GET['offset'] ?? '0', FILTER_VALIDATE_INT);
+    $limit = filter_var($_GET['limit'] ?? '100', FILTER_VALIDATE_INT);
+    if (!is_string($workspaceId) || !is_string($snapshotId) || $offset === false || $limit === false) {
+        return Response::json(422, ['error' => 'invalid_cursor']);
+    }
+    try {
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(200, (new SyncService($db))->snapshotPage($principal, $workspaceId, $snapshotId, $offset, $limit));
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'workspace_forbidden' => 403,
+            'unauthorized' => 401,
+            'snapshot_not_found' => 404,
+            'invalid_cursor' => 422,
+            default => 503,
+        };
+        $code = $status === 503 ? 'service_unavailable' : $error->getMessage();
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->delete('/api/v1/sync/snapshot', static function (): Response {
+    $workspaceId = $_GET['workspace_id'] ?? null;
+    $snapshotId = $_GET['snapshot_id'] ?? null;
+    if (!is_string($workspaceId) || !is_string($snapshotId)) {
+        return Response::json(422, ['error' => 'invalid_snapshot']);
+    }
+    try {
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(200, (new SyncService($db))->closeSnapshot($principal, $workspaceId, $snapshotId));
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'workspace_forbidden' => 403,
+            'unauthorized' => 401,
+            'snapshot_not_found' => 404,
+            'invalid_snapshot' => 422,
+            default => 503,
+        };
+        $code = $status === 503 ? 'service_unavailable' : $error->getMessage();
+        return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
