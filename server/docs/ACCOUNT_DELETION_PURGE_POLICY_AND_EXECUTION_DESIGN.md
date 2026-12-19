@@ -1,7 +1,7 @@
 # Account deletion purge policy and execution design
 
-**Status:** Design proposal only — not approved for production execution.  
-**Date:** 2026-12-19  
+**Status:** Design proposal only — not approved for production execution.
+**Date:** 2026-12-19
 **Related implementation:** migrations 001–007, account deletion request/confirmation/cancellation lifecycle, and `ACCOUNT_DELETION_DRY_RUN.md`.
 
 ## 1. Non-negotiable boundary
