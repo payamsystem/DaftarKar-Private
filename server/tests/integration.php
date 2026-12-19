@@ -218,7 +218,7 @@ try {
     expect($error->getMessage() === 'unauthorized', 'revoked token is rechecked inside transaction');
 }
 
-echo "PASS: MariaDB Sync API integration (idempotency, revisions, conflict, pull cursor, token revocation)
+echo "PASS: MariaDB Sync API integration (idempotency, revisions, stable snapshots, stale cursor, membership revocation, token revocation)
 ";
 
 
