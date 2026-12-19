@@ -12,7 +12,7 @@ use JsonException;
 final class AccountExportService
 {
     private const MAX_WORKSPACES = 100;
-    private const MAX_RECORDS = 10000;
+    private const MAX_ITEMS = 10000;
     private const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
 
     public function __construct(private readonly PDO $db)
@@ -98,8 +98,17 @@ final class AccountExportService
              ORDER BY entity_type, entity_id'
         );
 
+        $conflictQuery = $this->db->prepare(
+            'SELECT entity_type, entity_id, base_revision, server_revision,
+                    local_payload, server_snapshot, resolution_status, created_at, resolved_at
+             FROM sync_conflicts
+             WHERE workspace_id = :workspace_id
+             ORDER BY created_at, id'
+        );
+
         $workspaces = [];
         $recordCount = 0;
+        $conflictCount = 0;
         $payloadBytes = 0;
 
         foreach ($workspaceRows as $workspace) {
@@ -108,7 +117,7 @@ final class AccountExportService
             while ($record = $recordQuery->fetch()) {
                 $recordCount++;
                 $payloadBytes += strlen((string) $record['payload_json']);
-                if ($recordCount > self::MAX_RECORDS || $payloadBytes > self::MAX_PAYLOAD_BYTES) {
+                if ($recordCount + $conflictCount > self::MAX_ITEMS || $payloadBytes > self::MAX_PAYLOAD_BYTES) {
                     throw new RuntimeException('export_limit_exceeded');
                 }
 
@@ -131,6 +140,40 @@ final class AccountExportService
                 ];
             }
 
+            $conflictQuery->execute(['workspace_id' => $workspace['id']]);
+            $conflicts = [];
+            while ($conflict = $conflictQuery->fetch()) {
+                $conflictCount++;
+                $localJson = (string) $conflict['local_payload'];
+                $serverJson = (string) $conflict['server_snapshot'];
+                $payloadBytes += strlen($localJson) + strlen($serverJson);
+                if ($recordCount + $conflictCount > self::MAX_ITEMS || $payloadBytes > self::MAX_PAYLOAD_BYTES) {
+                    throw new RuntimeException('export_limit_exceeded');
+                }
+
+                try {
+                    $localPayload = json_decode($localJson, true, 64, JSON_THROW_ON_ERROR);
+                    $serverSnapshot = json_decode($serverJson, true, 64, JSON_THROW_ON_ERROR);
+                } catch (JsonException) {
+                    throw new RuntimeException('export_unavailable');
+                }
+                if (!is_array($localPayload) || !is_array($serverSnapshot)) {
+                    throw new RuntimeException('export_unavailable');
+                }
+
+                $conflicts[] = [
+                    'entity_type' => (string) $conflict['entity_type'],
+                    'entity_id' => (string) $conflict['entity_id'],
+                    'base_revision' => $conflict['base_revision'] === null ? null : (int) $conflict['base_revision'],
+                    'server_revision' => (int) $conflict['server_revision'],
+                    'local_payload' => $localPayload,
+                    'server_snapshot' => $serverSnapshot,
+                    'resolution_status' => (string) $conflict['resolution_status'],
+                    'created_at' => (string) $conflict['created_at'],
+                    'resolved_at' => $conflict['resolved_at'],
+                ];
+            }
+
             $workspaces[] = [
                 'id' => (string) $workspace['id'],
                 'name' => (string) $workspace['name'],
@@ -139,6 +182,7 @@ final class AccountExportService
                 'created_at' => (string) $workspace['workspace_created_at'],
                 'membership_created_at' => (string) $workspace['membership_created_at'],
                 'records' => $records,
+                'conflicts' => $conflicts,
             ];
         }
 
@@ -158,6 +202,8 @@ final class AccountExportService
             'summary' => [
                 'workspace_count' => count($workspaces),
                 'record_count' => $recordCount,
+                'conflict_count' => $conflictCount,
+                'item_count' => $recordCount + $conflictCount,
             ],
             'exclusions' => [
                 'authentication_credentials_and_sessions',
