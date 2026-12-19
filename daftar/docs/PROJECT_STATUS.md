@@ -1,25 +1,25 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-### گام اجرایی جاری: پذیرش عملیاتی Notes Sync و Full Snapshot Resync
-- PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` در main ادغام شده است. پیاده‌سازی کلاینت Full Snapshot Resync دیگر شاخه‌ای/در انتظار merge نیست.
+### گام اجرایی جاری: بسته خودکار Snapshot تکمیل شد؛ پذیرش staging/device باقی است
+- PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` و PR #148 با merge commit `9316df3acd21a3d67a65a995f29903a814d3e0bf` در main ادغام شده‌اند. پیاده‌سازی کلاینت Full Snapshot Resync و بسته تکمیلی پذیرش خودکار دیگر در انتظار merge نیستند.
 - کلاینت Dexie v4 staging دارد؛ page metadata و canonical SHA-256 digest را بررسی می‌کند؛ داده‌های زنده تا اعتبارسنجی کامل دست‌نخورده می‌مانند؛ تعویض فقط برای Workspace هدف و در تراکنش اتمیک انجام می‌شود.
 - local-only Notes و Workspaceهای دیگر حفظ می‌شوند؛ برخورد شناسه به conflict قرنطینه می‌شود؛ عملیات مرتبط Outbox مسدود می‌شوند؛ tombstone حفظ می‌شود؛ cursor روی snapshot_sequence قرار می‌گیرد و Pull از همان مرز replay می‌شود.
 - Snapshot token فقط در حافظه است و در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه ساخته می‌شود؛ resume بین restart هنوز پشتیبانی نمی‌شود. خطای شبکه/digest پیش از commit باید داده زنده و cursor را دست‌نخورده نگه دارد.
 - PR #147 تمام checkهای پیش از merge را با موفقیت گذراند؛ اجرای مجدد روی main نیز برای Shared Validation، Web CSP audit، Sync API Integration و PHP Backend Validation سبز شد.
-- بسته عملیاتی بعدی در این شاخه، تست‌های Vitest برای multi-page digest failure، offline interruption/new session، membership revocation و local-only/other-workspace collision را اضافه می‌کند؛ تست MariaDB برای Snapshot abort، expiry و membership revocation را اضافه می‌کند.
+- PR #148 تست‌های Vitest برای multi-page digest failure، offline interruption/new session، membership revocation و local-only/other-workspace collision را اضافه کرد؛ تست MariaDB نیز abort، expiry پایدار، لغو عضویت و سناریوی دو دستگاه مستقل با Push پس از Snapshot boundary و Pull replay را پوشش می‌دهد. هر پنج check پیش از merge سبز شدند.
 - Runbook: `daftar/docs/SYNC_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-19.md` شامل سناریوهای A تا G برای multi-workspace، دو دستگاه، Outbox/conflict، Snapshot boundary و concurrent Push/replay، offline/reconnect، membership revoke، tombstone و backup/restore است.
 - CI خودکار به معنی پذیرش staging یا دستگاه واقعی نیست. API staging واقعی، دو دستگاه فیزیکی، OS credential store واقعی، backup/restore واقعی و concurrency تحت بار هنوز اجرا/تأیید نشده‌اند.
 - Migrationهای 008/009 هنوز فقط در repository هستند؛ هیچ Production migration/deployment، ledger pruning/compaction، Snapshot cleanup job یا retention scheduler اجرا نشده است.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
 ### آخرین تغییرات و شواهد
-- #141: stale/ahead cursor guard؛ #142: Snapshot architecture contract؛ #145: server Snapshot sessions/materialization؛ #147: کلاینت Snapshot و replay.
+- #141: stale/ahead cursor guard؛ #142: Snapshot architecture contract؛ #145: server Snapshot sessions/materialization؛ #147: کلاینت Snapshot و replay؛ #148: بسته تکمیلی آزمون عملیاتی خودکار.
 - آزمون‌های MariaDB فعلی: Snapshot boundary، Push پس از boundary، page ordering/retry، token mismatch، Pull replay؛ بسته جدید abort، expiry، membership revoke و دو دستگاه مستقل با replay تغییرات پس از boundary را هم می‌آزماید.
 - آزمون‌های Vitest فعلی: atomic workspace replacement، حفظ local-only/سایر Workspaceها، pending Outbox و conflict، tombstone، digest mismatch؛ بسته جدید multi-page failure، offline/reconnect با session تازه و membership revoke را هم می‌آزماید.
 - هیچ release build یا deployment برای این بسته لازم نیست و ساخته نشده است.
 
 ### گیت‌های باقی‌مانده و اقدام بعدی
-1. اجرای کامل Runbook در staging مجزا با دو حساب و حداقل دو دستگاه؛ ثبت نسخه، commit SHA و شواهد redacted.
+1. اجرای Runbook در staging مجزا با دو حساب و دو دستگاه فیزیکی؛ ثبت نسخه، commit SHA و شواهد redacted.
 2. پذیرش واقعی Native Credential Store روی OS/device واقعی.
 3. backup/restore/replay drill و اندازه‌گیری زمان قفل Workspace هنگام Snapshot تحت بار.
 4. بررسی Privacy Policy عمومی، API origin، CSP connect-src و permissionهای شبکه پلتفرم قبل از هر اتصال واقعی.
@@ -49,9 +49,9 @@
 - گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
-1. تکمیل Full Snapshot Resync در کلاینت: staging پایدار، resume/abort، collision quarantine، atomic workspace swap و replay از boundary.
-2. آزمون staging برای چند Workspace، عضویت لغوشده، collision، Outbox مستقل و offline/reconnect.
-3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
+1. اجرای پذیرش staging و دو دستگاه واقعی طبق Runbook؛ ثبت شواهد redacted و آزمون backup/restore/replay.
+2. پذیرش Native Credential Store روی OSهای واقعی و بررسی Privacy/API origin/CSP/permissionها.
+3. اندازه‌گیری کارایی Snapshot و مدت قفل Workspace تحت بار کنترل‌شده؛ سپس تصمیم مستقل درباره rollout آزمایشی.
 4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
 5. آزمون دو دستگاه، offline/reconnect، conflict، tombstone، revoke و backup/restore؛ Sync عمومی تا آن زمان خاموش.
 6. اخذ تصمیم‌های مکتوب retention/deletion؛ هیچ purge بدون approval و staging recovery drill.
