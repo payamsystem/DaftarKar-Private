@@ -187,6 +187,13 @@ $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
  VALUES (?, ?, \'Unshared\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
     ->execute([$unsharedWorkspace, $userId]);
+
+try {
+    $service->previewNoteBootstrap($principal, $unsharedWorkspace, [$entityId]);
+    throw new RuntimeException('FAIL: non-member cannot preview Notes bootstrap for workspace');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_forbidden', 'Notes bootstrap preview enforces workspace membership');
+}
 $forbidden = $create;
 $forbidden['workspace_id'] = $unsharedWorkspace;
 $forbidden['operation_id'] = uuid();
