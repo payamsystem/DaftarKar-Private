@@ -14,7 +14,7 @@ function baseRevision(operation: SyncOutboxOperation): number {
 }
 function toRemoteNote(value: Record<string, unknown>, id: string): Record<string, unknown> {
   return {
-    id, title: value.title, content: value.content, category_id: value.categoryId ?? value.category_id ?? null,
+    id, title: value.title, content: value.content, category_id: null,
     tags: value.tags, customer_id: null,
     project_id: null, idea_id: null,
     pinned: value.pinned, created_at: value.createdAt ?? value.created_at,
