@@ -14,7 +14,7 @@
 
 ### آخرین تغییرات و شواهد
 - #141: stale/ahead cursor guard؛ #142: Snapshot architecture contract؛ #145: server Snapshot sessions/materialization؛ #147: کلاینت Snapshot و replay.
-- آزمون‌های MariaDB فعلی: Snapshot boundary، Push پس از boundary، page ordering/retry، token mismatch، Pull replay؛ بسته آزمون جدید abort، expiry و membership revoke را اضافه می‌کند.
+- آزمون‌های MariaDB فعلی: Snapshot boundary، Push پس از boundary، page ordering/retry، token mismatch، Pull replay؛ بسته جدید abort، expiry، membership revoke و دو دستگاه مستقل با replay تغییرات پس از boundary را هم می‌آزماید.
 - آزمون‌های Vitest فعلی: atomic workspace replacement، حفظ local-only/سایر Workspaceها، pending Outbox و conflict، tombstone، digest mismatch؛ بسته جدید multi-page failure، offline/reconnect با session تازه و membership revoke را هم می‌آزماید.
 - هیچ release build یا deployment برای این بسته لازم نیست و ساخته نشده است.
 
