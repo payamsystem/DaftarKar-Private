@@ -301,6 +301,19 @@ final class SyncService
                 'DELETE FROM sync_snapshot_sessions WHERE workspace_id = :workspace_id AND expires_at <= UTC_TIMESTAMP(6)'
             );
             $cleanup->execute(['workspace_id' => $workspaceId]);
+            $activeQuery = $this->db->prepare(
+                'SELECT COUNT(*) FROM sync_snapshot_sessions
+                 WHERE workspace_id = :workspace_id AND user_id = :user_id AND device_id = :device_id
+                   AND expires_at > UTC_TIMESTAMP(6)'
+            );
+            $activeQuery->execute([
+                'workspace_id' => $workspaceId,
+                'user_id' => $principal->userId,
+                'device_id' => $principal->deviceId,
+            ]);
+            if ((int) $activeQuery->fetchColumn() >= 3) {
+                throw new RuntimeException('snapshot_limit_reached');
+            }
             $snapshotId = self::newUuid();
             $insert = $this->db->prepare(
                 'INSERT INTO sync_snapshot_sessions
@@ -349,7 +362,7 @@ final class SyncService
         int $offset,
         int $limit,
     ): array {
-        if (self::uuid($workspaceId) === null || self::uuid($snapshotId) === null || $offset < 0) {
+        if (self::uuid($workspaceId) === null || self::uuid($snapshotId) === null || $offset < 0 || $offset > self::MAX_SNAPSHOT_RECORDS) {
             throw new RuntimeException('invalid_cursor');
         }
         $limit = max(1, min($limit, 100));
