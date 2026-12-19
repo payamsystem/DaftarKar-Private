@@ -386,9 +386,9 @@ final class SyncService
         if ($pageIndex < 0 || $pageIndex > 10000 || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
             throw new RuntimeException('invalid_snapshot_page');
         }
-        $this->assertPrincipalActive($principal);
         $this->db->beginTransaction();
         try {
+        $this->assertPrincipalActive($principal);
         $query = $this->db->prepare(
             'SELECT * FROM sync_snapshot_sessions WHERE id = :id FOR UPDATE'
         );
@@ -408,6 +408,7 @@ final class SyncService
             $this->db->prepare(
                 "UPDATE sync_snapshot_sessions SET status = 'expired' WHERE id = :id AND status = 'active'"
             )->execute(['id' => $sessionId]);
+            $this->db->commit();
             throw new RuntimeException('snapshot_expired');
         }
 
