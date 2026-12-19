@@ -462,7 +462,10 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       }
       throw error;
     }
-    if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor)) throw new TypeError('Invalid Sync pull response.');
+    if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor)
+        || result.next_cursor < cursor || typeof result.has_more !== 'boolean') {
+      throw new TypeError('Invalid Sync pull response.');
+    }
     const committedCursor = await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
       for (const item of result.changes) {
         const change = item.change;
