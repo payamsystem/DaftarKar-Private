@@ -15,8 +15,8 @@ function baseRevision(operation: SyncOutboxOperation): number {
 function toRemoteNote(value: Record<string, unknown>, id: string): Record<string, unknown> {
   return {
     id, title: value.title, content: value.content, category_id: value.categoryId ?? value.category_id ?? null,
-    tags: value.tags, customer_id: value.customerId ?? value.customer_id ?? null,
-    project_id: value.projectId ?? value.project_id ?? null, idea_id: value.ideaId ?? value.idea_id ?? null,
+    tags: value.tags, customer_id: null,
+    project_id: null, idea_id: null,
     pinned: value.pinned, created_at: value.createdAt ?? value.created_at,
     updated_at: value.updatedAt ?? value.updated_at, deleted_at: value.deletedAt ?? value.deleted_at ?? null,
   };
@@ -27,9 +27,9 @@ function asNote(payload: Record<string, unknown>, id: string, serverRevision: nu
     throw new TypeError('Invalid remote note payload.');
   }
   const nullable = (v: unknown) => typeof v === 'string' ? v : null;
-  return { id, workspaceId, title: payload.title, content: payload.content, categoryId: nullable(payload.category_id),
-    tags: payload.tags.filter((v): v is string => typeof v === 'string'), customerId: nullable(payload.customer_id),
-    projectId: nullable(payload.project_id), ideaId: nullable(payload.idea_id), pinned: payload.pinned,
+  return { id, workspaceId, title: payload.title, content: payload.content, categoryId: null,
+    tags: payload.tags.filter((v): v is string => typeof v === 'string'), customerId: null,
+    projectId: null, ideaId: null, pinned: payload.pinned,
     createdAt: payload.created_at, updatedAt: payload.updated_at, deletedAt: nullable(payload.deleted_at), serverRevision };
 }
 /** Explicit opt-in; enabling never uploads existing data by itself. */
@@ -53,6 +53,7 @@ export interface NotesBootstrapPreview {
   alreadyQueued: number;
   deleted: number;
   otherWorkspace: number;
+  localReferences: number;
 }
 
 /**
@@ -71,17 +72,18 @@ export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): 
     db.sync_outbox.toArray(),
   ]);
   const queuedIds = new Set(queued.filter((op) => op.entityType === 'note').map((op) => op.entityId));
-  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0; let otherWorkspace = 0;
+  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0; let otherWorkspace = 0; let localReferences = 0;
   for (const note of notes) {
     if (note.workspaceId && note.workspaceId !== workspaceId) { otherWorkspace += 1; continue; }
     const revision = note.serverRevision ?? 0;
     if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
     if (revision > 0) { alreadySynced += 1; continue; }
     if (queuedIds.has(note.id)) { alreadyQueued += 1; continue; }
+    if (note.categoryId || note.customerId || note.projectId || note.ideaId) { localReferences += 1; continue; }
     eligible += 1;
     if (note.deletedAt) deleted += 1;
   }
-  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted, otherWorkspace };
+  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted, otherWorkspace, localReferences };
 }
 
 /**
@@ -109,6 +111,7 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
       const revision = note.serverRevision ?? 0;
       if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
       if (revision > 0 || queuedIds.has(note.id)) continue;
+      if (note.categoryId || note.customerId || note.projectId || note.ideaId) continue;
       const payload = toRemoteNote(note as unknown as Record<string, unknown>, note.id);
       await db.notes.update(note.id, { workspaceId });
       operations.push({
@@ -151,6 +154,9 @@ export async function resolveNoteConflict(
     const currentNote = await db.notes.get(conflict.entityId);
     if (currentNote?.workspaceId && currentNote.workspaceId !== conflict.workspaceId) {
       throw new SyncApiError(409, 'note_workspace_scope_mismatch');
+    }
+    if (currentNote && (currentNote.categoryId || currentNote.customerId || currentNote.projectId || currentNote.ideaId)) {
+      throw new SyncApiError(409, 'note_local_references_unavailable');
     }
 
     const serverRevision = conflict.remoteSnapshot.serverRevision;
@@ -211,7 +217,8 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       .filter((item) => item.status === 'blocked' && item.entityType === 'note' && item.entityId === op.entityId).first();
     if (blockedForEntity) continue;
     const localNote = await db.notes.get(op.entityId);
-    if (!localNote || (localNote.workspaceId && localNote.workspaceId !== workspaceId)) {
+    if (!localNote || (localNote.workspaceId && localNote.workspaceId !== workspaceId)
+        || localNote.categoryId || localNote.customerId || localNote.projectId || localNote.ideaId) {
       await db.sync_outbox.update(op.id, {
         status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString(),
       });
