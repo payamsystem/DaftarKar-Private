@@ -217,6 +217,33 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('3');
   });
 
+  it('blocks an Outbox operation before network Push when the Note belongs to another workspace', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'foreign-push', workspaceId: 'workspace-2', title: 'یادداشت فضای دوم', content: 'نباید به الف ارسال شود',
+      categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null,
+    });
+    await database.sync_outbox.add({
+      id: 'foreign-op', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'foreign-push',
+      payload: { note: { title: 'محتوای محرمانه' } }, baseRevisions: { note: 0 }, dependencies: [],
+      status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 0, has_more: false }));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await syncNotesOnce(database, account, 'workspace-1');
+
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes('/api/v1/sync/push'))).toBe(false);
+    expect(await database.sync_outbox.get('foreign-op')).toMatchObject({ status: 'blocked', lastErrorCode: 'workspace_scope_mismatch' });
+    expect(await database.notes.get('foreign-push')).toMatchObject({ workspaceId: 'workspace-2' });
+  });
+
   it('preserves a local-only note on a remote ID collision and creates an explicit conflict', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     await database.notes.put({
