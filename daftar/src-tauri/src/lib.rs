@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 use tauri::Manager;
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
+mod native_credentials;
+
 /// Keeps only the final path component so a file name coming from the page can never point elsewhere.
 fn safe_file_name(name: &str) -> String {
     let base = Path::new(name)
@@ -122,7 +124,12 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_fs::init());
     builder
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![save_file])
+        .invoke_handler(tauri::generate_handler![
+            save_file,
+            native_credentials::sync_get_refresh_token,
+            native_credentials::sync_set_refresh_token,
+            native_credentials::sync_delete_refresh_token
+        ])
         // the main window is declared in tauri.conf.json with "create": false and built here
         .setup(|app| {
             let mut config = app
