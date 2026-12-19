@@ -142,6 +142,7 @@ final class AccountExportService
                 'security_audit_and_rate_limit_metadata',
                 'sync_operation_provenance_and_internal_cursors',
                 'external_or_unmanaged_attachments',
+                'local_only_device_data_not_uploaded_to_sync',
             ],
         ];
     }
