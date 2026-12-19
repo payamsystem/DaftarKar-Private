@@ -1,6 +1,8 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
 ### آخرین تغییرات ادغام‌شده
+- PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ. CI کامل روی SHA `0ede2e0dc8d4a2b28792e52f616d8a52f5d72571` سبز شد: PHP foundation، MariaDB integration، Shared Validation (typecheck، lint، unit/integration، architecture/database audits، native config و browser E2E) و Web CSP audit.
+- PR #134 طرح معماری multi-workspace Notes را اضافه کرد؛ PR #133 وضعیت #132 را در نقشه راه و وضعیت پروژه بازتطبیق کرد.
 - PR #132 با commit `5b55986`: Notes bootstrap با پیش‌نمایش فقط‌خواندنی، تأیید صریح، صف محلی بدون درخواست شبکه، شمارش یادداشت‌های synced/queued/deleted و جلوگیری از تخصیص چند Workspace. CI: Shared code validation، Classify changes و Web CSP audit همگی موفق.
 - PR #128 با commit `487dacb`: runbook پذیرش واقعی Native Credential Store برای پنج خانواده پلتفرم.
 - PR #120 با commit `e024d9c`: حل تعارض Notes در هسته؛ انتخاب تراکنشی keep-local یا use-remote با Snapshot معتبر و بدون upload خودکار.
@@ -27,10 +29,10 @@
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
 - Bootstrap اولیه فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. در این نسخه cursor باید صفر باشد و دقیقاً یک Workspace opt-in داشته باشد؛ queue موجود در هر Workspace مانع نسبت‌دادن مجدد همان Note می‌شود.
-- گیت‌های باز: multi-workspace isolation واقعی در مدل داده/رابط، stale-cursor/full-resync، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration.
+- گیت‌های باز: multi-workspace isolation واقعی در مدل داده/رابط (endpoint فهرست عضویت‌ها آماده است، اما انتخاب Workspace و جداسازی Notes هنوز نیست)، stale-cursor/full-resync، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration.
 
 ### گام‌های بعدی به ترتیب
-1. طراحی و پیاده‌سازی جداسازی واقعی Notes بین Workspaceها؛ تا زمان تکمیل، محدودیت یک Workspace حفظ شود.
+1. پیاده‌سازی Dexie v3 و `workspaceId` nullable؛ مهاجرت Notes موجود به local-only، سپس workspace-aware کردن queryها و عملیات نوشتن. endpoint فهرست Workspaceهای فعال #135 آماده است؛ محدودیت امن یک Workspace تا تکمیل جداسازی حفظ شود.
 2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ عملیات Outbox و تعارض‌های حل‌نشده.
 3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
 4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
