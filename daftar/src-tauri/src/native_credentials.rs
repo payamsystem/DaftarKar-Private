@@ -112,27 +112,42 @@ mod desktop {
 
 /// Read the only credential this application stores through this boundary.
 #[tauri::command]
-pub fn sync_get_refresh_token() -> Result<Option<String>, String> {
+pub async fn sync_get_refresh_token() -> Result<Option<String>, String> {
     #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    { desktop::get_refresh_token() }
+    {
+        tauri::async_runtime::handle()
+            .spawn_blocking(desktop::get_refresh_token)
+            .await
+            .map_err(|_| STORAGE_ERROR.to_owned())?
+    }
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     { Err(STORAGE_ERROR.to_owned()) }
 }
 
 /// Persist a rotated refresh token before the frontend accepts the new session.
 #[tauri::command]
-pub fn sync_set_refresh_token(token: String) -> Result<(), String> {
+pub async fn sync_set_refresh_token(token: String) -> Result<(), String> {
     #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    { desktop::set_refresh_token(token) }
+    {
+        tauri::async_runtime::handle()
+            .spawn_blocking(move || desktop::set_refresh_token(token))
+            .await
+            .map_err(|_| STORAGE_ERROR.to_owned())?
+    }
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     { let _ = token; Err(STORAGE_ERROR.to_owned()) }
 }
 
 /// Remove the credential. Missing entries are already in the signed-out state.
 #[tauri::command]
-pub fn sync_delete_refresh_token() -> Result<(), String> {
+pub async fn sync_delete_refresh_token() -> Result<(), String> {
     #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    { desktop::delete_refresh_token() }
+    {
+        tauri::async_runtime::handle()
+            .spawn_blocking(desktop::delete_refresh_token)
+            .await
+            .map_err(|_| STORAGE_ERROR.to_owned())?
+    }
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     { Err(STORAGE_ERROR.to_owned()) }
 }
