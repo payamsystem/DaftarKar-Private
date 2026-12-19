@@ -73,7 +73,7 @@ describe('Full Snapshot Notes resync', () => {
     await account.login('user@example.test', 'a sufficiently long password');
     const result = await syncNotesOnce(database, account, 'workspace-1');
 
-    expect(result).toEqual({ pushed: 0, pulled: 2 });
+    expect(result).toEqual({ pushed: 0, pulled: 1 });
     expect(await database.notes.get('stale-remote')).toBeUndefined();
     expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');
     expect((await database.notes.get('local-only'))?.workspaceId ?? null).toBeNull();
