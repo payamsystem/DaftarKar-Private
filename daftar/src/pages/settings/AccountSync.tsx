@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { AlertCircle, Cloud, LockKeyhole, RefreshCw, ShieldCheck, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
@@ -53,12 +53,12 @@ export function AccountSyncSettings() {
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
   const [conflictBusy, setConflictBusy] = useState<string | null>(null);
 
-  const refreshConflicts = async (workspaceId: string) => {
+  const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
       .filter((item) => item.entityType === 'note' && item.resolvedAt === null)
       .toArray();
     setConflicts(items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
-  };
+  }, []);
 
   useEffect(() => {
     if (native || demo || !apiBase) return;
@@ -89,7 +89,7 @@ export function AccountSyncSettings() {
     refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
-  }, [session, client]);
+  }, [session, client, refreshConflicts]);
 
   const withBusy = async (operation: () => Promise<void>) => {
     setBusy(true);
