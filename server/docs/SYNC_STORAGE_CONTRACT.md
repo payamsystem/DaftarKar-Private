@@ -1,6 +1,6 @@
 # DaftarKar Sync storage and API contract
 
-Status: authenticated PHP Sync push/pull, account sessions, verified-email activation, password recovery, IP-level throttling and security audit writes are implemented in code and covered by CI on their respective PRs. Not production-activated: cPanel migrations, real mail delivery, trusted-proxy configuration, audit retention/monitoring, client Outbox integration, conflict UI, staging deployment and recovery drills remain gates.
+Status: authenticated PHP Sync push/pull, account sessions, verified-email activation, password recovery, IP-level throttling and security audit writes are implemented in code and covered by CI. Native refresh-token storage backends are implemented for all five target OS families; signed-device/runtime acceptance remains pending. Not production-activated: cPanel migrations, real mail delivery, trusted-proxy configuration, account deletion/export, audit retention/monitoring, client Outbox integration, conflict UI, staging deployment and recovery drills remain gates.
 
 ## API
 
@@ -18,6 +18,14 @@ Status: authenticated PHP Sync push/pull, account sessions, verified-email activ
 - Registration/login require `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`); optional `app_version` and `device_label` are bounded. Passwords currently require 12–72 bytes. Access tokens expire after 15 minutes; refresh sessions after 30 days. New accounts remain `pending_email` until a 24-hour single-use verification code is redeemed.
 - Both routes require a valid opaque bearer token mapped to an active access-token row, active session, active user and non-revoked device. Every workspace operation independently verifies active membership.
 - Financial entity types are deliberately excluded; financial mutations need domain-specific balance/overpayment invariants and cannot use generic last-write-wins.
+
+## Native credential storage
+
+The API response contract remains refresh-token JSON for native clients and an HttpOnly refresh cookie for Web clients. Native client code now stores the refresh token only through fixed OS-backed Tauri commands. Backends exist for Windows Credential Manager, macOS Keychain, Linux Secret Service, Android Keystore/encrypted SharedPreferences and iOS Protected Keychain. Access tokens remain memory-only. This is compile/CI evidence only; real OS-store and signed-device acceptance is still required.
+
+## Account deletion and retention
+
+Account deletion and data export are not implemented. The current schema uses restrictive foreign keys for users, devices, sessions, workspaces and Sync history. Active workspace ledger history must not be pruned until a stale-cursor bootstrap/full-resync protocol exists. Audit-event, IP-HMAC and backup retention periods are not yet approved or automated. See [Account Deletion, Data Export and Retention Design](ACCOUNT_DELETION_RETENTION_DESIGN.md) before implementing destructive migrations or purge jobs.
 
 ## Migration order
 
@@ -73,8 +81,8 @@ A failed command rolls back its record mutation, sequence increment, change batc
 
 ## Activation gates
 
-The authentication pilot now issues and rotates opaque tokens and supports device revocation. Passwords use PHP `password_hash(PASSWORD_DEFAULT)`, verification uses `password_verify`, and successful login rehashes when PHP reports that the stored hash needs an update. Raw access/refresh tokens are returned once and never stored; SHA-256 hashes are persisted. Refresh tokens are single-use; replay revokes the session and all associated access tokens. Login is throttled after five failures per normalized-email HMAC in a 15-minute window.
+The authentication pilot now issues and rotates opaque tokens and supports device revocation. Passwords use PHP `password_hash(PASSWORD_DEFAULT)`, verification uses `password_verify`, and successful login rehashes when PHP reports that the stored hash needs an update. Raw access/refresh tokens are returned once by the API and only SHA-256 hashes are persisted server-side. The native client stores refresh tokens through the platform OS credential store; Web uses an HttpOnly cookie. Refresh tokens are single-use; replay revokes the session and all associated access tokens. Login is throttled after five failures per normalized-email HMAC in a 15-minute window.
 
-This is still not production-ready. Email verification and recovery are implemented, but actual MTA delivery and sender-domain DNS are not verified. IP throttling uses only the validated web-server `REMOTE_ADDR`; do not trust forwarding headers in PHP. Behind Cloudflare/reverse proxy, configure Apache `mod_remoteip` or the host's trusted real-IP module before applying IP limits. Audit events are written, but retention, backup coverage, restricted read access and operational alerting still need a production policy. Keep public deployment and client Sync activation disabled until those gates, deployment hardening, backups/recovery and end-to-end client Outbox/apply tests are complete. No migration has been run on cPanel.
+This is still not production-ready. Email verification and recovery are implemented, but actual MTA delivery and sender-domain DNS are not verified. IP throttling uses only the validated web-server `REMOTE_ADDR`; do not trust forwarding headers in PHP. Behind Cloudflare/reverse proxy, configure Apache `mod_remoteip` or the host's trusted real-IP module before applying IP limits. Audit events are written, but retention, backup coverage, restricted read access and operational alerting still need a production policy. Self-service account deletion and data export are not implemented; workspace ownership, shared-ledger continuity and backup expiry need explicit rules. Keep public deployment and client Sync activation disabled until those gates, deployment hardening, backups/recovery and end-to-end client Outbox/apply tests are complete. No migration has been run on cPanel.
 
 MariaDB integration tests cover migrations, authentication, idempotency, revision updates, conflict capture, pull pagination, workspace isolation and token revocation. They run only against an ephemeral CI database.
