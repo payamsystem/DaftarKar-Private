@@ -1,7 +1,8 @@
 /** Web tokens use HttpOnly cookies; native refresh tokens belong only in the OS credential store. */
 import { createTauriNativeCredentialStore, type NativeCredentialStore } from './native-credential-store';
 export interface SyncAccount { id: string; email: string }
-export interface SyncWorkspace { id: string; name: string }\nexport interface SyncWorkspaceMembership extends SyncWorkspace { role: string }
+export interface SyncWorkspace { id: string; name: string }
+export interface SyncWorkspaceMembership extends SyncWorkspace { role: string }
 export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string | null; expiresIn: number }
 export interface SyncDeviceInfo {
   deviceKey: string;
