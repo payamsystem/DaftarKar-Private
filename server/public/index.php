@@ -518,7 +518,11 @@ $router->get('/api/v1/sync/pull', static function (): Response {
         }
         return Response::json(200, (new SyncService($db))->pull($principal, $workspaceId, $cursor, $limit));
     } catch (RuntimeException $error) {
-        $status = $error->getMessage() === 'workspace_forbidden' ? 403 : 422;
+        $status = match ($error->getMessage()) {
+            'workspace_forbidden' => 403,
+            'resync_required', 'cursor_ahead' => 409,
+            default => 422,
+        };
         return Response::json($status, ['error' => $error->getMessage()]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
