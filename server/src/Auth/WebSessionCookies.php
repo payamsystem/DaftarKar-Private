@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace DaftarKar\\Auth;
+namespace DaftarKar\Auth;
 
 use RuntimeException;
 
