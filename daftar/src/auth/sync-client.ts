@@ -1,7 +1,7 @@
 /** Web tokens use HttpOnly cookies; native refresh tokens belong only in the OS credential store. */
 import { createTauriNativeCredentialStore, type NativeCredentialStore } from './native-credential-store';
 export interface SyncAccount { id: string; email: string }
-export interface SyncWorkspace { id: string; name: string }
+export interface SyncWorkspace { id: string; name: string }\nexport interface SyncWorkspaceMembership extends SyncWorkspace { role: string }
 export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string | null; expiresIn: number }
 export interface SyncDeviceInfo {
   deviceKey: string;
@@ -140,6 +140,20 @@ export class SyncAccountClient {
       await this.refresh(); if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
       return operation(this.#session.accessToken);
     }
+  }
+  async listWorkspaces(): Promise<SyncWorkspaceMembership[]> {
+    return this.authorized(async (token) => {
+      const response = await this.fetchWithToken(this.apiUrl('/api/v1/auth/workspaces'), { method: 'GET' }, token);
+      const data: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+      if (!isRecord(data) || !Array.isArray(data.workspaces)) throw new TypeError('Invalid workspace list response.');
+      return data.workspaces.map((item) => {
+        if (!isRecord(item) || typeof item.id !== 'string' || typeof item.name !== 'string' || typeof item.role !== 'string') {
+          throw new TypeError('Invalid workspace membership response.');
+        }
+        return { id: item.id, name: item.name, role: item.role };
+      });
+    });
   }
   async listDevices(): Promise<Array<{ id: string; platform: string; app_version: string | null; label: string | null; last_seen_at: string | null; created_at: string; revoked: boolean; current: boolean }>> {
     return this.authorized(async (token) => {
