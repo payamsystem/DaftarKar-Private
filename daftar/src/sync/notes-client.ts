@@ -461,11 +461,13 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       throw error;
     }
     if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor)) throw new TypeError('Invalid Sync pull response.');
-    await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
+    const committedCursor = await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
       for (const item of result.changes) {
         const change = item.change;
         if (change.entity_type !== 'note' || !Number.isSafeInteger(change.revision) || change.revision < 1) continue;
         const existing = await db.notes.get(change.entity_id);
+        if (existing && (existing.workspaceId ?? null) === workspaceId
+            && (existing.serverRevision ?? 0) >= change.revision) continue;
         const localPending = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'pending' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
@@ -494,7 +496,7 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
           });
           continue;
         }
-        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
+        if (existing && ((existing.workspaceId ?? null) !== workspaceId || (existing.serverRevision ?? 0) === 0)) {
           const operationId = newId();
           const timestamp = new Date().toISOString();
           await db.sync_outbox.add({
@@ -523,9 +525,14 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       }
       const latest = await db.sync_state.get(workspaceId);
       if (!latest?.syncEnabled) throw new SyncApiError(403, 'sync_disabled');
-      await db.sync_state.put({ ...latest, cursor: String(result.next_cursor), lastSuccessfulSyncAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      const latestCursor = Number(latest.cursor ?? '0');
+      if (!Number.isSafeInteger(latestCursor) || latestCursor < 0) throw new TypeError('Invalid concurrent Sync cursor.');
+      const nextCursor = Math.max(latestCursor, result.next_cursor);
+      await db.sync_state.put({ ...latest, cursor: String(nextCursor), lastSuccessfulSyncAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      return nextCursor;
     });
-    cursor = result.next_cursor; if (!result.has_more || result.changes.length === 0) break;
+    cursor = committedCursor;
+    if (committedCursor > result.next_cursor || !result.has_more || result.changes.length === 0) break;
   }
   return { pushed, pulled };
 }
