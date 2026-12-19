@@ -120,6 +120,7 @@ export async function softDelete(name: TrashTable, id: string) {
       mutate: async () => {
         const row = await d.notes.get(id);
         assert(row && !row.deletedAt, 'یادداشت پیدا نشد.');
+        assert((row.workspaceId ?? null) === workspaceId, 'دامنه Workspace یادداشت تغییر کرده است؛ عملیات دوباره انجام شود.');
         const timestamp = now();
         const updated = { ...row, deletedAt: timestamp, updatedAt: timestamp };
         await d.notes.put(updated);
@@ -166,6 +167,7 @@ export async function restore(name: TrashTable, id: string) {
       mutate: async () => {
         const row = await d.notes.get(id);
         assert(row && row.deletedAt, 'یادداشت در سطل بازیافت پیدا نشد.');
+        assert((row.workspaceId ?? null) === workspaceId, 'دامنه Workspace یادداشت تغییر کرده است؛ عملیات دوباره انجام شود.');
         const updated = { ...row, deletedAt: null, updatedAt: now() };
         await d.notes.put(updated);
         return updated;
