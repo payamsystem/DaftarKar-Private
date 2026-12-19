@@ -26,6 +26,14 @@
 - مسیر ایمیل PHP `mail()` از MTA هاست استفاده می‌کند؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
 - migrationهای 001 تا 006 فقط در repository هستند؛ هیچ migration تولیدی یا deployment روی cPanel انجام نشده است.
 
+### Account deletion and retention audit — 2026-12-19
+- Self-service account deletion/export و purge job هنوز در API وجود ندارند.
+- FKهای restrictive مانع حذف ساده user/workspace هستند؛ مالکیت workspace مشترک و device provenance باید حفظ شوند.
+- `auth_audit_events` append-only و user_id آن nullable با `ON DELETE SET NULL` است، اما retention policy/job تعریف نشده.
+- Sync ledger برای workspace فعال نباید prune شود تا stale-cursor bootstrap/full-resync آماده باشد.
+- grace period، audit/IP-HMAC retention، backup expiry، email reuse و ownership transfer هنوز تصمیم سیاستی می‌خواهند؛ هیچ مقدار زمانی حدس یا hardcode نشده.
+- سند طراحی: `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`. فعلاً فقط audit/design است؛ هیچ endpoint، destructive migration، cron purge یا deployment انجام نشده است.
+
 ### Native credential storage checkpoint — 2026-12-19
 - PR #114، #115 و #117 در main ادغام شده‌اند. Native refresh token فقط از طریق سه فرمان محدود Tauri خوانده/ذخیره/حذف می‌شود؛ شناسه‌های service/account ثابت‌اند و هیچ fallback فایل‌محور یا browser storage وجود ندارد.
 - Windows Credential Manager، macOS Keychain، Linux Secret Service، Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain به backend متصل‌اند.
@@ -43,13 +51,14 @@
 | 3. بازارهای ایران | باز | listing فارسی، تصاویر، ناشر/پشتیبانی، submission دستی Bazaar/Myket و ثبت نتیجه |
 | 4. Web/Desktop hardening | باز | CSP زنده، Windows Authenticode، نام‌گذاری artifact و rollback |
 | 5. Apple | بعدی/باز | macOS sign/notarize و iOS device archive/TestFlight با credential و دستگاه واقعی |
-| 6. Backend identity | هسته کد و secure token backend برای هر ۵ پلتفرم پیاده؛ عملیاتی نشده | signed-device acceptance، ایمیل واقعی، trusted proxy، account deletion/retention، staging و migration/recovery review |
+| 6. Backend identity | هسته کد و secure token backend برای هر ۵ پلتفرم پیاده؛ عملیاتی نشده | account deletion/export/retention policy، signed-device acceptance، ایمیل واقعی، trusted proxy، staging و migration/recovery review |
 | 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل؛ Web session و native secure-store backends پیاده شده‌اند | آزمون واقعی OS stores، conflict resolution، bootstrap، API deployment، دو دستگاه و offline/reconnect |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | data ownership، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
 
 ### اولویت نزدیک — مسیر اجرایی
-1. **Account + Session foundation:** Web cookie/CSRF/session restoration در PR #112 و Native credential lifecycle در PR #114–#117 پیاده شده‌اند؛ هر پنج پلتفرم مسیر OS store دارند. گام بعد پذیرش واقعی storeها با signed Android/iOS builds و نشست‌های واقعی است؛ پس از آن account deletion/retention، privacy gates، conflict resolution و staging. تا پایان این گیت‌ها feature flag خاموش می‌ماند؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
+1. **Account deletion/export/retention design — گام فعال بعدی:** ممیزی schema نشان داده حذف حساب به دلیل FKهای RESTRICT، workspace ownership، device provenance و Sync ledger ساده نیست. سند طراحی `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md` تهیه شده؛ grace period، audit/IP-HMAC retention، backup expiry و ownership transfer باید پیش از migration تصویب شوند. هیچ حذف مخرب یا purge job بدون تصمیم سیاستی اجرا نشود.
+2. **Native store acceptance:** Web cookie/CSRF در PR #112 و Native credential lifecycle/backend در PR #114–#117 پیاده شده‌اند؛ هر پنج پلتفرم مسیر OS store دارند. پس از تعیین staging، آزمون واقعی storeها با Windows/macOS/Linux و signed Android/iOS builds انجام شود. تا پایان این گیت‌ها feature flag خاموش می‌ماند؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
 2. **Account UX:** ورود، ثبت‌نام، تأیید ایمیل، بازیابی گذرواژه، مدیریت دستگاه و رضایت صریح Notes Sync در UI وب اضافه شده؛ UI تا تنظیم صریح feature flag و API origin خاموش است. تکمیل UX native و حذف حساب باقی است.
 3. **Platform connectivity/privacy:** تعیین API origin رسمی، CSP connect-src، Android INTERNET permission، iOS/network configuration و اصلاح Privacy Policy عمومی/داخل برنامه قبل از هر ارسال داده.
 4. **Conflict + bootstrap:** UI حل تعارض و فرآیند جداگانه، قابل بازبینی و قابل برگشت برای واردکردن Notes موجود؛ opt-in به‌تنهایی نباید داده‌های قبلی را upload کند.

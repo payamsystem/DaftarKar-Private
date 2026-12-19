@@ -24,6 +24,13 @@
 - CodeQL و coverage tests حفظ؛ Codecov upload حذف؛ SonarCloud فعلاً در مسیر اجرایی نیست.
 - برای PRهای #108 تا #112 هیچ Build پلتفرمی، Release جدید، cPanel migration یا production deployment انجام نشده است.
 
+### Account deletion and retention — 2026-12-19
+- Self-service account deletion/export و automated purge در PHP API پیاده نشده‌اند.
+- Schema عمدتاً FKهای RESTRICT دارد؛ حذف user باید با tokens/sessions/devices/memberships/workspaces/Sync ledger هماهنگ شود.
+- Workspace مشترک نباید با حذف یک عضو پاک شود؛ owner transfer یا block policy لازم است. Device provenance در Sync ledger نیز ممکن است نیازمند anonymization باشد.
+- auth_audit_events append-only است و user_id با ON DELETE SET NULL می‌شود؛ مدت retention و cleanup job هنوز تعریف نشده‌اند. IP-HMAC و backup retention نیز تصمیم می‌خواهند.
+- سند طراحی: `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`. این مرحله فعلاً audit/design است؛ هیچ endpoint، destructive migration یا cron purge اضافه نشده است.
+
 ### Native credential storage — 2026-12-19
 - PR #114 merged: `NativeCredentialStore` adapter uses fixed Tauri commands; native refresh token is not retained in the in-memory session. Login persists before session acceptance, rotation persists the replacement token, logout deletes local credentials, and a native refresh 401 clears the revoked credential.
 - PR #115 merged: Windows Credential Manager, macOS Keychain and Linux Secret Service backends.
@@ -35,10 +42,10 @@
 - Detailed implementation and pinned dependency versions: `NATIVE_CREDENTIAL_STORE_PLAN_2026-12-19.md`.
 
 ### Next milestones
-1. اجرای پذیرش عملی Native secure storage روی Windows/macOS/Linux و signed Android/iOS builds: login، persist، restart/restore، refresh rotation، revoke/401، logout و unavailable-store. Backend code برای هر پنج پلتفرم در PR #115/#117 ادغام شده و compile/Mock tests موفق‌اند؛ هنوز runtime acceptance نیست. Access Token فقط در حافظه می‌ماند و نبود store باید fail-closed باشد.
-3. API origin/deployment، privacy policy public verification، حذف حساب و retention/deletion workflow؛ سپس conflict resolution و bootstrap کنترل‌شده Notes.
-3. اصلاح Privacy Policy و پیکربندی شبکه: API origin، CSP connect-src، Android INTERNET permission و تست iOS؛ قبل از هر ارسال داده و انتشار فروشگاهی.
-4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی.
+1. **گام فعال — طراحی حذف حساب/Export/Retention:** تکمیل تصمیم‌های grace period، audit/IP-HMAC retention، backup expiry، email reuse و workspace ownership؛ سند `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`. تا تصویب سیاست، destructive migration یا purge job اجرا نشود.
+2. پذیرش عملی Native secure storage روی Windows/macOS/Linux و signed Android/iOS builds: login، persist، restart/restore، refresh rotation، revoke/401، logout و unavailable-store. Backend code برای هر پنج پلتفرم در PR #115/#117 ادغام شده و compile/Mock tests موفق‌اند؛ هنوز runtime acceptance نیست.
+3. اصلاح و انتشار Privacy Policy عمومی، تعیین API origin، CSP connect-src و Android INTERNET permission؛ پیش از هر ارسال داده.
+4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی و بدون prune کردن ledger فعال پیش از stale-cursor protocol.
 5. عملیات Backend: MTA delivery، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون production deployment تا تأیید.
 6. آزمون واقعی دو دستگاه و offline/reconnect برای Notes؛ سپس تصمیم درباره بازکردن Sync به کاربران.
 7. در مسیر موازی: MVP acceptance matrix و گیت‌های Privacy/Android licensing/fingerprint/CSP live/market submission را با evidence ببند.

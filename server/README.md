@@ -46,7 +46,7 @@ Requires the same bearer authentication. Returns ordered change batches and a `n
 The current branch adds these routes:
 
 - `POST /api/v1/auth/register`: creates a pending account, default owner workspace and initial device; sends an email verification code and does not issue a session.
-- `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device. For `platform=web`, the refresh token is returned only in an `HttpOnly; Secure; SameSite=Strict` host-only cookie scoped to `/api/v1/auth`; the JSON response contains only the short-lived access token and account context. Native clients retain the current explicit refresh-token response until OS-backed secure storage is integrated.
+- `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device. For `platform=web`, the refresh token is returned only in an `HttpOnly; Secure; SameSite=Strict` host-only cookie scoped to `/api/v1/auth`; the JSON response contains only the short-lived access token and account context. Native clients still receive the refresh token once in the JSON API response, but the DaftarKar client now persists it through the platform OS credential store: Windows Credential Manager, macOS Keychain, Linux Secret Service, Android Keystore/encrypted SharedPreferences and iOS Protected Keychain. Signed-device/runtime acceptance remains pending.
 - `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Web requests use the HttpOnly cookie plus a matching `X-CSRF-Token` double-submit cookie/header and exact `Origin` validation; native requests continue to submit the refresh token in JSON. Refresh tokens are single-use; replay revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session.
 - `GET /api/v1/auth/devices`: lists only the authenticated user's enrolled devices and marks the current device.
@@ -60,12 +60,22 @@ Registration/login JSON requires `email`, `password`, `device_key` (client-gener
 
 Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access tokens are returned to clients; refresh tokens are returned in JSON only to native clients and in HttpOnly cookies to Web clients. Only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
 
+## Native refresh-token storage
+
+- The API contract remains JSON refresh tokens for native clients and HttpOnly cookie refresh for Web clients.
+- Native app code stores the refresh token only through fixed OS-backed Tauri commands. Platform backends are implemented for Windows, macOS, Linux, Android and iOS; real OS-store/signed-device acceptance remains outstanding.
+- Access tokens remain memory-only. Do not use localStorage, IndexedDB, files or ordinary preferences as a fallback.
+
+## Account deletion and retention
+
+Self-service account deletion and data export are not implemented. Audit-event retention, IP-HMAC retention and database-backup expiry are not yet approved or automated. Workspace ownership and shared Sync-ledger preservation make deletion a multi-table operation; review [`docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`](docs/ACCOUNT_DELETION_RETENTION_DESIGN.md) before adding endpoints, migrations or purge jobs.
+
 ## Web refresh-cookie and CSRF boundary
 
 - Web cookies are host-only, `Secure`, `SameSite=Strict`; the refresh cookie is `HttpOnly` and path-scoped to `/api/v1/auth`. The `__Host-` CSRF cookie is readable by the Web app, scoped to `/`, and must match the `X-CSRF-Token` header.
 - Web refresh and logout requests require the exact configured `APP_WEB_ORIGIN`; `Sec-Fetch-Site`, when present, must be `same-origin`. Cross-origin and mismatched-CSRF requests fail closed.
 - The Web client uses `credentials: same-origin`, never stores refresh tokens in localStorage/IndexedDB, and can restore a session by rotating the HttpOnly cookie after reload. Access tokens remain memory-only.
-- Native clients are intentionally unchanged and still receive a refresh token in JSON; do not enable native Sync until OS-backed storage is implemented.
+- Native clients continue to receive a refresh token in JSON at the API boundary, but PRs #114–#117 now store it through the fixed Tauri OS credential commands. Do not enable native Sync until signed-device runtime acceptance, deployment and privacy/deletion gates are complete.
 
 ## Network abuse controls and security audit
 
@@ -73,13 +83,13 @@ Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with 
 - If the domain is behind Cloudflare or another reverse proxy, configure Apache `mod_remoteip` (or the hosting provider's trusted real-IP module) so PHP's `REMOTE_ADDR` is the actual client address. Do not add application-level trust for arbitrary forwarding headers.
 - IP rate-limit keys are HMAC-SHA-256 values derived from `AUTH_RATE_LIMIT_SECRET`; raw client IPs are not stored. Current limits per 15-minute window: up to 20 registration attempts per IP, 20 failed logins per IP, and 10 attempts per IP for verification resend, email verification, password-reset requests and reset-token redemption. Existing per-account login throttling remains in place.
 - `auth_audit_events` is an append-only application write path for registration, login success/failure, refresh replay/rotation, logout, device revocation, email verification and password reset events. It stores user reference, event/outcome, keyed IP hash and small JSON details; it must never contain passwords, raw tokens, email addresses or raw IP addresses.
-- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access, and update the public privacy policy to disclose pseudonymized IP metadata and security-audit processing.
+- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access, and update the public privacy policy to disclose pseudonymized IP metadata and security-audit processing. Self-service account deletion and data export are also not implemented; see `docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`.
 - Network limits and audit writes are not enabled in production until migration 006 is reviewed and applied. No migration has been run on cPanel.
 
 
 Email verification and password recovery are now implemented in the API pilot. New registrations remain `pending_email` and cannot authenticate until the 24-hour single-use verification code is redeemed. Password recovery codes expire after 30 minutes, are single-use, and only SHA-256 hashes are stored. Resending verification/recovery codes has a per-account 60-second cooldown. Password reset revokes all active sessions and access tokens. Migration `005_account_verification_recovery.sql` also moves pre-existing active accounts without `email_verified_at` to `pending_email`; this is an intentional re-verification gate and must be communicated before any production migration.
 
-**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network throttling and audit-event writes are implemented in the current branch but require migration 006; the app must receive a trusted `REMOTE_ADDR` from the web server. Audit retention, backup coverage, restricted audit access, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
+**Not production-activated.** The default email transport is PHP `mail()` via the host MTA; sender-domain DNS, real delivery, bounce handling and cPanel configuration have not been verified. IP/network throttling and audit-event writes are implemented in the current branch but require migration 006; the app must receive a trusted `REMOTE_ADDR` from the web server. Audit retention, backup coverage, restricted audit access, account deletion/export, workspace ownership handling, operational monitoring, deployment hardening and end-to-end client Outbox/apply integration remain required. Do not deploy publicly or enable client Sync until those gates are closed and migrations reviewed.
 
 ## Migrations
 
