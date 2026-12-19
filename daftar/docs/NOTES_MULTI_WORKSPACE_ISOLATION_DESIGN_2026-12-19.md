@@ -20,7 +20,7 @@ Safety rules retained:
 - a workspace-bound Note can enqueue only into its own workspace.
 - Pull collisions with local-only or other-workspace Notes are quarantined as explicit conflicts; no silent overwrite.
 - conflict resolution cannot move or replace a Note already owned by a different workspace.
-- workspace Notes cannot reference local-only CRM records; local permanent purge is blocked until server retention/deletion policy exists.
+- workspace Notes cannot reference local-only categories or CRM records; bootstrap excludes Notes with such local references, and local permanent purge is blocked until server retention/deletion policy exists.
 
 ## 2. Required data semantics
 
