@@ -8,7 +8,7 @@ function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 }
 const session = { user: { id: 'user-1', email: 'user@example.test' }, workspace: { id: 'workspace-1', name: 'دفترکار' }, device_id: 'device-1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 };
-import { disableNotesSync, enableNotesSync, resolveNoteConflict, syncNotesOnce } from '../notes-client';
+import { disableNotesSync, enableNotesSync, previewNotesBootstrap, queueNotesBootstrap, resolveNoteConflict, syncNotesOnce } from '../notes-client';
 
 let database: DaftarDB;
 beforeEach(async () => { database = await freshDb(); });
@@ -215,5 +215,54 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_outbox.get('op-conflict'))?.status).toBe('blocked');
     expect((await database.sync_conflicts.get('conflict-1'))?.remoteSnapshot).toMatchObject({ title: 'نسخه سرور', serverRevision: 2 });
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('3');
+  });
+});
+
+describe('explicit Notes bootstrap', () => {
+  it('previews and queues only unsynced notes without making a network request', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.bulkAdd([
+      { id: 'local-new', title: 'محلی', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null },
+      { id: 'remote-known', title: 'قبلی', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 2 },
+      { id: 'local-deleted', title: 'حذف‌شده', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z', deletedAt: '2026-12-02T00:00:00.000Z' },
+    ]);
+    const preview = await previewNotesBootstrap(database, 'workspace-1');
+    expect(preview).toMatchObject({ totalLocal: 3, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1 });
+    const queued = await queueNotesBootstrap(database, 'workspace-1');
+    expect(queued).toBe(2);
+    expect(await database.sync_outbox.count()).toBe(2);
+    expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known').count()).toBe(0);
+    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2 });
+  });
+
+  it('does not queue a second copy of a note already present in the Outbox', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({ id: 'note-queued', title: 'محلی', content: '', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null });
+    await database.sync_outbox.add({ id: 'existing-op', workspaceId: 'workspace-2', command: 'note.update', entityType: 'note', entityId: 'note-queued', payload: {}, baseRevisions: { note: 0 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
+    expect(await queueNotesBootstrap(database, 'workspace-1')).toBe(0);
+    expect(await database.sync_outbox.count()).toBe(1);
+  });
+
+  it('fails closed when local notes could be assigned to more than one opted-in workspace', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await enableNotesSync(database, 'workspace-2', 'device-2');
+    await expect(previewNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'single_workspace_required' });
+    await expect(queueNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'single_workspace_required' });
+    expect(await database.sync_outbox.count()).toBe(0);
+  });
+
+  it('fails closed for bootstrap when the workspace has already advanced its Pull cursor', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    const state = await database.sync_state.get('workspace-1');
+    await database.sync_state.put({ ...state!, cursor: '7', lastSuccessfulSyncAt: '2026-12-10T00:00:00.000Z' });
+    await expect(previewNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'bootstrap_requires_fresh_cursor' });
+    await expect(queueNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'bootstrap_requires_fresh_cursor' });
+    expect(await database.sync_outbox.count()).toBe(0);
+  });
+
+  it('requires explicit Sync consent before preview or queue', async () => {
+    await expect(previewNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'sync_not_enabled' });
+    await expect(queueNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'sync_not_enabled' });
+    expect(await database.sync_outbox.count()).toBe(0);
   });
 });

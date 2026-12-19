@@ -45,6 +45,87 @@ export async function disableNotesSync(db: DaftarDB, workspaceId: string): Promi
   if (current) await db.sync_state.put({ ...current, syncEnabled: false, updatedAt: new Date().toISOString() });
 }
 
+
+export interface NotesBootstrapPreview {
+  totalLocal: number;
+  eligible: number;
+  alreadySynced: number;
+  alreadyQueued: number;
+  deleted: number;
+}
+
+/**
+ * Read-only inventory for an explicit first-time Notes import.
+ * Local notes are global in the current Dexie schema, so this is allowed only
+ * while exactly one workspace has Sync consent. Nothing is sent to the network.
+ */
+export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): Promise<NotesBootstrapPreview> {
+  const state = await db.sync_state.get(workspaceId);
+  if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+  const cursor = Number(state.cursor ?? '0');
+  if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+  if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
+  const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
+  if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
+    throw new SyncApiError(409, 'single_workspace_required');
+  }
+  const [notes, queued] = await Promise.all([
+    db.notes.toArray(),
+    db.sync_outbox.toArray(),
+  ]);
+  const queuedIds = new Set(queued.filter((op) => op.entityType === 'note').map((op) => op.entityId));
+  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0;
+  for (const note of notes) {
+    const revision = note.serverRevision ?? 0;
+    if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
+    if (revision > 0) { alreadySynced += 1; continue; }
+    if (queuedIds.has(note.id)) { alreadyQueued += 1; continue; }
+    eligible += 1;
+    if (note.deletedAt) deleted += 1;
+  }
+  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted };
+}
+
+/**
+ * Queue a one-time bootstrap of unsynced local notes. This function performs no
+ * HTTP requests: the user must separately press Sync Now to transmit the
+ * queued snapshots. Existing server revisions and already queued notes remain
+ * untouched; server-side ID collisions become ordinary revision conflicts.
+ */
+export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Promise<number> {
+  return db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox], async () => {
+    const state = await db.sync_state.get(workspaceId);
+    if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+    const cursor = Number(state.cursor ?? '0');
+    if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+    if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
+    const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
+    if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
+      throw new SyncApiError(409, 'single_workspace_required');
+    }
+    const [notes, queued] = await Promise.all([
+      db.notes.toArray(),
+      db.sync_outbox.toArray(),
+    ]);
+    const queuedIds = new Set(queued.filter((op) => op.entityType === 'note').map((op) => op.entityId));
+    const timestamp = new Date().toISOString();
+    const operations: SyncOutboxOperation[] = [];
+    for (const note of notes) {
+      const revision = note.serverRevision ?? 0;
+      if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
+      if (revision > 0 || queuedIds.has(note.id)) continue;
+      const payload = toRemoteNote(note as unknown as Record<string, unknown>, note.id);
+      operations.push({
+        id: newId(), workspaceId, command: 'note.create', entityType: 'note', entityId: note.id,
+        payload: { note: payload }, baseRevisions: { note: 0 }, dependencies: [], status: 'pending',
+        attempts: 0, nextAttemptAt: null, lastErrorCode: null, createdAt: timestamp, updatedAt: timestamp,
+      });
+    }
+    if (operations.length > 0) await db.sync_outbox.bulkAdd(operations);
+    return operations.length;
+  });
+}
+
 export type NoteConflictResolution = 'keep_local' | 'use_remote';
 
 /**
