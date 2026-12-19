@@ -394,6 +394,19 @@ $confirmHash = hash('sha256', $deleteConfirmToken);
 $confirmLookup = $db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE purpose = 'account_delete_confirm' AND token_hash = ?");
 $confirmLookup->execute([$confirmHash]);
 expect((int) $confirmLookup->fetchColumn() === 1, 'only deletion confirmation token hash is persisted');
+$lateSharedMemberId = uuid();
+$db->prepare("INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$lateSharedMemberId, $lateSharedMemberId . '@example.test', password_hash('temporary member password', PASSWORD_DEFAULT)]);
+$db->prepare("INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at) VALUES (?, ?, ?, 'member', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([uuid(), $newLogin['workspace']['id'], $lateSharedMemberId]);
+try {
+    $deletion->confirmDeletion($deleteConfirmToken);
+    throw new RuntimeException('FAIL: confirmation must recheck workspace ownership');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_ownership_transfer_required', 'confirmation blocks a workspace that became shared after request');
+}
+$db->prepare('DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?')->execute([$newLogin['workspace']['id'], $lateSharedMemberId]);
+$db->prepare('DELETE FROM users WHERE id = ?')->execute([$lateSharedMemberId]);
 $deletion->confirmDeletion($deleteConfirmToken);
 $cancelMessage = $mailMessages[array_key_last($mailMessages)];
 preg_match('/[a-f0-9]{64}/', $cancelMessage['body'], $deleteCancelMatch);
