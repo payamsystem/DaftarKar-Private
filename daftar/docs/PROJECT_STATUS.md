@@ -4,7 +4,7 @@
 
 - شاخه کاری: `feat/account-data-export-2026-12`؛ قابلیت Export حساب در حال پیاده‌سازی و اعتبارسنجی است و هنوز merge نشده.
 - API جدید `GET /api/v1/account/export` خروجی JSON نسخه‌دار و احراز هویت‌شده برای حساب فعلی، دستگاه‌های خود کاربر، عضویت‌های فعال، رکوردها و snapshot تعارض‌های Sync در Workspaceهای مجاز را فراهم می‌کند.
-- محدودیت‌ها: ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد و ۸ MiB payload؛ خروجی ناقص در حالت عبور از سقف بازگردانده نمی‌شود. credentials، token/session، device_key، PII سایر اعضا، audit و Sync provenance خارج از خروجی‌اند.
+- محدودیت‌ها: ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد/تعارض و ۸ MiB payload؛ خروجی ناقص در حالت عبور از سقف بازگردانده نمی‌شود. credentials، token/session، device_key، PII سایر اعضا، audit و Sync provenance خارج از خروجی‌اند.
 - پاسخ no-store است و audit فقط شمارنده‌ها را ثبت می‌کند. این قابلیت API-only است؛ UI دانلود و attachmentهای خارجی در دامنه نیستند. داده‌های local-only که هنوز به Sync ارسال نشده‌اند نیز در این خروجی نیستند.
 - هیچ migration، cPanel deployment، production database change، Sync activation، platform build یا Release انجام نشده است.
 - حذف حساب، لغو/تأیید، purge، retention و backup expiry همچنان پیاده نشده‌اند و تا تصویب سیاست‌ها نباید عملیات مخرب ایجاد یا اجرا شود.
