@@ -1,34 +1,31 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-### گام اجرایی جاری: تکمیل Full Snapshot Resync در کلاینت
-- PR #141 ادغام شد (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) و PR #142 قرارداد معماری را با merge commit `8ec1a127b9baaefc779c584284bb61089e7f7f04` ثبت کرد.
-- PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` لایه Snapshot سمت سرور را اضافه کرد: migration 009، جدول‌های Session و materialized items و API احراز‌شده create/page/finish.
-- سرور هنگام ایجاد Snapshot همان ردیف `workspace_sync_state` را قفل می‌کند که Push برای تخصیص sequence قفل می‌کند؛ رکوردهای فعلی و tombstoneها در همان transaction به آیتم‌های immutable تبدیل می‌شوند. Pushهای بعدی مرز Snapshot را تغییر نمی‌دهند و از cursor مرزی با Pull عادی replay می‌شوند.
-- حدود فعلی: ۱۰٬۰۰۰ رکورد، ۸ MiB، page size حداکثر ۱۰۰، session با انقضای ۳۰ دقیقه؛ توکن session به صورت hash ذخیره می‌شود، عضویت و principal در هر page/finish بررسی می‌شوند، صفحه‌ها قابل retry هستند ولی skip رو به جلو مجاز نیست و completion پیش از سرو همه صفحه‌ها رد می‌شود.
-- شاخه اجرایی کلاینت Snapshot در حال پیاده‌سازی است: Dexie v4 staging، اعتبارسنجی ترتیبی صفحه‌ها و SHA-256 canonical digest، محدودسازی Notes-only و رد امن entity ناشناخته.
-- مسیر resync پس از 409های `resync_required` یا `cursor_ahead` به Snapshot منتقل می‌شود؛ پس از دریافت کامل، تراکنش اتمیک فقط Notes همان Workspace را جایگزین می‌کند، داده local-only و Workspaceهای دیگر را حفظ می‌کند، Outboxهای pending/blocked را نگه می‌دارد و برخورد شناسه را با conflict قرنطینه می‌کند.
-- cursor روی snapshot_sequence تنظیم و Pull عادی برای replay تغییرات بعد از Snapshot اجرا می‌شود؛ finish سمت سرور تنها پس از commit محلی فرستاده می‌شود. توکن کوتاه‌عمر فقط در حافظه است؛ پس از reload، session تازه ساخته می‌شود و resume بین restart هنوز باز است.
-- تا CI/merge و آزمون staging، این کد در main محسوب نمی‌شود. Migration 009 فقط در مخزن است؛ هیچ Production migration/deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است. Sync عمومی خاموش می‌ماند: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
-- migration 009 فقط در مخزن است؛ Production migration/deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است. Sync عمومی خاموش می‌ماند: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
+### گام اجرایی جاری: پذیرش عملیاتی Notes Sync و Full Snapshot Resync
+- PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` در main ادغام شده است. پیاده‌سازی کلاینت Full Snapshot Resync دیگر شاخه‌ای/در انتظار merge نیست.
+- کلاینت Dexie v4 staging دارد؛ page metadata و canonical SHA-256 digest را بررسی می‌کند؛ داده‌های زنده تا اعتبارسنجی کامل دست‌نخورده می‌مانند؛ تعویض فقط برای Workspace هدف و در تراکنش اتمیک انجام می‌شود.
+- local-only Notes و Workspaceهای دیگر حفظ می‌شوند؛ برخورد شناسه به conflict قرنطینه می‌شود؛ عملیات مرتبط Outbox مسدود می‌شوند؛ tombstone حفظ می‌شود؛ cursor روی snapshot_sequence قرار می‌گیرد و Pull از همان مرز replay می‌شود.
+- Snapshot token فقط در حافظه است و در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه ساخته می‌شود؛ resume بین restart هنوز پشتیبانی نمی‌شود. خطای شبکه/digest پیش از commit باید داده زنده و cursor را دست‌نخورده نگه دارد.
+- PR #147 تمام checkهای پیش از merge را با موفقیت گذراند. پس از merge، Sync API Integration و PHP Backend Validation روی main سبز شدند. Shared Validation و Web CSP audit در آخرین بررسی هنوز در حال اجرا بودند؛ نتیجه نهایی این دو باید جداگانه تأیید شود.
+- بسته عملیاتی بعدی در این شاخه، تست‌های Vitest برای multi-page digest failure، offline interruption/new session، membership revocation و local-only/other-workspace collision را اضافه می‌کند؛ تست MariaDB برای Snapshot abort، expiry و membership revocation را اضافه می‌کند.
+- Runbook: `daftar/docs/SYNC_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-19.md` شامل سناریوهای A تا G برای multi-workspace، دو دستگاه، Outbox/conflict، Snapshot boundary و concurrent Push/replay، offline/reconnect، membership revoke، tombstone و backup/restore است.
+- CI خودکار به معنی پذیرش staging یا دستگاه واقعی نیست. API staging واقعی، دو دستگاه فیزیکی، OS credential store واقعی، backup/restore واقعی و concurrency تحت بار هنوز اجرا/تأیید نشده‌اند.
+- Migrationهای 008/009 هنوز فقط در repository هستند؛ هیچ Production migration/deployment، ledger pruning/compaction، Snapshot cleanup job یا retention scheduler اجرا نشده است.
+- Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
-### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری
-- PR #139 در main ادغام شده است: انتخاب Workspace و جداسازی Notes list/search/tags/trash و write paths، Outbox مستقل، collision quarantine و هماهنگی scope بین تب‌ها.
-- PR #141 ادغام‌شده Sync cursor safety را اضافه کرد: migration 008 فیلد `min_retained_sequence` را با مقدار اولیه 1 اضافه می‌کند؛ Pull پاسخ معتبر را همراه retained floor و high-water mark می‌دهد؛ cursor قدیمی با `resync_required` و cursor جلوتر با `cursor_ahead` و HTTP 409 رد می‌شوند.
-- MariaDB integration برای floor/high-water، cursor قدیمی و cursor جلوتر اضافه شده است. این فقط آزمون CI روی پایگاه داده موقت است؛ migration تولیدی اجرا نشده است.
-- API سمت سرور Full Snapshot Resync در PR #145 ادغام شده است؛ staging کلاینت و atomic swap هنوز انجام نشده‌اند. Outbox و تعارض‌ها در این مرحله دست‌نخورده‌اند و پیش از pruning باید replay، tombstone و restore acceptance تکمیل شود.
-- هیچ pruning/retention job، deployment، Release یا فعال‌سازی Sync انجام نشده؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی می‌ماند.
-- PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ.
-- PR #137 با merge commit `952faff`: Dexie v3 و فیلد nullable/indexed `workspaceId` برای Notes؛ مهاجرت رکوردهای قدیمی به `null` (local-only) بدون تخصیص حدسی Workspace.
-- PR #134 طرح معماری multi-workspace Notes را اضافه کرد؛ PR #133 وضعیت #132 را در نقشه راه و وضعیت پروژه بازتطبیق کرد.
-- PR #132 با commit `5b55986`: Notes bootstrap با پیش‌نمایش فقط‌خواندنی، تأیید صریح، صف محلی بدون درخواست شبکه، شمارش یادداشت‌های synced/queued/deleted و جلوگیری از تخصیص چند Workspace. CI: Shared code validation، Classify changes و Web CSP audit همگی موفق.
-- PR #128 با commit `487dacb`: runbook پذیرش واقعی Native Credential Store برای پنج خانواده پلتفرم.
-- PR #120 با commit `e024d9c`: حل تعارض Notes در هسته؛ انتخاب تراکنشی keep-local یا use-remote با Snapshot معتبر و بدون upload خودکار.
-- PR #129 با commit `0d871be`: رابط وب حل تعارض در تنظیمات حساب؛ نمایش نسخه محلی/سرور، تأیید صریح جایگزینی و غیرفعال‌بودن انتخاب سرور تا دریافت Snapshot کامل.
-- CI نهایی PR #129 روی SHA `2c6473791801da35ab4402a4073af90a691c0047` موفق شد: Shared Validation و Web CSP Audit Artifact.
-- PR #127 آزمون MariaDB برای dry-run حذف حساب را اضافه کرد؛ نامزدها، blocker فضای کاری مشترک، redaction خروجی و ثابت‌ماندن شمار ردیف‌های جداول حساس را بررسی می‌کند.
-- این تغییرات هیچ Build انتشار، deployment، migration تولیدی، تغییر permission شبکه یا فعال‌سازی Sync انجام ندادند.
+### آخرین تغییرات و شواهد
+- #141: stale/ahead cursor guard؛ #142: Snapshot architecture contract؛ #145: server Snapshot sessions/materialization؛ #147: کلاینت Snapshot و replay.
+- آزمون‌های MariaDB فعلی: Snapshot boundary، Push پس از boundary، page ordering/retry، token mismatch، Pull replay؛ بسته آزمون جدید abort، expiry و membership revoke را اضافه می‌کند.
+- آزمون‌های Vitest فعلی: atomic workspace replacement، حفظ local-only/سایر Workspaceها، pending Outbox و conflict، tombstone، digest mismatch؛ بسته جدید multi-page failure، offline/reconnect با session تازه و membership revoke را هم می‌آزماید.
+- هیچ release build یا deployment برای این بسته لازم نیست و ساخته نشده است.
 
-- بسته اجرایی چندفضای‌کاری Notes در PR #139 در حال CI نهایی است؛ scope آن در ادامه همین سند ثبت شده و تا ادغام موفق، بخشی از main محسوب نمی‌شود.
+### گیت‌های باقی‌مانده و اقدام بعدی
+1. اجرای کامل Runbook در staging مجزا با دو حساب و حداقل دو دستگاه؛ ثبت نسخه، commit SHA و شواهد redacted.
+2. پذیرش واقعی Native Credential Store روی OS/device واقعی.
+3. backup/restore/replay drill و اندازه‌گیری زمان قفل Workspace هنگام Snapshot تحت بار.
+4. بررسی Privacy Policy عمومی، API origin، CSP connect-src و permissionهای شبکه پلتفرم قبل از هر اتصال واقعی.
+5. فقط پس از قبولی staging و بررسی امنیتی، تصمیم مستقل درباره rollout؛ Sync عمومی همچنان خاموش می‌ماند.
+
+این بخش مرجع وضعیت جاری است. موارد پایین‌تر که از گام‌های قبلی صحبت می‌کنند تاریخچه‌اند و نباید به‌عنوان وضعیت فعلی Snapshot/Sync تفسیر شوند.
 
 ### محصول و Release
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ سایت رسمی `https://psqh.ir/`.
