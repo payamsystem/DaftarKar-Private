@@ -227,7 +227,7 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         }
         const committed = await db.transaction('rw', [db.notes, db.sync_outbox], async () => {
           const latest = await db.notes.get(op.entityId);
-          if (latest?.workspaceId && latest.workspaceId !== workspaceId) {
+          if (!latest || (latest.workspaceId && latest.workspaceId !== workspaceId)) {
             await db.sync_outbox.update(op.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString() });
             return false;
           }
@@ -269,24 +269,6 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
         const change = item.change;
         if (change.entity_type !== 'note' || !Number.isSafeInteger(change.revision) || change.revision < 1) continue;
         const existing = await db.notes.get(change.entity_id);
-        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
-          const operationId = newId();
-          const timestamp = new Date().toISOString();
-          await db.sync_outbox.add({
-            id: operationId, workspaceId, command: 'note.workspace_collision', entityType: 'note', entityId: change.entity_id,
-            payload: { note: existing }, baseRevisions: { note: existing.serverRevision ?? 0 }, dependencies: [],
-            status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'workspace_collision',
-            createdAt: timestamp, updatedAt: timestamp,
-          });
-          await db.sync_conflicts.add({
-            id: newId(), workspaceId, operationId, entityType: 'note', entityId: change.entity_id,
-            baseRevision: existing.serverRevision ?? 0,
-            localSnapshot: toRemoteNote(existing as unknown as Record<string, unknown>, existing.id),
-            remoteSnapshot: { ...change.payload, serverRevision: change.revision },
-            reason: 'note_workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
-          });
-          continue;
-        }
         const localPending = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'pending' && operation.entityType === 'note' && operation.entityId === change.entity_id).first();
         const localBlocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
@@ -312,6 +294,24 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
           }
           await db.sync_outbox.update(protectedOperation.id, {
             status: 'blocked', lastErrorCode: 'conflict', updatedAt: new Date().toISOString(),
+          });
+          continue;
+        }
+        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
+          const operationId = newId();
+          const timestamp = new Date().toISOString();
+          await db.sync_outbox.add({
+            id: operationId, workspaceId, command: 'note.workspace_collision', entityType: 'note', entityId: change.entity_id,
+            payload: { note: existing }, baseRevisions: { note: existing.serverRevision ?? 0 }, dependencies: [],
+            status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'workspace_collision',
+            createdAt: timestamp, updatedAt: timestamp,
+          });
+          await db.sync_conflicts.add({
+            id: newId(), workspaceId, operationId, entityType: 'note', entityId: change.entity_id,
+            baseRevision: existing.serverRevision ?? 0,
+            localSnapshot: toRemoteNote(existing as unknown as Record<string, unknown>, existing.id),
+            remoteSnapshot: { ...change.payload, serverRevision: change.revision },
+            reason: 'note_workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
           });
           continue;
         }
