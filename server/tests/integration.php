@@ -214,6 +214,13 @@ $snapshotPageTwo = $service->snapshotPage($principal, $snapshot['session_id'], $
 expect($snapshotPageTwo['done'] === true && count($snapshotPageTwo['items']) === 1,
     'last snapshot page completes the bounded page sequence');
 $allSnapshotItems = array_merge($snapshotPageOne['items'], $snapshotPageTwo['items']);
+$orderedKeys = array_map(
+    static fn (array $item): string => $item['entity_type'] . ':' . $item['entity_id'],
+    $allSnapshotItems
+);
+$sortedKeys = $orderedKeys;
+sort($sortedKeys, SORT_STRING);
+expect($orderedKeys === $sortedKeys, 'snapshot pages preserve deterministic entity ordering');
 $capturedOriginal = array_values(array_filter($allSnapshotItems,
     static fn (array $item): bool => $item['entity_id'] === $entityId));
 expect(count($capturedOriginal) === 1
