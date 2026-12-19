@@ -512,3 +512,61 @@ try {
 }
 putenv('APP_WEB_ORIGIN');
 echo "PASS: Web refresh cookie origin and CSRF integration checks" . PHP_EOL;
+
+
+// Exercise the read-only account deletion audit against a due synthetic account.
+$dryRunUserId = uuid();
+$dryRunWorkspaceId = uuid();
+$dryRunOtherUserId = uuid();
+$dryRunEmail = $dryRunUserId . '@dry-run.example.test';
+$db->prepare("INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at)
+ VALUES (?, ?, ?, 'deletion_pending', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$dryRunUserId, $dryRunEmail, password_hash('integration-only', PASSWORD_DEFAULT)]);
+$db->prepare("INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at)
+ VALUES (?, ?, ?, 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$dryRunOtherUserId, $dryRunOtherUserId . '@dry-run.example.test', password_hash('integration-only', PASSWORD_DEFAULT)]);
+$db->prepare("INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
+ VALUES (?, ?, 'Dry-run shared workspace', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$dryRunWorkspaceId, $dryRunUserId]);
+$db->prepare("INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, 'owner', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([uuid(), $dryRunWorkspaceId, $dryRunUserId]);
+$db->prepare("INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, 'member', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([uuid(), $dryRunWorkspaceId, $dryRunOtherUserId]);
+$db->prepare("INSERT INTO account_deletion_requests
+ (id, user_id, status, grace_period_days, active_slot, requested_at, confirmed_at, scheduled_purge_at, created_at, updated_at)
+ VALUES (?, ?, 'deletion_pending', 7, 1, DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 8 DAY),
+         DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 8 DAY), DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 DAY),
+         UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([uuid(), $dryRunUserId]);
+
+$beforeDryRun = [];
+foreach (['users', 'workspaces', 'workspace_members', 'account_deletion_requests', 'auth_audit_events'] as $table) {
+    $beforeDryRun[$table] = (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn();
+}
+$command = [PHP_BINARY, __DIR__ . '/../bin/account-deletion-dry-run.php', '--json', '--limit=10'];
+$descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+$process = proc_open($command, $descriptors, $pipes);
+expect(is_resource($process), 'dry-run CLI process starts in the MariaDB integration environment');
+fclose($pipes[0]);
+$dryRunStdout = stream_get_contents($pipes[1]);
+$dryRunStderr = stream_get_contents($pipes[2]);
+fclose($pipes[1]);
+fclose($pipes[2]);
+$dryRunExit = proc_close($process);
+expect($dryRunExit === 0, 'dry-run CLI exits successfully: ' . trim((string) $dryRunStderr));
+$dryRunReport = json_decode((string) $dryRunStdout, true, 512, JSON_THROW_ON_ERROR);
+expect(($dryRunReport['mode'] ?? null) === 'read_only_dry_run' && ($dryRunReport['database_mutations'] ?? true) === false, 'dry-run report declares a read-only non-mutating mode');
+expect(($dryRunReport['candidate_count'] ?? null) === 1, 'dry-run includes only the single due synthetic candidate');
+$dryRunCandidate = $dryRunReport['candidates'][0] ?? [];
+expect(($dryRunCandidate['user_id'] ?? null) === $dryRunUserId, 'dry-run reports the expected candidate without selecting unrelated accounts');
+expect(in_array('owned_workspace_has_other_active_members', $dryRunCandidate['hard_blockers'] ?? [], true), 'dry-run detects a shared active workspace as a hard blocker');
+expect(($dryRunCandidate['disposition'] ?? null) === 'manual_policy_review_required', 'a due candidate never becomes automatically purge-authorized');
+expect(!str_contains((string) $dryRunStdout, $dryRunEmail), 'dry-run output excludes the candidate email address');
+$afterDryRun = [];
+foreach (array_keys($beforeDryRun) as $table) {
+    $afterDryRun[$table] = (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn();
+}
+expect($afterDryRun === $beforeDryRun, 'dry-run CLI leaves all protected table row counts unchanged');
+echo "PASS: MariaDB account deletion dry-run integration (due candidate, shared-workspace blocker, redacted output, read-only invariants)" . PHP_EOL;
