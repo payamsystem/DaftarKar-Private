@@ -881,3 +881,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - سیاست امنیتی: access token فقط در حافظه؛ refresh token فقط در store امن OS؛ نام service/account ثابت و محدود؛ حذف credential هنگام logout؛ خطا در صورت نبود یا عدم دسترسی به store؛ هیچ secret در log یا خطای قابل‌نمایش قرار نگیرد.
 - در این checkpoint فقط ممیزی و مستندسازی انجام شده است؛ runtime code، dependency، lockfile، manifest/permission، build و release تغییر نکرده‌اند. Feature flag همگام‌سازی همچنان خاموش می‌ماند.
 - گام اجرایی بعدی: تثبیت API و feature matrix هر backend، افزودن آزمون‌های ذخیره/خواندن/چرخش/حذف و شکست امن، سپس ادغام مرحله‌ای backendها بدون فعال‌سازی شبکه یا Sync عمومی.
+
+
+## Account deletion dry-run audit — merged 2026-12-19
+
+- PR #124 squash-merged: `5dc903edd21be59a8bd6364f2500806471bccd08`. All four required checks passed on head `824babd8d12a7d9fcc811c1cfb13c36b4583f051`.
+- New CLI command: `server/bin/account-deletion-dry-run.php`; operational boundary: `server/docs/ACCOUNT_DELETION_DRY_RUN.md`.
+- It selects due `deletion_pending` requests, dynamically counts direct user FK references, summarizes active workspace relationships and Sync-referenced devices, and emits a bounded report. Every candidate remains `manual_policy_review_required`; due date is not purge authorization.
+- Read-only scope: no DELETE/UPDATE/DDL, email, token mutation, audit write, anonymization, cron or purge runner. The CLI has not been run against production data; no production migration or deployment occurred.
+- Next major gate is a separately reviewed purge policy/execution design. Required decisions: legal holds; retention and audit/IP-HMAC windows; backup expiry and restore replay/tombstones; email reuse; shared workspace ownership/data disposition; export/attachment scope; bounded transaction and concurrency locking; retry/idempotency; and cPanel-compatible scheduling. Destructive purge remains prohibited until these gates are explicitly resolved and staging tests prove safety.
