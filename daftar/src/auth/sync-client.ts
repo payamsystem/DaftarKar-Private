@@ -87,13 +87,26 @@ export class SyncAccountClient {
     return this.#session;
   }
   async refresh(): Promise<void> {
-    if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
     const isWeb = this.device.platform === 'web';
-    if (!isWeb && !this.#session.refreshToken) throw new SyncApiError(401, 'sign_in_required');
-    const result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: this.#session.refreshToken });
+    if (!this.#session && !isWeb) throw new SyncApiError(401, 'sign_in_required');
+    if (!isWeb && !this.#session?.refreshToken) throw new SyncApiError(401, 'sign_in_required');
+    const result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: this.#session?.refreshToken });
     const t = tokens(result, !isWeb);
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid refreshed account response.');
     this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: t.refresh_token ?? null, expiresIn: t.expires_in };
+  }
+  async restoreSession(): Promise<Readonly<SyncSession> | null> {
+    if (this.device.platform !== 'web') return this.#session;
+    try {
+      await this.refresh();
+      return this.#session;
+    } catch (error) {
+      if (error instanceof SyncApiError && error.status === 401) {
+        this.#session = null;
+        return null;
+      }
+      throw error;
+    }
   }
   async authorized<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
     if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
