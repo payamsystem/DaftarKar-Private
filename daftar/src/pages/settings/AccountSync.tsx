@@ -11,6 +11,7 @@ import { enableNotesSync, disableNotesSync, previewNotesBootstrap, queueNotesBoo
 import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncSession } from '@/auth/sync-client';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 
 type AuthMode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
@@ -26,7 +27,6 @@ function messageFor(error: unknown): string {
     invalid_password: 'گذرواژه شرایط امنیتی لازم را ندارد.',
     service_unavailable: 'سرویس حساب در دسترس نیست؛ بعداً دوباره تلاش کنید.',
     sync_not_enabled: 'همگام‌سازی این Workspace فعال نیست.',
-    single_workspace_required: 'تا زمانی که داده‌های محلی از هم تفکیک نشده‌اند، فقط یک Workspace می‌تواند همگام‌سازی فعال داشته باشد.',
     bootstrap_requires_fresh_cursor: 'برای انتقال اولیه امن، ابتدا باید همگام‌سازی از ابتدای سابقه سرور آغاز شود؛ این Workspace قبلاً همگام‌سازی شده و به بررسی تکمیلی نیاز دارد.',
     workspace_mismatch: 'Workspace نشست با Workspace انتخاب‌شده یکسان نیست.',
     remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
@@ -58,6 +58,8 @@ export function AccountSyncSettings() {
   const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
   const [bootstrapNotice, setBootstrapNotice] = useState('');
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
+  const setActiveWorkspaceId = useNotesWorkspace((s) => s.setActiveWorkspaceId);
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
@@ -81,6 +83,26 @@ export function AccountSyncSettings() {
       toast.error(messageFor(error));
     }
   }, [native, demo, apiBase]);
+
+  useEffect(() => {
+    if (!client || !session) return;
+    let live = true;
+    if (!activeWorkspaceId) {
+      client.clearWorkspaceSelection();
+      setSession(client.currentSession);
+      return () => { live = false; };
+    }
+    client.listWorkspaces()
+      .then((memberships) => {
+        if (!live) return;
+        const selected = memberships.find((membership) => membership.id === activeWorkspaceId);
+        if (selected) client.selectWorkspace(selected);
+        else setActiveWorkspaceId(null);
+        if (live) setSession(client.currentSession);
+      })
+      .catch((error) => { if (live) toast.error(messageFor(error)); });
+    return () => { live = false; };
+  }, [activeWorkspaceId, client, session?.user.id, setActiveWorkspaceId]);
 
   useEffect(() => {
     let live = true;
