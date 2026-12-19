@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use DaftarKar\Account\AccountExportService;
 use DaftarKar\Auth\AccountSecurityService;
+use DaftarKar\Auth\AuditLogger;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\WebSessionCookies;
@@ -317,7 +318,7 @@ $router->get('/api/v1/account/export', static function (): Response {
         }
 
         $export = (new AccountExportService($db))->export($principal);
-        (new \\DaftarKar\\Auth\\AuditLogger($db, requestClientIp()))->record(
+        (new AuditLogger($db, requestClientIp()))->record(
             $principal->userId,
             'account.export_requested',
             'success',
