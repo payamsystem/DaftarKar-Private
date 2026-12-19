@@ -1,9 +1,9 @@
 # Threat Model and Security Risk Register — DaftarKar
 # مدل تهدید و دفتر ریسک امنیتی دفتر کار
 
-**Review date:** 2026-12-19  
-**Repository:** `payamsystem/DaftarKar-Private`  
-**Review baseline:** `6d48215af165c46b6305f659d251712d443ae7a1`  
+**Review date:** 2026-12-19
+**Repository:** `payamsystem/DaftarKar-Private`
+**Review baseline:** `6d48215af165c46b6305f659d251712d443ae7a1`
 **Status:** Source-based threat model; not a penetration-test report or production certification.
 
 ## 1. Executive summary / خلاصه اجرایی
