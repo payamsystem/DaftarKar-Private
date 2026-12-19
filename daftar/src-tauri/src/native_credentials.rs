@@ -170,13 +170,13 @@ mod tests {
 
     #[test]
     fn credential_commands_round_trip_and_delete_using_the_mock_store() {
-        assert_eq!(super::get_refresh_token().unwrap(), None);
-        super::set_refresh_token("test-refresh-token".to_owned()).unwrap();
+        assert_eq!(super::desktop::get_refresh_token().unwrap(), None);
+        super::desktop::set_refresh_token("test-refresh-token".to_owned()).unwrap();
         assert_eq!(
             super::get_refresh_token().unwrap(),
             Some("test-refresh-token".to_owned())
         );
-        super::delete_refresh_token().unwrap();
+        super::desktop::delete_refresh_token().unwrap();
         assert_eq!(super::get_refresh_token().unwrap(), None);
     }
 
