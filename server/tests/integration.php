@@ -369,12 +369,14 @@ expect($service->push($devicePrincipal, $sharedPush)['status'] === 'accepted', '
 $revocationSnapshot = $service->beginSnapshot($devicePrincipal, $workspaceId);
 $db->prepare('UPDATE workspace_members SET status = \'revoked\', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?')
     ->execute([$workspaceId, $deviceLogin['user']['id']]);
+$revokedPush = $sharedPush;
+$revokedPush['operation_id'] = uuid();
 foreach ([
     static fn () => $service->pull($devicePrincipal, $workspaceId, 0, 10),
     static fn () => $service->beginSnapshot($devicePrincipal, $workspaceId),
     static fn () => $service->snapshotPage($devicePrincipal, $workspaceId, $revocationSnapshot['snapshot_id'], 0, 10),
     static fn () => $service->closeSnapshot($devicePrincipal, $workspaceId, $revocationSnapshot['snapshot_id']),
-    static fn () => $service->push($devicePrincipal, $sharedPush + ['operation_id' => uuid()]),
+    static fn () => $service->push($devicePrincipal, $revokedPush),
 ] as $revokedOperation) {
     try {
         $revokedOperation();
