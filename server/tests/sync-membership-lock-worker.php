@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use DaftarKar\Auth\\Authenticator;
-use DaftarKar\Sync\\SyncService;
-use DaftarKar\Database\\Connection;
+use DaftarKar\Auth\Authenticator;
+use DaftarKar\Sync\SyncService;
+use DaftarKar\Database\Connection;
 
 require_once __DIR__ . '/../src/Database/Connection.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
