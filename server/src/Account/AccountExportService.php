@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DaftarKar\Account;
 
-use DaftarKar\Auth\\Principal;
+use DaftarKar\Auth\Principal;
 use PDO;
 use RuntimeException;
 use JsonException;
