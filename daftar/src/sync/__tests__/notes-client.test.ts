@@ -227,12 +227,12 @@ describe('explicit Notes bootstrap', () => {
       { id: 'local-deleted', title: 'حذف‌شده', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z', deletedAt: '2026-12-02T00:00:00.000Z' },
     ]);
     const preview = await previewNotesBootstrap(database, 'workspace-1');
-    expect(preview).toMatchObject({ totalLocal: 3, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1 });
+    expect(preview).toMatchObject({ totalLocal: 3, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1, otherWorkspace: 0 });
     const queued = await queueNotesBootstrap(database, 'workspace-1');
     expect(queued).toBe(2);
     expect(await database.sync_outbox.count()).toBe(2);
     expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known').count()).toBe(0);
-    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2 });
+    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2, otherWorkspace: 0 });
   });
 
   it('does not queue a second copy of a note already present in the Outbox', async () => {
