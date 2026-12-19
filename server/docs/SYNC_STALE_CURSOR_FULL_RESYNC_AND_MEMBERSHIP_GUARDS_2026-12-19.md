@@ -21,7 +21,7 @@ Make a client recover safely when its change cursor falls behind the server's re
 - The server locks that workspace's sync-state row, captures `last_sequence` as the high-water mark, and copies the current `sync_records` into snapshot-scoped rows in the same transaction. Push uses the same workspace-state lock, so writes after the snapshot commit receive sequences strictly above the high-water mark.
 - Snapshot includes current records and tombstones, ordered by entity type and ID.
 - Snapshot size is bounded to 10,000 records and 8 MiB of payload JSON. Oversized workspaces fail closed with `snapshot_too_large`.
-- Snapshot sessions expire after 30 minutes. Starting a new snapshot opportunistically removes expired sessions; successful clients explicitly close sessions. `server/bin/sync-snapshot-cleanup.php` provides bounded cleanup, read-only by default and requiring explicit `--execute`; no schedule is configured.
+- Snapshot sessions expire after 30 minutes. Starting a new snapshot opportunistically removes expired sessions; successful clients explicitly close sessions. `server/bin/sync-snapshot-cleanup.php` provides bounded cleanup, read-only by default and requiring explicit `--execute`; no schedule is configured. Snapshot owner user/device IDs are metadata rather than foreign keys; any future account-purge handler must explicitly clear that user's snapshot sessions. No account purge is part of this milestone.
 - Authenticated `GET /api/v1/sync/snapshot` returns bounded pages using offset/limit and rechecks session ownership, device, user and active workspace membership.
 - Authenticated `DELETE /api/v1/sync/snapshot` closes the caller's snapshot. Snapshot records cascade-delete with the session.
 
