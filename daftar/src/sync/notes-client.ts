@@ -291,6 +291,8 @@ async function recoverNotesFromSnapshot(
       for (const record of records) {
         if (record.entity_type !== 'note') continue;
         const existing = await db.notes.get(record.entity_id);
+        if (existing && (existing.workspaceId ?? null) === workspaceId
+            && (existing.serverRevision ?? 0) >= record.revision) continue;
         const pending = await db.sync_outbox.where('workspaceId').equals(workspaceId)
           .filter((operation) => operation.status === 'pending' && operation.entityType === 'note' && operation.entityId === record.entity_id).first();
         const blocked = await db.sync_outbox.where('workspaceId').equals(workspaceId)
@@ -386,7 +388,7 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       .filter((item) => item.status === 'blocked' && item.entityType === 'note' && item.entityId === op.entityId).first();
     if (blockedForEntity) continue;
     const localNote = await db.notes.get(op.entityId);
-    if (!localNote || (localNote.workspaceId && localNote.workspaceId !== workspaceId)
+    if (!localNote || (localNote.workspaceId ?? null) !== workspaceId
         || localNote.categoryId || localNote.customerId || localNote.projectId || localNote.ideaId) {
       await db.sync_outbox.update(op.id, {
         status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString(),
