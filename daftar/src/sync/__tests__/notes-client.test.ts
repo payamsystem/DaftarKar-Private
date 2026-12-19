@@ -238,7 +238,7 @@ describe('explicit Notes bootstrap', () => {
   it('does not queue a second copy of a note already present in the Outbox', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     await database.notes.put({ id: 'note-queued', title: 'محلی', content: '', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null });
-    await database.sync_outbox.add({ id: 'existing-op', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'note-queued', payload: {}, baseRevisions: { note: 0 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
+    await database.sync_outbox.add({ id: 'existing-op', workspaceId: 'workspace-2', command: 'note.update', entityType: 'note', entityId: 'note-queued', payload: {}, baseRevisions: { note: 0 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' });
     expect(await queueNotesBootstrap(database, 'workspace-1')).toBe(0);
     expect(await database.sync_outbox.count()).toBe(1);
   });
