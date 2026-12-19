@@ -1,16 +1,17 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-### Full Snapshot Resync — وضعیت جاری پس از PR #147
+### Full Snapshot Resync — وضعیت جاری پس از PR #148
 - PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` stale/ahead cursor guard را اضافه کرد؛ cursor قدیمی با `409 resync_required` و cursor جلوتر با `409 cursor_ahead` fail-closed متوقف می‌شود.
 - PR #142 قرارداد معماری Snapshot و replay را تثبیت کرد؛ PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` session/itemهای immutable و API احراز‌شده create/page/finish را اضافه کرد.
 - PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` کلاینت Full Snapshot Resync را در main ادغام کرد: Dexie v4 staging، اعتبارسنجی canonical SHA-256 و metadata، fail-closed برای entity ناشناخته، تعویض اتمیک Notes فقط در Workspace هدف، حفظ local-only و Workspaceهای دیگر، quarantine برخورد شناسه، حفظ/مسدودسازی Outbox مرتبط، tombstone و Pull replay از snapshot boundary.
+- PR #148 با merge commit `9316df3acd21a3d67a65a995f29903a814d3e0bf` بسته پذیرش خودکار را تکمیل کرد: شکست digest در صفحه بعدی بدون تغییر Notes/cursor زنده، پاک‌سازی staging و abort best-effort؛ قطع شبکه و retry با session تازه؛ رد Snapshot پس از لغو عضویت؛ حفظ local-only/Workspace دیگر در برخورد شناسه؛ abort/expiry پایدار در MariaDB؛ و سناریوی دو دستگاه با Push پس از boundary و Pull replay. همه ۵ check پیش از merge سبز شدند.
 - محدودیت سرور: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، page size از ۱ تا ۱۰۰ و انقضای session برابر ۳۰ دقیقه. Snapshot token فقط hash شده در سرور ذخیره می‌شود.
 - token کلاینت فقط در حافظه است؛ در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه لازم است و resume بین restart هنوز پشتیبانی نمی‌شود. قطع شبکه باعث عدم commit داده زنده می‌شود؛ کاربر می‌تواند Sync Now را دوباره اجرا کند تا session جدید ساخته شود.
 - کلاینت فعلی Notes-only است؛ entity ناشناخته fail-closed رد می‌شود. finish فقط بعد از commit محلی انجام می‌شود و abort در خطا best-effort است.
 - CI مربوط به PR #147 و اجرای مجدد روی main همگی سبز شدند: Shared Validation، Web CSP audit، Sync API Integration و PHP Backend Validation.
 - تست‌های CI، MariaDB موقت و Vitest هستند؛ هنوز معادل آزمون API staging واقعی، دو دستگاه فیزیکی یا Native OS credential store نیستند.
 - Runbook پذیرش عملیاتی: `daftar/docs/SYNC_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-19.md`. این Runbook سناریوهای چند Workspace، دو دستگاه، concurrent Push/replay، offline/reconnect، membership revoke، collision، tombstone و backup/restore را تعریف می‌کند.
-- بسته آزمون فعلی، رفتار abort، expiry و membership revocation را در MariaDB و multi-page digest failure، cross-workspace collision و قطع شبکه/ساخت session تازه را در Vitest پوشش می‌دهد.
+- بسته آزمون PR #148 رفتار abort، expiry و membership revocation را در MariaDB و multi-page digest failure، cross-workspace collision و قطع شبکه/ساخت session تازه را در Vitest پوشش می‌دهد؛ سناریوی دو دستگاه نیز در MariaDB با هویت مستقل دستگاه دوم و replay تغییر پس از boundary آزموده می‌شود.
 - Migrationهای 008 و 009 فقط در repository/CI هستند؛ Production migration/deployment انجام نشده. هیچ pruning، compaction، cleanup job یا retention scheduler برای Snapshot/ledger اجرا نشده است.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
@@ -21,12 +22,12 @@
 - هیچ pruning/compaction یا جلو بردن retained floor مجاز نیست تا پذیرش restore/replay و سیاست retention جداگانه تصویب شود.
 - Sync عمومی خاموش می‌ماند؛ هیچ Production deployment، migration، ارسال داده واقعی یا Release جدیدی در این بسته انجام نشده است.
 
-### اولویت اجرایی بعدی
-1. اجرای Runbook #147 در staging مجزا با دو حساب/سه دستگاه آزمایشی؛ ثبت شواهد بدون token/PII.
-2. پذیرش واقعی Native Credential Store روی OS/device واقعی و بررسی Privacy Policy، API origin، CSP و permissionهای شبکه.
+### اولویت اجرایی بعدی — پس از تکمیل بسته خودکار PR #148
+1. اجرای Runbook در staging مجزا با دو حساب/دو دستگاه واقعی و ثبت شواهد redacted؛ آزمون خودکار CI این مرحله را جایگزین نمی‌کند.
+2. پذیرش Native Credential Store روی OS/device واقعی و بررسی Privacy Policy زنده، API origin، CSP و permissionهای شبکه.
 3. اجرای backup/restore/replay drill و اندازه‌گیری زمان قفل Workspace هنگام Snapshot در بار آزمایشی.
-4. پس از قبولی گیت‌ها، تصمیم مستقل برای staging rollout؛ Production migration و فعال‌سازی Sync نیازمند بررسی/تصویب جداگانه است.
-5. ادامهٔ پذیرش MVP و گیت‌های انتشار بدون Build غیرضروری.
+4. فقط پس از قبولی این گیت‌ها، تصمیم مستقل برای staging rollout؛ Production migration و فعال‌سازی Sync همچنان نیازمند بررسی و تصویب جداگانه است.
+5. در مسیر موازی، بستن گیت‌های MVP و انتشار بدون Build غیرضروری.
 
 این بخش مرجع وضعیت امروز است؛ بخش‌های پایین‌تر تاریخچه و اطلاعات محصول/انتشار را نگه می‌دارند و نباید وضعیت قدیمی Sync را جایگزین این checkpoint کنند.
 
