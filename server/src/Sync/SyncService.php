@@ -250,6 +250,247 @@ final class SyncService
             'min_retained_sequence' => $retainedFloor, 'high_water_mark' => $highWaterMark];
     }
 
+
+    /**
+     * Materialize a bounded, immutable workspace snapshot while holding the same
+     * workspace state lock used by Push sequence allocation.
+     *
+     * @return array<string, mixed>
+     */
+    public function createSnapshot(Principal $principal, string $workspaceId, int $pageSize = 50): array
+    {
+        if (self::uuid($workspaceId) === null || $pageSize < 1 || $pageSize > 100) {
+            throw new RuntimeException('invalid_snapshot_request');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $this->db->prepare(
+                'INSERT IGNORE INTO workspace_sync_state (workspace_id, last_sequence, updated_at)
+                 VALUES (:workspace_id, 0, UTC_TIMESTAMP(6))'
+            )->execute(['workspace_id' => $workspaceId]);
+            $state = $this->db->prepare(
+                'SELECT last_sequence, min_retained_sequence FROM workspace_sync_state
+                 WHERE workspace_id = :workspace_id FOR UPDATE'
+            );
+            $state->execute(['workspace_id' => $workspaceId]);
+            $syncState = $state->fetch();
+            if (!is_array($syncState)) {
+                throw new RuntimeException('snapshot_unavailable');
+            }
+
+            // Push takes this exact row lock before changing sync_records or last_sequence.
+            // Therefore this bounded materialization is a consistent point-in-time view.
+            $records = $this->db->prepare(
+                'SELECT entity_type, entity_id, revision, payload_json, deleted_at
+                 FROM sync_records WHERE workspace_id = :workspace_id
+                 ORDER BY entity_type ASC, entity_id ASC'
+            );
+            $records->execute(['workspace_id' => $workspaceId]);
+            $rows = $records->fetchAll();
+            if (count($rows) > 10000) {
+                throw new RuntimeException('snapshot_limit_exceeded');
+            }
+
+            $items = [];
+            $totalBytes = 0;
+            foreach ($rows as $index => $row) {
+                $payload = json_decode((string) $row['payload_json'], true, 512, JSON_THROW_ON_ERROR);
+                if (!is_array($payload)) {
+                    throw new RuntimeException('snapshot_unavailable');
+                }
+                $item = [
+                    'entity_type' => (string) $row['entity_type'],
+                    'entity_id' => (string) $row['entity_id'],
+                    'revision' => (int) $row['revision'],
+                    'deleted' => $row['deleted_at'] !== null,
+                    'payload' => $payload,
+                ];
+                $encoded = self::encodeCanonical($item);
+                $totalBytes += strlen($encoded);
+                if ($totalBytes > 8388608) {
+                    throw new RuntimeException('snapshot_limit_exceeded');
+                }
+                $items[] = ['ordinal' => $index, 'item' => $encoded,
+                    'entity_type' => $item['entity_type'], 'entity_id' => $item['entity_id'],
+                    'revision' => $item['revision']];
+            }
+
+            $sessionId = self::newUuid();
+            $token = bin2hex(random_bytes(32));
+            $insert = $this->db->prepare(
+                'INSERT INTO sync_snapshot_sessions
+                 (id, workspace_id, user_id, device_id, token_hash, snapshot_sequence, retained_floor,
+                  status, item_count, page_size, expires_at, created_at)
+                 VALUES (:id, :workspace_id, :user_id, :device_id, :token_hash, :snapshot_sequence,
+                         :retained_floor, \'active\', :item_count, :page_size,
+                         DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 30 MINUTE), UTC_TIMESTAMP(6))'
+            );
+            $insert->execute([
+                'id' => $sessionId,
+                'workspace_id' => $workspaceId,
+                'user_id' => $principal->userId,
+                'device_id' => $principal->deviceId,
+                'token_hash' => hash('sha256', $token),
+                'snapshot_sequence' => (int) $syncState['last_sequence'],
+                'retained_floor' => (int) $syncState['min_retained_sequence'],
+                'item_count' => count($items),
+                'page_size' => $pageSize,
+            ]);
+
+            $itemInsert = $this->db->prepare(
+                'INSERT INTO sync_snapshot_items
+                 (session_id, ordinal, entity_type, entity_id, revision, item_json)
+                 VALUES (:session_id, :ordinal, :entity_type, :entity_id, :revision, :item_json)'
+            );
+            foreach ($items as $item) {
+                $itemInsert->execute([
+                    'session_id' => $sessionId,
+                    'ordinal' => $item['ordinal'],
+                    'entity_type' => $item['entity_type'],
+                    'entity_id' => $item['entity_id'],
+                    'revision' => $item['revision'],
+                    'item_json' => $item['item'],
+                ]);
+            }
+
+            $this->db->commit();
+            return [
+                'session_id' => $sessionId,
+                'snapshot_token' => $token,
+                'workspace_id' => $workspaceId,
+                'snapshot_sequence' => (int) $syncState['last_sequence'],
+                'retained_floor' => (int) $syncState['min_retained_sequence'],
+                'item_count' => count($items),
+                'page_size' => $pageSize,
+                'expires_in_seconds' => 1800,
+            ];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    public function snapshotPage(
+        Principal $principal,
+        string $sessionId,
+        string $token,
+        int $pageIndex
+    ): array {
+        $sessionId = self::uuid($sessionId) ?? throw new RuntimeException('invalid_snapshot_session');
+        if ($pageIndex < 0 || $pageIndex > 10000 || !preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            throw new RuntimeException('invalid_snapshot_page');
+        }
+        $this->assertPrincipalActive($principal);
+        $query = $this->db->prepare(
+            'SELECT * FROM sync_snapshot_sessions WHERE id = :id LIMIT 1'
+        );
+        $query->execute(['id' => $sessionId]);
+        $session = $query->fetch();
+        if (!is_array($session)
+            || !hash_equals((string) $session['token_hash'], hash('sha256', $token))
+            || $session['user_id'] !== $principal->userId
+            || $session['device_id'] !== $principal->deviceId) {
+            throw new RuntimeException('invalid_snapshot_session');
+        }
+        $this->assertMembership($principal, (string) $session['workspace_id']);
+        if ($session['status'] !== 'active') {
+            throw new RuntimeException('snapshot_session_inactive');
+        }
+        if (strtotime((string) $session['expires_at'] . ' UTC') <= time()) {
+            $this->db->prepare(
+                "UPDATE sync_snapshot_sessions SET status = 'expired' WHERE id = :id AND status = 'active'"
+            )->execute(['id' => $sessionId]);
+            throw new RuntimeException('snapshot_expired');
+        }
+
+        $pageSize = (int) $session['page_size'];
+        $offset = $pageIndex * $pageSize;
+        $itemsQuery = $this->db->prepare(
+            'SELECT item_json FROM sync_snapshot_items
+             WHERE session_id = :session_id ORDER BY ordinal ASC LIMIT ' . $pageSize . ' OFFSET ' . $offset
+        );
+        $itemsQuery->execute(['session_id' => $sessionId]);
+        $items = [];
+        foreach ($itemsQuery->fetchAll() as $row) {
+            $items[] = json_decode((string) $row['item_json'], true, 512, JSON_THROW_ON_ERROR);
+        }
+        $itemCount = (int) $session['item_count'];
+        $pageCount = (int) ceil($itemCount / $pageSize);
+        if ($pageIndex >= max(1, $pageCount)) {
+            throw new RuntimeException('invalid_snapshot_page');
+        }
+        $encodedItems = array_map(static fn (array $item): string => self::encodeCanonical($item), $items);
+        return [
+            'session_id' => $sessionId,
+            'workspace_id' => (string) $session['workspace_id'],
+            'snapshot_sequence' => (int) $session['snapshot_sequence'],
+            'page_index' => $pageIndex,
+            'next_page' => $pageIndex + 1,
+            'done' => $pageIndex + 1 >= max(1, $pageCount),
+            'item_count' => $itemCount,
+            'page_count' => max(1, $pageCount),
+            'page_digest' => hash('sha256', implode("\n", $encodedItems)),
+            'items' => $items,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function finishSnapshot(Principal $principal, string $sessionId, string $token, bool $abort = false): array
+    {
+        $sessionId = self::uuid($sessionId) ?? throw new RuntimeException('invalid_snapshot_session');
+        if (!preg_match('/^[a-f0-9]{64}$/D', $token)) {
+            throw new RuntimeException('invalid_snapshot_session');
+        }
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $query = $this->db->prepare(
+                'SELECT * FROM sync_snapshot_sessions WHERE id = :id FOR UPDATE'
+            );
+            $query->execute(['id' => $sessionId]);
+            $session = $query->fetch();
+            if (!is_array($session)
+                || !hash_equals((string) $session['token_hash'], hash('sha256', $token))
+                || $session['user_id'] !== $principal->userId
+                || $session['device_id'] !== $principal->deviceId) {
+                throw new RuntimeException('invalid_snapshot_session');
+            }
+            $this->assertMembership($principal, (string) $session['workspace_id']);
+            $target = $abort ? 'aborted' : 'completed';
+            if ($session['status'] === $target) {
+                $this->db->commit();
+                return ['session_id' => $sessionId, 'status' => $target];
+            }
+            if ($session['status'] !== 'active') {
+                throw new RuntimeException('snapshot_session_inactive');
+            }
+            if (!$abort && strtotime((string) $session['expires_at'] . ' UTC') <= time()) {
+                $this->db->prepare(
+                    "UPDATE sync_snapshot_sessions SET status = 'expired' WHERE id = :id"
+                )->execute(['id' => $sessionId]);
+                $this->db->commit();
+                throw new RuntimeException('snapshot_expired');
+            }
+            $this->db->prepare(
+                'UPDATE sync_snapshot_sessions SET status = :status, completed_at = UTC_TIMESTAMP(6)
+                 WHERE id = :id'
+            )->execute(['status' => $target, 'id' => $sessionId]);
+            $this->db->commit();
+            return ['session_id' => $sessionId, 'status' => $target];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
     private function assertPrincipalActive(Principal $principal): void
     {
         $query = $this->db->prepare(
