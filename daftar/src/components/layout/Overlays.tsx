@@ -27,6 +27,7 @@ import { faDigits } from '@/lib/digits';
 import { useUI, openForm } from '@/store/ui';
 import { useData, useSettings } from '@/store/data';
 import { globalSearch, SEARCH_GROUP_LABEL, type SearchGroup, type SearchResult } from '@/domain/search';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
 import { ATTENTION_LABEL, type AttentionItem } from '@/domain/attention';
 import { isReminderActive, reminderTriggerAt } from '@/domain/reminders';
 import { useAttention, useReminderGuard } from '@/hooks/useDerived';
@@ -141,6 +142,7 @@ export function SearchDialog() {
   const [q, setQ] = useState('');
   const [debounced, setDebounced] = useState('');
   const [active, setActive] = useState(0);
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const data = useData(
     useShallow((s) => ({
       customers: s.customers,
@@ -166,7 +168,7 @@ export function SearchDialog() {
       setDebounced('');
     }
   }, [open]);
-  const results = useMemo(() => globalSearch(data, debounced), [data, debounced]);
+  const results = useMemo(() => globalSearch(data, debounced, 6, activeWorkspaceId), [data, debounced, activeWorkspaceId]);
   const flat: SearchResult[] = useMemo(() => GROUP_ORDER.flatMap((g) => results[g]), [results]);
   useEffect(() => setActive(0), [debounced]);
   function choose(r: SearchResult) {
