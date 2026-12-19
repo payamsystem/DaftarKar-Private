@@ -434,7 +434,7 @@ export function NoteForm({ req, close }: Props<'note'>) {
     title: existing?.title ?? req.initial?.title ?? '',
     content: existing?.content ?? req.initial?.content ?? '',
     workspaceId: existing ? (existing.workspaceId ?? null) : (req.initial?.workspaceId ?? null),
-    categoryId: existing?.categoryId ?? null,
+    categoryId: existing?.workspaceId ? null : (existing?.categoryId ?? null),
     tagsText: (existing?.tags ?? []).join('، '),
     customerId: existing?.workspaceId ? null : (existing?.customerId ?? req.initial?.customerId ?? null),
     projectId: existing?.workspaceId ? null : (existing?.projectId ?? req.initial?.projectId ?? null),
