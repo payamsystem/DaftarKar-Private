@@ -20,7 +20,8 @@ import { convertLeadToCustomer, createCustomer, createFollowUp, createLead } fro
 import { createProject, createTask, setProjectStatus, setTaskStatus, updateProject, updateTask } from '../projects';
 import { completeReminder, setEntityReminder, setPlanReminder } from '../reminders';
 import { createGrowthActivity, resolveGrowthActivity } from '../growth';
-import { exportBackup, exportBackupJson, importBackup, recordBackupExport, takeSnapshot, validateBackup, wipeAllData } from '../backup';
+import { exportBackup, exportBackupJson, importBackup, parseBackupText, recordBackupExport, takeSnapshot, validateBackup, wipeAllData } from '../backup';
+import { decryptBackupText, encryptBackupText } from '../backupEncryption';
 import { purge, softDelete, restore, emptyTrash } from '../trash';
 import { ensureDefaults } from '@/db/defaults';
 import { seedDemoData } from '@/db/seed';
@@ -211,6 +212,39 @@ describe('financial edits & restores', () => {
 });
 
 describe('backup restore safety', () => {
+  it('restores a full encrypted export into a separate fresh database with exact data fidelity', async () => {
+    // Source device: populate every business table, then capture the exact exported state.
+    await seedDemoData(db);
+    const sourceRows = new Map<string, unknown[]>();
+    for (const table of DATA_TABLES) {
+      sourceRows.set(table, await (db[table] as import('dexie').Table).toArray());
+    }
+    expect([...sourceRows.values()].every((rows) => rows.length > 0)).toBe(true);
+
+    const { json } = await exportBackupJson();
+    const passphrase = 'عبارت عبور امن و مستقل برای آزمون بازیابی';
+    const encrypted = await encryptBackupText(json, passphrase);
+    expect(encrypted).not.toContain('علی رضایی');
+    expect(encrypted).not.toContain('حساب بانک ملت');
+    expect(encrypted).not.toContain('طراحی سایت فروشگاهی رضایی');
+
+    // Destination device: a separate IndexedDB database with its own initial defaults.
+    db = await freshDb();
+    const decrypted = await decryptBackupText(encrypted, passphrase);
+    const validation = parseBackupText(decrypted);
+    expect(validation.ok).toBe(true);
+    expect(validation.errors).toEqual([]);
+
+    await importBackup(validation, 'replace', 'roundtrip-encrypted.json');
+
+    // Compare every exported business table, not selected headline records.
+    for (const table of DATA_TABLES) {
+      expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(sourceRows.get(table));
+    }
+    expect(await db.snapshots.count()).toBe(1);
+    expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(1);
+  });
+
   it('merging the same backup twice creates no duplicates', async () => {
     const acc = (await db.accounts.toArray())[0];
     await createCustomer({ fullName: 'یکتا' });
