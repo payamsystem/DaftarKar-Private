@@ -1,29 +1,30 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-## ACCOUNT DELETION LIFECYCLE MILESTONE — MERGED 2026-12-19
+## Account deletion lifecycle and safety gates — current
 
-- PR #121 (account data export) و PR #122 (verified account deletion lifecycle) هر دو در شاخه `main` ادغام شده‌اند.
-- PR #122 با Squash merge و commit `a853f7d7a17929ef84bf0edb7a9f25b582c18b14` ادغام شد؛ آخرین Shared Validation، PHP Backend Validation، Sync Schema Contract Validation و MariaDB Sync API Integration همگی سبز بودند.
-- Migration افزایشی `007_account_deletion_lifecycle.sql` و endpointهای احراز هویت‌شده request/confirm/cancel اکنون در main هستند.
-- تأیید ایمیلی حساب را به `deletion_pending` می‌برد و همه session/access tokenها را باطل می‌کند؛ لغو، حساب را فعال می‌کند ولی نشست‌های قبلی را احیا نمی‌کند.
-- `ACCOUNT_DELETION_GRACE_DAYS` اجباری و بدون مقدار پیش‌فرض است؛ مقدار در زمان درخواست snapshot می‌شود. مالکیت Workspace دارای اعضای دیگر مانع حذف است و در زمان تأیید نیز دوباره بررسی می‌شود.
-- **مرز ایمنی:** هیچ purge/anonymization نهایی، cron/runner، backup replay یا retention job پیاده نشده است. هیچ migration یا deployment تولیدی انجام نشده و Sync عمومی همچنان خاموش است.
-- **گام بعدی:** طراحی و پیاده‌سازی ابزار پیش‌نمایش (dry-run) و eligibility audit برای purge، بدون حذف داده. اجرای مخرب تا تصویب صریح grace/retention، backup expiry و restore replay، email reuse، legal holds و disposition داده‌های Workspace ممنوع است.
+- PR #121/#122 account export and verified deletion request/confirmation/cancellation are merged. Confirmation revokes sessions and access tokens; cancellation requires a fresh login.
+- PR #124 added a CLI-only, read-only dry-run audit. It reports due candidates, direct user foreign-key counts, workspace relationships and devices referenced by Sync operations. Every candidate remains `manual_policy_review_required`.
+- PR #125 reconciled status/roadmap documentation. PR #126 merged the purge policy and execution design: explicit policy approvals, locked claim/revalidation, bounded idempotent phases, recovery and staged acceptance.
+- No purge runner, cron, legal-hold registry, backup restore replay, retention job, anonymization or production deletion exists. No production migration/deployment or destructive operation has been performed.
+- A follow-up MariaDB regression test is being added for the dry-run CLI: synthetic due candidate, shared-workspace blocker, redacted output and unchanged protected-table row counts. It must pass CI before merge.
+- Destructive purge remains blocked until product/legal/privacy decisions are recorded for grace period, legal/operational holds, audit/IP-HMAC retention, backup expiry and restore replay, email reuse, shared workspace/data disposition, Sync provenance, export/attachments and cPanel execution.
 
-این بخش مرجع فعلی است؛ snapshotهای پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
+## Current product and release position
 
-## ACCOUNT LIFECYCLE MILESTONE — 2026-12-19
+- Active repository: `payamsystem/DaftarKar-Private`; brand Payam System / DaftarKar; official site `https://psqh.ir/`.
+- Immutable GitHub release `all-platforms/v1.1.2` contains 16 assets. Real installation and launch of the production-signed Android APK are confirmed, but full platform acceptance and store approval are not.
+- Windows Authenticode, macOS/iOS release acceptance, Bazaar/Myket/Google Play submissions, live privacy URL/CSP, final Android license notices and backend production operations remain open.
+- Backend identity, account lifecycle, Notes Sync pilot and native credential-store backends are implemented in source; Sync remains disabled pending real OS-store/device acceptance, conflict/bootstrap, privacy and two-device tests.
+- No platform build or release is required for the current MariaDB dry-run test.
 
-- گام اجرایی جاری در شاخه `feat/account-data-export-2026-12`: قابلیت Export احراز هویت‌شده در PHP API اضافه شده است؛ هنوز PR/CI/merge آن در حال تکمیل است.
-- مسیر `GET /api/v1/account/export` با Bearer access token کار می‌کند و JSON نسخه‌دار `daftarkar-account-export` تولید می‌کند.
-- دامنه Export: مشخصات پایه حساب، metadata دستگاه‌های متعلق به همان حساب، عضویت‌های فعال، رکوردهای جاری `sync_records` و snapshot تعارض‌های Sync در Workspaceهایی که کاربر عضو فعال آن‌هاست. Tombstoneهای حذف نرم نیز حفظ می‌شوند.
-- حریم خصوصی: هیچ credential، session، token hash، device key، داده هویتی اعضای دیگر، audit/rate-limit، cursor/operation provenance صادر نمی‌شود. Attachment خارجی/مدیریت‌نشده هم خارج از دامنه است.
-- محدودیت fail-closed: حداکثر ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد/تعارض و ۸ MiB payload؛ خروجی ناقص برگردانده نمی‌شود. پاسخ no-store و رویداد audit فقط با شمارنده‌ها ثبت می‌شود. داده‌های local-only که هنوز به Sync ارسال نشده‌اند نیز در این خروجی نیستند.
-- این تغییر API-only است؛ migration، deployment، فعال‌سازی Sync یا Release ندارد. حذف حساب، تأیید درخواست، لغو، purge و retention همچنان منتظر تصمیم سیاستی هستند.
-- گام بعد پس از این PR: طراحی/پیاده‌سازی چرخه حذف حساب با حفظ Workspace مشترک، ownership transfer/block و replay-safe purge؛ تا تعیین grace period، retention و email reuse هیچ purge مخربی ساخته/اجرا نمی‌شود.
+## Next major milestones
 
+1. Prove the dry-run audit's non-mutating behavior with MariaDB integration tests and CI.
+2. Obtain and record policy approvals before any purge implementation.
+3. After approval, implement a separately reviewed staged purge engine with explicit per-table handlers, claim locking, idempotent retry, crash recovery and backup restore replay tests.
+4. Continue native secure-store acceptance and Notes Sync conflict/bootstrap in parallel, keeping public Sync disabled.
 
-این بخش مرجع فعلی است؛ snapshotهای پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
+---
 
 ### وضعیت محصول و انتشار
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
