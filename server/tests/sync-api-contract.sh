@@ -12,6 +12,9 @@ grep -q 'FOR UPDATE' server/src/Sync/SyncService.php
 grep -q 'sync_conflicts' server/src/Sync/SyncService.php
 grep -q 'sync_changes' server/src/Sync/SyncService.php
 grep -q 'MAX_PAYLOAD_BYTES' server/src/Sync/SyncService.php
+grep -q 'previewNoteBootstrap' server/src/Sync/SyncService.php
+grep -q '/api/v1/sync/notes/bootstrap/preview' server/public/index.php
+grep -q 'read_only_preview' server/src/Sync/SyncService.php
 grep -q "ENTITY_TYPES = \['note', 'task', 'contact'\]" server/src/Sync/SyncService.php
 grep -q 'auth_access_tokens' server/migrations/003_sync_api.sql
 grep -q 'sync_records' server/migrations/003_sync_api.sql
