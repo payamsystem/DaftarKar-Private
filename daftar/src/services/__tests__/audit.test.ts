@@ -280,7 +280,7 @@ describe('backup restore safety', () => {
     }
     // The pre-restore snapshot intentionally commits outside the failed replacement transaction.
     expect(await db.snapshots.count()).toBe(1);
-    expect(await db.backup_history.where('kind').equals('import').count()).toBe(0);
+    expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(0);
   });
 
   it('rejects a backup that omits a current table before taking a snapshot or replacing data', async () => {
