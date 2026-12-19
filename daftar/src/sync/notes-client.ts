@@ -311,6 +311,8 @@ async function recoverNotesFromSnapshot(
               localSnapshot: toRemoteNote(localRaw, record.entity_id), remoteSnapshot,
               reason: 'remote_change_while_local_pending', createdAt: new Date().toISOString(), resolvedAt: null,
             });
+          }
+          if (protectedOperation) {
             await db.sync_outbox.update(protectedOperation.id, {
               status: 'blocked', lastErrorCode: 'conflict', updatedAt: new Date().toISOString(),
             });
