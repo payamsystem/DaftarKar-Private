@@ -68,12 +68,12 @@ try {
                 $mark->execute([$tokenHash]);
                 $markedExpired += $mark->rowCount();
                 $deleteRecords->execute([$tokenHash]);
-                $deletedRecords += $deleteRecords->rowCount();
             } else {
                 $deleteSession->execute([$tokenHash]);
                 $deletedSessions += $deleteSession->rowCount();
             }
         }
+        $deletedRecords = $recordCount;
     }
 
     $db->commit();
