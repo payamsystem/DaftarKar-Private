@@ -250,6 +250,30 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('1');
   });
 
+  it('refuses to resolve a collision by moving or replacing a note owned by another workspace', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'foreign-note', workspaceId: 'workspace-2', title: 'یادداشت فضای دوم', content: 'باید محفوظ بماند',
+      categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null,
+    });
+    await database.sync_conflicts.add({
+      id: 'foreign-conflict', workspaceId: 'workspace-1', operationId: 'foreign-op', entityType: 'note', entityId: 'foreign-note',
+      baseRevision: 0, localSnapshot: { title: 'یادداشت فضای دوم' },
+      remoteSnapshot: { title: 'نسخه سرور', content: 'remote', category_id: null, tags: [], customer_id: null,
+        project_id: null, idea_id: null, pinned: false, created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-02T00:00:00.000Z', deleted_at: null, serverRevision: 1 },
+      reason: 'note_workspace_scope_collision', createdAt: '2026-12-02T00:00:00.000Z', resolvedAt: null,
+    });
+    await expect(resolveNoteConflict(database, 'foreign-conflict', 'keep_local')).rejects.toMatchObject({
+      status: 409, code: 'note_workspace_scope_mismatch',
+    });
+    await expect(resolveNoteConflict(database, 'foreign-conflict', 'use_remote')).rejects.toMatchObject({
+      status: 409, code: 'note_workspace_scope_mismatch',
+    });
+    expect(await database.notes.get('foreign-note')).toMatchObject({ title: 'یادداشت فضای دوم', workspaceId: 'workspace-2' });
+  });
+
   it('binds pulled remote notes to the workspace that supplied the change', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     const fetcher = vi.fn()
