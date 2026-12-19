@@ -376,10 +376,20 @@ try {
     expect($error->getMessage() === 'invalid_credentials', 'deletion request requires current password');
 }
 $deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+$firstConfirmMessage = $mailMessages[array_key_last($mailMessages)];
+preg_match('/[a-f0-9]{64}/', $firstConfirmMessage['body'], $firstDeleteConfirmMatch);
+$firstDeleteConfirmToken = $firstDeleteConfirmMatch[0] ?? '';
+expect(strlen($firstDeleteConfirmToken) === 64, 'deletion request sends a high-entropy confirmation code');
+$db->prepare("UPDATE account_deletion_requests SET requested_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 25 HOUR) WHERE user_id = ? AND active_slot = 1")->execute([$newLogin['user']['id']]);
+$db->prepare("UPDATE account_action_tokens SET expires_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 25 HOUR) WHERE user_id = ? AND purpose = 'account_delete_confirm' AND consumed_at IS NULL")->execute([$newLogin['user']['id']]);
+$deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+$oldTokenState = $db->prepare("SELECT consumed_at IS NOT NULL FROM account_action_tokens WHERE token_hash = ?");
+$oldTokenState->execute([hash('sha256', $firstDeleteConfirmToken)]);
+expect((int) $oldTokenState->fetchColumn() === 1, 'expired confirmation token is consumed before a new request is issued');
 $confirmMessage = $mailMessages[array_key_last($mailMessages)];
 preg_match('/[a-f0-9]{64}/', $confirmMessage['body'], $deleteConfirmMatch);
 $deleteConfirmToken = $deleteConfirmMatch[0] ?? '';
-expect(strlen($deleteConfirmToken) === 64, 'deletion request sends a high-entropy confirmation code');
+expect(strlen($deleteConfirmToken) === 64, 'replacement deletion confirmation code is issued after expiry');
 $confirmHash = hash('sha256', $deleteConfirmToken);
 $confirmLookup = $db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE purpose = 'account_delete_confirm' AND token_hash = ?");
 $confirmLookup->execute([$confirmHash]);
