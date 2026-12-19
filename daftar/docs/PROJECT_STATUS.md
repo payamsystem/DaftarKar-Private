@@ -1,6 +1,11 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
 ### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری
+- PR #139 در main ادغام شده است: انتخاب Workspace و جداسازی Notes list/search/tags/trash و write paths، Outbox مستقل، collision quarantine و هماهنگی scope بین تب‌ها.
+- بسته جاری Sync cursor safety: migration 008 فیلد `min_retained_sequence` را با مقدار اولیه 1 اضافه می‌کند؛ Pull پاسخ معتبر را همراه retained floor و high-water mark می‌دهد؛ cursor قدیمی با `resync_required` و cursor جلوتر با `cursor_ahead` و HTTP 409 رد می‌شوند.
+- MariaDB integration برای floor/high-water، cursor قدیمی و cursor جلوتر اضافه شده است. این فقط آزمون CI روی پایگاه داده موقت است؛ migration تولیدی اجرا نشده است.
+- Full Snapshot resync هنوز پیاده نشده؛ Outbox و تعارض‌ها در این مرحله تغییر نمی‌کنند و Cursor محلی در خطای Pull جلو نمی‌رود. قبل از pruning باید snapshot staging، atomic swap، replay، tombstone و restore acceptance تکمیل شود.
+- هیچ pruning/retention job، deployment، Release یا فعال‌سازی Sync انجام نشده؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی می‌ماند.
 - PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ.
 - PR #137 با merge commit `952faff`: Dexie v3 و فیلد nullable/indexed `workspaceId` برای Notes؛ مهاجرت رکوردهای قدیمی به `null` (local-only) بدون تخصیص حدسی Workspace.
 - PR #134 طرح معماری multi-workspace Notes را اضافه کرد؛ PR #133 وضعیت #132 را در نقشه راه و وضعیت پروژه بازتطبیق کرد.

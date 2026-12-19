@@ -204,6 +204,25 @@ final class SyncService
         $this->assertMembership($principal, $workspaceId);
         $limit = max(1, min($limit, 100));
 
+        // Cursor metadata is authoritative for this workspace. The retained floor
+        // is the first sequence that may still be returned; clients must resync
+        // when their cursor is older than floor - 1.
+        $state = $this->db->prepare(
+            'SELECT last_sequence, min_retained_sequence FROM workspace_sync_state
+             WHERE workspace_id = :workspace_id'
+        );
+        $state->execute(['workspace_id' => $workspaceId]);
+        $syncState = $state->fetch();
+        $highWaterMark = is_array($syncState) ? (int) $syncState['last_sequence'] : 0;
+        $retainedFloor = is_array($syncState) ? (int) $syncState['min_retained_sequence'] : 1;
+
+        if ($cursor > $highWaterMark) {
+            throw new RuntimeException('cursor_ahead');
+        }
+        if ($cursor < $retainedFloor - 1) {
+            throw new RuntimeException('resync_required');
+        }
+
         $query = $this->db->prepare(
             'SELECT sequence, operation_id, payload_json, created_at
              FROM sync_changes WHERE workspace_id = :workspace_id AND sequence > :cursor
@@ -227,7 +246,8 @@ final class SyncService
             $nextCursor = (int) $row['sequence'];
         }
 
-        return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore];
+        return ['changes' => $changes, 'next_cursor' => $nextCursor, 'has_more' => $hasMore,
+            'min_retained_sequence' => $retainedFloor, 'high_water_mark' => $highWaterMark];
     }
 
     private function assertPrincipalActive(Principal $principal): void

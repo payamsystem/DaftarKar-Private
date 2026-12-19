@@ -349,6 +349,24 @@ describe('opt-in Notes Sync gate', () => {
     });
   });
 
+
+  it('keeps the local cursor unchanged when the server requires a full resync', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    const state = await database.sync_state.get('workspace-1');
+    await database.sync_state.put({ ...state!, cursor: '5' });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toMatchObject({
+      status: 409, code: 'resync_required',
+    });
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('5');
+  });
+
 });
 
 describe('explicit Notes bootstrap', () => {

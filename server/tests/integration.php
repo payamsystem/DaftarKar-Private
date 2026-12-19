@@ -51,7 +51,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -151,6 +151,27 @@ $pageOne = $service->pull($principal, $workspaceId, 0, 1);
 expect(count($pageOne['changes']) === 1 && $pageOne['next_cursor'] === 1 && $pageOne['has_more'] === true, 'pull page is ordered and bounded');
 $pageTwo = $service->pull($principal, $workspaceId, $pageOne['next_cursor'], 50);
 expect(count($pageTwo['changes']) === 1 && $pageTwo['next_cursor'] === 2, 'pull continues from committed cursor');
+expect($pageOne['min_retained_sequence'] === 1 && $pageOne['high_water_mark'] === 2,
+    'pull exposes the retained floor and workspace high-water mark');
+
+// Simulate a future, explicitly approved retention run having removed sequence 1.
+// The API must stop an older client rather than returning an apparently complete page.
+$db->prepare('UPDATE workspace_sync_state SET min_retained_sequence = 2 WHERE workspace_id = ?')
+    ->execute([$workspaceId]);
+try {
+    $service->pull($principal, $workspaceId, 0, 50);
+    throw new RuntimeException('FAIL: cursor below retained floor must require resync');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'resync_required', 'stale cursor is rejected with a typed resync requirement');
+}
+try {
+    $service->pull($principal, $workspaceId, 99, 50);
+    throw new RuntimeException('FAIL: cursor ahead of high-water mark must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'cursor_ahead', 'cursor ahead of server state is rejected');
+}
+$db->prepare('UPDATE workspace_sync_state SET min_retained_sequence = 1 WHERE workspace_id = ?')
+    ->execute([$workspaceId]);
 
 $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)

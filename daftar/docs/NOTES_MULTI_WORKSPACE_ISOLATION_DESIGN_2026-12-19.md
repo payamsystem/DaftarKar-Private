@@ -1,9 +1,9 @@
 # Notes Multi-Workspace Isolation — Architecture and Migration Design
 
-> **Implementation checkpoint — 2026-12-19:** #135 membership listing and #137 Dexie v3 scope are on main. The current branch implements explicit active-workspace selection, Notes list/tag/search/global-search/trash filtering, immutable scope in Note forms and write paths, independent per-workspace Outbox consent, Pull collision quarantine, and cross-workspace conflict-resolution guards. This is code under CI review, not production activation. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until merge and staging/device acceptance.
+> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged to main. Explicit Workspace selection, Notes query/write isolation, per-Workspace Outbox consent and Pull collision quarantine are implemented. The stale-cursor safety guard is now being added in a separate PR; it does not implement full Snapshot resync. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
 
 - Date: 2026-12-19
-- Status: architecture baseline; implementation is partially delivered by PR #139 under CI review. Production activation remains unauthorized.
+- Status: multi-Workspace Notes isolation is merged (#139); stale-cursor safety is under implementation in a separate PR. Full Snapshot resync and Production activation remain unauthorized.
 - Related: PR #132, `SYNC_WRITE_PATH_AUDIT.md`, `src/sync/commands.ts`, `src/db/db.ts`, `src/db/types.ts`, `src/pages/Notes.tsx`.
 
 ## 1. Decision
@@ -93,7 +93,9 @@ Server membership checks alone do not provide local data isolation.
 
 ## 8. Stale cursor and full resync dependency
 
-- Define a server snapshot/high-water mark and retained-history floor before any ledger pruning.
+- The current stale-cursor guard adds `min_retained_sequence` (migration 008, default 1), exposes `min_retained_sequence` and `high_water_mark` in valid Pull responses, returns HTTP 409 `resync_required` for a cursor below the retained floor, and HTTP 409 `cursor_ahead` for a cursor beyond the server high-water mark. MariaDB integration covers both conditions.
+- No ledger pruning or retention scheduler is implemented; the floor must remain 1 until a separately reviewed, locked retention operation is approved and tested.
+- Full Snapshot resync is still not implemented. Define a server snapshot/high-water mark and retained-history floor before any ledger pruning.
 - Cursor older than retained floor returns typed `resync_required`, never an empty success.
 - Cursor ahead of server high-water mark fails closed.
 - Full resync stages and validates a workspace-scoped snapshot, then atomically replaces only that workspace's remote materialization.
@@ -110,7 +112,7 @@ Server membership checks alone do not provide local data isolation.
 | C | Explicit workspace context + query isolation | Implemented in current branch; CI and UI regression acceptance pending |
 | D | Explicit scoped writes + Pull/conflict guards | Implemented in current branch; collision and multi-workspace tests added |
 | E | Staged bootstrap/import UI | Preview + explicit queue exists; per-row selection and snapshot boundary remain |
-| F | Stale cursor/full resync | Not implemented; snapshot boundary, typed resync, queue preservation and restore/replay tests remain |
+| F | Stale cursor/full resync | Typed stale/ahead cursor guard implemented by current PR; resumable Snapshot staging, atomic workspace swap, Outbox/conflict preservation and restore/replay remain |
 | G | Multi-device acceptance | Not accepted; two real installations, multiple workspaces, offline/reconnect, revoke, conflict and backup/restore remain |
 
 ## 10. Safety boundaries
