@@ -89,7 +89,7 @@ describe('opt-in Notes Outbox write paths', () => {
       id: 'workspace-notes', workspaceId: 'workspace-notes', deviceId: 'device-1', cursor: '0',
       protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: timestamp, updatedAt: timestamp, syncEnabled: true,
     });
-    const note = await createNote({ title: 'یادداشت اول', content: 'متن اولیه' });
+    const note = await createNote({ title: 'یادداشت اول', content: 'متن اولیه', workspaceId: 'workspace-notes' });
     await updateNote(note.id, { title: 'یادداشت دوم', content: 'متن ویرایش‌شده' });
     await toggleNotePinned(note.id);
     await softDelete('notes', note.id);
@@ -107,6 +107,32 @@ describe('opt-in Notes Outbox write paths', () => {
     expect(operations[4].payload.note).toMatchObject({ deletedAt: null });
   });
 
+  it('keeps local-only Notes out of every opted-in workspace Outbox', async () => {
+    const timestamp = new Date().toISOString();
+    await db.sync_state.bulkPut([
+      { id: 'workspace-a', workspaceId: 'workspace-a', deviceId: 'device-1', cursor: '0', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: timestamp, updatedAt: timestamp, syncEnabled: true },
+      { id: 'workspace-b', workspaceId: 'workspace-b', deviceId: 'device-1', cursor: '0', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: timestamp, updatedAt: timestamp, syncEnabled: true },
+    ]);
+    const local = await createNote({ title: 'فقط روی این دستگاه' });
+    const inA = await createNote({ title: 'فضای الف', workspaceId: 'workspace-a' });
+    const inB = await createNote({ title: 'فضای ب', workspaceId: 'workspace-b' });
+
+    expect(local.workspaceId).toBeNull();
+    expect(inA.workspaceId).toBe('workspace-a');
+    expect(inB.workspaceId).toBe('workspace-b');
+    expect(await db.sync_outbox.count()).toBe(2);
+    expect(await db.sync_outbox.where('workspaceId').equals('workspace-a').count()).toBe(1);
+    expect(await db.sync_outbox.where('workspaceId').equals('workspace-b').count()).toBe(1);
+  });
+
+  it('rejects local CRM references on workspace-bound Notes', async () => {
+    const project = await createProject({ name: 'پروژه محلی' });
+    await expect(createNote({ title: 'یادداشت فضای کاری', workspaceId: 'workspace-a', projectId: project.id }))
+      .rejects.toThrow('یادداشت Workspace');
+    expect(await db.notes.count()).toBe(0);
+    expect(await db.sync_outbox.count()).toBe(0);
+  });
+
   it('rolls back a note mutation when its Outbox insert fails', async () => {
     const timestamp = new Date().toISOString();
     await db.sync_state.put({
@@ -114,7 +140,7 @@ describe('opt-in Notes Outbox write paths', () => {
       protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: timestamp, updatedAt: timestamp, syncEnabled: true,
     });
     db.sync_outbox.hook('creating', () => { throw new Error('injected Outbox failure'); });
-    await expect(createNote({ title: 'نباید ثبت شود' })).rejects.toThrow('injected Outbox failure');
+    await expect(createNote({ title: 'نباید ثبت شود', workspaceId: 'workspace-notes' })).rejects.toThrow('injected Outbox failure');
     expect((await db.notes.toArray()).some((note) => note.title === 'نباید ثبت شود')).toBe(false);
     expect(await db.sync_outbox.count()).toBe(0);
   });
