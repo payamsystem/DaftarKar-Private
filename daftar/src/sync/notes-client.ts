@@ -21,13 +21,13 @@ function toRemoteNote(value: Record<string, unknown>, id: string): Record<string
     updated_at: value.updatedAt ?? value.updated_at, deleted_at: value.deletedAt ?? value.deleted_at ?? null,
   };
 }
-function asNote(payload: Record<string, unknown>, id: string, serverRevision: number): Note {
+function asNote(payload: Record<string, unknown>, id: string, serverRevision: number, workspaceId: string): Note {
   if (typeof payload.title !== 'string' || typeof payload.content !== 'string' || !Array.isArray(payload.tags)
       || typeof payload.pinned !== 'boolean' || typeof payload.created_at !== 'string' || typeof payload.updated_at !== 'string') {
     throw new TypeError('Invalid remote note payload.');
   }
   const nullable = (v: unknown) => typeof v === 'string' ? v : null;
-  return { id, title: payload.title, content: payload.content, categoryId: nullable(payload.category_id),
+  return { id, workspaceId, title: payload.title, content: payload.content, categoryId: nullable(payload.category_id),
     tags: payload.tags.filter((v): v is string => typeof v === 'string'), customerId: nullable(payload.customer_id),
     projectId: nullable(payload.project_id), ideaId: nullable(payload.idea_id), pinned: payload.pinned,
     createdAt: payload.created_at, updatedAt: payload.updated_at, deletedAt: nullable(payload.deleted_at), serverRevision };
@@ -74,8 +74,9 @@ export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): 
     db.sync_outbox.toArray(),
   ]);
   const queuedIds = new Set(queued.filter((op) => op.entityType === 'note').map((op) => op.entityId));
-  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0;
+  let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0; let otherWorkspace = 0;
   for (const note of notes) {
+    if (note.workspaceId && note.workspaceId !== workspaceId) { otherWorkspace += 1; continue; }
     const revision = note.serverRevision ?? 0;
     if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
     if (revision > 0) { alreadySynced += 1; continue; }
@@ -83,7 +84,7 @@ export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): 
     eligible += 1;
     if (note.deletedAt) deleted += 1;
   }
-  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted };
+  return { totalLocal: notes.length, eligible, alreadySynced, alreadyQueued, deleted, otherWorkspace };
 }
 
 /**
@@ -111,6 +112,7 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
     const timestamp = new Date().toISOString();
     const operations: SyncOutboxOperation[] = [];
     for (const note of notes) {
+      if (note.workspaceId && note.workspaceId !== workspaceId) continue;
       const revision = note.serverRevision ?? 0;
       if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local note server revision.');
       if (revision > 0 || queuedIds.has(note.id)) continue;
@@ -162,14 +164,14 @@ export async function resolveNoteConflict(
     delete remotePayload.serverRevision;
     // Validate the full remote note for either resolution choice; a revision
     // number without a usable snapshot is not enough to rebase local work.
-    const remote = asNote(remotePayload, conflict.entityId, revision);
+    const remote = asNote(remotePayload, conflict.entityId, revision, conflict.workspaceId);
     const queued = await db.sync_outbox.where('workspaceId').equals(conflict.workspaceId)
       .filter((operation) => operation.entityType === 'note' && operation.entityId === conflict.entityId).toArray();
 
     if (resolution === 'keep_local') {
       const local = await db.notes.get(conflict.entityId);
       if (!local) throw new SyncApiError(409, 'local_note_missing');
-      const rebased: Note = { ...local, serverRevision: revision };
+      const rebased: Note = { ...local, workspaceId: conflict.workspaceId, serverRevision: revision };
       const payload = toRemoteNote(rebased as unknown as Record<string, unknown>, rebased.id);
       await db.notes.put(rebased);
       await db.sync_outbox.bulkDelete(queued.map((operation) => operation.id));
@@ -302,7 +304,7 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
               ? change.payload.deleted_at : (typeof change.payload.updated_at === 'string' ? change.payload.updated_at : new Date().toISOString());
             await db.notes.update(change.entity_id, { deletedAt, updatedAt: deletedAt, serverRevision: change.revision });
           }
-        } else await db.notes.put(asNote(change.payload, change.entity_id, change.revision));
+        } else await db.notes.put(asNote(change.payload, change.entity_id, change.revision, workspaceId));
         pulled += 1;
       }
       const latest = await db.sync_state.get(workspaceId);
