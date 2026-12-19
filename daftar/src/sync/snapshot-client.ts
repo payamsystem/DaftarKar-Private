@@ -191,15 +191,25 @@ export async function resyncNotesFromSnapshot(
             createdAt: now, updatedAt: now,
           });
         }
-        await db.sync_conflicts.add({
-          id: newId(), workspaceId, operationId, entityType: 'note', entityId: collision.note.id,
-          baseRevision: collision.baseRevision,
-          localSnapshot: collision.localSnapshot, remoteSnapshot: {
-            title: collision.note.title, content: collision.note.content, tags: collision.note.tags,
-            pinned: collision.note.pinned, created_at: collision.note.createdAt, updated_at: collision.note.updatedAt,
-            deleted_at: collision.note.deletedAt, serverRevision: collision.note.serverRevision,
-          }, reason: 'snapshot_workspace_or_pending_collision', createdAt: now, resolvedAt: null,
-        });
+        const remoteSnapshot = {
+          title: collision.note.title, content: collision.note.content, tags: collision.note.tags,
+          pinned: collision.note.pinned, created_at: collision.note.createdAt, updated_at: collision.note.updatedAt,
+          deleted_at: collision.note.deletedAt, serverRevision: collision.note.serverRevision,
+        };
+        const existingConflict = await db.sync_conflicts.where('operationId').equals(operationId)
+          .filter((conflict) => conflict.resolvedAt === null).first();
+        if (existingConflict) {
+          await db.sync_conflicts.update(existingConflict.id, {
+            baseRevision: collision.baseRevision, localSnapshot: collision.localSnapshot, remoteSnapshot,
+            reason: 'snapshot_workspace_or_pending_collision',
+          });
+        } else {
+          await db.sync_conflicts.add({
+            id: newId(), workspaceId, operationId, entityType: 'note', entityId: collision.note.id,
+            baseRevision: collision.baseRevision, localSnapshot: collision.localSnapshot, remoteSnapshot,
+            reason: 'snapshot_workspace_or_pending_collision', createdAt: now, resolvedAt: null,
+          });
+        }
       }
       const safeIds = new Set(safeRemote.map((note) => note.id));
       for (const local of localNotes) {
