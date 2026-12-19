@@ -93,7 +93,7 @@ Deleting live database rows does not immediately remove copies from database bac
 
 1. **Request:** authenticated user passes recent-password/re-authentication check and requests an export or deletion.
 2. **Confirm:** send a single-use, hashed email confirmation token. Do not reveal account existence in unauthenticated responses.
-3. **Pending:** after confirmation, mark the account `deletion_pending`, revoke all sessions/access tokens/devices according to the policy, and set a configurable scheduled purge time.
+3. **Pending:** after confirmation, mark the account `deletion_pending`, revoke all sessions/access tokens and set a configurable scheduled purge time; device identifiers remain non-authorizing metadata while the account is pending.
 4. **Cancel:** provide a single-use cancellation path during the approved grace period; cancellation must restore only the account status, never resurrect revoked sessions or old refresh tokens.
 5. **Purge:** a bounded scheduled process rechecks ownership, memberships, legal/operational holds and workspace eligibility before deleting or anonymizing rows in a single transaction per account/workspace batch.
 6. **Audit:** record request/confirmation/cancellation/completion events without raw email, IP or tokens. On final user deletion, use the existing audit FK's `ON DELETE SET NULL` behavior.
@@ -167,7 +167,7 @@ The current feature branch adds `GET /api/v1/account/export`:
 
 The current feature branch adds migration `007_account_deletion_lifecycle.sql` and:
 - `POST /api/v1/account/deletion/request`: authenticated access token plus current password; sends a one-time email confirmation token. The account remains active until confirmation.
-- `POST /api/v1/account/deletion/confirm`: consumes the confirmation token, marks the account `deletion_pending`, schedules a purge timestamp from the explicitly configured `ACCOUNT_DELETION_GRACE_DAYS`, revokes all sessions/access tokens/devices, and sends a separate cancellation token.
+- `POST /api/v1/account/deletion/confirm`: consumes the confirmation token, marks the account `deletion_pending`, schedules a purge timestamp from the explicitly configured `ACCOUNT_DELETION_GRACE_DAYS`, revokes all sessions/access tokens, retains device identifiers as non-authorizing metadata, and sends a separate cancellation token.
 - `POST /api/v1/account/deletion/cancel`: consumes the cancellation token before the scheduled timestamp and restores account status to `active`; previously revoked sessions remain revoked and a fresh login is required.
 - Confirmation and cancellation tokens are high-entropy, single-use, SHA-256 hashes in `account_action_tokens`; IP attempts are rate-limited and lifecycle events are audited without raw tokens.
 - Requests are blocked when the account owns an active workspace with other active members. No ownership is silently transferred.
