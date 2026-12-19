@@ -1,41 +1,12 @@
 name: Web CSP Audit Artifact
 
+# Automatic execution is consolidated into Shared Validation so web changes
+# reuse its npm install and Chromium setup. Keep manual dispatch for recovery.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'daftar/src/**'
-      - 'daftar/public/**'
-      - 'daftar/index.html'
-      - 'daftar/vite.config.*'
-      - 'daftar/package.json'
-      - 'daftar/package-lock.json'
-      - 'daftar/tsconfig*.json'
-      - 'daftar/e2e/csp/**'
-      - 'daftar/scripts/csp-report-only-server.mjs'
-      - 'daftar/playwright.csp.config.ts'
-      - '.github/workflows/web-csp-artifact.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'daftar/src/**'
-      - 'daftar/public/**'
-      - 'daftar/index.html'
-      - 'daftar/vite.config.*'
-      - 'daftar/package.json'
-      - 'daftar/package-lock.json'
-      - 'daftar/tsconfig*.json'
-      - 'daftar/e2e/csp/**'
-      - 'daftar/scripts/csp-report-only-server.mjs'
-      - 'daftar/playwright.csp.config.ts'
-      - '.github/workflows/web-csp-artifact.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: web-csp-artifact-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-web-artifact:
