@@ -251,6 +251,9 @@ $router->post('/api/v1/auth/logout', static function (): Response {
         (new AuthService($db, requestClientIp()))->logout($principal);
         WebSessionCookies::clear();
         return Response::json(200, ['status' => 'signed_out']);
+    } catch (RuntimeException $error) {
+        $status = in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 403 : 503;
+        return Response::json($status, ['error' => $status === 403 ? 'request_rejected' : 'service_unavailable']);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
