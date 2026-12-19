@@ -952,3 +952,11 @@
 - Android نیازمند بررسی دقیق Context/NDK initialization در MainActivity سفارشی است؛ هیچ permission شبکه یا Sync activation در این مرحله اضافه نشود.
 - Access token فقط حافظه‌ای، refresh token فقط در OS secure store؛ logout باید credential را حذف کند. تست‌های منفی برای نبود store/DBus/permission و خطای backend لازم‌اند.
 - Feature flag حساب/Sync خاموش باقی بماند؛ هیچ Build/Release/production deploy تا نیاز واقعی انجام نشود.
+
+
+## Account deletion safety — dry-run audit merged (2026-12-19)
+
+- PR #124 was squash-merged as `5dc903edd21be59a8bd6364f2500806471bccd08`; all four checks passed on head `824babd8d12a7d9fcc811c1cfb13c36b4583f051` (PHP syntax/foundation, MariaDB Sync API integration, Shared code validation, change classification).
+- Added CLI-only `server/bin/account-deletion-dry-run.php` and `server/docs/ACCOUNT_DELETION_DRY_RUN.md`. The report is read-only, bounded to 1–100 candidates, reports FK reference counts and workspace/Sync provenance blockers, and always assigns `manual_policy_review_required`.
+- This is an audit/reporting capability only. It does not purge, anonymize, revoke, email, write audit events, or run as cron. No production migration/deployment was performed.
+- Next: design the purge policy and execution contract (legal/retention holds, backup/restore replay, email reuse, workspace disposition, audit/IP retention, locking/idempotency/retry and cPanel scheduling). Keep destructive execution blocked until policy and staging evidence are approved.
