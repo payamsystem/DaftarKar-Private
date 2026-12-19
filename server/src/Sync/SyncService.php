@@ -387,8 +387,10 @@ final class SyncService
             throw new RuntimeException('invalid_snapshot_page');
         }
         $this->assertPrincipalActive($principal);
+        $this->db->beginTransaction();
+        try {
         $query = $this->db->prepare(
-            'SELECT * FROM sync_snapshot_sessions WHERE id = :id LIMIT 1'
+            'SELECT * FROM sync_snapshot_sessions WHERE id = :id FOR UPDATE'
         );
         $query->execute(['id' => $sessionId]);
         $session = $query->fetch();
@@ -409,6 +411,10 @@ final class SyncService
             throw new RuntimeException('snapshot_expired');
         }
 
+        $nextPage = (int) $session['next_page_index'];
+        if ($pageIndex > $nextPage) {
+            throw new RuntimeException('invalid_snapshot_page');
+        }
         $pageSize = (int) $session['page_size'];
         $offset = $pageIndex * $pageSize;
         $itemsQuery = $this->db->prepare(
@@ -426,6 +432,12 @@ final class SyncService
             throw new RuntimeException('invalid_snapshot_page');
         }
         $encodedItems = array_map(static fn (array $item): string => self::encodeCanonical($item), $items);
+        if ($pageIndex === $nextPage) {
+            $this->db->prepare(
+                'UPDATE sync_snapshot_sessions SET next_page_index = :next_page WHERE id = :id'
+            )->execute(['next_page' => $pageIndex + 1, 'id' => $sessionId]);
+        }
+        $this->db->commit();
         return [
             'session_id' => $sessionId,
             'workspace_id' => (string) $session['workspace_id'],
@@ -438,6 +450,12 @@ final class SyncService
             'page_digest' => hash('sha256', implode("\n", $encodedItems)),
             'items' => $items,
         ];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
     }
 
     /** @return array<string, mixed> */
@@ -469,6 +487,10 @@ final class SyncService
             }
             if ($session['status'] !== 'active') {
                 throw new RuntimeException('snapshot_session_inactive');
+            }
+            $pageCount = max(1, (int) ceil((int) $session['item_count'] / (int) $session['page_size']));
+            if (!$abort && (int) $session['next_page_index'] < $pageCount) {
+                throw new RuntimeException('snapshot_incomplete');
             }
             if (!$abort && strtotime((string) $session['expires_at'] . ' UTC') <= time()) {
                 $this->db->prepare(
