@@ -71,7 +71,7 @@ export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): 
   }
   const [notes, queued] = await Promise.all([
     db.notes.toArray(),
-    db.sync_outbox.where('workspaceId').equals(workspaceId).toArray(),
+    db.sync_outbox.toArray(),
   ]);
   const queuedIds = new Set(queued.filter((op) => op.entityType === 'note').map((op) => op.entityId));
   let eligible = 0; let alreadySynced = 0; let alreadyQueued = 0; let deleted = 0;
