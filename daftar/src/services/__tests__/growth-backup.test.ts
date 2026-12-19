@@ -190,7 +190,7 @@ describe('backup', () => {
     const backup = await exportBackup();
     expect(BACKUP_SCHEMA_VERSION).toBe(1);
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect(validateBackup(backup).ok).toBe(true);
   });
 
