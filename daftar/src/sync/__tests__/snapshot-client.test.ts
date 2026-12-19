@@ -56,7 +56,8 @@ describe('Full Snapshot Notes resync', () => {
       baseRevisions: { note: 1 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null,
       lastErrorCode: null, createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z' });
 
-    const tombstone = { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3), deleted: true, payload: { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3).payload, deleted_at: '2026-12-04T00:00:00.000Z' } };\n    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2), tombstone];
+    const tombstone = { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3), deleted: true, payload: { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3).payload, deleted_at: '2026-12-04T00:00:00.000Z' } };
+    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2), tombstone];
     const digest = await pageDigest(items);
     const fetcher = vi.fn()
       .mockResolvedValueOnce(jsonResponse(login))
@@ -76,7 +77,8 @@ describe('Full Snapshot Notes resync', () => {
 
     expect(result).toEqual({ pushed: 0, pulled: 2 });
     expect(await database.notes.get('stale-remote')).toBeUndefined();
-    expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');\n    expect((await database.notes.get('deleted-note'))?.deletedAt).toBe('2026-12-04T00:00:00.000Z');
+    expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');
+    expect((await database.notes.get('deleted-note'))?.deletedAt).toBe('2026-12-04T00:00:00.000Z');
     expect((await database.notes.get('local-only'))?.workspaceId ?? null).toBeNull();
     expect((await database.notes.get('other-space'))?.workspaceId).toBe('workspace-2');
     expect((await database.notes.get('pending-note'))?.title).toBe('ویرایش محلی');
