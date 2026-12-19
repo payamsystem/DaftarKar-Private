@@ -77,6 +77,17 @@ export class SyncAccountClient {
   async resetPassword(token: string, newPassword: string): Promise<{ status: string }> {
     return this.request('/api/v1/auth/password/reset', { token, new_password: newPassword });
   }
+  private async persistNativeRefreshToken(token: string, accessToken: string): Promise<void> {
+    try {
+      await this.nativeCredentials.setRefreshToken(token);
+    } catch (error) {
+      // The API has already issued/rotated a credential. Revoke that server-side
+      // session best-effort so a failed OS-store write does not leave it orphaned.
+      try { await this.request('/api/v1/auth/logout', {}, accessToken); } catch { /* fail closed locally */ }
+      this.#session = null;
+      throw error;
+    }
+  }
   async login(email: string, password: string): Promise<Readonly<SyncSession>> {
     const result = await this.request<LoginResponse>('/api/v1/auth/login', {
       email, password, device_key: this.device.deviceKey, platform: this.device.platform,
@@ -84,7 +95,7 @@ export class SyncAccountClient {
     });
     const t = tokens(result, this.device.platform !== 'web');
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid account response.');
-    if (this.device.platform !== 'web') await this.nativeCredentials.setRefreshToken(t.refresh_token!);
+    if (this.device.platform !== 'web') await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
     this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
     return this.#session;
   }
@@ -95,7 +106,7 @@ export class SyncAccountClient {
     const result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: storedRefreshToken });
     const t = tokens(result, !isWeb);
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid refreshed account response.');
-    if (!isWeb) await this.nativeCredentials.setRefreshToken(t.refresh_token!);
+    if (!isWeb) await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
     this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
   }
   async restoreSession(): Promise<Readonly<SyncSession> | null> {
