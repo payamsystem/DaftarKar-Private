@@ -194,7 +194,7 @@ export default function CustomerDetail() {
                 { label: 'تسک جدید', icon: <SquareCheckBig />, onSelect: () => openForm({ type: 'task', initial: { customerId: c.id } }) },
                 { label: 'ثبت درآمد از مشتری', icon: <TrendingUp />, onSelect: () => openForm({ type: 'transaction', txType: 'income', initial: { customerId: c.id } }) },
                 { label: 'ثبت طلب از مشتری', icon: <Plus />, onSelect: () => openForm({ type: 'obligation', direction: 'receivable', initial: { customerId: c.id, counterpartyName: c.fullName } }) },
-                { label: 'یادداشت', icon: <NotebookPen />, onSelect: () => openForm({ type: 'note', initial: { customerId: c.id } }) },
+                ...(!activeWorkspaceId ? [{ label: 'یادداشت', icon: <NotebookPen />, onSelect: () => openForm({ type: 'note', initial: { customerId: c.id } }) }] : []),
                 'sep',
                 c.archivedAt
                   ? { label: 'خروج از بایگانی', icon: <ArchiveRestore />, onSelect: () => setCustomerArchived(c.id, false).then(() => toast.success('از بایگانی خارج شد')) }
