@@ -169,13 +169,19 @@ export async function resyncNotesFromSnapshot(
       }
       // A collision is quarantined and retained as an explicit conflict; never overwrite another scope.
       for (const collision of quarantined) {
-        const operationId = newId(); const now = new Date().toISOString();
-        await db.sync_outbox.add({
-          id: operationId, workspaceId, command: 'note.snapshot_collision', entityType: 'note', entityId: collision.note.id,
-          payload: { note: collision.local }, baseRevisions: { note: collision.local.serverRevision ?? 0 }, dependencies: [],
-          status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'snapshot_collision',
-          createdAt: now, updatedAt: now,
-        });
+        const now = new Date().toISOString();
+        const existingOperation = outbox.find((op) => op.entityType === 'note' && op.entityId === collision.note.id);
+        const operationId = existingOperation?.id ?? newId();
+        if (existingOperation) {
+          await db.sync_outbox.update(operationId, { status: 'blocked', lastErrorCode: 'snapshot_collision', updatedAt: now });
+        } else {
+          await db.sync_outbox.add({
+            id: operationId, workspaceId, command: 'note.snapshot_collision', entityType: 'note', entityId: collision.note.id,
+            payload: { note: collision.local }, baseRevisions: { note: collision.local.serverRevision ?? 0 }, dependencies: [],
+            status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'snapshot_collision',
+            createdAt: now, updatedAt: now,
+          });
+        }
         await db.sync_conflicts.add({
           id: newId(), workspaceId, operationId, entityType: 'note', entityId: collision.note.id,
           baseRevision: collision.local.serverRevision ?? 0,
