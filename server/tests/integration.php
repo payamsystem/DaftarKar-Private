@@ -8,6 +8,7 @@ use DaftarKar\Auth\NetworkRateLimiter;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\Principal;
+use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Sync\SyncService;
 
 require_once __DIR__ . '/../src/Auth/Principal.php';
