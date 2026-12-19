@@ -21,7 +21,7 @@
 - PR #107 محدودسازی شبکه‌ای با HMAC کلید IP و جدول append-only audit را اضافه کرد. trusted proxy، retention، backup و دسترسی محدود audit هنوز باید در عملیات هاست تعیین شوند.
 - PR #108 کلاینت اولیه حساب و Notes Sync را اضافه کرد: نشست حافظه‌ای، opt-in صریح و خاموش پیش‌فرض، Push/Pull محدود.
 - PR #109 با merge commit `86ba8fd15ac72f599d497922d70a8249fdcebfd1` ادغام شد: create/update/pin/soft-delete/restore یادداشت به Outbox اتمیک متصل‌اند؛ serverRevision نگهداری می‌شود؛ Pull یادداشت دارای عملیات pending/blocked را overwrite نمی‌کند و snapshot تعارض سرور حفظ می‌شود. Shared Validation و Web CSP Audit روی آخرین SHA PR هر دو سبز بودند.
-- **وضعیت واقعی Sync:** پایلوت Notes در API و Outbox پیاده شده است. رابط حساب/رضایت وب در PR بعدی اضافه شده اما فقط با دو متغیر ساخت `VITE_ENABLE_SYNC_ACCOUNT_UI=true` و `VITE_SYNC_API_BASE_URL` هم‌مبدأ و HTTPS فعال می‌شود؛ پیش‌فرض خاموش است. نشست وب فعلاً حافظه‌ای است و native UI عمداً غیرفعال می‌ماند. secure storage، HttpOnly refresh + CSRF، حذف حساب/سیاست نگهداری، conflict resolution، bootstrap، API deployment و پذیرش واقعی دو دستگاه کامل نیستند. Sync عمومی فعال نیست.
+- **وضعیت واقعی Sync:** پایلوت Notes در API و Outbox پیاده شده است. PR #111 رابط حساب/رضایت وب را با feature flag خاموش اضافه کرد. شاخه امنیتی بعدی، Cookie امن HttpOnly برای Refresh وب، CSRF double-submit، بررسی دقیق Origin و بازیابی نشست پس از reload را پیاده می‌کند؛ تا CI، بازبینی و استقرار staging موفق نشوند، این قابلیت در main/production فعال تلقی نمی‌شود. Native UI همچنان غیرفعال است و ذخیره‌سازی امن بومی، حذف حساب/سیاست نگهداری، conflict resolution، bootstrap، API deployment و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
 - توکن‌های خام در DB ذخیره نمی‌شوند؛ فقط SHA-256 hash نگهداری می‌شود. گذرواژه با `password_hash(PASSWORD_DEFAULT)` و `password_verify` مدیریت می‌شود.
 - مسیر ایمیل PHP `mail()` از MTA هاست استفاده می‌کند؛ DNS فرستنده، تحویل واقعی، bounce handling و تنظیمات cPanel هنوز آزمایش نشده‌اند.
 - migrationهای 001 تا 006 فقط در repository هستند؛ هیچ migration تولیدی یا deployment روی cPanel انجام نشده است.
@@ -41,7 +41,7 @@
 | 9. کیفیت نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
 
 ### اولویت نزدیک — مسیر اجرایی
-1. **Account + Session foundation:** UI وب حساب/رضایت و مدیریت دستگاه در PR فعلی پیاده شده و پشت feature flag خاموش است. گام بعد: ذخیره نشست وب با HttpOnly Secure SameSite + CSRF؛ انتخاب و پیاده‌سازی Keychain/Keystore/Credential Manager/Secret Service برای native؛ بدون ذخیره توکن در localStorage/IndexedDB.
+1. **Account + Session foundation:** UI وب در PR #111 ادغام شده و پشت feature flag خاموش است. گام جاری: Web HttpOnly Secure SameSite refresh cookie + CSRF + Origin validation + session restoration؛ سپس Keychain/Keystore/Credential Manager/Secret Service برای native. هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
 2. **Account UX:** ورود، ثبت‌نام، تأیید ایمیل، بازیابی گذرواژه، مدیریت دستگاه و رضایت صریح Notes Sync در UI وب اضافه شده؛ UI تا تنظیم صریح feature flag و API origin خاموش است. تکمیل UX native و حذف حساب باقی است.
 3. **Platform connectivity/privacy:** تعیین API origin رسمی، CSP connect-src، Android INTERNET permission، iOS/network configuration و اصلاح Privacy Policy عمومی/داخل برنامه قبل از هر ارسال داده.
 4. **Conflict + bootstrap:** UI حل تعارض و فرآیند جداگانه، قابل بازبینی و قابل برگشت برای واردکردن Notes موجود؛ opt-in به‌تنهایی نباید داده‌های قبلی را upload کند.

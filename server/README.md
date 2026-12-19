@@ -10,7 +10,7 @@ This is a cPanel-compatible PHP REST API foundation for the backend and Sync pil
 - Point the document root at `server/public`. Keep `server/src`, `server/migrations`, and configuration outside the public document root.
 - No Node process, queue worker, WebSocket server, or SSH access is required at runtime.
 
-Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers and audit IP values. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
+Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`, or provide `DB_DSN`. Set `AUTH_RATE_LIMIT_SECRET` to a random secret of at least 32 bytes; it HMAC-protects rate-limit subject identifiers and audit IP values. For Web cookie sessions, set `APP_WEB_ORIGIN` to the exact HTTPS origin (scheme + host + optional non-default port) serving the Web app, for example `https://psqh.ir`; do not include a path. Web login fails closed if this value is absent or the request Origin does not match. Configure `MAIL_FROM` as a valid address on a domain whose SPF/DKIM/DMARC records are configured; optionally set an ASCII `MAIL_FROM_NAME`. The default transport uses PHP `mail()` and the host's local mail transfer agent (on cPanel, normally Exim); a successful return means accepted by that local transport, not proof of inbox delivery. Verify delivery and bounce handling before production. Never commit credentials or secrets.
 
 ## API routes
 
@@ -46,8 +46,8 @@ Requires the same bearer authentication. Returns ordered change batches and a `n
 The current branch adds these routes:
 
 - `POST /api/v1/auth/register`: creates a pending account, default owner workspace and initial device; sends an email verification code and does not issue a session.
-- `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device.
-- `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Refresh tokens are single-use; replay revokes the session.
+- `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device. For `platform=web`, the refresh token is returned only in an `HttpOnly; Secure; SameSite=Strict` host-only cookie scoped to `/api/v1/auth`; the JSON response contains only the short-lived access token and account context. Native clients retain the current explicit refresh-token response until OS-backed secure storage is integrated.
+- `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Web requests use the HttpOnly cookie plus a matching `X-CSRF-Token` double-submit cookie/header and exact `Origin` validation; native requests continue to submit the refresh token in JSON. Refresh tokens are single-use; replay revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session.
 - `GET /api/v1/auth/devices`: lists only the authenticated user's enrolled devices and marks the current device.
 - `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/tokens belonging to it.
@@ -58,7 +58,14 @@ The current branch adds these routes:
 
 Registration/login JSON requires `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`). Optional `app_version` and `device_label` are length-bounded. Passwords currently require 12–72 bytes. Access tokens last 15 minutes; refresh sessions last 30 days.
 
-Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access and refresh tokens are returned once; only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
+Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access tokens are returned to clients; refresh tokens are returned in JSON only to native clients and in HttpOnly cookies to Web clients. Only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
+
+## Web refresh-cookie and CSRF boundary
+
+- Web cookies are host-only, `Secure`, `SameSite=Strict`; the refresh cookie is `HttpOnly` and path-scoped to `/api/v1/auth`. The `__Host-` CSRF cookie is readable by the Web app, scoped to `/`, and must match the `X-CSRF-Token` header.
+- Web refresh and logout requests require the exact configured `APP_WEB_ORIGIN`; `Sec-Fetch-Site`, when present, must be `same-origin`. Cross-origin and mismatched-CSRF requests fail closed.
+- The Web client uses `credentials: same-origin`, never stores refresh tokens in localStorage/IndexedDB, and can restore a session by rotating the HttpOnly cookie after reload. Access tokens remain memory-only.
+- Native clients are intentionally unchanged and still receive a refresh token in JSON; do not enable native Sync until OS-backed storage is implemented.
 
 ## Network abuse controls and security audit
 

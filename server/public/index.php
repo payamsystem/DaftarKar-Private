@@ -5,6 +5,7 @@ declare(strict_types=1);
 use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
+use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Database\Connection;
 use DaftarKar\Http\Response;
 use DaftarKar\Http\Router;
@@ -20,6 +21,7 @@ require_once __DIR__ . '/../src/Auth/NetworkRateLimiter.php';
 require_once __DIR__ . '/../src/Auth/AuditLogger.php';
 require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
+require_once __DIR__ . '/../src/Auth/WebSessionCookies.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
 $router = new Router();
@@ -93,13 +95,23 @@ $router->post('/api/v1/auth/login', static function (): Response {
         if (!is_array($input)) {
             return Response::json(401, ['error' => 'invalid_credentials']);
         }
-        return Response::json(200, (new AuthService(Connection::connect(), requestClientIp()))->login($input));
+        $isWeb = ($input['platform'] ?? null) === 'web';
+        if ($isWeb) {
+            WebSessionCookies::assertSameOriginRequest();
+        }
+        $result = (new AuthService(Connection::connect(), requestClientIp()))->login($input);
+        if ($isWeb) {
+            WebSessionCookies::issue((string) $result['refresh_token']);
+            unset($result['refresh_token']);
+        }
+        return Response::json(200, $result);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
             'rate_limited' => 429,
-            'auth_configuration_error', 'client_ip_unavailable' => 503,
+            'auth_configuration_error', 'client_ip_unavailable', 'web_session_not_configured', 'cookie_write_failed' => 503,
+            'web_origin_rejected' => 403,
             'invalid_device' => 422,
             default => 401,
         };
@@ -195,15 +207,34 @@ $router->post('/api/v1/auth/refresh', static function (): Response {
             return Response::json(413, ['error' => 'payload_too_large']);
         }
         $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
-        $token = is_array($input) ? ($input['refresh_token'] ?? null) : null;
+        $cookieMode = WebSessionCookies::hasRefreshCookie();
+        if ($cookieMode) {
+            WebSessionCookies::assertCsrf();
+            $token = WebSessionCookies::refreshToken();
+        } else {
+            $token = is_array($input) ? ($input['refresh_token'] ?? null) : null;
+        }
         if (!is_string($token)) {
             return Response::json(401, ['error' => 'invalid_refresh_token']);
         }
-        return Response::json(200, (new AuthService(Connection::connect(), requestClientIp()))->refresh($token));
+        $result = (new AuthService(Connection::connect(), requestClientIp()))->refresh($token);
+        if ($cookieMode) {
+            WebSessionCookies::rotate((string) $result['refresh_token']);
+            unset($result['refresh_token']);
+        }
+        return Response::json(200, $result);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        return Response::json(401, ['error' => $error->getMessage() === 'refresh_token_reuse_detected' ? 'session_revoked' : 'invalid_refresh_token']);
+        $status = in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 403
+            : ($error->getMessage() === 'web_session_not_configured' ? 503 : 401);
+        $code = $error->getMessage() === 'refresh_token_reuse_detected' ? 'session_revoked'
+            : (in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 'request_rejected'
+            : ($status === 503 ? 'service_unavailable' : 'invalid_refresh_token'));
+        if ($cookieMode && $status === 401) {
+            WebSessionCookies::clear();
+        }
+        return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
@@ -211,6 +242,9 @@ $router->post('/api/v1/auth/refresh', static function (): Response {
 
 $router->post('/api/v1/auth/logout', static function (): Response {
     try {
+        if (WebSessionCookies::hasRefreshCookie()) {
+            WebSessionCookies::assertCsrf();
+        }
         $headers = function_exists('getallheaders') ? getallheaders() : [];
         $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
         $db = Connection::connect();
@@ -219,7 +253,11 @@ $router->post('/api/v1/auth/logout', static function (): Response {
             return Response::json(401, ['error' => 'unauthorized']);
         }
         (new AuthService($db, requestClientIp()))->logout($principal);
+        WebSessionCookies::clear();
         return Response::json(200, ['status' => 'signed_out']);
+    } catch (RuntimeException $error) {
+        $status = in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 403 : 503;
+        return Response::json($status, ['error' => $status === 403 ? 'request_rejected' : 'service_unavailable']);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }

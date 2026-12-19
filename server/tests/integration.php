@@ -8,6 +8,7 @@ use DaftarKar\Auth\NetworkRateLimiter;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\Principal;
+use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Sync\SyncService;
 
 require_once __DIR__ . '/../src/Auth/Principal.php';
@@ -17,6 +18,7 @@ require_once __DIR__ . '/../src/Auth/AccountSecurityService.php';
 require_once __DIR__ . '/../src/Auth/NetworkRateLimiter.php';
 require_once __DIR__ . '/../src/Auth/AuditLogger.php';
 require_once __DIR__ . '/../src/Auth/Authenticator.php';
+require_once __DIR__ . '/../src/Auth/WebSessionCookies.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
 $dsn = getenv('DB_DSN') ?: '';
@@ -354,3 +356,38 @@ $expectedAuditIpHash = hash_hmac('sha256', 'audit-ip:203.0.113.10', getenv('AUTH
 expect(count(array_filter($auditRows, static fn (array $row): bool => $row['ip_hash'] === $expectedAuditIpHash)) > 0, 'audit stores only a keyed IP hash');
 echo "PASS: MariaDB network rate limiting and append-only security audit integration" . PHP_EOL;
 echo "PASS: MariaDB email verification and password recovery integration (pending activation, one-time hashes, session revocation)" . PHP_EOL;
+
+
+putenv('APP_WEB_ORIGIN=https://app.example.test');
+$_SERVER['HTTP_ORIGIN'] = 'https://app.example.test';
+$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
+$_SERVER['HTTP_X_CSRF_TOKEN'] = str_repeat('a', 64);
+$_COOKIE[WebSessionCookies::CSRF_COOKIE] = str_repeat('a', 64);
+WebSessionCookies::assertCsrf();
+expect(true, 'same-origin request with matching double-submit CSRF token is accepted');
+
+$_SERVER['HTTP_ORIGIN'] = 'https://attacker.example.test';
+try {
+    WebSessionCookies::assertCsrf();
+    throw new RuntimeException('FAIL: cross-origin refresh must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'web_origin_rejected', 'cross-origin request is rejected');
+}
+$_SERVER['HTTP_ORIGIN'] = 'https://app.example.test';
+$_SERVER['HTTP_X_CSRF_TOKEN'] = str_repeat('b', 64);
+try {
+    WebSessionCookies::assertCsrf();
+    throw new RuntimeException('FAIL: mismatched CSRF token must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'csrf_rejected', 'mismatched double-submit token is rejected');
+}
+$_SERVER['HTTP_X_CSRF_TOKEN'] = str_repeat('a', 64);
+$_SERVER['HTTP_SEC_FETCH_SITE'] = 'cross-site';
+try {
+    WebSessionCookies::assertCsrf();
+    throw new RuntimeException('FAIL: cross-site fetch metadata must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'web_origin_rejected', 'cross-site Fetch Metadata is rejected');
+}
+putenv('APP_WEB_ORIGIN');
+echo "PASS: Web refresh cookie origin and CSRF integration checks" . PHP_EOL;

@@ -8,6 +8,7 @@ test -s server/src/Auth/AccountSecurityService.php
 test -s server/src/Auth/AccountMailer.php
 test -s server/src/Auth/NetworkRateLimiter.php
 test -s server/src/Auth/AuditLogger.php
+test -s server/src/Auth/WebSessionCookies.php
 test -s server/migrations/006_auth_network_limits_audit.sql
 
 grep -Fq 'password_hash($password, PASSWORD_DEFAULT)' server/src/Auth/AuthService.php
@@ -30,6 +31,12 @@ grep -q 'verifyEmail' server/src/Auth/AccountSecurityService.php
 grep -q 'NetworkRateLimiter' server/src/Auth/AuthService.php
 grep -q 'auth.login' server/src/Auth/AuthService.php
 grep -q 'auth_audit_events' server/src/Auth/AuditLogger.php
+grep -qi 'httponly' server/src/Auth/WebSessionCookies.php
+grep -qi 'samesite' server/src/Auth/WebSessionCookies.php
+grep -q 'HTTP_ORIGIN' server/src/Auth/WebSessionCookies.php
+grep -q 'HTTP_X_CSRF_TOKEN' server/src/Auth/WebSessionCookies.php
+grep -q 'WebSessionCookies::assertCsrf' server/public/index.php
+grep -Fq "unset(\$result['refresh_token'])" server/public/index.php
 grep -q 'REMOTE_ADDR' server/public/index.php
 ! grep -q 'HTTP_X_FORWARDED_FOR' server/public/index.php
 grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
