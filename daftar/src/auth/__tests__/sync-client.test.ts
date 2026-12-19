@@ -24,7 +24,7 @@ describe('SyncAccountClient', () => {
     await client.logout();
     expect(client.currentSession).toBeNull();
     expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
-    expect(JSON.stringify(fetcher.mock.calls[1][1]?.body)).toBe('{}');
+    expect(fetcher.mock.calls[1][1]?.body).toBe('{}');
     expect(JSON.stringify(fetcher.mock.calls[1][1]?.body)).not.toContain('refresh-1');
     expect(JSON.stringify(fetcher.mock.calls[0][1]?.body)).not.toContain('access-1');
   });
@@ -61,7 +61,7 @@ describe('SyncAccountClient', () => {
     const client = new SyncAccountClient('https://app.example.test', device, fetcher);
     expect(await client.restoreSession()).toMatchObject({ accessToken: 'access-restored', refreshToken: null });
     expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
-    expect(JSON.stringify(fetcher.mock.calls[0][1]?.body)).toBe('{}');
+    expect(fetcher.mock.calls[0][1]?.body).toBe('{}');
   });
   it('does not refresh or retry non-authentication failures', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ error: 'rate_limited' }, 429));
