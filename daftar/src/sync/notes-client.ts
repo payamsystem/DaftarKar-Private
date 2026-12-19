@@ -77,6 +77,11 @@ export async function resolveNoteConflict(
       throw new SyncApiError(409, 'remote_snapshot_unavailable');
     }
     const revision = serverRevision as number;
+    const remotePayload = { ...conflict.remoteSnapshot };
+    delete remotePayload.serverRevision;
+    // Validate the full remote note for either resolution choice; a revision
+    // number without a usable snapshot is not enough to rebase local work.
+    const remote = asNote(remotePayload, conflict.entityId, revision);
     const queued = await db.sync_outbox.where('workspaceId').equals(conflict.workspaceId)
       .filter((operation) => operation.entityType === 'note' && operation.entityId === conflict.entityId).toArray();
 
@@ -96,9 +101,6 @@ export async function resolveNoteConflict(
       };
       await db.sync_outbox.add(operation);
     } else {
-      const remotePayload = { ...conflict.remoteSnapshot };
-      delete remotePayload.serverRevision;
-      const remote = asNote(remotePayload, conflict.entityId, revision);
       await db.notes.put(remote);
       await db.sync_outbox.bulkDelete(queued.map((operation) => operation.id));
     }
