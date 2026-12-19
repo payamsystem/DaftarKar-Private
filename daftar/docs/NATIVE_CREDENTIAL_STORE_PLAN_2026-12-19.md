@@ -56,5 +56,7 @@ Use Secret Service over the user's D-Bus session. If no Secret Service is availa
 ## Current status / وضعیت فعلی
 
 - Research and platform matrix verified on 2026-12-19.
-- No runtime code, dependency, lockfile, manifest permission, signing configuration, deployment or release has been changed in this branch yet.
-- This document is an implementation plan, not evidence that native secure storage is implemented.
+- Frontend credential lifecycle integration is now committed: native login persists refresh tokens through a narrow adapter; refresh reads and rotates the OS-stored token; native session restoration uses the stored token; logout deletes the local credential even when the network request fails. The in-memory native session exposes no refresh token.
+- TypeScript tests cover native login, rotation, restart restoration, logout cleanup and secure-store failure. CI has not yet run on this branch.
+- The Tauri Rust commands (`sync_get_refresh_token`, `sync_set_refresh_token`, `sync_delete_refresh_token`) and their OS backends are not implemented yet. Until they exist, native secure storage is incomplete and native credential calls will fail closed.
+- No Cargo dependency, Cargo.lock, Android permission, signing configuration, deployment or release has been changed.
