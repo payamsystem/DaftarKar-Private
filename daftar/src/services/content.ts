@@ -226,7 +226,7 @@ async function validateNote(input: NoteInput) {
   }
   if (input.workspaceId) {
     assert(input.workspaceId.trim().length > 0, 'Workspace یادداشت نامعتبر است.');
-    assert(!input.customerId && !input.projectId && !input.ideaId, 'یادداشت Workspace نمی‌تواند به داده‌های محلی مشتری، پروژه یا ایده متصل شود.');
+    assert(!input.categoryId && !input.customerId && !input.projectId && !input.ideaId, 'یادداشت Workspace نمی‌تواند به دسته یا داده‌های محلی مشتری، پروژه یا ایده متصل شود.');
   }
   return {
     title,
