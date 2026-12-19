@@ -250,15 +250,37 @@ describe('backup restore safety', () => {
     expect((await db.app_settings.get('app'))!.defaultAccountId).toBe(settingsBefore!.defaultAccountId);
   });
 
-  it('a failed restore leaves existing data untouched', async () => {
-    await createCustomer({ fullName: 'باقی‌مانده' });
-    const b = JSON.parse(JSON.stringify(await exportBackup()));
-    const v = validateBackup(b);
-    // corrupt the validated payload after validation to force a failure inside the write transaction
-    (v.data!.tables.customers as unknown[]).push({ ...(v.data!.tables.customers[0] as object) });
-    await expect(importBackup(v, 'replace')).rejects.toThrow();
-    expect((await db.customers.toArray()).map((c) => c.fullName)).toEqual(['باقی‌مانده']);
-    for (const t of DATA_TABLES) expect(await (db[t] as import('dexie').Table).count()).toBeGreaterThanOrEqual(0);
+  it('rolls back every business table when a restore fails after earlier tables were replaced', async () => {
+    // Populate all business stores so the test proves rollback across the complete restore boundary.
+    await seedDemoData(db);
+    await db.notification_state.put({ key: 'notifications:read', readAt: new Date().toISOString() });
+
+    const before = new Map<string, unknown[]>();
+    for (const table of DATA_TABLES) {
+      before.set(table, await (db[table] as import('dexie').Table).toArray());
+    }
+    expect(DATA_TABLES).toHaveLength(24);
+    expect([...before.values()].every((rows) => rows.length > 0)).toBe(true);
+
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    const validated = validateBackup(backup);
+    expect(validated.ok).toBe(true);
+
+    // Notes are near the end of DATA_TABLES. A duplicate primary key makes bulkAdd fail
+    // only after the restore has already cleared and rewritten the preceding stores.
+    const notes = validated.data!.tables.notes as unknown[];
+    expect(notes.length).toBeGreaterThan(0);
+    notes.push({ ...(notes[0] as object) });
+
+    await expect(importBackup(validated, 'replace')).rejects.toThrow();
+
+    // Every store must be byte-for-byte equivalent at the object level to its pre-restore rows.
+    for (const table of DATA_TABLES) {
+      expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(before.get(table));
+    }
+    // The pre-restore snapshot intentionally commits outside the failed replacement transaction.
+    expect(await db.snapshots.count()).toBe(1);
+    expect(await db.backup_history.where('kind').equals('import').count()).toBe(0);
   });
 
   it('rejects a backup that omits a current table before taking a snapshot or replacing data', async () => {
