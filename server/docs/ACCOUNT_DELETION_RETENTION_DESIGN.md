@@ -1,7 +1,7 @@
 # Account Deletion, Data Export and Retention — Design Audit
 # طراحی حذف حساب، خروجی داده و نگهداری اطلاعات
 
-Date: 2026-12-19  
+Date: 2026-12-19
 Status: Design/audit only. No deletion endpoint, destructive migration, retention job or production deployment is implemented by this document.
 
 ## 1. Purpose
