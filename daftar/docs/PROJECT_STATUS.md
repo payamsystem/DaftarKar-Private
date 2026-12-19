@@ -32,7 +32,7 @@
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
 - Bootstrap فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. Bootstrap نیازمند cursor صفر است؛ چند Workspace می‌توانند مستقل opt-in شوند، زیرا هر Note به یک scope صریح bind می‌شود و Outbox با همان Workspace partition می‌شود.
-- بسته اجرایی جاری: Workspace picker در صفحه Notes، جداسازی Notes list/tags/search/global search/trash، حفظ scope در فرم، writeهای create/update/pin/delete/restore، Outbox مستقل و Pull collision quarantine. یادداشت Workspace به CRM محلی لینک نمی‌شود؛ حذف دائمی محلی آن تا اجرای سیاست حذف سمت سرور ممنوع است.
+- بسته اجرایی جاری: Workspace picker در صفحه Notes، جداسازی Notes list/tags/search/global search/trash، حفظ scope در فرم، writeهای create/update/pin/delete/restore، Outbox مستقل و Pull collision quarantine. یادداشت Workspace به دسته یا CRM محلی لینک نمی‌شود؛ Bootstrap یادداشت‌های دارای وابستگی محلی را منتقل نمی‌کند. حذف دائمی محلی آن تا اجرای سیاست حذف سمت سرور ممنوع است.
 - گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
