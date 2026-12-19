@@ -154,7 +154,7 @@ Do not hardcode these values or semantics without approval:
 
 The current feature branch adds `GET /api/v1/account/export`:
 - Requires a currently valid bearer access token; the account must remain active and email-verified.
-- Exports the requesting account's basic identity, its own device metadata (never device keys), active workspace memberships and current `sync_records` payloads for those workspaces.
+- Exports the requesting account's basic identity, its own device metadata (never device keys), active workspace memberships, current `sync_records` payloads and Sync conflict snapshots for those workspaces.
 - Shared workspace records are included because the authenticated member already has workspace-level read access; other members' identity data is not exported.
 - Soft-deleted records remain represented with their `deleted_at` timestamp so the export does not silently erase the user's recovery context.
 - Excludes password/token hashes, raw credentials, sessions, device keys, other members' personal identity data, security audit/rate-limit data, internal Sync cursors/operation provenance and unmanaged external attachments.
