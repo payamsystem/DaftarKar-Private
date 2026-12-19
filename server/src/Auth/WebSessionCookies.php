@@ -85,6 +85,17 @@ final class WebSessionCookies
     public static function rotate(string $refreshToken): void
     {
         self::setRefreshCookie($refreshToken);
+        $csrf = $_COOKIE[self::CSRF_COOKIE] ?? null;
+        if (!is_string($csrf) || !preg_match('/^[a-f0-9]{64}$/D', $csrf)
+            || !setcookie(self::CSRF_COOKIE, $csrf, [
+                'expires' => time() + self::REFRESH_TTL_SECONDS,
+                'path' => '/',
+                'secure' => true,
+                'httponly' => false,
+                'samesite' => 'Strict',
+            ])) {
+            throw new RuntimeException('csrf_rejected');
+        }
     }
 
     public static function clear(): void
