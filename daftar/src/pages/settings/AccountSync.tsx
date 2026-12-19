@@ -32,6 +32,7 @@ function messageFor(error: unknown): string {
     remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
     local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
     note_workspace_scope_mismatch: 'این یادداشت متعلق به Workspace دیگری است؛ برای جلوگیری از انتقال یا بازنویسی بین فضاها، تعارض از این Workspace قابل حل نیست.',
+    note_local_references_unavailable: 'این یادداشت هنوز به دسته، مشتری، پروژه یا ایده محلی وابسته است. ابتدا در حالت محلی این ارتباط‌ها را حذف کنید؛ سپس تعارض را دوباره بررسی کنید.',
   };
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
@@ -242,16 +243,16 @@ export function AccountSyncSettings() {
               description="خاموش به‌صورت پیش‌فرض؛ غیرفعال‌سازی مانع صف‌شدن عملیات جدید می‌شود."
             />
             {syncEnabled && bootstrapNotice && <p className="rounded-xl border border-warning/40 p-3 text-xs leading-6 text-fg-muted">{bootstrapNotice}</p>}
-            {syncEnabled && bootstrapPreview && bootstrapPreview.eligible > 0 && (
+            {syncEnabled && bootstrapPreview && (bootstrapPreview.eligible > 0 || bootstrapPreview.localReferences > 0) && (
               <div className="space-y-3 rounded-xl border border-line p-3">
                 <div>
                   <p className="text-sm font-semibold text-fg">یادداشت‌های قدیمی این دستگاه</p>
                   <p className="mt-1 text-xs leading-6 text-fg-muted">
-                    {bootstrapPreview.eligible} یادداشت محلی هنوز در سرور ثبت نشده‌اند؛ {bootstrapPreview.alreadySynced} مورد قبلاً نسخه سروری دارند و {bootstrapPreview.alreadyQueued} مورد از قبل در صف هستند.
+                    {bootstrapPreview.eligible} یادداشت محلی بدون وابستگی محلی برای انتقال آماده‌اند؛ {bootstrapPreview.localReferences} مورد به دسته/مشتری/پروژه/ایده محلی وابسته‌اند و منتقل نمی‌شوند؛ {bootstrapPreview.alreadySynced} مورد قبلاً نسخه سروری دارند و {bootstrapPreview.alreadyQueued} مورد از قبل در صف هستند.
                     {bootstrapPreview.deleted > 0 ? ` شامل ${bootstrapPreview.deleted} یادداشت حذف‌نرم‌شده.` : ''}
                   </p>
                 </div>
-                <Button variant="soft" disabled={bootstrapBusy || syncBusy} onClick={() => askConfirm({
+                {bootstrapPreview.eligible > 0 && <Button variant="soft" disabled={bootstrapBusy || syncBusy} onClick={() => askConfirm({
                   title: 'آماده‌سازی انتقال یادداشت‌های موجود',
                   message: `تعداد ${bootstrapPreview.eligible} یادداشت محلی برای Workspace فعلی در صف ارسال قرار می‌گیرند. در این مرحله هیچ داده‌ای به شبکه ارسال نمی‌شود؛ ارسال فقط با زدن «همگام‌سازی اکنون» انجام خواهد شد. اگر شناسه یادداشتی از قبل در سرور وجود داشته باشد، به‌جای بازنویسی خودکار تعارض ایجاد می‌شود.`,
                   confirmLabel: 'تأیید و آماده‌سازی صف',
@@ -265,7 +266,7 @@ export function AccountSyncSettings() {
                     } catch (error) { toast.error(messageFor(error)); }
                     finally { setBootstrapBusy(false); }
                   },
-                })}>آماده‌سازی انتقال یادداشت‌های موجود ({bootstrapPreview.eligible})</Button>
+                })}>آماده‌سازی انتقال یادداشت‌های موجود ({bootstrapPreview.eligible})</Button>}
               </div>
             )}
             <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || syncBusy} onClick={async () => {
