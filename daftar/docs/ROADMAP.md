@@ -21,8 +21,9 @@
 - #114/#115/#117 backendهای Native Credential Store را برای Windows Credential Manager، macOS Keychain، Linux Secret Service، Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain اضافه کرده‌اند. #128 runbook پذیرش واقعی این Storeها را مستند کرده است؛ تست Mock/compile جای آزمون واقعی دستگاه و سیستم‌عامل را نمی‌گیرد.
 - PR #132 با commit `5b55986` bootstrap اولیه Notes را با preview فقط‌خواندنی، رضایت صریح، صف محلی بدون شبکه، جلوگیری از صف تکراری بین Workspaceها و fail-closed برای cursor غیرصفر/چند Workspace اضافه کرد. این هنوز multi-workspace isolation یا full-resync نیست.
 - PR #134 طرح معماری جداسازی چندفضای‌کاری Notes را تثبیت کرد؛ PR #135 با merge commit `610b4eb` endpoint احراز‌شده `GET /api/v1/auth/workspaces` و کلاینت TypeScript اعتبارسنجی‌شده را اضافه کرد. endpoint فقط عضویت‌های فعال کاربر جاری و فیلدهای شناسه/نام/نقش را برمی‌گرداند؛ انتخاب Workspace و جداسازی داده محلی هنوز پیاده نشده‌اند.
-- گیت‌های باز: جداسازی واقعی داده Notes بین چند Workspace، stale-cursor/full-resync، API staging/production، Privacy/CSP/network permissions، آزمون واقعی OS storeها و پذیرش دو دستگاه/offline-reconnect.
-- ریسک شناخته‌شده: داده محلی Notes به‌صورت عمومی workspace-partitioned نیست؛ مسیر opt-in باید چند Workspace را fail-closed نگه دارد. endpoint فهرست عضویت‌ها به‌تنهایی انتخاب/تغییر Workspace یا جداسازی داده را انجام نمی‌دهد. opt-in نباید به‌تنهایی داده‌های موجود را upload کند.
+- PR #137 با merge commit `952faff`، Dexie را به v3 ارتقا داد و `workspaceId` nullable/indexed را به Notes افزود؛ مهاجرت Notes قدیمی آن‌ها را صریحاً local-only (`null`) نگه می‌دارد و هیچ Workspace حدس زده نمی‌شود. Notes محلی جدید نیز local-only هستند؛ Notes دریافتی از Sync به Workspace مبدأ منتسب می‌شوند و bootstrap یادداشت‌های متعلق به Workspace دیگر را صف نمی‌کند. این گام schema/migration و bootstrap scoping است، نه تکمیل جداسازی چندفضای‌کاری.
+- گیت‌های باز: workspace picker و جداسازی کامل query/UI/writeها (فهرست، جست‌وجو، برچسب، trash و Outbox)، stale-cursor/full-resync، API staging/production، Privacy/CSP/network permissions، آزمون واقعی OS storeها و پذیرش دو دستگاه/offline-reconnect.
+- ریسک شناخته‌شده: فیلد scope و مهاجرت local-only اضافه شده‌اند، اما مصرف‌کننده‌های UI/query هنوز به‌طور کامل workspace-aware نیستند. مسیر opt-in باید تا تکمیل جداسازی واقعی چند Workspace fail-closed بماند؛ opt-in به‌تنهایی نباید داده‌های موجود را upload کند.
 
 ### نقشه راه کلان
 | فاز | وضعیت | گیت بعدی |
@@ -39,7 +40,7 @@
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
-1. پیاده‌سازی مدل Dexie نسخه ۳ با `workspaceId` nullable و مهاجرت Notes قدیمی به حالت local-only؛ سپس فیلترهای workspace-aware در فهرست، جست‌وجو، برچسب‌ها، سطل زباله و نوشتن‌ها. endpoint فهرست عضویت‌ها در #135 آماده است؛ تا تکمیل scope واقعی، multi-workspace opt-in باید fail-closed بماند.
+1. workspace-aware کردن queryها و عملیات Notes (فهرست، جست‌وجو، برچسب‌ها، trash، انتخاب Workspace و write/Outbox) بر پایه Dexie v3 و endpoint #135؛ مهاجرت قدیمی‌ها به local-only در #137 انجام شده است. تا تکمیل جداسازی، multi-workspace opt-in باید fail-closed بماند.
 2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ Outbox و تعارض‌ها؛ هیچ ledger فعالی بدون پروتکل بازیابی prune نشود.
 3. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
 4. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
