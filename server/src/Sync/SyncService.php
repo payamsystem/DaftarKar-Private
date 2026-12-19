@@ -551,13 +551,24 @@ final class SyncService
 
     private function assertMembership(Principal $principal, string $workspaceId): void
     {
-        $query = $this->db->prepare(
-            'SELECT 1 FROM workspace_members m
-             INNER JOIN workspaces w ON w.id = m.workspace_id AND w.status = \'active\'
-             WHERE m.workspace_id = :workspace_id AND m.user_id = :user_id AND m.status = \'active\' LIMIT 1 FOR UPDATE'
+        // Lock membership first, then the Workspace row in a stable order. A joined
+        // locking read can acquire the Workspace before membership and deadlock with
+        // a revocation UPDATE that owns the membership row.
+        $membership = $this->db->prepare(
+            'SELECT id FROM workspace_members
+             WHERE workspace_id = :workspace_id AND user_id = :user_id AND status = \'active\'
+             LIMIT 1 FOR UPDATE'
         );
-        $query->execute(['workspace_id' => $workspaceId, 'user_id' => $principal->userId]);
-        if ($query->fetchColumn() === false) {
+        $membership->execute(['workspace_id' => $workspaceId, 'user_id' => $principal->userId]);
+        if ($membership->fetchColumn() === false) {
+            throw new RuntimeException('workspace_forbidden');
+        }
+
+        $workspace = $this->db->prepare(
+            'SELECT status FROM workspaces WHERE id = :workspace_id LIMIT 1 FOR UPDATE'
+        );
+        $workspace->execute(['workspace_id' => $workspaceId]);
+        if ($workspace->fetchColumn() !== 'active') {
             throw new RuntimeException('workspace_forbidden');
         }
     }
