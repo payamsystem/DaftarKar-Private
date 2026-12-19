@@ -6,7 +6,7 @@
 - مسیر `GET /api/v1/account/export` با Bearer access token کار می‌کند و JSON نسخه‌دار `daftarkar-account-export` تولید می‌کند.
 - دامنه Export: مشخصات پایه حساب، metadata دستگاه‌های متعلق به همان حساب، عضویت‌های فعال و رکوردهای جاری `sync_records` در Workspaceهایی که کاربر عضو فعال آن‌هاست. Tombstoneهای حذف نرم نیز حفظ می‌شوند.
 - حریم خصوصی: هیچ credential، session، token hash، device key، داده هویتی اعضای دیگر، audit/rate-limit، cursor/operation provenance صادر نمی‌شود. Attachment خارجی/مدیریت‌نشده هم خارج از دامنه است.
-- محدودیت fail-closed: حداکثر ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد و ۸ MiB payload؛ خروجی ناقص برگردانده نمی‌شود. پاسخ no-store و رویداد audit فقط با شمارنده‌ها ثبت می‌شود.
+- محدودیت fail-closed: حداکثر ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد و ۸ MiB payload؛ خروجی ناقص برگردانده نمی‌شود. پاسخ no-store و رویداد audit فقط با شمارنده‌ها ثبت می‌شود. داده‌های local-only که هنوز به Sync ارسال نشده‌اند نیز در این خروجی نیستند.
 - این تغییر API-only است؛ migration، deployment، فعال‌سازی Sync یا Release ندارد. حذف حساب، تأیید درخواست، لغو، purge و retention همچنان منتظر تصمیم سیاستی هستند.
 - گام بعد پس از این PR: طراحی/پیاده‌سازی چرخه حذف حساب با حفظ Workspace مشترک، ownership transfer/block و replay-safe purge؛ تا تعیین grace period، retention و email reuse هیچ purge مخربی ساخته/اجرا نمی‌شود.
 
