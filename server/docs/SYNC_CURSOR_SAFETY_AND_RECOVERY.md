@@ -44,5 +44,6 @@ MariaDB integration verifies:
 - a cursor below the retained floor returns `resync_required`;
 - a cursor ahead of the high-water mark returns `cursor_ahead`;
 - membership checks remain in force.
+- Vitest verifies that a client receiving `resync_required` retains its existing local cursor unchanged.
 
 No production migration, deployment, ledger pruning, Sync activation, or data upload is authorized by this change.
