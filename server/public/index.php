@@ -558,6 +558,7 @@ $router->post('/api/v1/sync/snapshot', static function (): Response {
             'workspace_forbidden' => 403,
             'unauthorized' => 401,
             'snapshot_too_large' => 413,
+            'snapshot_limit_reached' => 429,
             'invalid_snapshot' => 422,
             default => 503,
         };
