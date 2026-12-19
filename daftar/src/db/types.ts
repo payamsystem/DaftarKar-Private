@@ -393,6 +393,8 @@ export interface AiTool extends BaseEntity, SoftDeletable {
 }
 
 export interface Note extends BaseEntity, SoftDeletable {
+  /** null = local-only; a non-empty ID binds the note to exactly one workspace. */
+  workspaceId?: string | null;
   title: string;
   content: string;
   categoryId: ID | null;

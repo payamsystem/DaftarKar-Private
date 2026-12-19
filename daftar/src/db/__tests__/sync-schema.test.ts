@@ -12,7 +12,7 @@ afterEach(async () => {
   }
 });
 
-describe('Dexie sync schema v2', () => {
+describe('Dexie sync schema v3', () => {
   it('upgrades a version-1 database without losing existing business rows', async () => {
     const name = `daftar-sync-migration-${Date.now()}-${Math.random()}`;
     const legacy = new Dexie(name);
@@ -29,11 +29,32 @@ describe('Dexie sync schema v2', () => {
       id: 'account-1',
       name: 'حساب قدیمی',
     });
-    expect(upgraded.verno).toBe(2);
+    expect(upgraded.verno).toBe(3);
     expect(await upgraded.sync_state.count()).toBe(0);
     expect(await upgraded.sync_outbox.count()).toBe(0);
     expect(await upgraded.sync_conflicts.count()).toBe(0);
     expect(await upgraded.sync_tombstones.count()).toBe(0);
+  });
+
+  it('migrates existing Notes to local-only without assigning an account workspace', async () => {
+    const name = `daftar-notes-v2-migration-${Date.now()}-${Math.random()}`;
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({ notes: 'id, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt' });
+    legacy.version(2).stores({ notes: 'id, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt' });
+    await legacy.open();
+    await legacy.table('notes').put({
+      id: 'legacy-note', title: 'یادداشت قدیمی', content: 'باید محلی بماند', categoryId: null, tags: [],
+      customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null,
+    });
+    legacy.close();
+
+    const upgraded = new DaftarDB(name);
+    opened.push(upgraded);
+    await upgraded.open();
+    expect(upgraded.verno).toBe(3);
+    expect(await upgraded.notes.get('legacy-note')).toMatchObject({ workspaceId: null, title: 'یادداشت قدیمی' });
+    expect(await upgraded.notes.where('workspaceId').equals('workspace-1').count()).toBe(0);
   });
 
   it('stores local sync metadata and enforces one tombstone per workspace entity', async () => {

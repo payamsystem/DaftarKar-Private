@@ -114,6 +114,20 @@ export class DaftarDB extends Dexie {
       sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
       sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
     });
+    // Version 3 introduces an explicit nullable local/workspace scope for Notes.
+    // Existing records are deliberately kept local-only; no workspace is inferred.
+    this.version(3).stores({
+      ...businessStores,
+      notes: 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt',
+      sync_state: 'id, workspaceId, deviceId',
+      sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
+      sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
+      sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
+    }).upgrade(async (tx) => {
+      await tx.table('notes').toCollection().modify((note: Record<string, unknown>) => {
+        if (!Object.prototype.hasOwnProperty.call(note, 'workspaceId')) note.workspaceId = null;
+      });
+    });
   }
 }
 
