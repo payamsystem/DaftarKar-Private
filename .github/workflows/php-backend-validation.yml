@@ -1,16 +1,8 @@
 name: PHP Backend Validation
 
+# Server validation is consolidated in sync-api-integration.yml so PHP,
+# schema, contract and MariaDB checks share one runner per change.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "server/**"
-      - ".github/workflows/php-backend-validation.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "server/**"
-      - ".github/workflows/php-backend-validation.yml"
   workflow_dispatch:
 
 permissions:
