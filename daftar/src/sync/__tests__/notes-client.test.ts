@@ -251,6 +251,15 @@ describe('explicit Notes bootstrap', () => {
     expect(await database.sync_outbox.count()).toBe(0);
   });
 
+  it('fails closed for bootstrap when the workspace has already advanced its Pull cursor', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    const state = await database.sync_state.get('workspace-1');
+    await database.sync_state.put({ ...state!, cursor: '7', lastSuccessfulSyncAt: '2026-12-10T00:00:00.000Z' });
+    await expect(previewNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'bootstrap_requires_fresh_cursor' });
+    await expect(queueNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'bootstrap_requires_fresh_cursor' });
+    expect(await database.sync_outbox.count()).toBe(0);
+  });
+
   it('requires explicit Sync consent before preview or queue', async () => {
     await expect(previewNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'sync_not_enabled' });
     await expect(queueNotesBootstrap(database, 'workspace-1')).rejects.toMatchObject({ code: 'sync_not_enabled' });
