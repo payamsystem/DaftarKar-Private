@@ -152,6 +152,50 @@ expect(count($pageOne['changes']) === 1 && $pageOne['next_cursor'] === 1 && $pag
 $pageTwo = $service->pull($principal, $workspaceId, $pageOne['next_cursor'], 50);
 expect(count($pageTwo['changes']) === 1 && $pageTwo['next_cursor'] === 2, 'pull continues from committed cursor');
 
+$snapshot = $service->beginSnapshot($principal, $workspaceId);
+expect(($snapshot['high_water_sequence'] ?? null) === 2 && ($snapshot['record_count'] ?? null) === 1, 'snapshot captures a stable high-water mark and current record count');
+$snapshotPage = $service->snapshotPage($principal, $workspaceId, $snapshot['snapshot_id'], 0, 10);
+expect(count($snapshotPage['records']) === 1
+    && $snapshotPage['records'][0]['entity_id'] === $entityId
+    && $snapshotPage['records'][0]['payload']['title'] === 'offline note updated'
+    && $snapshotPage['high_water_sequence'] === 2,
+    'snapshot page contains the latest record at its high-water boundary');
+
+$afterSnapshot = $create;
+$afterSnapshot['operation_id'] = uuid();
+$afterSnapshot['entity_id'] = uuid();
+$afterSnapshot['payload'] = ['title' => 'created after snapshot'];
+$afterSnapshotResult = $service->push($principal, $afterSnapshot);
+expect($afterSnapshotResult['sequence'] === 3, 'a concurrent later Push receives a sequence above snapshot high-water');
+$snapshotPageAgain = $service->snapshotPage($principal, $workspaceId, $snapshot['snapshot_id'], 0, 10);
+expect(count($snapshotPageAgain['records']) === 1 && $snapshotPageAgain['high_water_sequence'] === 2,
+    'snapshot remains unchanged after a later Push');
+$afterHighWater = $service->pull($principal, $workspaceId, $snapshot['high_water_sequence'], 50);
+expect(count($afterHighWater['changes']) === 1
+    && $afterHighWater['changes'][0]['sequence'] === 3
+    && $afterHighWater['next_cursor'] === 3,
+    'ordinary Pull resumes after snapshot high-water and receives later changes');
+
+$db->prepare('UPDATE workspace_sync_state SET retained_from_sequence = 2 WHERE workspace_id = ?')->execute([$workspaceId]);
+try {
+    $service->pull($principal, $workspaceId, 0, 50);
+    throw new RuntimeException('FAIL: cursor before retained history must require resync');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'resync_required', 'stale cursor is rejected with a typed resync requirement');
+}
+$atRetentionBoundary = $service->pull($principal, $workspaceId, 1, 50);
+expect(count($atRetentionBoundary['changes']) === 2 && $atRetentionBoundary['changes'][0]['sequence'] === 2,
+    'cursor immediately before retained sequence remains valid');
+
+$closedSnapshot = $service->closeSnapshot($principal, $workspaceId, $snapshot['snapshot_id']);
+expect(($closedSnapshot['closed'] ?? false) === true, 'snapshot can be explicitly closed by its owner');
+try {
+    $service->snapshotPage($principal, $workspaceId, $snapshot['snapshot_id'], 0, 10);
+    throw new RuntimeException('FAIL: closed snapshot must not be readable');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_not_found', 'closed snapshot pages are unavailable');
+}
+
 $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
  VALUES (?, ?, \'Unshared\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
