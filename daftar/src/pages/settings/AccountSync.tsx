@@ -231,10 +231,13 @@ export function AccountSyncSettings() {
                 {conflicts.map((conflict) => {
                   const localTitle = typeof conflict.localSnapshot.title === 'string' ? conflict.localSnapshot.title : 'عنوان محلی در دسترس نیست';
                   const remoteTitle = typeof conflict.remoteSnapshot.title === 'string' ? conflict.remoteSnapshot.title : 'نسخه سرور هنوز کامل دریافت نشده';
-                  const canUseRemote = typeof conflict.remoteSnapshot.serverRevision === 'number'
+                  const canUseRemote = Number.isSafeInteger(conflict.remoteSnapshot.serverRevision)
                     && typeof conflict.remoteSnapshot.title === 'string'
                     && typeof conflict.remoteSnapshot.content === 'string'
-                    && Array.isArray(conflict.remoteSnapshot.tags);
+                    && Array.isArray(conflict.remoteSnapshot.tags)
+                    && typeof conflict.remoteSnapshot.pinned === 'boolean'
+                    && typeof conflict.remoteSnapshot.created_at === 'string'
+                    && typeof conflict.remoteSnapshot.updated_at === 'string';
                   return (
                     <div key={conflict.id} className="space-y-3 rounded-lg bg-surface-2 p-3">
                       <div className="grid gap-3 sm:grid-cols-2">
