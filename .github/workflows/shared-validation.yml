@@ -3,8 +3,14 @@ name: Shared Validation
 on:
   push:
     branches: [main]
+    paths:
+      - 'daftar/**'
+      - '.github/workflows/shared-validation.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'daftar/**'
+      - '.github/workflows/shared-validation.yml'
   workflow_dispatch:
 
 permissions:
