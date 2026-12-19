@@ -283,6 +283,21 @@ $router->get('/api/v1/auth/devices', static function (): Response {
     }
 });
 
+$router->get('/api/v1/auth/workspaces', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(200, (new AuthService($db, requestClientIp()))->listWorkspaces($principal));
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
 $router->post('/api/v1/auth/devices/revoke', static function (): Response {
     try {
         $raw = file_get_contents('php://input');
