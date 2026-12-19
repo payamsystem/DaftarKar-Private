@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS sync_snapshot_sessions (
     status VARCHAR(16) NOT NULL DEFAULT 'active',
     item_count INT UNSIGNED NOT NULL DEFAULT 0,
     page_size SMALLINT UNSIGNED NOT NULL,
+    next_page_index INT UNSIGNED NOT NULL DEFAULT 0,
     expires_at DATETIME(6) NOT NULL,
     created_at DATETIME(6) NOT NULL,
     completed_at DATETIME(6) NULL,
