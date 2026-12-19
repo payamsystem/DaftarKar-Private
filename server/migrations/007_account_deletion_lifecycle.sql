@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS account_deletion_requests (
     id CHAR(36) NOT NULL,
     user_id CHAR(36) NOT NULL,
     status VARCHAR(32) NOT NULL,
+    grace_period_days SMALLINT UNSIGNED NOT NULL,
     active_slot TINYINT NULL DEFAULT 1,
     requested_at DATETIME(6) NOT NULL,
     confirmed_at DATETIME(6) NULL,
