@@ -60,6 +60,7 @@ describe('Full Snapshot Notes resync', () => {
     const digest = await pageDigest(items);
     const fetcher = vi.fn()
       .mockResolvedValueOnce(jsonResponse(login))
+      .mockResolvedValueOnce(jsonResponse({ status: 'conflict', conflict_id: 'push-conflict' }))
       .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
       .mockResolvedValueOnce(jsonResponse({ session_id: '11111111-1111-4111-8111-111111111111',
         snapshot_token: 'a'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 8,
