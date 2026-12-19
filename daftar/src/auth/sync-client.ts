@@ -1,4 +1,5 @@
-/** Account tokens are memory-only; never persist refresh tokens in browser storage. */
+/** Web tokens use HttpOnly cookies; native refresh tokens belong only in the OS credential store. */
+import { createTauriNativeCredentialStore, type NativeCredentialStore } from './native-credential-store';
 export interface SyncAccount { id: string; email: string }
 export interface SyncWorkspace { id: string; name: string }
 export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string | null; expiresIn: number }
@@ -32,7 +33,7 @@ export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem
 }
 export class SyncAccountClient {
   #session: SyncSession | null = null;
-  constructor(readonly apiBaseUrl: string, private readonly device: SyncDeviceInfo, private readonly fetcher: typeof fetch = fetch) {
+  constructor(readonly apiBaseUrl: string, private readonly device: SyncDeviceInfo, private readonly fetcher: typeof fetch = fetch, private readonly nativeCredentials: NativeCredentialStore = createTauriNativeCredentialStore()) {
     const url = new URL(apiBaseUrl);
     if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') throw new TypeError('Sync API must use HTTPS.');
     if (!device.deviceKey.trim() || !device.appVersion.trim()) throw new TypeError('Device identity is incomplete.');
@@ -76,6 +77,17 @@ export class SyncAccountClient {
   async resetPassword(token: string, newPassword: string): Promise<{ status: string }> {
     return this.request('/api/v1/auth/password/reset', { token, new_password: newPassword });
   }
+  private async persistNativeRefreshToken(token: string, accessToken: string): Promise<void> {
+    try {
+      await this.nativeCredentials.setRefreshToken(token);
+    } catch (error) {
+      // The API has already issued/rotated a credential. Revoke that server-side
+      // session best-effort so a failed OS-store write does not leave it orphaned.
+      try { await this.request('/api/v1/auth/logout', {}, accessToken); } catch { /* fail closed locally */ }
+      this.#session = null;
+      throw error;
+    }
+  }
   async login(email: string, password: string): Promise<Readonly<SyncSession>> {
     const result = await this.request<LoginResponse>('/api/v1/auth/login', {
       email, password, device_key: this.device.deviceKey, platform: this.device.platform,
@@ -83,26 +95,28 @@ export class SyncAccountClient {
     });
     const t = tokens(result, this.device.platform !== 'web');
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid account response.');
-    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: t.refresh_token ?? null, expiresIn: t.expires_in };
+    if (this.device.platform !== 'web') await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
+    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
     return this.#session;
   }
   async refresh(): Promise<void> {
     const isWeb = this.device.platform === 'web';
-    if (!this.#session && !isWeb) throw new SyncApiError(401, 'sign_in_required');
-    if (!isWeb && !this.#session?.refreshToken) throw new SyncApiError(401, 'sign_in_required');
-    const result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: this.#session?.refreshToken });
+    const storedRefreshToken = isWeb ? null : await this.nativeCredentials.getRefreshToken();
+    if (!isWeb && !storedRefreshToken) throw new SyncApiError(401, 'sign_in_required');
+    const result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: storedRefreshToken });
     const t = tokens(result, !isWeb);
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid refreshed account response.');
-    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: t.refresh_token ?? null, expiresIn: t.expires_in };
+    if (!isWeb) await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
+    this.#session = { user: result.user as SyncAccount, workspace: result.workspace as SyncWorkspace, deviceId: result.device_id, accessToken: t.access_token, refreshToken: null, expiresIn: t.expires_in };
   }
   async restoreSession(): Promise<Readonly<SyncSession> | null> {
-    if (this.device.platform !== 'web') return this.#session;
     try {
       await this.refresh();
       return this.#session;
     } catch (error) {
       if (error instanceof SyncApiError && error.status === 401) {
         this.#session = null;
+        if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
         return null;
       }
       throw error;
@@ -136,8 +150,16 @@ export class SyncAccountClient {
     });
   }
   async logout(): Promise<void> {
-    const current = this.#session; if (!current) return;
-    try { await this.request('/api/v1/auth/logout', {}, current.accessToken); } finally { this.#session = null; }
+    const current = this.#session;
+    try {
+      if (current) await this.request('/api/v1/auth/logout', {}, current.accessToken);
+    } finally {
+      this.#session = null;
+      if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
+    }
   }
-  clearLocalSession(): void { this.#session = null; }
+  async clearLocalSession(): Promise<void> {
+    this.#session = null;
+    if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
+  }
 }

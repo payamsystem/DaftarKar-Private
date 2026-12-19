@@ -63,6 +63,75 @@ describe('SyncAccountClient', () => {
     expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
     expect(fetcher.mock.calls[0][1]?.body).toBe('{}');
   });
+
+  it('stores native refresh credentials outside the in-memory session and rotates them', async () => {
+    const store = {
+      token: null as string | null,
+      async getRefreshToken() { return this.token; },
+      async setRefreshToken(token: string) { this.token = token; },
+      async deleteRefreshToken() { this.token = null; },
+    };
+    const nativeDevice = { ...device, platform: 'windows' as const };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900 }));
+    const client = new SyncAccountClient('https://api.example.test', nativeDevice, fetcher, store);
+    await client.login('a@example.test', 'a sufficiently long password');
+    expect(store.token).toBe('refresh-1');
+    expect(client.currentSession?.refreshToken).toBeNull();
+    expect(JSON.stringify(client.currentSession)).not.toContain('refresh-1');
+    await client.refresh();
+    expect(store.token).toBe('refresh-2');
+    expect(client.accessToken).toBe('access-2');
+    expect(fetcher.mock.calls[1][1]?.body).toContain('refresh-1');
+    expect(fetcher.mock.calls[1][1]?.credentials).toBe('omit');
+  });
+  it('restores a native session from the credential store after a new client is created', async () => {
+    const store = {
+      async getRefreshToken() { return 'persisted-refresh'; },
+      async setRefreshToken() {},
+      async deleteRefreshToken() {},
+    };
+    const fetcher = vi.fn().mockResolvedValueOnce(json({
+      user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+      device_id: 'd1', access_token: 'restored-access', refresh_token: 'rotated-refresh', expires_in: 900,
+    }));
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'linux' }, fetcher, store);
+    expect(await client.restoreSession()).toMatchObject({ accessToken: 'restored-access', refreshToken: null });
+    expect(fetcher.mock.calls[0][1]?.body).toContain('persisted-refresh');
+  });
+  it('deletes native credentials on logout even when the API request fails', async () => {
+    const store = {
+      token: 'refresh-1' as string | null,
+      async getRefreshToken() { return this.token; },
+      async setRefreshToken(token: string) { this.token = token; },
+      async deleteRefreshToken() { this.token = null; },
+    };
+    const fetcher = vi.fn().mockResolvedValueOnce(json({
+      user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+      device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900,
+    })).mockRejectedValueOnce(new Error('offline'));
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'macos' }, fetcher, store);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await expect(client.logout()).rejects.toThrow('offline');
+    expect(store.token).toBeNull();
+    expect(client.currentSession).toBeNull();
+  });
+  it('does not create an authenticated native session when secure storage fails', async () => {
+    const store = {
+      async getRefreshToken() { return null; },
+      async setRefreshToken() { throw new Error('backend details must not escape'); },
+      async deleteRefreshToken() {},
+    };
+    const fetcher = vi.fn().mockResolvedValueOnce(json({
+      user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+      device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900,
+    }));
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'android' }, fetcher, store);
+    await expect(client.login('a@example.test', 'a sufficiently long password')).rejects.toThrow('backend details must not escape');
+    expect(client.currentSession).toBeNull();
+  });
+
   it('does not refresh or retry non-authentication failures', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ error: 'rate_limited' }, 429));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
