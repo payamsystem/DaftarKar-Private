@@ -52,12 +52,13 @@ export interface NotesBootstrapPreview {
   alreadySynced: number;
   alreadyQueued: number;
   deleted: number;
+  otherWorkspace: number;
 }
 
 /**
  * Read-only inventory for an explicit first-time Notes import.
- * Local notes are global in the current Dexie schema, so this is allowed only
- * while exactly one workspace has Sync consent. Nothing is sent to the network.
+ * Local-only notes may be bootstrapped into the sole opted-in workspace. Notes
+ * already scoped to a different workspace are excluded. Nothing is sent to the network.
  */
 export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): Promise<NotesBootstrapPreview> {
   const state = await db.sync_state.get(workspaceId);
