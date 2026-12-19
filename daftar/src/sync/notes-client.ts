@@ -62,6 +62,9 @@ export interface NotesBootstrapPreview {
 export async function previewNotesBootstrap(db: DaftarDB, workspaceId: string): Promise<NotesBootstrapPreview> {
   const state = await db.sync_state.get(workspaceId);
   if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+  const cursor = Number(state.cursor ?? '0');
+  if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+  if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
   const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
   if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
     throw new SyncApiError(409, 'single_workspace_required');
@@ -93,6 +96,10 @@ export async function queueNotesBootstrap(db: DaftarDB, workspaceId: string): Pr
   return db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox], async () => {
     const state = await db.sync_state.get(workspaceId);
     if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+      const cursor = Number(state.cursor ?? '0');
+      if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+      if (cursor !== 0) throw new SyncApiError(409, 'bootstrap_requires_fresh_cursor');
+    
     const enabled = await db.sync_state.filter((item) => item.syncEnabled === true).toArray();
     if (enabled.length !== 1 || enabled[0].workspaceId !== workspaceId) {
       throw new SyncApiError(409, 'single_workspace_required');
