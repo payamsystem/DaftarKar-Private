@@ -216,23 +216,49 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_conflicts.get('conflict-1'))?.remoteSnapshot).toMatchObject({ title: 'نسخه سرور', serverRevision: 2 });
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('3');
   });
+
+  it('binds pulled remote notes to the workspace that supplied the change', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({
+        changes: [{
+          sequence: 1, operation_id: 'remote-create',
+          change: { entity_type: 'note', entity_id: 'remote-note', revision: 1, deleted: false,
+            payload: { title: 'یادداشت فضای کاری', content: 'محتوا', category_id: null, tags: [],
+              customer_id: null, project_id: null, idea_id: null, pinned: false,
+              created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z', deleted_at: null } },
+        }],
+        next_cursor: 1, has_more: false,
+      }));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await syncNotesOnce(database, account, 'workspace-1');
+    expect(await database.notes.get('remote-note')).toMatchObject({
+      workspaceId: 'workspace-1', title: 'یادداشت فضای کاری', serverRevision: 1,
+    });
+  });
+
 });
 
 describe('explicit Notes bootstrap', () => {
   it('previews and queues only unsynced notes without making a network request', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     await database.notes.bulkAdd([
+      { id: 'other-workspace', workspaceId: 'workspace-2', title: 'یادداشت فضای دیگر', content: 'نباید منتقل شود', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null },
       { id: 'local-new', title: 'محلی', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null },
       { id: 'remote-known', title: 'قبلی', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 2 },
       { id: 'local-deleted', title: 'حذف‌شده', content: 'متن', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z', deletedAt: '2026-12-02T00:00:00.000Z' },
     ]);
     const preview = await previewNotesBootstrap(database, 'workspace-1');
-    expect(preview).toMatchObject({ totalLocal: 3, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1 });
+    expect(preview).toMatchObject({ totalLocal: 4, eligible: 2, alreadySynced: 1, alreadyQueued: 0, deleted: 1, otherWorkspace: 1 });
     const queued = await queueNotesBootstrap(database, 'workspace-1');
     expect(queued).toBe(2);
     expect(await database.sync_outbox.count()).toBe(2);
-    expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known').count()).toBe(0);
-    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2 });
+    expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known' || operation.entityId === 'other-workspace').count()).toBe(0);
+    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2, otherWorkspace: 1 });
   });
 
   it('does not queue a second copy of a note already present in the Outbox', async () => {

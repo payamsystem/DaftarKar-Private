@@ -252,7 +252,7 @@ export async function createNote(input: NoteInput): Promise<Note> {
     payloadFromResult: (note) => ({ note }),
     mutate: async () => {
       const ts = now();
-      const n: Note = { id, ...(await validateNote(input)), createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
+      const n: Note = { id, ...(await validateNote(input)), workspaceId: null, createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
       await d.notes.add(n);
       if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
       return n;

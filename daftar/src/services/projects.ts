@@ -182,6 +182,7 @@ export async function addProjectNote(projectId: ID, text: string) {
       projectId,
       ideaId: null,
       pinned: false,
+      workspaceId: null,
       createdAt: ts,
       updatedAt: ts,
       deletedAt: null,
