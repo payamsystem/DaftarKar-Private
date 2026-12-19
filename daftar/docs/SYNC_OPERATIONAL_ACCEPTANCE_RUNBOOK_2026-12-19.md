@@ -1,0 +1,117 @@
+# Notes Sync و Full Snapshot Resync — راهنمای پذیرش عملیاتی
+
+تاریخ: 2026-12-19  
+دامنه: Notes Sync، چند Workspace، دو دستگاه، بازیابی Snapshot و قطع/وصل شبکه  
+وضعیت: **راهنمای اجرای staging؛ آزمون روی سرویس تولیدی یا فعال‌سازی عمومی انجام نشده است.**
+
+## 1. وضعیت پیاده‌سازی و شواهد خودکار
+
+- PR #104 تا #147 هسته API، هویت/دستگاه، Workspace membership، Outbox، conflict، workspace isolation و Full Snapshot Resync را به مخزن رسانده‌اند.
+- PR #145 سمت سرور Snapshot را اضافه کرد: sessionهای محدود به user/device/workspace، token hash، snapshot boundary، صفحات ترتیبی، digest و finish/abort.
+- PR #147 سمت کلاینت را اضافه کرد: Dexie v4 staging، اعتبارسنجی canonical SHA-256، Notes-only fail-closed، جایگزینی اتمیک فقط در Workspace انتخاب‌شده، حفظ local-only/سایر Workspaceها، quarantine برخوردها، حفظ Outbox/conflicts، tombstone و Pull replay از snapshot sequence.
+- آزمون‌های کلاینت در Vitest، رفتارهای atomic swap، digest failure، Outbox collision، tombstone، local-only و cross-workspace collision را پوشش می‌دهند.
+- آزمون MariaDB، مرز immutable Snapshot، Push پس از boundary، page retry، page order، token mismatch و Pull replay را پوشش می‌دهد. بستهٔ عملیاتی جاری، abort، expiry و membership revocation را نیز به تست MariaDB اضافه می‌کند.
+- CI موفق، شواهد اجرای خودکار در محیط موقت است؛ جایگزین پذیرش staging، دستگاه واقعی یا دو دستگاه نیست.
+
+## 2. قواعد ایمنی پیش از staging
+
+1. فقط از API و دیتابیس **staging مجزا و قابل حذف** استفاده شود؛ هیچ‌یک از endpointهای این Runbook روی Production اجرا نشوند.
+2. از حساب‌ها، ایمیل‌ها، یادداشت‌ها و دستگاه‌های آزمایشی استفاده شود؛ داده واقعی مشتری یا کاربر وارد نشود.
+3. قبل از شروع، نسخه برنامه و API، commit SHA، schema/migration version، origin، TLS، CSP و لاگ‌های سرور ثبت شوند.
+4. feature flag عمومی همچنان `VITE_ENABLE_SYNC_ACCOUNT_UI=false` بماند؛ برای staging فقط یک build/configuration آزمایشی و محدود با API آزمایشی استفاده شود. هرگز این تنظیم را برای Production تغییر ندهید.
+5. هیچ migration تولیدی، pruning/compaction، پاک‌سازی ledger، زمان‌بندی purge یا انتشار Release در این آزمون انجام نشود.
+6. هیچ Snapshot token، access token، refresh token یا credential در گزارش/اسکرین‌شات ثبت نشود.
+
+## 3. توپولوژی آزمایش
+
+- حساب آزمایشی A، مالک Workspace «Alpha» و عضو Workspace «Beta».
+- حساب آزمایشی B، عضو Workspace «Alpha» با نقش محدودتر.
+- دستگاه A1 و A2 برای حساب A؛ دستگاه B1 برای حساب B.
+- حداقل سه یادداشت با شناسه‌های مستقل:
+  - یادداشت Alpha که از A1 ایجاد و به A2 می‌رسد.
+  - یادداشت Beta که نباید در Alpha دیده یا overwrite شود.
+  - یادداشت local-only که تا رضایت/Bootstrap صریح نباید ارسال شود.
+- یک یادداشت دارای Outbox pending و یک tombstone برای آزمون conflict و حذف نرم.
+- هر دستگاه با نصب تمیز و دیتابیس مستقل؛ از کپی کردن IndexedDB بین دستگاه‌ها خودداری شود.
+
+## 4. سناریوهای پذیرش مرحله‌ای
+
+### A. احراز هویت، عضویت و جداسازی Workspace
+1. A1 و A2 با حساب A وارد شوند و فهرست عضویت‌های فعال را دریافت کنند.
+2. B1 با حساب B وارد شود.
+3. در A1، Alpha انتخاب و Sync برای Alpha به‌صورت آزمایشی opt-in شود؛ Beta به‌صورت مستقل انتخاب/opt-in شود.
+4. یادداشت Alpha فقط در Alpha و یادداشت Beta فقط در Beta قرار گیرد.
+5. در A2 فقط Alpha فعال شود و بررسی شود هیچ داده Beta به A2 materialize نمی‌شود.
+6. انتظار: server membership authority باقی بماند؛ UI selection به‌تنهایی مجوز دسترسی ایجاد نکند.
+
+### B. همگام‌سازی دو دستگاه و Outbox
+1. در A1 یک Note جدید و سپس یک ویرایش ایجاد کنید؛ Sync Now را اجرا کنید.
+2. A2 همان Workspace را Sync کند.
+3. در A2 ویرایش محلی انجام دهید؛ قبل از ارسال، A1 نسخه دیگری را Push کند.
+4. Sync A2 را اجرا کنید.
+5. انتظار: تعارض به‌صورت صریح ثبت شود؛ داده pending overwrite نشود؛ حل تعارض فقط با انتخاب کاربر و Sync Now بعدی انجام شود.
+6. یادداشت‌های Workspace دیگر و local-only در هر دو دستگاه دست‌نخورده بمانند.
+
+### C. Full Snapshot پس از stale cursor
+1. فقط در دیتابیس staging، با fixture مورد تأیید تیم، retained floor را جلو ببرید تا cursor دستگاه A2 عمداً stale شود. این کار روی Production ممنوع است.
+2. Sync Now در A2 باید پاسخ `409 resync_required` را به مسیر Snapshot هدایت کند.
+3. Snapshot باید در صفحات ترتیبی دانلود شود؛ page digest و metadata بررسی شوند.
+4. هم‌زمان پس از ثبت Snapshot boundary، از A1 یک Push جدید انجام دهید.
+5. پس از commit محلی A2، Pull باید تغییر پس از boundary را replay کند.
+6. انتظار: Snapshot فقط داده تا boundary را بازسازی کند؛ تغییر بعد از boundary از دست نرود؛ cursor از مرز معتبر جلوتر نرود.
+
+### D. قطع و وصل شبکه
+1. هنگام دریافت Snapshot، شبکه را پس از دریافت حداقل یک صفحه قطع کنید.
+2. انتظار: هیچ تغییر جزئی روی Notes زنده یا cursor رخ ندهد؛ staging آن session پاک شود و abort best-effort انجام شود.
+3. شبکه را وصل کنید و Sync Now را دوباره اجرا کنید.
+4. انتظار: یک session تازه ساخته شود و Snapshot کامل از ابتدا دریافت شود.
+5. محدودیت فعلی: token فقط در حافظه است؛ resume پس از reload/restart پشتیبانی نمی‌شود. این رفتار فعلی و آگاهانه است، نه شکست آزمون.
+
+### E. لغو عضویت حین Snapshot
+1. B1 به Workspace Alpha دسترسی داشته باشد و Snapshot را شروع کند.
+2. از حساب مالک، عضویت B را در staging لغو کنید.
+3. B1 دریافت صفحه بعدی یا finish را امتحان کند.
+4. انتظار: سرور `workspace_forbidden` برگرداند؛ Snapshot commit نشود؛ داده محلی B1 و cursor آن دست‌نخورده بمانند.
+
+### F. Tombstone و برخورد شناسه
+1. یک Note را در دستگاه A1 soft-delete کنید و Sync کنید.
+2. در A2 stale-cursor Snapshot اجرا کنید.
+3. انتظار: tombstone در Snapshot به‌صورت Note حذف‌شده حفظ شود و Pull بعد از boundary نیز اعمال شود.
+4. برای برخورد شناسه، در A2 یک local-only Note با شناسه برابر یک Note سرور در fixture آزمایشی قرار دهید.
+5. انتظار: local-only Note overwrite یا به Workspace دیگر منتقل نشود؛ conflict و Outbox blocked قابل مشاهده و قابل حل باقی بمانند.
+
+### G. Backup/Restore و بازیابی
+1. در staging از A2 یک backup رمزگذاری‌شده تهیه کنید.
+2. روی یک نصب آزمایشی جداگانه restore کنید.
+3. Sync را با حساب/Workspace مجاز دوباره اجرا کنید.
+4. انتظار: Notes محلی و scopeها حفظ شوند؛ سرور همچنان membership را بررسی کند؛ Snapshot staging نیمه‌کاره به‌عنوان داده زنده تفسیر نشود.
+5. نتیجه، نسخه برنامه، شناسه تست و شواهد بدون token/PII ثبت شوند.
+
+## 5. معیار قبولی
+
+- تمام سناریوهای A تا G اجرا شده و نتیجه/شواهد ثبت شده باشد.
+- هیچ cross-workspace leak یا overwrite رخ نداده باشد.
+- هیچ local-only، pending/blocked Outbox یا conflict بدون تصمیم صریح کاربر حذف نشده باشد.
+- Snapshot فقط پس از اعتبارسنجی کامل و commit اتمیک جایگزین داده زنده شود.
+- Push بعد از Snapshot boundary با Pull replay شود.
+- لغو عضویت، token نامعتبر، expiry و abort در سرور fail-closed باشند.
+- خطای شبکه یا digest، Notes زنده و cursor را تغییر ندهد.
+- هیچ credential یا token در logs، reports یا screenshots افشا نشده باشد.
+
+## 6. مواردی که هنوز اثبات نشده‌اند
+
+- اجرای end-to-end روی API staging واقعی و دو دستگاه فیزیکی.
+- آزمون تعاملی Native Credential Store روی OS store واقعی.
+- هم‌زمانی واقعی چند Push با materialization Snapshot تحت بار و اندازه‌گیری زمان قفل Workspace.
+- restore/replay روی داده staging واقعی و بررسی retention/backup.
+- Resume بین restart؛ در حال حاضر session جدید لازم است.
+- پاک‌سازی سمت سرور برای Snapshot session/itemهای منقضی یا تکمیل‌شده؛ retention/cleanup job هنوز تعریف/اجرا نشده است.
+
+## 7. ممنوعیت‌های rollout
+
+تا بسته‌شدن معیارهای بالا و گیت‌های Privacy Policy، API origin، CSP، مجوز شبکه پلتفرم، OS-store واقعی و تأیید امنیتی:
+- Sync عمومی فعال نشود.
+- هیچ Production migration یا deployment انجام نشود.
+- retained floor جلو برده نشود و هیچ ledger pruning/compaction اجرا نشود.
+- هیچ Snapshot session/item با job دستی یا cron حذف نشود.
+- هیچ Release جدیدی صرفاً برای این آزمون ساخته نشود.
