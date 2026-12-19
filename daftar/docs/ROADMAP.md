@@ -7,7 +7,7 @@
 - محدودیت سرور: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، page size از ۱ تا ۱۰۰ و انقضای session برابر ۳۰ دقیقه. Snapshot token فقط hash شده در سرور ذخیره می‌شود.
 - token کلاینت فقط در حافظه است؛ در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه لازم است و resume بین restart هنوز پشتیبانی نمی‌شود. قطع شبکه باعث عدم commit داده زنده می‌شود؛ کاربر می‌تواند Sync Now را دوباره اجرا کند تا session جدید ساخته شود.
 - کلاینت فعلی Notes-only است؛ entity ناشناخته fail-closed رد می‌شود. finish فقط بعد از commit محلی انجام می‌شود و abort در خطا best-effort است.
-- CI مربوط به PR #147 روی head سبز شد؛ پس از ادغام، Sync API Integration و PHP Backend Validation نیز سبز شدند. Shared Validation و Web CSP audit روی main پس از ادغام در آخرین بررسی هنوز در حال اجرا بودند؛ نتیجه نهایی باید جداگانه بررسی شود.
+- CI مربوط به PR #147 و اجرای مجدد روی main همگی سبز شدند: Shared Validation، Web CSP audit، Sync API Integration و PHP Backend Validation.
 - تست‌های CI، MariaDB موقت و Vitest هستند؛ هنوز معادل آزمون API staging واقعی، دو دستگاه فیزیکی یا Native OS credential store نیستند.
 - Runbook پذیرش عملیاتی: `daftar/docs/SYNC_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-19.md`. این Runbook سناریوهای چند Workspace، دو دستگاه، concurrent Push/replay، offline/reconnect، membership revoke، collision، tombstone و backup/restore را تعریف می‌کند.
 - بسته آزمون فعلی، رفتار abort، expiry و membership revocation را در MariaDB و multi-page digest failure، cross-workspace collision و قطع شبکه/ساخت session تازه را در Vitest پوشش می‌دهد.
