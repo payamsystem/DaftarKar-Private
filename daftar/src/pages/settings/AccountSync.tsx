@@ -7,7 +7,7 @@ import { askConfirm } from '@/store/ui';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Switch } from '@/components/ui/Field';
-import { enableNotesSync, disableNotesSync, resolveNoteConflict, syncNotesOnce } from '@/sync/notes-client';
+import { enableNotesSync, disableNotesSync, previewNotesBootstrap, queueNotesBootstrap, resolveNoteConflict, syncNotesOnce } from '@/sync/notes-client';
 import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncSession } from '@/auth/sync-client';
@@ -51,7 +51,7 @@ export function AccountSyncSettings() {
   const [result, setResult] = useState<{ pushed: number; pulled: number } | null>(null);
   const [notice, setNotice] = useState('');
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
-  const [conflictBusy, setConflictBusy] = useState<string | null>(null);
+  const [conflictBusy, setConflictBusy] = useState<string | null>(null);\n  const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);\n  const [bootstrapBusy, setBootstrapBusy] = useState(false);
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
@@ -86,10 +86,10 @@ export function AccountSyncSettings() {
     getDb().sync_state.get(session.workspace.id)
       .then((state) => { if (live) setSyncEnabled(state?.syncEnabled === true); })
       .catch(() => { if (live) setSyncEnabled(false); });
-    refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });
+    refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });\n    if (syncEnabled) previewNotesBootstrap(getDb(), session.workspace.id)\n      .then((preview) => { if (live) setBootstrapPreview(preview); })\n      .catch(() => { if (live) setBootstrapPreview(null); });\n    else setBootstrapPreview(null);
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
-  }, [session, client, refreshConflicts]);
+  }, [session, client, refreshConflicts, syncEnabled]);
 
   const withBusy = async (operation: () => Promise<void>) => {
     setBusy(true);
@@ -209,6 +209,32 @@ export function AccountSyncSettings() {
               label="رضایت و فعال‌سازی Notes Sync"
               description="خاموش به‌صورت پیش‌فرض؛ غیرفعال‌سازی مانع صف‌شدن عملیات جدید می‌شود."
             />
+            {syncEnabled && bootstrapPreview && bootstrapPreview.eligible > 0 && (
+              <div className="space-y-3 rounded-xl border border-line p-3">
+                <div>
+                  <p className="text-sm font-semibold text-fg">یادداشت‌های قدیمی این دستگاه</p>
+                  <p className="mt-1 text-xs leading-6 text-fg-muted">
+                    {bootstrapPreview.eligible} یادداشت محلی هنوز در سرور ثبت نشده‌اند؛ {bootstrapPreview.alreadySynced} مورد قبلاً نسخه سروری دارند و {bootstrapPreview.alreadyQueued} مورد از قبل در صف هستند.
+                    {bootstrapPreview.deleted > 0 ? ` شامل ${bootstrapPreview.deleted} یادداشت حذف‌نرم‌شده.` : ''}
+                  </p>
+                </div>
+                <Button variant="soft" disabled={bootstrapBusy || syncBusy} onClick={() => askConfirm({
+                  title: 'آماده‌سازی انتقال یادداشت‌های موجود',
+                  message: `تعداد ${bootstrapPreview.eligible} یادداشت محلی برای Workspace فعلی در صف ارسال قرار می‌گیرند. در این مرحله هیچ داده‌ای به شبکه ارسال نمی‌شود؛ ارسال فقط با زدن «همگام‌سازی اکنون» انجام خواهد شد. اگر شناسه یادداشتی از قبل در سرور وجود داشته باشد، به‌جای بازنویسی خودکار تعارض ایجاد می‌شود.`,
+                  confirmLabel: 'تأیید و آماده‌سازی صف',
+                  onConfirm: async () => {
+                    setBootstrapBusy(true);
+                    try {
+                      const queued = await queueNotesBootstrap(getDb(), session.workspace.id);
+                      const preview = await previewNotesBootstrap(getDb(), session.workspace.id);
+                      setBootstrapPreview(preview);
+                      toast.success(`${queued} یادداشت برای ارسال بعدی آماده شد؛ هنوز چیزی ارسال نشده است`);
+                    } catch (error) { toast.error(messageFor(error)); }
+                    finally { setBootstrapBusy(false); }
+                  },
+                })}>آماده‌سازی انتقال یادداشت‌های موجود ({bootstrapPreview.eligible})</Button>
+              </div>
+            )}
             <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || syncBusy} onClick={async () => {
               setSyncBusy(true); setResult(null);
               try {
