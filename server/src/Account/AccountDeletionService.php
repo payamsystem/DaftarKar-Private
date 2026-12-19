@@ -148,6 +148,21 @@ final class AccountDeletionService
                 throw new RuntimeException('deletion_policy_not_configured');
             }
 
+            $ownedShared = $this->db->prepare(
+                "SELECT w.id
+                 FROM workspaces w
+                 INNER JOIN workspace_members m ON m.workspace_id = w.id
+                 WHERE w.owner_user_id = :owner_id
+                   AND w.status = 'active'
+                   AND m.user_id <> :member_user
+                   AND m.status = 'active'
+                 FOR UPDATE"
+            );
+            $ownedShared->execute(['owner_id' => $row['user_id'], 'member_user' => $row['user_id']]);
+            if ($ownedShared->fetch() !== false) {
+                throw new RuntimeException('workspace_ownership_transfer_required');
+            }
+
             $consume = $this->db->prepare(
                 "UPDATE account_action_tokens SET consumed_at = UTC_TIMESTAMP(6)
                  WHERE id = :id AND consumed_at IS NULL"
