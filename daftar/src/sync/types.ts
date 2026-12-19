@@ -27,3 +27,15 @@ export interface SyncTombstone {
   id: string; workspaceId: string; entityType: string; entityId: string; deletedAt: string;
   baseRevision: number | null; serverRevision: number | null; acknowledgedAt: string | null;
 }
+
+/** Temporary, non-backup staging row for one immutable server snapshot page. */
+export interface SyncSnapshotStagingRecord {
+  snapshotId: string;
+  workspaceId: string;
+  entityType: string;
+  entityId: string;
+  revision: number;
+  deleted: boolean;
+  payload: Record<string, unknown>;
+  expiresAt: string;
+}
