@@ -27,6 +27,7 @@ function messageFor(error: unknown): string {
     service_unavailable: 'سرویس حساب در دسترس نیست؛ بعداً دوباره تلاش کنید.',
     sync_not_enabled: 'همگام‌سازی این Workspace فعال نیست.',
     single_workspace_required: 'تا زمانی که داده‌های محلی از هم تفکیک نشده‌اند، فقط یک Workspace می‌تواند همگام‌سازی فعال داشته باشد.',
+    bootstrap_requires_fresh_cursor: 'برای انتقال اولیه امن، ابتدا باید همگام‌سازی از ابتدای سابقه سرور آغاز شود؛ این Workspace قبلاً همگام‌سازی شده و به بررسی تکمیلی نیاز دارد.',
     workspace_mismatch: 'Workspace نشست با Workspace انتخاب‌شده یکسان نیست.',
     remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
     local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
