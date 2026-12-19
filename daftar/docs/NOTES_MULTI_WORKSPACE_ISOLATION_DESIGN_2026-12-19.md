@@ -1,6 +1,6 @@
 # Notes Multi-Workspace Isolation — Architecture and Migration Design
 
-> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot server sessions/materialization are being implemented in PR #143; the protocol is documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` and the server API checkpoint in `server/docs/SYNC_SNAPSHOT_SERVER_SESSION_API.md`. Client staging and atomic Dexie swap are still pending. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
+> **Implementation checkpoint — 2026-12-19:** PRs #135, #137 and #139 are merged. PR #141 is also merged (merge commit `acf87efd06697257c659c2c33ede823dee24d882`) and provides fail-closed stale/ahead cursor detection. Full Snapshot server sessions/materialization were implemented in PR #145 (merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978`); the protocol is documented in `server/docs/SYNC_FULL_SNAPSHOT_RESYNC_PROTOCOL_2026-12-19.md` and the server API checkpoint in `server/docs/SYNC_SNAPSHOT_SERVER_SESSION_API.md`. Client staging and atomic Dexie swap are still pending. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until staging/device acceptance.
 
 - Date: 2026-12-19
 - Status: multi-Workspace Notes isolation (#139) and stale/ahead cursor guard (#141) are merged. Client-side Snapshot staging/atomic swap and Production activation remain unauthorized.
