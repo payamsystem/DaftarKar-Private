@@ -40,7 +40,7 @@ final class AccountExportService
                 $this->db->commit();
             }
             return $export;
-        } catch (\\Throwable $error) {
+        } catch (\Throwable $error) {
             if ($ownsTransaction && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
