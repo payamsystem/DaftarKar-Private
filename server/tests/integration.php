@@ -341,9 +341,33 @@ try {
 $newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
 
-putenv('ACCOUNT_DELETION_GRACE_DAYS=30');
 $deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
 expect($deletionPrincipal instanceof Principal, 'active account can authenticate before deletion request');
+putenv('ACCOUNT_DELETION_GRACE_DAYS');
+$unconfiguredDeletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
+try {
+    $unconfiguredDeletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+    throw new RuntimeException('FAIL: deletion lifecycle must fail closed without an approved grace period');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'deletion_policy_not_configured', 'deletion grace period has no implicit production default');
+}
+putenv('ACCOUNT_DELETION_GRACE_DAYS=30');
+
+expect($deletionPrincipal instanceof Principal, 'active account can authenticate before deletion request');
+$sharedMemberId = uuid();
+$db->prepare("INSERT INTO users (id, email, password_hash, status, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([$sharedMemberId, $sharedMemberId . '@example.test', password_hash('temporary member password', PASSWORD_DEFAULT)]);
+$db->prepare("INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at) VALUES (?, ?, ?, 'member', 'active', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))")
+    ->execute([uuid(), $newLogin['workspace']['id'], $sharedMemberId]);
+$deletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
+try {
+    $deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+    throw new RuntimeException('FAIL: shared workspace owner must not start deletion without ownership transfer');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'workspace_ownership_transfer_required', 'deletion blocks owned workspaces with other active members');
+}
+$db->prepare('DELETE FROM workspace_members WHERE workspace_id = ? AND user_id = ?')->execute([$newLogin['workspace']['id'], $sharedMemberId]);
+$db->prepare('DELETE FROM users WHERE id = ?')->execute([$sharedMemberId]);
 $deletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
 try {
     $deletion->requestDeletion($deletionPrincipal, 'wrong password');
