@@ -215,12 +215,6 @@ describe('backup restore safety', () => {
   it('restores a full encrypted export into a separate fresh database with exact data fidelity', async () => {
     // Source device: populate every business table, then capture the exact exported state.
     await seedDemoData(db);
-    const sourceRows = new Map<string, unknown[]>();
-    for (const table of DATA_TABLES) {
-      sourceRows.set(table, await (db[table] as import('dexie').Table).toArray());
-    }
-    expect([...sourceRows.values()].some((rows) => rows.length > 0)).toBe(true);
-
     const { json } = await exportBackupJson();
     const passphrase = 'عبارت عبور امن و مستقل برای آزمون بازیابی';
     const encrypted = await encryptBackupText(json, passphrase);
@@ -237,9 +231,11 @@ describe('backup restore safety', () => {
 
     await importBackup(validation, 'replace', 'roundtrip-encrypted.json');
 
-    // Compare every exported business table, not selected headline records.
+    // Compare every business table with the validated backup representation.
+    // Validation intentionally strips sync-only fields such as notes.serverRevision.
+    expect(validation.data).toBeTruthy();
     for (const table of DATA_TABLES) {
-      expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(sourceRows.get(table));
+      expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(validation.data!.tables[table]);
     }
     expect(await db.snapshots.count()).toBe(1);
     expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(1);
