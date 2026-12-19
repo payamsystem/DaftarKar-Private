@@ -3,7 +3,7 @@
 > **Implementation checkpoint — 2026-12-19:** #135 membership listing and #137 Dexie v3 scope are on main. The current branch implements explicit active-workspace selection, Notes list/tag/search/global-search/trash filtering, immutable scope in Note forms and write paths, independent per-workspace Outbox consent, Pull collision quarantine, and cross-workspace conflict-resolution guards. This is code under CI review, not production activation. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until merge and staging/device acceptance.
 
 - Date: 2026-12-19
-- Status: architecture baseline; implementation is partially delivered by PR #139 under CI review. Production activation remains unauthorized.
+- Status: #139 implementation is merged on main. PR #140 implements snapshot recovery and membership locking under CI review. Production activation remains unauthorized.
 - Related: PR #132, `SYNC_WRITE_PATH_AUDIT.md`, `src/sync/commands.ts`, `src/db/db.ts`, `src/db/types.ts`, `src/pages/Notes.tsx`.
 
 ## 1. Decision
@@ -110,11 +110,11 @@ Server membership checks alone do not provide local data isolation.
 | C | Explicit workspace context + query isolation | Implemented in current branch; CI and UI regression acceptance pending |
 | D | Explicit scoped writes + Pull/conflict guards | Implemented in current branch; collision and multi-workspace tests added |
 | E | Staged bootstrap/import UI | Preview + explicit queue exists; per-row selection and snapshot boundary remain |
-| F | Stale cursor/full resync | Not implemented; snapshot boundary, typed resync, queue preservation and restore/replay tests remain |
+| F | Stale cursor/full resync | PR #140 implements stable snapshot boundary, typed resync, queue preservation and client recovery; CI/staging acceptance pending. Ledger pruning remains disabled. |
 | G | Multi-device acceptance | Not accepted; two real installations, multiple workspaces, offline/reconnect, revoke, conflict and backup/restore remain |
 
 ## 10. Safety boundaries
 
 This document does not enable Sync or change `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; add network permissions; deploy API code; run production migrations; configure cPanel; move/delete/assign existing Notes; upload data; create releases; or authorize Sync for tasks, contacts, CRM or financial entities.
 
-Until this branch is merged and staging/device acceptance is complete, keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` and do not activate public Sync. Client scope partitioning does not replace server-side membership checks, stale-cursor recovery or operational acceptance.
+Until PR #140 is merged and staging/device acceptance is complete, keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` and do not activate public Sync. Client scope partitioning does not replace server-side membership checks, retention policy or operational acceptance.
