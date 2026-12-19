@@ -161,7 +161,7 @@ The current feature branch adds `GET /api/v1/account/export`:
 - Uses format identifier `daftarkar-account-export`, version 1; the response is JSON with `Cache-Control: no-store`.
 - Records a minimal `account.export_requested` audit event with counts only; no email, IP, token or record content is copied into audit details.
 - Fails closed instead of returning partial data when the export exceeds 100 active workspaces, 10,000 records or 8 MiB of stored record payloads.
-- This is an API capability only; no account/settings UI or external attachment archive is included. No database migration or production deployment is required for this export implementation.
+- This is an API capability only; no account/settings UI or external attachment archive is included. It exports server-side Sync records only and cannot include local-only device data that has not been uploaded. No database migration or production deployment is required for this export implementation.
 
 ## 8. Current release boundary
 
