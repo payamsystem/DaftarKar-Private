@@ -1,7 +1,7 @@
 # Native Credential Store — Engineering Plan
 # مخزن امن اعتبارنامه بومی — طرح اجرایی
 Date: 2026-12-19
-Status: Design verified; runtime implementation not yet committed.
+Status: Frontend credential lifecycle integration in progress; native OS backend pending.
 
 ## Purpose / هدف
 
