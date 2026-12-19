@@ -2,6 +2,14 @@
 
 این بخش مرجع وضعیت جاری است؛ گزارش‌های پایین‌تر تاریخچه‌اند و ممکن است وضعیت زمان نگارش خود را توصیف کنند.
 
+### Sync چندفضایی و بازیابی Cursor — checkpoint جاری
+- PR #139 جداسازی Notes بر اساس Workspace را به main رسانده است: انتخاب scope، query/write isolation، Outbox مستقل و قرنطینه collision.
+- بسته جاری stale-cursor guard، migration 008 را برای افزودن `min_retained_sequence` معرفی می‌کند؛ Pull معتبر floor و high-water mark را برمی‌گرداند؛ Cursor قدیمی با `409 resync_required` و Cursor جلوتر با `409 cursor_ahead` متوقف می‌شود.
+- آزمون MariaDB برای floor/high-water و هر دو خطای typed اضافه شده است. این migration هنوز فقط در مخزن است و روی Production اجرا نشده.
+- هیچ pruning، compaction یا retention scheduler اضافه نشده؛ floor باید 1 بماند تا طرح retention جداگانه بررسی و تصویب شود.
+- Full Snapshot resync، staging چندصفحه‌ای، atomic workspace swap و restore/replay هنوز باز هستند؛ خطای `resync_required` یک توقف fail-closed است، نه بازیابی خودکار.
+- Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. هیچ deployment، production migration، ledger deletion یا Release در این بسته مجاز نیست.
+
 ### محصول و انتشار
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
 - Release جامع و immutable نسخه `all-platforms/v1.1.2` با ۱۶ دارایی منتشر شده است. نصب و اجرای APK امضاشده تولیدی Android روی دستگاه واقعی تأیید شده؛ این شاهد پذیرش کامل همه پلتفرم‌ها یا تأیید فروشگاه‌ها نیست.
