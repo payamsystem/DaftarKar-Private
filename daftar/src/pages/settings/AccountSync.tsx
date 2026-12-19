@@ -31,6 +31,7 @@ function messageFor(error: unknown): string {
     workspace_mismatch: 'Workspace نشست با Workspace انتخاب‌شده یکسان نیست.',
     remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
     local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
+    note_workspace_scope_mismatch: 'این یادداشت متعلق به Workspace دیگری است؛ برای جلوگیری از انتقال یا بازنویسی بین فضاها، تعارض از این Workspace قابل حل نیست.',
   };
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
