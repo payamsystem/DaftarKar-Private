@@ -373,11 +373,12 @@ $router->post('/api/v1/account/deletion/confirm', static function (): Response {
     } catch (RuntimeException $error) {
         $status = match ($error->getMessage()) {
             'invalid_or_expired_token' => 422,
+            'workspace_ownership_transfer_required' => 409,
             'rate_limited' => 429,
             'deletion_policy_not_configured', 'auth_configuration_error', 'client_ip_unavailable' => 503,
             default => 503,
         };
-        return Response::json($status, ['error' => $status === 422 ? 'invalid_or_expired_token' : ($status === 429 ? 'rate_limited' : 'service_unavailable')]);
+        return Response::json($status, ['error' => $status === 422 ? 'invalid_or_expired_token' : ($status === 409 ? 'workspace_ownership_transfer_required' : ($status === 429 ? 'rate_limited' : 'service_unavailable'))]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
