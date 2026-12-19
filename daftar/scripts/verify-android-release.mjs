@@ -83,6 +83,23 @@ if (versionCode !== expectedVersionCode) {
   fail('APK versionCode does not match generated tauri.properties (APK=' + versionCode + ', expected=' + expectedVersionCode + ').');
 }
 
+let permissionMetadata;
+try {
+  permissionMetadata = execFileSync(aaptPath, ['dump', 'permissions', apk], { encoding: 'utf8' });
+} catch {
+  fail('aapt could not read the merged APK permission inventory.');
+}
+const requestedPermissions = [...permissionMetadata.matchAll(/^\s*uses-permission(?:-sdk-\d+)?:\s+name='([^']+)'/gm)]
+  .map((match) => match[1])
+  .sort();
+const expectedPermissions = ['android.permission.POST_NOTIFICATIONS'];
+if (JSON.stringify(requestedPermissions) !== JSON.stringify(expectedPermissions)) {
+  fail(
+    'APK permission inventory does not match the approved local-first allowlist. Expected ' +
+    JSON.stringify(expectedPermissions) + '; found ' + JSON.stringify(requestedPermissions) + '.'
+  );
+}
+
 try {
   runApksigner(['verify', '--verbose', apk]);
 } catch {
@@ -138,6 +155,7 @@ const summary = [
   '- Application ID: ' + safePackageName,
   '- Version: ' + safeVersionName,
   '- versionCode: ' + versionCode,
+  '- Requested permissions: ' + requestedPermissions.join(', '),
   '- Certificate SHA-256: ' + certificateDigest,
   mode === 'market'
     ? '- Status: production-signing checks passed; manual device QA is still required. No marketplace upload was performed.'
