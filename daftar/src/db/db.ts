@@ -129,6 +129,16 @@ export class DaftarDB extends Dexie {
         if (!Object.prototype.hasOwnProperty.call(note, 'workspaceId')) note.workspaceId = null;
       });
     });
+    // Version 4 stages immutable server Snapshot pages without touching live Notes.
+    this.version(4).stores({
+      ...businessStores,
+      notes: 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt',
+      sync_state: 'id, workspaceId, deviceId',
+      sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
+      sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
+      sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
+      snapshot_staging: 'id, sessionId, workspaceId, ordinal, [sessionId+ordinal], [workspaceId+sessionId]',
+    });
   }
 }
 
