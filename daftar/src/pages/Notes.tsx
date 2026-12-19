@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { FolderKanban, NotebookPen, Pin, PinOff, Plus, Trash2, User } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
@@ -17,6 +17,9 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { EmptyState } from '@/components/ui/States';
 import { Badge } from '@/components/ui/Badge';
 import { PageHeader, Toolbar } from '@/components/ui/Page';
+import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
+import { useNotesWorkspace } from '@/sync/workspace-scope';
+import type { SyncWorkspaceMembership } from '@/auth/sync-client';
 
 export default function Notes() {
   const d = useData(useShallow((s) => ({ notes: s.notes, categories: s.categories, customers: s.customers, projects: s.projects })));
@@ -24,29 +27,78 @@ export default function Notes() {
   const [cat, setCat] = useState('');
   const [tag, setTag] = useState('');
   const [quick, setQuick] = useState('');
+  const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
+  const setActiveWorkspaceId = useNotesWorkspace((s) => s.setActiveWorkspaceId);
+  const [workspaces, setWorkspaces] = useState<SyncWorkspaceMembership[]>([]);
   const quickAction = useBusyAction();
+
+  useEffect(() => {
+    let live = true;
+    if (!getSyncApiBaseUrl()) return () => { live = false; };
+    void (async () => {
+      try {
+        const client = getWebSyncAccountClient();
+        const session = client.currentSession ?? await client.restoreSession();
+        if (!session) return;
+        const memberships = await client.listWorkspaces();
+        if (!live) return;
+        setWorkspaces(memberships);
+        const selected = memberships.find((item) => item.id === activeWorkspaceId);
+        if (activeWorkspaceId && !selected) {
+          setActiveWorkspaceId(null);
+        } else if (selected) {
+          client.selectWorkspace(selected);
+        }
+      } catch {
+        // Keep the last local scope usable offline; no credentials are persisted here.
+      }
+    })();
+    return () => { live = false; };
+  }, [activeWorkspaceId, setActiveWorkspaceId]);
   const catMap = useMemo(() => new Map(d.categories.map((c) => [c.id, c.name])), [d.categories]);
   const custMap = useMemo(() => new Map(d.customers.map((c) => [c.id, c.fullName])), [d.customers]);
   const projMap = useMemo(() => new Map(d.projects.map((p) => [p.id, p.name])), [d.projects]);
-  const allTags = useMemo(() => Array.from(new Set(d.notes.filter((n) => !n.deletedAt).flatMap((n) => n.tags))).sort(), [d.notes]);
+  const scopedNotes = useMemo(
+    () => d.notes.filter((note) => (note.workspaceId ?? null) === activeWorkspaceId),
+    [d.notes, activeWorkspaceId],
+  );
+  const allTags = useMemo(() => Array.from(new Set(scopedNotes.filter((n) => !n.deletedAt).flatMap((n) => n.tags))).sort(), [scopedNotes]);
   const list = useMemo(
     () =>
-      d.notes
+      scopedNotes
         .filter((n) => !n.deletedAt && (!cat || n.categoryId === cat) && (!tag || n.tags.includes(tag)) && (!q || matchesQuery(q, n.title, n.content, n.tags, custMap.get(n.customerId ?? ''), projMap.get(n.projectId ?? ''))))
         .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt)),
-    [d.notes, cat, tag, q, custMap, projMap],
+    [scopedNotes, cat, tag, q, custMap, projMap],
   );
   return (
     <div>
-      <PageHeader title="یادداشت‌ها" description="چیزهایی که نباید فراموش شوند" icon={<NotebookPen />} actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => openForm({ type: 'note' })}>یادداشت جدید</Button>} />
+      <PageHeader title="یادداشت‌ها" description={activeWorkspaceId ? (workspaces.find((w) => w.id === activeWorkspaceId)?.name ?? 'فضای کاری انتخاب‌شده') : 'یادداشت‌های محلی این دستگاه'} icon={<NotebookPen />} actions={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => openForm({ type: 'note', initial: { workspaceId: activeWorkspaceId } })}>یادداشت جدید</Button>} />
       <Card className="mb-5 p-3">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <label className="text-sm font-medium" htmlFor="notes-workspace-scope">نمایش داده‌های</label>
+          <div className="min-w-52">
+            <Select id="notes-workspace-scope" aria-label="فضای کاری یادداشت‌ها" value={activeWorkspaceId ?? ''} options={[
+              { value: '', label: 'یادداشت‌های محلی' },
+              ...workspaces.map((workspace) => ({ value: workspace.id, label: workspace.name })),
+            ]} onValueChange={(value) => {
+              const next = value || null;
+              setActiveWorkspaceId(next);
+              const membership = workspaces.find((item) => item.id === next);
+              if (membership && getSyncApiBaseUrl()) {
+                try { getWebSyncAccountClient().selectWorkspace(membership); } catch { /* offline scope selection remains local */ }
+              }
+              setCat(''); setTag(''); setQ('');
+            }} />
+          </div>
+          {activeWorkspaceId && <span className="text-xs text-fg-subtle">فقط یادداشت‌های همین Workspace نمایش داده می‌شوند.</span>}
+        </div>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             if (!quick.trim()) return;
             const [first, ...rest] = quick.trim().split('\n');
             quickAction.run(async () => {
-              await createNote({ title: rest.length ? first : '', content: rest.length ? rest.join('\n') : first });
+              await createNote({ title: rest.length ? first : '', content: rest.length ? rest.join('\n') : first, workspaceId: activeWorkspaceId });
               setQuick('');
             }, 'یادداشت ذخیره شد');
           }}
@@ -72,7 +124,7 @@ export default function Notes() {
       </Toolbar>
       {list.length === 0 ? (
         <Card>
-          <EmptyState icon={<NotebookPen className="size-7" />} title={d.notes.some((n) => !n.deletedAt) ? 'یادداشتی پیدا نشد' : 'هنوز یادداشتی ننوشته‌اید.'} />
+          <EmptyState icon={<NotebookPen className="size-7" />} title={scopedNotes.some((n) => !n.deletedAt) ? 'یادداشتی پیدا نشد' : 'هنوز یادداشتی در این محدوده ننوشته‌اید.'} />
         </Card>
       ) : (
         <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
