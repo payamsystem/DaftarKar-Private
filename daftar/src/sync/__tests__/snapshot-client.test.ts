@@ -119,4 +119,42 @@ describe('Full Snapshot Notes resync', () => {
     expect(await database.notes.get('remote')).toBeUndefined();
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('1');
   });
+  it('keeps the live workspace unchanged when a later Snapshot page is corrupted', async () => {
+    await database.sync_state.put({ id: 'workspace-1', workspaceId: 'workspace-1', deviceId: 'device-1',
+      cursor: '4', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z', syncEnabled: true });
+    await database.notes.put({ id: 'existing', workspaceId: 'workspace-1', title: 'داده سالم', content: 'باقی بماند',
+      categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null });
+    const first = [noteItem('new-one', 'صفحه اول')];
+    const second = [noteItem('new-two', 'صفحه دوم')];
+    const firstDigest = await pageDigest(first);
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(login))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '44444444-4444-4444-8444-444444444444',
+        snapshot_token: 'd'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 12,
+        item_count: 2, page_size: 1, expires_in_seconds: 1800 }, 201))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '44444444-4444-4444-8444-444444444444',
+        workspace_id: 'workspace-1', snapshot_sequence: 12, page_index: 0, next_page: 1,
+        done: false, item_count: 2, page_count: 2, page_digest: firstDigest, items: first }))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '44444444-4444-4444-8444-444444444444',
+        workspace_id: 'workspace-1', snapshot_sequence: 12, page_index: 1, next_page: 2,
+        done: true, item_count: 2, page_count: 2, page_digest: 'f'.repeat(64), items: second }))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '44444444-4444-4444-8444-444444444444', status: 'aborted' }));
+    const account = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toMatchObject({
+      status: 409, code: 'snapshot_digest_mismatch',
+    });
+    expect((await database.notes.get('existing'))?.title).toBe('داده سالم');
+    expect(await database.notes.get('new-one')).toBeUndefined();
+    expect(await database.notes.get('new-two')).toBeUndefined();
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('4');
+    expect(await database.snapshot_staging.count()).toBe(0);
+    const finishCall = fetcher.mock.calls.find(([url, init]) =>
+      String(url).includes('/snapshot/finish') && JSON.parse(String(init?.body ?? '{}')).abort === true);
+    expect(finishCall).toBeDefined();
+  });
+
 });
