@@ -6,6 +6,7 @@ namespace DaftarKar\Account;
 
 use Closure;
 use DaftarKar\Auth\AuditLogger;
+use DaftarKar\Auth\NetworkRateLimiter;
 use DaftarKar\Auth\Principal;
 use PDO;
 use RuntimeException;
@@ -15,6 +16,7 @@ final class AccountDeletionService
 {
     private const CONFIRM_TTL_HOURS = 24;
     private readonly AuditLogger $audit;
+    private readonly NetworkRateLimiter $networkLimiter;
 
     /** @param null|Closure(string,string,string):void $mailer */
     public function __construct(
@@ -23,11 +25,13 @@ final class AccountDeletionService
         ?string $clientIp = null,
     ) {
         $this->audit = new AuditLogger($db, $clientIp);
+        $this->networkLimiter = new NetworkRateLimiter($db, $clientIp);
     }
 
     public function requestDeletion(Principal $principal, string $password): void
     {
         $graceDays = self::gracePeriodDays();
+        $this->networkLimiter->consume('delete_request_ip', 5);
         if (strlen($password) < 12 || strlen($password) > 1024) {
             throw new RuntimeException('invalid_credentials');
         }
@@ -103,6 +107,7 @@ final class AccountDeletionService
 
     public function confirmDeletion(string $token): void
     {
+        $this->networkLimiter->consume('delete_confirm_ip', 10);
         $tokenHash = self::tokenHash($token);
         $graceDays = self::gracePeriodDays();
         $this->db->beginTransaction();
@@ -198,6 +203,7 @@ final class AccountDeletionService
 
     public function cancelDeletion(string $token): void
     {
+        $this->networkLimiter->consume('delete_cancel_ip', 10);
         $tokenHash = self::tokenHash($token);
         $this->db->beginTransaction();
         try {
