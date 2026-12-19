@@ -22,10 +22,12 @@ function check(bool $condition, string $message): void
 
 $router = new Router();
 $router->get('/api/v1/health', static fn (): Response => Response::json(200, ['status' => 'ok']));
+$router->delete('/api/v1/sync/snapshot', static fn (): Response => Response::json(200, ['closed' => true]));
 
 check($router->resolve('GET', '/api/v1/health') !== null, 'registered GET route resolves');
 check($router->resolve('get', 'api/v1/health') !== null, 'method and path normalization is stable');
 check($router->resolve('POST', '/api/v1/health') === null, 'unsupported method does not resolve');
+check($router->resolve('DELETE', '/api/v1/sync/snapshot') !== null, 'registered DELETE route resolves');
 check($router->resolve('GET', '/api/v1/missing') === null, 'unknown route does not resolve');
 
 $response = Response::json(200, ['message' => 'آماده', 'status' => 'ok']);
