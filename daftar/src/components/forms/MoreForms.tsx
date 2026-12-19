@@ -26,7 +26,7 @@ export function GrowthActivityForm({ req, close }: Props<'growth_activity'>) {
   const f = useFormState(() => ({
     title: existing?.title ?? req.initial?.title ?? '',
     description: existing?.description ?? '',
-    categoryId: existing?.categoryId ?? null,
+    categoryId: existing?.workspaceId ? null : (existing?.categoryId ?? null),
     frequency: (existing?.frequency ?? 'weekly') as Frequency,
     intervalDays: existing?.intervalDays ?? 5,
     nextDueDate: existing?.nextDueDate ?? todayISO(),
@@ -471,16 +471,22 @@ export function NoteForm({ req, close }: Props<'note'>) {
       <Field label="متن" error={f.errors.content}>
         <Textarea value={v.content} onChange={(e) => f.set('content')(e.target.value)} rows={8} />
       </Field>
-      <Grid>
-        <Field label="دسته">
-          <Select value={v.categoryId ?? ''} options={cats} placeholder="بدون دسته" onValueChange={(x) => f.set('categoryId')(x || null)} />
-        </Field>
+      {v.workspaceId ? (
         <Field label="برچسب‌ها" hint="با ویرگول جدا کنید">
           <Input value={v.tagsText} onChange={(e) => f.set('tagsText')(e.target.value)} />
         </Field>
-      </Grid>
+      ) : (
+        <Grid>
+          <Field label="دسته">
+            <Select value={v.categoryId ?? ''} options={cats} placeholder="بدون دسته" onValueChange={(x) => f.set('categoryId')(x || null)} />
+          </Field>
+          <Field label="برچسب‌ها" hint="با ویرگول جدا کنید">
+            <Input value={v.tagsText} onChange={(e) => f.set('tagsText')(e.target.value)} />
+          </Field>
+        </Grid>
+      )}
       {v.workspaceId ? (
-        <p className="rounded-xl border border-line p-3 text-xs leading-6 text-fg-muted">این یادداشت به یک Workspace متصل است؛ برای جلوگیری از نشت اطلاعات، ارتباط با مشتری، پروژه و ایده‌های محلی در این محدوده غیرفعال است.</p>
+        <p className="rounded-xl border border-line p-3 text-xs leading-6 text-fg-muted">این یادداشت به یک Workspace متصل است؛ دسته‌ها و ارتباط با مشتری، پروژه و ایده‌های محلی در این محدوده غیرفعال‌اند.</p>
       ) : (
       <MoreSection label="ارتباط با مشتری، پروژه یا ایده" defaultOpen={!!(v.customerId || v.projectId || v.ideaId)}>
         <Grid cols={3}>
