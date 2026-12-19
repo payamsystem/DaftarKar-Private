@@ -1,27 +1,34 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-### Snapshot resync — checkpoint اجرایی جاری
-- PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` ادغام شد؛ Cursor قدیمی با `409 resync_required` و Cursor جلوتر با `409 cursor_ahead` متوقف می‌شود.
-- PR #142 با merge commit `8ec1a127b9baaefc779c584284bb61089e7f7f04` قرارداد Full Snapshot Resync را تثبیت کرد.
-- PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` پیاده‌سازی سمت سرور Snapshot را اضافه کرد: migration 009، session/itemهای immutable، API احراز‌شده create/page/finish، صفحه‌بندی ترتیبی و آزمون MariaDB برای حفظ مرز Snapshot در برابر Push بعدی و replay از آن مرز.
-- محدودیت سرور فعلی: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، صفحه ۱ تا ۱۰۰، انقضای ۳۰ دقیقه؛ توکن ۲۵۶بیتی فقط به‌صورت hash ذخیره می‌شود. tombstoneها در Snapshot باقی می‌مانند.
-- پیاده‌سازی کلاینت در شاخه اجرایی جدید: Dexie v4 جدول staging مستقل دارد؛ صفحه‌ها به‌ترتیب دریافت و با SHA-256 مطابق canonical JSON سرور بررسی می‌شوند؛ نوع/شناسه/نسخه/تعداد و مرز صفحه اعتبارسنجی می‌شوند؛ داده زنده تا تکمیل همه صفحات دست‌نخورده می‌ماند.
-- تعویض محلی در یک تراکنش Dexie فقط برای Workspace هدف انجام می‌شود؛ یادداشت‌های local-only و Workspaceهای دیگر حفظ می‌شوند؛ Outboxهای pending/blocked حفظ و collisionها به conflict قرنطینه می‌شوند؛ tombstoneها به‌صورت Note حذف‌شده وارد می‌شوند؛ cursor روی snapshot_sequence قرار می‌گیرد و سپس Pull عادی از همان مرز replay می‌شود.
-- توکن Snapshot فقط در حافظه نگهداری می‌شود و در localStorage/IndexedDB نوشته نمی‌شود. به همین دلیل قطع شبکه در همان اجرای زنده قابل retry دستی از سرگیری مجدد session است، اما پس از reload/restart، session تازه ساخته می‌شود؛ stage قبلی پاک‌سازی/بی‌اثر می‌شود. این محدودیت امنیتی صریح است و resume بین restart هنوز گیت باز محسوب می‌شود.
-- کلاینت فعلی Notes-only است و هر entity غیر از note را fail-closed رد می‌کند؛ داده زنده و cursor در این حالت تغییر نمی‌کنند. Snapshot finish فقط بعد از commit محلی ارسال می‌شود؛ در خطا abort best-effort است.
-- این پیاده‌سازی در شاخه PR است و تا CI/merge و آزمون staging پذیرفته‌شده، بخشی از main نیست. completion endpoint فقط پس از سرو همه صفحات اجازه پایان می‌دهد.
-- Migration 009 فقط در مخزن است؛ هیچ Migration تولیدی، deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است.
+### Full Snapshot Resync — وضعیت جاری پس از PR #147
+- PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` stale/ahead cursor guard را اضافه کرد؛ cursor قدیمی با `409 resync_required` و cursor جلوتر با `409 cursor_ahead` fail-closed متوقف می‌شود.
+- PR #142 قرارداد معماری Snapshot و replay را تثبیت کرد؛ PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` session/itemهای immutable و API احراز‌شده create/page/finish را اضافه کرد.
+- PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` کلاینت Full Snapshot Resync را در main ادغام کرد: Dexie v4 staging، اعتبارسنجی canonical SHA-256 و metadata، fail-closed برای entity ناشناخته، تعویض اتمیک Notes فقط در Workspace هدف، حفظ local-only و Workspaceهای دیگر، quarantine برخورد شناسه، حفظ/مسدودسازی Outbox مرتبط، tombstone و Pull replay از snapshot boundary.
+- محدودیت سرور: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، page size از ۱ تا ۱۰۰ و انقضای session برابر ۳۰ دقیقه. Snapshot token فقط hash شده در سرور ذخیره می‌شود.
+- token کلاینت فقط در حافظه است؛ در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه لازم است و resume بین restart هنوز پشتیبانی نمی‌شود. قطع شبکه باعث عدم commit داده زنده می‌شود؛ کاربر می‌تواند Sync Now را دوباره اجرا کند تا session جدید ساخته شود.
+- کلاینت فعلی Notes-only است؛ entity ناشناخته fail-closed رد می‌شود. finish فقط بعد از commit محلی انجام می‌شود و abort در خطا best-effort است.
+- CI مربوط به PR #147 روی head سبز شد؛ پس از ادغام، Sync API Integration و PHP Backend Validation نیز سبز شدند. Shared Validation و Web CSP audit روی main پس از ادغام در آخرین بررسی هنوز در حال اجرا بودند؛ نتیجه نهایی باید جداگانه بررسی شود.
+- تست‌های CI، MariaDB موقت و Vitest هستند؛ هنوز معادل آزمون API staging واقعی، دو دستگاه فیزیکی یا Native OS credential store نیستند.
+- Runbook پذیرش عملیاتی: `daftar/docs/SYNC_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-19.md`. این Runbook سناریوهای چند Workspace، دو دستگاه، concurrent Push/replay، offline/reconnect، membership revoke، collision، tombstone و backup/restore را تعریف می‌کند.
+- بسته آزمون فعلی، رفتار abort، expiry و membership revocation را در MariaDB و multi-page digest failure، cross-workspace collision و قطع شبکه/ساخت session تازه را در Vitest پوشش می‌دهد.
+- Migrationهای 008 و 009 فقط در repository/CI هستند؛ Production migration/deployment انجام نشده. هیچ pruning، compaction، cleanup job یا retention scheduler برای Snapshot/ledger اجرا نشده است.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
-این بخش مرجع وضعیت جاری است؛ گزارش‌های پایین‌تر تاریخچه‌اند و ممکن است وضعیت زمان نگارش خود را توصیف کنند.
+### Sync چندفضایی و گیت پذیرش
+- جداسازی Notes و Outbox بر اساس Workspace در PR #139 ادغام شده است؛ Snapshot #147 فقط Workspace انتخاب‌شده را جایگزین می‌کند و local-only/سایر Workspaceها را حفظ می‌کند.
+- تست‌های خودکار اکنون سناریوهای multi-workspace collision، pending Outbox، tombstone، digest failure، قطع شبکه، membership revoke و abort/expiry را پوشش می‌دهند.
+- پذیرش staging و دو دستگاه فیزیکی هنوز انجام نشده است. همین‌طور concurrency واقعی Push/Snapshot تحت بار، Native OS-store واقعی و backup/restore روی داده staging هنوز بازند.
+- هیچ pruning/compaction یا جلو بردن retained floor مجاز نیست تا پذیرش restore/replay و سیاست retention جداگانه تصویب شود.
+- Sync عمومی خاموش می‌ماند؛ هیچ Production deployment، migration، ارسال داده واقعی یا Release جدیدی در این بسته انجام نشده است.
 
-### Sync چندفضایی و بازیابی Cursor — checkpoint جاری
-- PR #139 جداسازی Notes بر اساس Workspace را به main رسانده است: انتخاب scope، query/write isolation، Outbox مستقل و قرنطینه collision.
-- PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` stale-cursor guard را ادغام کرد؛ migration 008 فیلد `min_retained_sequence` معرفی می‌کند؛ Pull معتبر floor و high-water mark را برمی‌گرداند؛ Cursor قدیمی با `409 resync_required` و Cursor جلوتر با `409 cursor_ahead` متوقف می‌شود.
-- آزمون MariaDB برای floor/high-water و هر دو خطای typed اضافه شده است. این migration هنوز فقط در مخزن است و روی Production اجرا نشده.
-- هیچ pruning، compaction یا retention scheduler اضافه نشده؛ floor باید 1 بماند تا طرح retention جداگانه بررسی و تصویب شود.
-- قرارداد Snapshot و API سمت سرور در PR #142 و بسته اجرایی جاری ثبت شده‌اند؛ client staging، atomic workspace swap و restore/replay هنوز باز هستند. خطای `resync_required` تا تکمیل کلاینت همچنان بازیابی خودکار ایجاد نمی‌کند.
-- Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. هیچ deployment، production migration، ledger deletion یا Release در این بسته مجاز نیست.
+### اولویت اجرایی بعدی
+1. اجرای Runbook #147 در staging مجزا با دو حساب/سه دستگاه آزمایشی؛ ثبت شواهد بدون token/PII.
+2. پذیرش واقعی Native Credential Store روی OS/device واقعی و بررسی Privacy Policy، API origin، CSP و permissionهای شبکه.
+3. اجرای backup/restore/replay drill و اندازه‌گیری زمان قفل Workspace هنگام Snapshot در بار آزمایشی.
+4. پس از قبولی گیت‌ها، تصمیم مستقل برای staging rollout؛ Production migration و فعال‌سازی Sync نیازمند بررسی/تصویب جداگانه است.
+5. ادامهٔ پذیرش MVP و گیت‌های انتشار بدون Build غیرضروری.
+
+این بخش مرجع وضعیت امروز است؛ بخش‌های پایین‌تر تاریخچه و اطلاعات محصول/انتشار را نگه می‌دارند و نباید وضعیت قدیمی Sync را جایگزین این checkpoint کنند.
 
 ### محصول و انتشار
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
