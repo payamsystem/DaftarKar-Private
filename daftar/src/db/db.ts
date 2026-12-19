@@ -27,7 +27,7 @@ import type {
   Task,
   Transaction,
 } from './types';
-import type { SyncConflict, SyncOutboxOperation, SyncState, SyncTombstone } from '@/sync/types';
+import type { SyncConflict, SyncOutboxOperation, SyncSnapshotStagingRecord, SyncState, SyncTombstone } from '@/sync/types';
 
 /**
  * Local-first relational database on top of IndexedDB (via Dexie).
@@ -73,6 +73,7 @@ export class DaftarDB extends Dexie {
   sync_outbox!: Table<SyncOutboxOperation, string>;
   sync_conflicts!: Table<SyncConflict, string>;
   sync_tombstones!: Table<SyncTombstone, string>;
+  sync_snapshot_staging!: Table<SyncSnapshotStagingRecord, [string, string, string]>;
 
   constructor(name: string) {
     super(name);
@@ -127,6 +128,17 @@ export class DaftarDB extends Dexie {
       await tx.table('notes').toCollection().modify((note: Record<string, unknown>) => {
         if (!Object.prototype.hasOwnProperty.call(note, 'workspaceId')) note.workspaceId = null;
       });
+    });
+    // Version 4 adds an isolated, temporary staging store for immutable
+    // server snapshots. It is intentionally excluded from business backups.
+    this.version(4).stores({
+      ...businessStores,
+      notes: 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt',
+      sync_state: 'id, workspaceId, deviceId',
+      sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
+      sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
+      sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
+      sync_snapshot_staging: '[snapshotId+entityType+entityId], snapshotId, workspaceId, expiresAt',
     });
   }
 }
