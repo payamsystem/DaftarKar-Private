@@ -1,16 +1,16 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
-## ACCOUNT DELETION LIFECYCLE MILESTONE — 2026-12-19
+## ACCOUNT DELETION LIFECYCLE MILESTONE — MERGED 2026-12-19
 
-- PR #121 قابلیت Export حساب با موفقیت در main ادغام شد.
-- شاخه کاری بعدی: `feat/account-deletion-lifecycle-2026-12`؛ درخواست، تأیید ایمیلی و لغو حذف حساب پیاده‌سازی شده و PR/CI در حال تکمیل است.
-- Migration افزایشی 007 وضعیت درخواست حذف را نگهداری می‌کند؛ endpointهای request/confirm/cancel اضافه شده‌اند.
-- درخواست با access token و ورود مجدد گذرواژه انجام می‌شود؛ تأیید ایمیلی وضعیت را به `deletion_pending` می‌برد و همه session/access tokenها را فوراً باطل می‌کند؛ شناسه دستگاه‌ها credential نیستند و صرفاً metadata غیرمجازکننده باقی می‌مانند.
-- لغو با کد ایمیلی یک‌بارمصرف حساب را فعال می‌کند، اما نشست‌های قبلی را زنده نمی‌کند؛ ورود مجدد لازم است.
-- `ACCOUNT_DELETION_GRACE_DAYS` باید صریحاً در محیط اجرا تنظیم شود؛ مقدار پیش‌فرض تولیدی وجود ندارد. مقدار انتخاب‌شده در هر درخواست snapshot می‌شود و درخواست تأییدنشده منقضی‌شده قابل ثبت مجدد است. مالکیت Workspace مشترک مانع درخواست حذف تا انتقال رسمی مالکیت است.
-- این گام هیچ داده‌ای را purge/anonymize نمی‌کند و cron/runner حذف ندارد. Retention، backup replay، email reuse و disposition داده‌های Workspace باید قبل از purge نهایی تصویب شوند.
-- گام بعد: پیاده‌سازی purge امن و محدودشده فقط پس از تکمیل policy gateها؛ هیچ حذف واقعی در cPanel یا production در این مرحله انجام نمی‌شود.
+- PR #121 (account data export) و PR #122 (verified account deletion lifecycle) هر دو در شاخه `main` ادغام شده‌اند.
+- PR #122 با Squash merge و commit `a853f7d7a17929ef84bf0edb7a9f25b582c18b14` ادغام شد؛ آخرین Shared Validation، PHP Backend Validation، Sync Schema Contract Validation و MariaDB Sync API Integration همگی سبز بودند.
+- Migration افزایشی `007_account_deletion_lifecycle.sql` و endpointهای احراز هویت‌شده request/confirm/cancel اکنون در main هستند.
+- تأیید ایمیلی حساب را به `deletion_pending` می‌برد و همه session/access tokenها را باطل می‌کند؛ لغو، حساب را فعال می‌کند ولی نشست‌های قبلی را احیا نمی‌کند.
+- `ACCOUNT_DELETION_GRACE_DAYS` اجباری و بدون مقدار پیش‌فرض است؛ مقدار در زمان درخواست snapshot می‌شود. مالکیت Workspace دارای اعضای دیگر مانع حذف است و در زمان تأیید نیز دوباره بررسی می‌شود.
+- **مرز ایمنی:** هیچ purge/anonymization نهایی، cron/runner، backup replay یا retention job پیاده نشده است. هیچ migration یا deployment تولیدی انجام نشده و Sync عمومی همچنان خاموش است.
+- **گام بعدی:** طراحی و پیاده‌سازی ابزار پیش‌نمایش (dry-run) و eligibility audit برای purge، بدون حذف داده. اجرای مخرب تا تصویب صریح grace/retention، backup expiry و restore replay، email reuse، legal holds و disposition داده‌های Workspace ممنوع است.
 
+این بخش مرجع فعلی است؛ snapshotهای پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
 
 ## ACCOUNT LIFECYCLE MILESTONE — 2026-12-19
 
