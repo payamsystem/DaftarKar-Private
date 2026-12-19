@@ -131,6 +131,14 @@ describe('opt-in Notes Outbox write paths', () => {
     expect(await db.sync_outbox.where('workspaceId').equals('workspace-b').count()).toBe(2);
   });
 
+  it('rejects local categories on workspace-bound Notes', async () => {
+    const category = await createCategory('note', 'دسته محلی');
+    await expect(createNote({ title: 'یادداشت فضای کاری', workspaceId: 'workspace-a', categoryId: category.id }))
+      .rejects.toThrow('یادداشت Workspace');
+    expect(await db.notes.count()).toBe(0);
+    expect(await db.sync_outbox.count()).toBe(0);
+  });
+
   it('blocks permanent local deletion of workspace-bound Notes', async () => {
     const note = await createNote({ title: 'یادداشت همگام‌شده', workspaceId: 'workspace-remote' });
     await softDelete('notes', note.id);
