@@ -3,7 +3,7 @@
 > **Implementation checkpoint — 2026-12-19:** #135 membership listing and #137 Dexie v3 scope are on main. The current branch implements explicit active-workspace selection, Notes list/tag/search/global-search/trash filtering, immutable scope in Note forms and write paths, independent per-workspace Outbox consent, Pull collision quarantine, and cross-workspace conflict-resolution guards. This is code under CI review, not production activation. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` until merge and staging/device acceptance.
 
 - Date: 2026-12-19
-- Status: design proposal only; implementation and production activation are not authorized.
+- Status: architecture baseline; implementation is partially delivered by PR #139 under CI review. Production activation remains unauthorized.
 - Related: PR #132, `SYNC_WRITE_PATH_AUDIT.md`, `src/sync/commands.ts`, `src/db/db.ts`, `src/db/types.ts`, `src/pages/Notes.tsx`.
 
 ## 1. Decision
