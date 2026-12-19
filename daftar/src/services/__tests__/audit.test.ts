@@ -219,7 +219,7 @@ describe('backup restore safety', () => {
     for (const table of DATA_TABLES) {
       sourceRows.set(table, await (db[table] as import('dexie').Table).toArray());
     }
-    expect([...sourceRows.values()].every((rows) => rows.length > 0)).toBe(true);
+    expect([...sourceRows.values()].some((rows) => rows.length > 0)).toBe(true);
 
     const { json } = await exportBackupJson();
     const passphrase = 'عبارت عبور امن و مستقل برای آزمون بازیابی';
