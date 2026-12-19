@@ -211,7 +211,13 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
       .filter((item) => item.status === 'blocked' && item.entityType === 'note' && item.entityId === op.entityId).first();
     if (blockedForEntity) continue;
     const localNote = await db.notes.get(op.entityId);
-    const currentBaseRevision = localNote?.serverRevision ?? baseRevision(op);
+    if (!localNote || (localNote.workspaceId && localNote.workspaceId !== workspaceId)) {
+      await db.sync_outbox.update(op.id, {
+        status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: new Date().toISOString(),
+      });
+      continue;
+    }
+    const currentBaseRevision = localNote.serverRevision ?? baseRevision(op);
     const raw = op.payload.note && typeof op.payload.note === 'object' ? op.payload.note as Record<string, unknown> : op.payload;
     const payload = toRemoteNote(raw, op.entityId);
     const command = { workspace_id: workspaceId, operation_id: op.id, entity_id: op.entityId, entity_type: 'note',
