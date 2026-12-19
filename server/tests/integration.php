@@ -124,6 +124,7 @@ $second = $service->push($principal, $update);
 expect($second['status'] === 'accepted' && $second['sequence'] === 2 && $second['revision'] === 2, 'second revision receives next sequence');
 
 $accountExport = (new AccountExportService($db))->export($principal);
+expect(!$db->inTransaction(), 'account export closes its consistent-read transaction');
 expect(($accountExport['format'] ?? null) === 'daftarkar-account-export' && ($accountExport['format_version'] ?? null) === 1, 'account export has a versioned portable format');
 expect(($accountExport['summary']['workspace_count'] ?? null) === 1 && ($accountExport['summary']['record_count'] ?? null) === 1, 'account export includes only active memberships and current workspace records');
 expect(($accountExport['workspaces'][0]['records'][0]['payload']['title'] ?? null) === 'offline note updated', 'account export includes the latest synced record payload');
