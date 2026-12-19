@@ -2,7 +2,7 @@ import type { DaftarDB } from '@/db/db';
 import type { Note } from '@/db/types';
 import type { SyncOutboxOperation } from './types';
 import { newId } from '@/lib/id';
-import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
+import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';\nimport { resyncNotesFromSnapshot } from './snapshot-client';
 
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
 interface PullChange { sequence: number; operation_id: string; change: { entity_type: string; entity_id: string; revision: number; deleted: boolean; payload: Record<string, unknown> } }
@@ -272,14 +272,26 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
   let pulled = 0; let cursor = Number(state.cursor ?? '0');
   if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
   for (let page = 0; page < 10; page += 1) {
-    const result = await account.authorized(async (token) => {
-      const url = account.apiUrl('/api/v1/sync/pull');
-      url.searchParams.set('workspace_id', workspaceId); url.searchParams.set('cursor', String(cursor)); url.searchParams.set('limit', '50');
-      const response = await account.fetchWithToken(url, { method: 'GET' }, token);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
-      return data as PullResult;
-    });
+    let result: PullResult;
+    try {
+      result = await account.authorized(async (token) => {
+        const url = account.apiUrl('/api/v1/sync/pull');
+        url.searchParams.set('workspace_id', workspaceId); url.searchParams.set('cursor', String(cursor)); url.searchParams.set('limit', '50');
+        const response = await account.fetchWithToken(url, { method: 'GET' }, token);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
+        return data as PullResult;
+      });
+    } catch (error) {
+      if (error instanceof SyncApiError && error.status === 409
+          && (error.code === 'resync_required' || error.code === 'cursor_ahead')) {
+        const snapshot = await resyncNotesFromSnapshot(db, account, workspaceId);
+        // Replay changes committed after the immutable Snapshot boundary through ordinary Pull.
+        const replay = await syncNotesOnce(db, account, workspaceId);
+        return { pushed: pushed + replay.pushed, pulled: snapshot.applied + replay.pulled };
+      }
+      throw error;
+    }
     if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor)) throw new TypeError('Invalid Sync pull response.');
     await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
       for (const item of result.changes) {
