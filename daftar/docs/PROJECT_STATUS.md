@@ -4,7 +4,7 @@
 
 - PR #121 برای Export حساب در main ادغام شده است.
 - شاخه جاری `feat/account-deletion-lifecycle-2026-12` چرخه درخواست/تأیید ایمیلی/لغو حذف حساب را اضافه می‌کند؛ هنوز PR/CI نهایی نشده است.
-- Migration افزایشی 007 و سه endpoint حذف اضافه شده‌اند؛ تأیید باعث `deletion_pending` و ابطال تمام نشست‌ها، access tokenها و دستگاه‌ها می‌شود.
+- Migration افزایشی 007 و سه endpoint حذف اضافه شده‌اند؛ تأیید باعث `deletion_pending` و ابطال تمام نشست‌ها و access tokenها می‌شود؛ شناسه دستگاه‌ها صرفاً metadata غیرمجازکننده باقی می‌مانند.
 - درخواست نیازمند گذرواژه فعلی است؛ تأیید و لغو با token یک‌بارمصرف ایمیلی انجام می‌شود. لغو حساب را فعال می‌کند ولی نشست قبلی را احیا نمی‌کند.
 - مقدار `ACCOUNT_DELETION_GRACE_DAYS` اجباری و بدون default است؛ در هر درخواست snapshot می‌شود و درخواست تأییدنشده منقضی‌شده قابل ثبت مجدد است. درخواست حذف در صورت وجود اعضای دیگر در Workspace تحت مالکیت کاربر مسدود می‌شود.
 - هیچ purge/anonymization، cron، backup replay یا retention job پیاده نشده؛ هیچ production migration/deployment انجام نشده است.
