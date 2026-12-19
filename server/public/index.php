@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Account\AccountDeletionService;
 use DaftarKar\Account\AccountExportService;
 use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuditLogger;
@@ -14,6 +15,7 @@ use DaftarKar\Http\Router;
 use DaftarKar\Sync\SyncService;
 
 require_once __DIR__ . '/../src/Account/AccountExportService.php';
+require_once __DIR__ . '/../src/Account/AccountDeletionService.php';
 require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
@@ -302,6 +304,109 @@ $router->post('/api/v1/auth/devices/revoke', static function (): Response {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
         return Response::json(404, ['error' => $error->getMessage() === 'device_not_found' ? 'device_not_found' : 'invalid_device']);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/account/deletion/request', static function (): Response {
+    try {
+        if (WebSessionCookies::hasRefreshCookie()) {
+            WebSessionCookies::assertCsrf();
+        }
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $password = is_array($input) ? ($input['password'] ?? null) : null;
+        if (!is_string($password)) {
+            return Response::json(422, ['error' => 'invalid_request']);
+        }
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        (new AccountDeletionService($db, null, requestClientIp()))->requestDeletion($principal, $password);
+        return Response::json(202, ['status' => 'confirmation_email_sent_if_eligible']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_credentials', 'csrf_rejected', 'web_origin_rejected' => 403,
+            'workspace_ownership_transfer_required', 'deletion_already_pending' => 409,
+            'rate_limited' => 429,
+            'deletion_policy_not_configured', 'auth_configuration_error', 'client_ip_unavailable' => 503,
+            default => 503,
+        };
+        $code = match ($status) {
+            403 => in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected'], true) ? 'request_rejected' : 'invalid_credentials',
+            409 => $error->getMessage(),
+            429 => 'rate_limited',
+            default => 'service_unavailable',
+        };
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/account/deletion/confirm', static function (): Response {
+    try {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $token = is_array($input) ? ($input['token'] ?? null) : null;
+        if (!is_string($token)) {
+            return Response::json(422, ['error' => 'invalid_or_expired_token']);
+        }
+        (new AccountDeletionService(Connection::connect(), null, requestClientIp()))->confirmDeletion($token);
+        WebSessionCookies::clear();
+        return Response::json(200, ['status' => 'deletion_scheduled_cancellation_email_sent']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_or_expired_token' => 422,
+            'workspace_ownership_transfer_required' => 409,
+            'rate_limited' => 429,
+            'deletion_policy_not_configured', 'auth_configuration_error', 'client_ip_unavailable' => 503,
+            default => 503,
+        };
+        return Response::json($status, ['error' => $status === 422 ? 'invalid_or_expired_token' : ($status === 409 ? 'workspace_ownership_transfer_required' : ($status === 429 ? 'rate_limited' : 'service_unavailable'))]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/account/deletion/cancel', static function (): Response {
+    try {
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $token = is_array($input) ? ($input['token'] ?? null) : null;
+        if (!is_string($token)) {
+            return Response::json(422, ['error' => 'invalid_or_expired_token']);
+        }
+        (new AccountDeletionService(Connection::connect(), null, requestClientIp()))->cancelDeletion($token);
+        return Response::json(200, ['status' => 'deletion_cancelled_login_required']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_or_expired_token' => 422,
+            'rate_limited' => 429,
+            'auth_configuration_error', 'client_ip_unavailable' => 503,
+            default => 503,
+        };
+        return Response::json($status, ['error' => $status === 422 ? 'invalid_or_expired_token' : ($status === 429 ? 'rate_limited' : 'service_unavailable')]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
