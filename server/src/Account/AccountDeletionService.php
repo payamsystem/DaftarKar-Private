@@ -208,7 +208,7 @@ final class AccountDeletionService
                 "INSERT INTO account_action_tokens
                  (id, user_id, purpose, token_hash, expires_at, created_at)
                  VALUES (:id, :user_id, 'account_delete_cancel', :token_hash,
-                         DATE_ADD(UTC_TIMESTAMP(6), INTERVAL {$graceDays} DAY), UTC_TIMESTAMP(6))"
+                          '9999-12-31 23:59:59.999999', UTC_TIMESTAMP(6))"
             )->execute([
                 'id' => self::uuid(),
                 'user_id' => $row['user_id'],
@@ -218,7 +218,7 @@ final class AccountDeletionService
             $this->send(
                 (string) $row['email'],
                 'DaftarKar account deletion scheduled',
-                "حذف حساب دفترکار تأیید شد و برای {$graceDays} روز آینده برنامه‌ریزی شده است.\n\nزمان‌بندی حذف در پایان مهلت انجام می‌شود. برای لغو درخواست، کد زیر را در برنامه وارد کنید:\n{$cancelToken}\n\nاین کد تا پایان مهلت و فقط یک‌بار معتبر است. با لغو، حساب دوباره فعال می‌شود؛ نشست‌های قبلی باطل می‌مانند و باید دوباره وارد شوید."
+                "حذف حساب دفترکار تأیید شد و برای {$graceDays} روز آینده برنامه‌ریزی شده است.\n\nزمان‌بندی حذف در پایان مهلت انجام می‌شود. برای لغو درخواست، کد زیر را در برنامه وارد کنید:\n{$cancelToken}\n\nاین کد تا زمان اجرای نهایی حذف و فقط یک‌بار معتبر است؛ اگر زمان‌بندی حذف گذشته باشد ولی عملیات حذف هنوز اجرا نشده باشد، همچنان می‌توانید درخواست را لغو کنید. با لغو، حساب دوباره فعال می‌شود؛ نشست‌های قبلی باطل می‌مانند و باید دوباره وارد شوید."
             );
             $this->audit->record((string) $row['user_id'], 'account.deletion_confirmed', 'pending');
             $this->db->commit();
@@ -242,10 +242,8 @@ final class AccountDeletionService
                  WHERE t.purpose = 'account_delete_cancel'
                    AND t.token_hash = :token_hash
                    AND t.consumed_at IS NULL
-                   AND t.expires_at > UTC_TIMESTAMP(6)
                    AND r.status = 'deletion_pending'
                    AND r.active_slot = 1
-                   AND r.scheduled_purge_at > UTC_TIMESTAMP(6)
                    AND u.status = 'deletion_pending'
                  LIMIT 1 FOR UPDATE"
             );
