@@ -134,6 +134,7 @@ export class SyncAccountClient {
     } catch (error) {
       if (error instanceof SyncApiError && error.status === 401) {
         this.#session = null;
+        this.#workspaceOverride = null;
         if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
         return null;
       }
@@ -193,6 +194,7 @@ export class SyncAccountClient {
   }
   async clearLocalSession(): Promise<void> {
     this.#session = null;
+    this.#workspaceOverride = null;
     if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
   }
 }
