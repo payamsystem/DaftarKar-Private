@@ -85,8 +85,9 @@ export function AccountSyncSettings() {
     }
   }, [native, demo, apiBase]);
 
+  const sessionUserId = session?.user.id;
   useEffect(() => {
-    if (!client || !session) return;
+    if (!client || !sessionUserId) return;
     let live = true;
     if (!activeWorkspaceId) {
       client.clearWorkspaceSelection();
@@ -103,7 +104,7 @@ export function AccountSyncSettings() {
       })
       .catch((error) => { if (live) toast.error(messageFor(error)); });
     return () => { live = false; };
-  }, [activeWorkspaceId, client, session?.user.id, setActiveWorkspaceId]);
+  }, [activeWorkspaceId, client, sessionUserId, setActiveWorkspaceId]);
 
   useEffect(() => {
     let live = true;
