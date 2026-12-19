@@ -21,7 +21,7 @@ interface SnapshotPage {
   page_digest: string; items: SnapshotItem[];
 }
 interface SnapshotStageItem {
-  id: string; sessionId: string; workspaceId: string; ordinal: number; item: Record<string, unknown>;
+  id: string; sessionId: string; workspaceId: string; ordinal: number; createdAt: string; item: Record<string, unknown>;
 }
 export interface SnapshotResyncResult {
   workspaceId: string; snapshotSequence: number; received: number; applied: number; quarantined: number;
@@ -106,6 +106,10 @@ export async function resyncNotesFromSnapshot(
   const snapshotToken = created.snapshot_token;
   let completed = false;
   try {
+    const staleBefore = Date.now() - 30 * 60 * 1000;
+    await db.snapshot_staging.where('workspaceId').equals(workspaceId)
+      .filter((entry) => !Number.isFinite(Date.parse(entry.createdAt)) || Date.parse(entry.createdAt) < staleBefore).delete();
+    const stagedAt = new Date().toISOString();
     const pageCount = Math.max(1, Math.ceil(created.item_count / created.page_size));
     let received = 0;
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
@@ -126,7 +130,7 @@ export async function resyncNotesFromSnapshot(
       const staged: SnapshotStageItem[] = result.items.map((item, index) => {
         if (!record(item) || !record(item.payload)) throw new TypeError('Invalid Snapshot item.');
         return { id: sessionId + ':' + (pageIndex * created.page_size + index), sessionId,
-          workspaceId, ordinal: pageIndex * created.page_size + index, item };
+          workspaceId, ordinal: pageIndex * created.page_size + index, createdAt: stagedAt, item };
       });
       // Validate every row before writing any row from this page.
       staged.forEach((entry) => {
