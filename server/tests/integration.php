@@ -398,6 +398,7 @@ foreach (['pull', 'push'] as $raceMode) {
     if (!is_string($marker)) {
         throw new RuntimeException('Cannot create Sync membership race marker.');
     }
+    @unlink($marker);
     $worker = __DIR__ . '/sync-membership-lock-worker.php';
     $process = proc_open(
         [PHP_BINARY, $worker, $raceMode, $workspaceId, $deviceLogin['access_token'], $marker],
@@ -414,7 +415,15 @@ foreach (['pull', 'push'] as $raceMode) {
     while (!file_exists($marker) && microtime(true) < $deadline) {
         usleep(10000);
     }
-    expect(file_exists($marker), 'race worker authenticates before the membership lock is released');
+    if (!file_exists($marker)) {
+        $lockDb->rollBack();
+        proc_terminate($process);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+        @unlink($marker);
+        throw new RuntimeException('Sync membership race worker did not authenticate in time.');
+    }
     usleep(100000);
     $lockDb->prepare('UPDATE workspace_members SET status = \'revoked\', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?')
         ->execute([$workspaceId, $deviceLogin['user']['id']]);
