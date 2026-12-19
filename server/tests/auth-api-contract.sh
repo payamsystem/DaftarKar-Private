@@ -10,6 +10,8 @@ test -s server/src/Auth/NetworkRateLimiter.php
 test -s server/src/Auth/AuditLogger.php
 test -s server/src/Auth/WebSessionCookies.php
 test -s server/src/Account/AccountExportService.php
+test -s server/src/Account/AccountDeletionService.php
+test -s server/migrations/007_account_deletion_lifecycle.sql
 test -s server/migrations/006_auth_network_limits_audit.sql
 
 grep -Fq 'password_hash($password, PASSWORD_DEFAULT)' server/src/Auth/AuthService.php
@@ -43,7 +45,12 @@ grep -q 'REMOTE_ADDR' server/public/index.php
 grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
 
 grep -q 'AccountExportService' server/public/index.php
-for route in '/api/v1/account/export' '/api/v1/auth/register' '/api/v1/auth/login' '/api/v1/auth/refresh' '/api/v1/auth/logout' '/api/v1/auth/devices' '/api/v1/auth/devices/revoke' '/api/v1/auth/verify-email' '/api/v1/auth/resend-verification' '/api/v1/auth/password/forgot' '/api/v1/auth/password/reset'; do
+grep -q 'AccountDeletionService' server/public/index.php
+grep -q 'ACCOUNT_DELETION_GRACE_DAYS' server/src/Account/AccountDeletionService.php
+grep -q 'workspace_ownership_transfer_required' server/src/Account/AccountDeletionService.php
+grep -q 'account_delete_confirm' server/src/Account/AccountDeletionService.php
+grep -q 'account_delete_cancel' server/src/Account/AccountDeletionService.php
+for route in '/api/v1/account/deletion/request' '/api/v1/account/deletion/confirm' '/api/v1/account/deletion/cancel' '/api/v1/account/export' '/api/v1/auth/register' '/api/v1/auth/login' '/api/v1/auth/refresh' '/api/v1/auth/logout' '/api/v1/auth/devices' '/api/v1/auth/devices/revoke' '/api/v1/auth/verify-email' '/api/v1/auth/resend-verification' '/api/v1/auth/password/forgot' '/api/v1/auth/password/reset'; do
   grep -Fq "$route" server/public/index.php
 done
 
