@@ -59,12 +59,12 @@ final class AccountExportService
                AND m.status = \'active\'
                AND w.status = \'active\'
              ORDER BY w.created_at, w.id
-             LIMIT ' . self::MAX_WORKSPACES
+             LIMIT ' . (self::MAX_WORKSPACES + 1)
         );
         $workspaceQuery->execute(['user_id' => $principal->userId]);
         $workspaceRows = $workspaceQuery->fetchAll();
 
-        if (count($workspaceRows) >= self::MAX_WORKSPACES) {
+        if (count($workspaceRows) > self::MAX_WORKSPACES) {
             throw new RuntimeException('export_limit_exceeded');
         }
 
