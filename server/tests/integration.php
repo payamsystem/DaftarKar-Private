@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Account\AccountDeletionService;
 use DaftarKar\Account\AccountExportService;
 use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuditLogger;
@@ -13,6 +14,7 @@ use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Sync\SyncService;
 
 require_once __DIR__ . '/../src/Account/AccountExportService.php';
+require_once __DIR__ . '/../src/Account/AccountDeletionService.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AccountMailer.php';
@@ -49,7 +51,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -338,6 +340,53 @@ try {
 }
 $newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
+
+putenv('ACCOUNT_DELETION_GRACE_DAYS=30');
+$deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
+expect($deletionPrincipal instanceof Principal, 'active account can authenticate before deletion request');
+$deletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
+try {
+    $deletion->requestDeletion($deletionPrincipal, 'wrong password');
+    throw new RuntimeException('FAIL: deletion request must require password re-authentication');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_credentials', 'deletion request requires current password');
+}
+$deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+$confirmMessage = $mailMessages[array_key_last($mailMessages)];
+preg_match('/[a-f0-9]{64}/', $confirmMessage['body'], $deleteConfirmMatch);
+$deleteConfirmToken = $deleteConfirmMatch[0] ?? '';
+expect(strlen($deleteConfirmToken) === 64, 'deletion request sends a high-entropy confirmation code');
+$confirmHash = hash('sha256', $deleteConfirmToken);
+$confirmLookup = $db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE purpose = 'account_delete_confirm' AND token_hash = ?");
+$confirmLookup->execute([$confirmHash]);
+expect((int) $confirmLookup->fetchColumn() === 1, 'only deletion confirmation token hash is persisted');
+$deletion->confirmDeletion($deleteConfirmToken);
+$cancelMessage = $mailMessages[array_key_last($mailMessages)];
+preg_match('/[a-f0-9]{64}/', $cancelMessage['body'], $deleteCancelMatch);
+$deleteCancelToken = $deleteCancelMatch[0] ?? '';
+expect(strlen($deleteCancelToken) === 64, 'confirmed deletion sends a separate cancellation code');
+$pendingDeletion = $db->prepare('SELECT status FROM users WHERE id = ?');
+$pendingDeletion->execute([$newLogin['user']['id']]);
+expect($pendingDeletion->fetchColumn() === 'deletion_pending', 'confirmed deletion moves account into pending state');
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'confirmed deletion revokes existing access immediately');
+$deletionSchedule = $db->prepare("SELECT status, scheduled_purge_at > UTC_TIMESTAMP(6) AS future_due FROM account_deletion_requests WHERE user_id = ? AND active_slot = 1");
+$deletionSchedule->execute([$newLogin['user']['id']]);
+$scheduleRow = $deletionSchedule->fetch();
+expect($scheduleRow['status'] === 'deletion_pending' && (int) $scheduleRow['future_due'] === 1, 'deletion schedule uses the explicitly configured grace period');
+$deletion->cancelDeletion($deleteCancelToken);
+$restored = $db->prepare('SELECT status FROM users WHERE id = ?');
+$restored->execute([$newLogin['user']['id']]);
+expect($restored->fetchColumn() === 'active', 'single-use cancellation restores account status');
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'cancellation never resurrects previously revoked sessions');
+$relogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+expect((new Authenticator($db))->authenticate('Bearer ' . $relogin['access_token']) instanceof Principal, 'account can create a fresh session after deletion cancellation');
+try {
+    $deletion->cancelDeletion($deleteCancelToken);
+    throw new RuntimeException('FAIL: cancellation token replay must fail');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_or_expired_token', 'deletion cancellation token is single-use');
+}
+
 $security->requestPasswordReset('not-an-account@example.test');
 expect(count($mailMessages) >= 4, 'unknown account recovery request does not fail or disclose account state');
 
