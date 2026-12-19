@@ -5,11 +5,11 @@
 - PR #153 (merge در main پیش از #154) ممیزی CSP وب را به Shared Validation منتقل کرد؛ build/CSP/browser audit فقط برای تغییرات مرتبط وب اجرا می‌شود و workflow مستقل CSP فقط دستی باقی مانده است.
 - PR #154 (merge: `8e326844d3ed2db70777dcea67525f4586cf1b32`) triggerهای Shared Validation را به `daftar/**` و خود workflow محدود کرد؛ تغییرات صرفاً server-side به‌طور بی‌مورد Node/Chromium/Web validation را اجرا نمی‌کنند. مسیر مستقل Sync API Integration حفظ شد.
 - PR #155 (merge: `6d48215af165c46b6305f659d251712d443ae7a1`) وابستگی دقیق `@vitest/coverage-v8@5.1.2` را به `devDependencies` و lockfile ثبت کرد و نصب موقت/تغییردهنده manifest را از CI حذف کرد؛ `npm ci` اکنون از manifest و lockfile ثبت‌شده استفاده می‌کند.
-- CI پس از merge #155 در main هنوز در حال تکمیل است؛ اجرای PR #155 شامل Shared Validation، Dependency Security Audit و SBOM بود و هر چهار check آن سبز شدند. اجرای main باید جداگانه بررسی شود.
+- اجرای پس از ادغام PR #156 روی main با موفقیت کامل شد: Shared Validation در run `50517455126` موفق بود؛ طبقه‌بندی تغییرات مستنداتی انجام شد و مرحله کد به‌درستی skip شد. بنابراین CI پس از ادغام #152 تا #156 در وضعیت تأییدشده است؛ این نتیجه جایگزین پذیرش عملیاتی محصول نیست.
 - نتیجه: مسیر CI ساده‌تر و نصب npm بازتولیدپذیرتر شده است؛ این تغییرها پوشش تست را حذف نکرده‌اند و به معنی حل همه هزینه‌های Actions یا تکمیل پذیرش محصول نیست.
 
 ### گام امنیتی جاری
-- مدل تهدید و دفتر ریسک منبع‌محور در `daftar/docs/THREAT_MODEL_AND_SECURITY_RISK_REGISTER_2026-12-19.md` اضافه می‌شود/شده است؛ مرزهای اعتماد، دارایی‌ها، ۱۸ تهدید، شواهد کنترل‌ها و گیت‌های باقیمانده را ثبت می‌کند.
+- مدل تهدید و دفتر ریسک منبع‌محور در `daftar/docs/THREAT_MODEL_AND_SECURITY_RISK_REGISTER_2026-12-19.md` در PR #156 ادغام شده است؛ مرزهای اعتماد، دارایی‌ها، ۱۸ تهدید، شواهد کنترل‌ها و گیت‌های باقیمانده را ثبت می‌کند.
 - اولویت عملیاتی همچنان staging مجزا و دو دستگاه واقعی برای Sync، پذیرش Native Credential Store، backup/restore/replay و بررسی TLS/CSP/Privacy است. Sync عمومی خاموش می‌ماند و هیچ Production migration یا Release جدیدی از این تغییرات نتیجه نمی‌شود.
 
 
@@ -80,18 +80,16 @@
 | 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
 | 5. Apple | باز/بعدی | macOS signing/notarization و iOS signed device/TestFlight |
 | 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
-| 7. Sync چنددستگاهی | Notes workspace scope، picker و جداسازی query/write/Outbox در پیاده‌سازی؛ feature flag خاموش و پذیرش عملیاتی باز | stale-cursor/full-resync، revocation/race tests، OS-store واقعی، دو دستگاه و privacy/network gates |
+| 7. Sync چنددستگاهی | Notes workspace scope، picker، snapshot/full-resync و membership locks در main؛ feature flag خاموش و پذیرش عملیاتی باز | staging واقعی، دو دستگاه، OS-store واقعی، backup/restore/replay، retention policy و privacy/network gates |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
-1. اجرای CI و بازبینی بسته جداسازی Notes؛ سپس آزمون staging برای چند عضویت، لغو عضویت، Pull collision و Outbox مستقل. تا زمان این پذیرش، feature flag عمومی Sync خاموش بماند.
-2. تکمیل Full Snapshot Resync در کلاینت: staging پایدار، resume/abort، collision quarantine و atomic Dexie swap فقط برای Workspace هدف؛ سپس replay از boundary و آزمون restore/recovery. هیچ ledger فعالی بدون پذیرش این پروتکل prune نشود.
-3. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
-4. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
-5. آزمون دو دستگاه و offline/reconnect، تعارض، tombstone، revoke و backup/restore؛ تا آن زمان Sync عمومی خاموش بماند.
-6. تکمیل تصمیم‌های سیاست حذف حساب و retention؛ purge فقط پس از تصویب مکتوب و طراحی اجرایی جداگانه.
-7. در مسیر موازی، بستن پذیرش MVP و گیت‌های انتشار/فروشگاه بدون Build غیرضروری.
+1. اجرای Runbook پذیرش در staging مجزا با دو حساب و دو دستگاه فیزیکی؛ ثبت شواهد redacted برای workspace isolation، snapshot boundary، interruption، revocation، conflict و replay.
+2. پذیرش تعاملی Native Credential Store روی دستگاه‌های واقعی و تکمیل backup/restore/replay drill و اندازه‌گیری Snapshot تحت بار.
+3. بازبینی یکپارچه Privacy Policy زنده، API origin/TLS، CSP و permissionهای هر پلتفرم؛ تا آن زمان Sync عمومی خاموش بماند.
+4. تصویب سیاست retention/deletion و طراحی cleanup/pruning فقط پس از restore/replay موفق؛ هیچ ledger فعالی بدون این گیت حذف نشود.
+5. در مسیر موازی، بستن گیت‌های MVP و انتشار/فروشگاه‌ها بدون Build غیرضروری.
 
 ### قواعد اجرایی ثابت
 - Build فقط برای تغییر/پلتفرم لازم؛ Full Release فقط با قصد انتشار مشخص.
