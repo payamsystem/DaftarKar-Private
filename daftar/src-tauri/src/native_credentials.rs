@@ -7,8 +7,14 @@ const SERVICE: &str = "ir.payamsystem.daftar.sync";
 const ACCOUNT: &str = "native-refresh-token";
 const STORAGE_ERROR: &str = "Secure credential storage is unavailable.";
 
-#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-mod desktop {
+#[cfg(any(
+    target_os = "windows",
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "android",
+    target_os = "ios"
+))]
+mod os_store {
     use std::sync::Mutex;
 
     use keyring_core::{Entry, Error as KeyringError};
@@ -48,6 +54,20 @@ mod desktop {
             keyring_core::set_default_store(store);
         }
 
+        #[cfg(all(not(test), target_os = "android"))]
+        {
+            // Tauri Mobile initializes ndk-context; no custom MainActivity JNI hook is needed.
+            let store = android_native_keyring_store::Store::new().map_err(|_| ())?;
+            keyring_core::set_default_store(store);
+        }
+
+        #[cfg(all(not(test), target_os = "ios"))]
+        {
+            // Use Protected Data, not the macOS Login Keychain. Default config is local-only.
+            let store = apple_native_keyring_store::protected::Store::new().map_err(|_| ())?;
+            keyring_core::set_default_store(store);
+        }
+
         *ready = true;
         Ok(())
     }
@@ -58,8 +78,7 @@ mod desktop {
     }
 
     /// The zbus Secret Service backend exposes a synchronous keyring API backed by
-    /// Tokio. Run it on a plain OS thread so it cannot try to start a nested Tokio
-    /// runtime if a future Tauri dispatcher invokes this command from a runtime thread.
+    /// Tokio. Run it on a plain OS thread to avoid nested Tokio-runtime failures.
     fn run_store_operation<T, F>(operation: F) -> Result<T, String>
     where
         T: Send + 'static,
@@ -78,7 +97,6 @@ mod desktop {
         }
     }
 
-    /// Read the only credential this application stores through this boundary.
     pub fn get_refresh_token() -> Result<Option<String>, String> {
         run_store_operation(|| {
             let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
@@ -92,7 +110,6 @@ mod desktop {
         })
     }
 
-    /// Persist a rotated refresh token before the frontend accepts the new session.
     pub fn set_refresh_token(token: String) -> Result<(), String> {
         if token.is_empty() {
             return Err(STORAGE_ERROR.to_owned());
@@ -103,7 +120,6 @@ mod desktop {
         })
     }
 
-    /// Remove the credential. Missing entries are already in the signed-out state.
     pub fn delete_refresh_token() -> Result<(), String> {
         run_store_operation(|| {
             let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
@@ -116,45 +132,78 @@ mod desktop {
     }
 }
 
-/// Read the only credential this application stores through this boundary.
 #[tauri::command]
 pub async fn sync_get_refresh_token() -> Result<Option<String>, String> {
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    #[cfg(any(
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios"
+    ))]
     {
         tauri::async_runtime::handle()
-            .spawn_blocking(desktop::get_refresh_token)
+            .spawn_blocking(os_store::get_refresh_token)
             .await
             .map_err(|_| STORAGE_ERROR.to_owned())?
     }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios"
+    )))]
     { Err(STORAGE_ERROR.to_owned()) }
 }
 
-/// Persist a rotated refresh token before the frontend accepts the new session.
 #[tauri::command]
 pub async fn sync_set_refresh_token(token: String) -> Result<(), String> {
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    #[cfg(any(
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios"
+    ))]
     {
         tauri::async_runtime::handle()
-            .spawn_blocking(move || desktop::set_refresh_token(token))
+            .spawn_blocking(move || os_store::set_refresh_token(token))
             .await
             .map_err(|_| STORAGE_ERROR.to_owned())?
     }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios"
+    )))]
     { let _ = token; Err(STORAGE_ERROR.to_owned()) }
 }
 
-/// Remove the credential. Missing entries are already in the signed-out state.
 #[tauri::command]
 pub async fn sync_delete_refresh_token() -> Result<(), String> {
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    #[cfg(any(
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios"
+    ))]
     {
         tauri::async_runtime::handle()
-            .spawn_blocking(desktop::delete_refresh_token)
+            .spawn_blocking(os_store::delete_refresh_token)
             .await
             .map_err(|_| STORAGE_ERROR.to_owned())?
     }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    #[cfg(not(any(
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "linux",
+        target_os = "android",
+        target_os = "ios"
+    )))]
     { Err(STORAGE_ERROR.to_owned()) }
 }
 
@@ -170,18 +219,18 @@ mod tests {
 
     #[test]
     fn credential_commands_round_trip_and_delete_using_the_mock_store() {
-        assert_eq!(super::desktop::get_refresh_token().unwrap(), None);
-        super::desktop::set_refresh_token("test-refresh-token".to_owned()).unwrap();
+        assert_eq!(super::os_store::get_refresh_token().unwrap(), None);
+        super::os_store::set_refresh_token("test-refresh-token".to_owned()).unwrap();
         assert_eq!(
-            super::desktop::get_refresh_token().unwrap(),
+            super::os_store::get_refresh_token().unwrap(),
             Some("test-refresh-token".to_owned())
         );
-        super::desktop::delete_refresh_token().unwrap();
-        assert_eq!(super::desktop::get_refresh_token().unwrap(), None);
+        super::os_store::delete_refresh_token().unwrap();
+        assert_eq!(super::os_store::get_refresh_token().unwrap(), None);
     }
 
     #[test]
     fn credential_commands_reject_empty_refresh_tokens() {
-        assert!(super::desktop::set_refresh_token(String::new()).is_err());
+        assert!(super::os_store::set_refresh_token(String::new()).is_err());
     }
 }
