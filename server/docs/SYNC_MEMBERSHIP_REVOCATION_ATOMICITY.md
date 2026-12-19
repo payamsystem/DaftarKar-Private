@@ -9,6 +9,7 @@ A Sync request must not read or mutate Workspace data after the request's active
 - Push already executes inside a transaction. It locks and revalidates the principal, then locks the matching active workspace_members row before touching idempotency, Notes, or the change ledger.
 - Pull must also run inside a transaction. It locks and revalidates the principal and active membership before reading the cursor boundary and page rows. The transaction remains open until the page is fully materialized.
 - Snapshot create/page/finish operations retain their existing transactions and use the same membership row lock.
+- Lock order is explicit: lock the membership row first, then the Workspace row. Separate locking reads avoid an optimizer-selected join order that could deadlock against a revocation UPDATE.
 - Revocation updates the same membership row. Whichever transaction obtains the row lock first defines the order: an already-running operation completes before revocation commits, or revocation commits first and the Sync operation is denied. There is no authorization check/use gap.
 
 ## Automated concurrency evidence
