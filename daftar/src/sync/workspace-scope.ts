@@ -29,3 +29,14 @@ export const useNotesWorkspace = create<NotesWorkspaceState>((set) => ({
     set({ activeWorkspaceId: workspaceId });
   },
 }));
+
+// Keep independently opened tabs on the same active Notes scope.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    const value = event.key === null ? null : event.newValue;
+    useNotesWorkspace.setState({
+      activeWorkspaceId: value && value !== 'local' ? value : null,
+    });
+  });
+}
