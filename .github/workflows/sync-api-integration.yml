@@ -69,7 +69,7 @@ jobs:
           fwrite(STDERR, "MariaDB did not become ready.\n");
           exit(1);
           '
-      - name: PHP syntax and contract checks
+      - name: PHP syntax, foundation, schema and contract checks
         run: |
           set -euo pipefail
           find server -type f -name '*.php' -print0 | while IFS= read -r -d '' file; do php -l "$file"; done
@@ -77,5 +77,16 @@ jobs:
           bash server/tests/sync-schema.sh
           bash server/tests/sync-api-contract.sh
           bash server/tests/auth-api-contract.sh
+          grep -q 'refresh_token_hash CHAR(64)' server/migrations/001_identity_workspace.sql
+          ! grep -qi 'refresh_token[^_a-zA-Z].*TEXT\\|refresh_token[^_a-zA-Z].*VARCHAR' server/migrations/001_identity_workspace.sql
+          grep -q 'ON DELETE RESTRICT' server/migrations/001_identity_workspace.sql
+          grep -q 'auth_refresh_tokens' server/migrations/004_auth_refresh_rotation.sql
+          grep -q 'auth_rate_limits' server/migrations/004_auth_refresh_rotation.sql
+          grep -q 'account_action_tokens' server/migrations/005_account_verification_recovery.sql
+          grep -q 'pending_email' server/src/Auth/AuthService.php
+          grep -q 'email_verified_at IS NOT NULL' server/src/Auth/Authenticator.php
+          grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
+          grep -q 'REMOTE_ADDR' server/public/index.php
+          echo "PHP, identity, authentication and Sync schema invariants passed."
       - name: Run real MariaDB integration
         run: php server/tests/integration.php
