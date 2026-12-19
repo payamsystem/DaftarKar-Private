@@ -1,5 +1,16 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
+## ACCOUNT LIFECYCLE MILESTONE — 2026-12-19
+
+- گام اجرایی جاری در شاخه `feat/account-data-export-2026-12`: قابلیت Export احراز هویت‌شده در PHP API اضافه شده است؛ هنوز PR/CI/merge آن در حال تکمیل است.
+- مسیر `GET /api/v1/account/export` با Bearer access token کار می‌کند و JSON نسخه‌دار `daftarkar-account-export` تولید می‌کند.
+- دامنه Export: مشخصات پایه حساب، metadata دستگاه‌های متعلق به همان حساب، عضویت‌های فعال، رکوردهای جاری `sync_records` و snapshot تعارض‌های Sync در Workspaceهایی که کاربر عضو فعال آن‌هاست. Tombstoneهای حذف نرم نیز حفظ می‌شوند.
+- حریم خصوصی: هیچ credential، session، token hash، device key، داده هویتی اعضای دیگر، audit/rate-limit، cursor/operation provenance صادر نمی‌شود. Attachment خارجی/مدیریت‌نشده هم خارج از دامنه است.
+- محدودیت fail-closed: حداکثر ۱۰۰ Workspace، ۱۰٬۰۰۰ رکورد/تعارض و ۸ MiB payload؛ خروجی ناقص برگردانده نمی‌شود. پاسخ no-store و رویداد audit فقط با شمارنده‌ها ثبت می‌شود. داده‌های local-only که هنوز به Sync ارسال نشده‌اند نیز در این خروجی نیستند.
+- این تغییر API-only است؛ migration، deployment، فعال‌سازی Sync یا Release ندارد. حذف حساب، تأیید درخواست، لغو، purge و retention همچنان منتظر تصمیم سیاستی هستند.
+- گام بعد پس از این PR: طراحی/پیاده‌سازی چرخه حذف حساب با حفظ Workspace مشترک، ownership transfer/block و replay-safe purge؛ تا تعیین grace period، retention و email reuse هیچ purge مخربی ساخته/اجرا نمی‌شود.
+
+
 این بخش مرجع فعلی است؛ snapshotهای پایین‌تر تاریخچه‌اند و در صورت تعارض، این بخش ملاک است.
 
 ### وضعیت محصول و انتشار

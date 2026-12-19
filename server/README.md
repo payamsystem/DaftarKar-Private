@@ -18,6 +18,10 @@ Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`,
 
 Returns a generic service/database status. It never returns connection details or exception text.
 
+### `GET /api/v1/account/export`
+
+Requires `Authorization: Bearer <opaque-access-token>`. Returns a versioned JSON export for the authenticated account, its own device metadata (never device keys), current records and conflict snapshots in active workspaces where the account has active membership. Shared workspace records are included because they are available to that member through the Sync access model; other members' personal identity data is not included. Credentials, sessions, token hashes, audit/rate-limit metadata, internal Sync cursors/operation provenance and unmanaged external attachments are excluded. The response is `Cache-Control: no-store`, audited as `account.export_requested`, and bounded to 100 active workspaces, 10,000 records/conflict snapshots combined and 8 MiB of stored payloads. Oversized exports fail with HTTP 413 rather than returning a partial archive. Format identifier: `daftarkar-account-export`, version 1. This API exports server-side Sync data only; local-only data that has not been uploaded to Sync, and unmanaged external attachments, are not included.
+
 ### `POST /api/v1/sync/push`
 
 Requires `Authorization: Bearer <opaque-access-token>`. JSON body:
@@ -68,7 +72,7 @@ Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with 
 
 ## Account deletion and retention
 
-Self-service account deletion and data export are not implemented. Audit-event retention, IP-HMAC retention and database-backup expiry are not yet approved or automated. Workspace ownership and shared Sync-ledger preservation make deletion a multi-table operation; review [`docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`](docs/ACCOUNT_DELETION_RETENTION_DESIGN.md) before adding endpoints, migrations or purge jobs.
+Authenticated JSON data export is implemented at `GET /api/v1/account/export` (format v1, bounded response, no-store, audit event); an end-user download UI and export of unmanaged external attachments are not included. Self-service account deletion is not implemented. Audit-event retention, IP-HMAC retention and database-backup expiry are not yet approved or automated. Workspace ownership and shared Sync-ledger preservation make deletion a multi-table operation; review [`docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`](docs/ACCOUNT_DELETION_RETENTION_DESIGN.md) before adding endpoints, migrations or purge jobs.
 
 ## Web refresh-cookie and CSRF boundary
 
@@ -83,7 +87,7 @@ Self-service account deletion and data export are not implemented. Audit-event r
 - If the domain is behind Cloudflare or another reverse proxy, configure Apache `mod_remoteip` (or the hosting provider's trusted real-IP module) so PHP's `REMOTE_ADDR` is the actual client address. Do not add application-level trust for arbitrary forwarding headers.
 - IP rate-limit keys are HMAC-SHA-256 values derived from `AUTH_RATE_LIMIT_SECRET`; raw client IPs are not stored. Current limits per 15-minute window: up to 20 registration attempts per IP, 20 failed logins per IP, and 10 attempts per IP for verification resend, email verification, password-reset requests and reset-token redemption. Existing per-account login throttling remains in place.
 - `auth_audit_events` is an append-only application write path for registration, login success/failure, refresh replay/rotation, logout, device revocation, email verification and password reset events. It stores user reference, event/outcome, keyed IP hash and small JSON details; it must never contain passwords, raw tokens, email addresses or raw IP addresses.
-- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access, and update the public privacy policy to disclose pseudonymized IP metadata and security-audit processing. Self-service account deletion and data export are also not implemented; see `docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`.
+- Audit events currently have no automated retention/deletion job. Before production, set a documented retention period, backup coverage and restricted read access, and update the public privacy policy to disclose pseudonymized IP metadata and security-audit processing. Self-service account deletion remains unimplemented; data export is now available through the authenticated API route described above. See `docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`.
 - Network limits and audit writes are not enabled in production until migration 006 is reviewed and applied. No migration has been run on cPanel.
 
 

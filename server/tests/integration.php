@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Account\AccountExportService;
 use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuditLogger;
 use DaftarKar\Auth\NetworkRateLimiter;
@@ -11,6 +12,7 @@ use DaftarKar\Auth\Principal;
 use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Sync\SyncService;
 
+require_once __DIR__ . '/../src/Account/AccountExportService.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
 require_once __DIR__ . '/../src/Auth/AuthService.php';
 require_once __DIR__ . '/../src/Auth/AccountMailer.php';
@@ -121,12 +123,27 @@ $update['payload'] = ['title' => 'offline note updated'];
 $second = $service->push($principal, $update);
 expect($second['status'] === 'accepted' && $second['sequence'] === 2 && $second['revision'] === 2, 'second revision receives next sequence');
 
+$accountExport = (new AccountExportService($db))->export($principal);
+expect(!$db->inTransaction(), 'account export closes its consistent-read transaction');
+expect(($accountExport['format'] ?? null) === 'daftarkar-account-export' && ($accountExport['format_version'] ?? null) === 1, 'account export has a versioned portable format');
+expect(($accountExport['summary']['workspace_count'] ?? null) === 1 && ($accountExport['summary']['record_count'] ?? null) === 1, 'account export includes only active memberships and current workspace records');
+expect(($accountExport['workspaces'][0]['records'][0]['payload']['title'] ?? null) === 'offline note updated', 'account export includes the latest synced record payload');
+$exportJson = json_encode($accountExport, JSON_THROW_ON_ERROR);
+expect(!str_contains($exportJson, 'access_token') && !str_contains($exportJson, 'refresh_token') && !str_contains($exportJson, 'device_key') && !str_contains($exportJson, 'token_hash'), 'account export excludes credentials and device secrets');
+expect(!array_key_exists('members', $accountExport['workspaces'][0]), 'account export excludes other members personal identity data');
+
+
 $stale = $create;
 $stale['operation_id'] = uuid();
 $stale['base_revision'] = 1;
 $stale['payload'] = ['title' => 'stale offline edit'];
 $conflict = $service->push($principal, $stale);
 expect($conflict['status'] === 'conflict' && $conflict['server_revision'] === 2, 'stale base revision creates conflict instead of overwrite');
+
+$conflictExport = (new AccountExportService($db))->export($principal);
+expect(($conflictExport['summary']['conflict_count'] ?? null) === 1 && ($conflictExport['summary']['item_count'] ?? null) === 2, 'account export includes unresolved Sync conflict snapshots in its bounded item count');
+expect(($conflictExport['workspaces'][0]['conflicts'][0]['local_payload']['title'] ?? null) === 'stale offline edit', 'account export preserves the local side of a Sync conflict');
+
 
 $pageOne = $service->pull($principal, $workspaceId, 0, 1);
 expect(count($pageOne['changes']) === 1 && $pageOne['next_cursor'] === 1 && $pageOne['has_more'] === true, 'pull page is ordered and bounded');

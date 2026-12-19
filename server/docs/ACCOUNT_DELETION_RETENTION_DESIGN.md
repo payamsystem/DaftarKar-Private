@@ -2,7 +2,7 @@
 # طراحی حذف حساب، خروجی داده و نگهداری اطلاعات
 
 Date: 2026-12-19
-Status: Design/audit only. No deletion endpoint, destructive migration, retention job or production deployment is implemented by this document.
+Status: Account export API implemented in the current feature branch; deletion, destructive migration, retention job and production deployment remain design-only.
 
 ## 1. Purpose
 
@@ -19,7 +19,7 @@ This is a design gate, not permission to delete production data. No retention pe
 
 ## 2. Current implementation audit
 
-The PHP API currently supports registration, email verification, login, refresh rotation, logout, device listing/revocation, password recovery, Sync push and Sync pull. It does **not** expose self-service account deletion or data export.
+The PHP API supports registration, email verification, login, refresh rotation, logout, device listing/revocation, password recovery, Sync push/pull and (in the current feature branch) authenticated account data export. It does **not** expose self-service account deletion.
 
 The following current schema constraints materially affect deletion:
 
@@ -150,9 +150,22 @@ Do not hardcode these values or semantics without approval:
 6. Add MariaDB integration tests for sole-owner workspace, shared member, shared owner, multiple devices, token revocation, conflict/history preservation, cancellation, partial failure/rollback, backup replay and retention expiry.
 7. Run staging acceptance and restore drills before any production migration. Keep public Sync disabled until every gate is closed.
 
+## 9. Implemented export boundary (feature branch)
+
+The current feature branch adds `GET /api/v1/account/export`:
+- Requires a currently valid bearer access token; the account must remain active and email-verified.
+- Exports the requesting account's basic identity, its own device metadata (never device keys), active workspace memberships, current `sync_records` payloads and Sync conflict snapshots for those workspaces.
+- Shared workspace records are included because the authenticated member already has workspace-level read access; other members' identity data is not exported.
+- Soft-deleted records remain represented with their `deleted_at` timestamp so the export does not silently erase the user's recovery context.
+- Excludes password/token hashes, raw credentials, sessions, device keys, other members' personal identity data, security audit/rate-limit data, internal Sync cursors/operation provenance and unmanaged external attachments.
+- Uses format identifier `daftarkar-account-export`, version 1; the response is JSON with `Cache-Control: no-store`.
+- Records a minimal `account.export_requested` audit event with counts only; no email, IP, token or record content is copied into audit details.
+- Fails closed instead of returning partial data when the export exceeds 100 active workspaces, 10,000 records/conflict snapshots combined or 8 MiB of stored payloads.
+- This is an API capability only; no account/settings UI or external attachment archive is included. It exports server-side Sync records only and cannot include local-only device data that has not been uploaded. No database migration or production deployment is required for this export implementation.
+
 ## 8. Current release boundary
 
-- No account deletion/export endpoint exists yet.
+- Account export API is implemented in the current feature branch; deletion request/confirmation/cancellation and final purge endpoints do not exist yet.
 - No deletion migration or retention/purge cron exists.
 - Audit retention and backup expiry are undefined.
 - No production migration has been applied on cPanel.

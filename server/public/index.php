@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Account\AccountExportService;
 use DaftarKar\Auth\AccountSecurityService;
+use DaftarKar\Auth\AuditLogger;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\WebSessionCookies;
@@ -11,6 +13,7 @@ use DaftarKar\Http\Response;
 use DaftarKar\Http\Router;
 use DaftarKar\Sync\SyncService;
 
+require_once __DIR__ . '/../src/Account/AccountExportService.php';
 require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
@@ -299,6 +302,41 @@ $router->post('/api/v1/auth/devices/revoke', static function (): Response {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
         return Response::json(404, ['error' => $error->getMessage() === 'device_not_found' ? 'device_not_found' : 'invalid_device']);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->get('/api/v1/account/export', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+
+        $export = (new AccountExportService($db))->export($principal);
+        (new AuditLogger($db, requestClientIp()))->record(
+            $principal->userId,
+            'account.export_requested',
+            'success',
+            [
+                'workspace_count' => (int) $export['summary']['workspace_count'],
+                'record_count' => (int) $export['summary']['record_count'],
+                'format_version' => (int) $export['format_version'],
+            ]
+        );
+        return Response::json(200, $export);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'export_limit_exceeded' => 413,
+            'account_unavailable' => 404,
+            'auth_configuration_error', 'client_ip_unavailable' => 503,
+            default => 503,
+        };
+        return Response::json($status, ['error' => $status === 413 ? 'export_limit_exceeded' : ($status === 404 ? 'account_unavailable' : 'service_unavailable')]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
