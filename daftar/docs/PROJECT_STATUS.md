@@ -5,7 +5,7 @@
 - merge commitهای قطعی: #152 `a45c990b44ec291a849750e74cd750b9bb95060f`، #154 `8e326844d3ed2db70777dcea67525f4586cf1b32`، #155 `6d48215af165c46b6305f659d251712d443ae7a1`. PR #153 نیز پیش از #154 ادغام شد.
 - همه چهار check مربوط به PR #155 سبز شدند: Shared Validation، Classify changes، Dependency Security Audit و SBOM. اجرای پس از ادغام روی main در زمان ثبت این وضعیت هنوز در حال اجرا بود و باید جداگانه تأیید شود.
 - وابستگی `@vitest/coverage-v8@5.1.2` اکنون dependency ثبت‌شده است؛ Shared Validation دیگر manifest/lockfile را در زمان اجرا تغییر نمی‌دهد و نصب با `npm ci` انجام می‌شود.
-- مدل تهدید و دفتر ریسک منبع‌محور در `daftar/docs/THREAT_MODEL_AND_SECURITY_RISK_REGISTER_2026-12-19.md` اضافه شده/می‌شود؛ این سند ۱۸ سناریو و مرزهای اعتماد را ثبت می‌کند و گیت‌های staging، دستگاه واقعی، سیاست retention و میزبانی زنده را باز نگه می‌دارد.
+- مدل تهدید و دفتر ریسک منبع‌محور در `daftar/docs/THREAT_MODEL_AND_SECURITY_RISK_REGISTER_2026-12-19.md` ثبت شده است؛ این سند ۱۸ سناریو و مرزهای اعتماد را ثبت می‌کند و گیت‌های staging، دستگاه واقعی، سیاست retention و میزبانی زنده را باز نگه می‌دارد.
 
 
 ### گام اجرایی جاری: Snapshot و atomicity لغو عضویت تکمیل شد؛ پذیرش staging/device باقی است
