@@ -27,25 +27,25 @@ mod desktop {
         #[cfg(test)]
         {
             let store = keyring_core::mock::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store).map_err(|_| ())?;
+            keyring_core::set_default_store(store);
         }
 
         #[cfg(all(not(test), target_os = "windows"))]
         {
             let store = windows_native_keyring_store::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store).map_err(|_| ())?;
+            keyring_core::set_default_store(store);
         }
 
         #[cfg(all(not(test), target_os = "macos"))]
         {
             let store = apple_native_keyring_store::keychain::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store).map_err(|_| ())?;
+            keyring_core::set_default_store(store);
         }
 
         #[cfg(all(not(test), target_os = "linux"))]
         {
             let store = zbus_secret_service_keyring_store::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store).map_err(|_| ())?;
+            keyring_core::set_default_store(store);
         }
 
         *ready = true;
@@ -173,15 +173,15 @@ mod tests {
         assert_eq!(super::desktop::get_refresh_token().unwrap(), None);
         super::desktop::set_refresh_token("test-refresh-token".to_owned()).unwrap();
         assert_eq!(
-            super::get_refresh_token().unwrap(),
+            super::desktop::get_refresh_token().unwrap(),
             Some("test-refresh-token".to_owned())
         );
         super::desktop::delete_refresh_token().unwrap();
-        assert_eq!(super::get_refresh_token().unwrap(), None);
+        assert_eq!(super::desktop::get_refresh_token().unwrap(), None);
     }
 
     #[test]
     fn credential_commands_reject_empty_refresh_tokens() {
-        assert!(super::set_refresh_token(String::new()).is_err());
+        assert!(super::desktop::set_refresh_token(String::new()).is_err());
     }
 }
