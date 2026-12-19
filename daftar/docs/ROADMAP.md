@@ -5,7 +5,11 @@
 - PR #142 با merge commit `8ec1a127b9baaefc779c584284bb61089e7f7f04` قرارداد Full Snapshot Resync را تثبیت کرد.
 - PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` پیاده‌سازی سمت سرور Snapshot را اضافه کرد: migration 009، session/itemهای immutable، API احراز‌شده create/page/finish، صفحه‌بندی ترتیبی و آزمون MariaDB برای حفظ مرز Snapshot در برابر Push بعدی و replay از آن مرز.
 - محدودیت سرور فعلی: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، صفحه ۱ تا ۱۰۰، انقضای ۳۰ دقیقه؛ توکن ۲۵۶بیتی فقط به‌صورت hash ذخیره می‌شود. tombstoneها در Snapshot باقی می‌مانند.
-- این بسته هنوز client staging، resume پایدار، collision integration یا atomic Dexie swap را پیاده نمی‌کند؛ completion endpoint فقط پس از سرو همه صفحات اجازه پایان می‌دهد و کلاینت باید آن را پس از commit محلی فراخوانی کند.
+- پیاده‌سازی کلاینت در شاخه اجرایی جدید: Dexie v4 جدول staging مستقل دارد؛ صفحه‌ها به‌ترتیب دریافت و با SHA-256 مطابق canonical JSON سرور بررسی می‌شوند؛ نوع/شناسه/نسخه/تعداد و مرز صفحه اعتبارسنجی می‌شوند؛ داده زنده تا تکمیل همه صفحات دست‌نخورده می‌ماند.
+- تعویض محلی در یک تراکنش Dexie فقط برای Workspace هدف انجام می‌شود؛ یادداشت‌های local-only و Workspaceهای دیگر حفظ می‌شوند؛ Outboxهای pending/blocked حفظ و collisionها به conflict قرنطینه می‌شوند؛ tombstoneها به‌صورت Note حذف‌شده وارد می‌شوند؛ cursor روی snapshot_sequence قرار می‌گیرد و سپس Pull عادی از همان مرز replay می‌شود.
+- توکن Snapshot فقط در حافظه نگهداری می‌شود و در localStorage/IndexedDB نوشته نمی‌شود. به همین دلیل قطع شبکه در همان اجرای زنده قابل retry دستی از سرگیری مجدد session است، اما پس از reload/restart، session تازه ساخته می‌شود؛ stage قبلی پاک‌سازی/بی‌اثر می‌شود. این محدودیت امنیتی صریح است و resume بین restart هنوز گیت باز محسوب می‌شود.
+- کلاینت فعلی Notes-only است و هر entity غیر از note را fail-closed رد می‌کند؛ داده زنده و cursor در این حالت تغییر نمی‌کنند. Snapshot finish فقط بعد از commit محلی ارسال می‌شود؛ در خطا abort best-effort است.
+- این پیاده‌سازی در شاخه PR است و تا CI/merge و آزمون staging پذیرفته‌شده، بخشی از main نیست. completion endpoint فقط پس از سرو همه صفحات اجازه پایان می‌دهد.
 - Migration 009 فقط در مخزن است؛ هیچ Migration تولیدی، deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
