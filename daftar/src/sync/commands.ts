@@ -109,8 +109,8 @@ export async function executeLocalCommand<T>(input: ExecuteLocalCommandInput<T>)
  * Runs a local-first command and queues it only when exactly one workspace has
  * explicit Notes Sync consent. The consent lookup and business mutation share
  * one outer transaction, so disabling consent cannot race an Outbox insert.
- * Multiple opted-in workspaces are rejected until local data is workspace-
- * partitioned; silently choosing one would leak data across workspaces.
+ * Multiple opted-in workspaces are safe because each Note supplies its immutable
+ * workspace scope and the consent check is performed for that exact workspace.
  */
 /**
  * Runs a Notes mutation in an explicit data scope. Local-only notes never enter
