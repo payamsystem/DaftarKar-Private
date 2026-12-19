@@ -96,10 +96,10 @@ export async function resyncNotesFromSnapshot(
   if (account.currentSession?.workspace.id !== workspaceId) throw new SyncApiError(403, 'workspace_mismatch');
 
   const created = await api<SnapshotCreate>(account, 'POST', '/api/v1/sync/snapshot/create', '', { workspace_id: workspaceId, page_size: 50 });
-  if (created.workspace_id !== workspaceId || !/^[0-9a-f-]{36}$/i.test(created.session_id)
+  if (created.workspace_id !== workspaceId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(created.session_id)
       || !/^[a-f0-9]{64}$/.test(created.snapshot_token) || !integer(created.snapshot_sequence)
       || !integer(created.item_count) || created.item_count > 10000
-      || !integer(created.page_size, 1) || created.page_size > 100) {
+      || !integer(created.page_size, 1) || created.page_size > 100 || !integer(created.expires_in_seconds, 1)) {
     throw new TypeError('Invalid Snapshot creation response.');
   }
   const sessionId = created.session_id;
@@ -114,8 +114,10 @@ export async function resyncNotesFromSnapshot(
         snapshotToken);
       if (result.session_id !== sessionId || result.workspace_id !== workspaceId
           || result.snapshot_sequence !== created.snapshot_sequence || result.page_index !== pageIndex
-          || result.page_count !== pageCount || !Array.isArray(result.items)
-          || result.items.length > created.page_size || typeof result.done !== 'boolean'
+          || result.page_count !== pageCount || result.item_count !== created.item_count
+          || result.next_page !== pageIndex + 1 || !Array.isArray(result.items)
+          || result.items.length !== Math.min(created.page_size, created.item_count - pageIndex * created.page_size)
+          || typeof result.done !== 'boolean'
           || result.done !== (pageIndex + 1 >= pageCount)
           || !/^[a-f0-9]{64}$/.test(result.page_digest)) {
         throw new TypeError('Snapshot page metadata mismatch.');
@@ -153,16 +155,19 @@ export async function resyncNotesFromSnapshot(
       const outbox = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
       const protectedIds = new Set(outbox.filter((op) => op.status === 'pending' || op.status === 'blocked').map((op) => op.entityId));
       const safeRemote: Note[] = [];
-      const quarantined: Array<{ note: Note; local: Note }> = [];
+      const quarantined: Array<{ note: Note; localSnapshot: Record<string, unknown>; baseRevision: number }> = [];
       for (const remote of remoteNotes) {
         const local = await db.notes.get(remote.id);
         if (local && (local.workspaceId ?? null) !== workspaceId) {
-          quarantined.push({ note: remote, local });
+          quarantined.push({ note: remote, localSnapshot: { ...local }, baseRevision: local.serverRevision ?? 0 });
           continue;
         }
         if (protectedIds.has(remote.id)) {
-          if (local) quarantined.push({ note: remote, local });
-          else safeRemote.push(remote);
+          const operation = outbox.find((op) => op.entityType === 'note' && op.entityId === remote.id);
+          const localPayload = operation?.payload.note && typeof operation.payload.note === 'object'
+            ? operation.payload.note as Record<string, unknown> : (operation?.payload ?? {});
+          if (local) quarantined.push({ note: remote, localSnapshot: { ...local }, baseRevision: local.serverRevision ?? 0 });
+          else quarantined.push({ note: remote, localSnapshot: localPayload, baseRevision: operation?.baseRevisions.note ?? 0 });
           continue;
         }
         safeRemote.push(remote);
@@ -177,15 +182,15 @@ export async function resyncNotesFromSnapshot(
         } else {
           await db.sync_outbox.add({
             id: operationId, workspaceId, command: 'note.snapshot_collision', entityType: 'note', entityId: collision.note.id,
-            payload: { note: collision.local }, baseRevisions: { note: collision.local.serverRevision ?? 0 }, dependencies: [],
+            payload: { note: collision.localSnapshot }, baseRevisions: { note: collision.baseRevision }, dependencies: [],
             status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'snapshot_collision',
             createdAt: now, updatedAt: now,
           });
         }
         await db.sync_conflicts.add({
           id: newId(), workspaceId, operationId, entityType: 'note', entityId: collision.note.id,
-          baseRevision: collision.local.serverRevision ?? 0,
-          localSnapshot: { ...collision.local }, remoteSnapshot: {
+          baseRevision: collision.baseRevision,
+          localSnapshot: collision.localSnapshot, remoteSnapshot: {
             title: collision.note.title, content: collision.note.content, tags: collision.note.tags,
             pinned: collision.note.pinned, created_at: collision.note.createdAt, updated_at: collision.note.updatedAt,
             deleted_at: collision.note.deletedAt, serverRevision: collision.note.serverRevision,
