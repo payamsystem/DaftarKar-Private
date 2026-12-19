@@ -3,87 +3,111 @@
 //! The service and account identifiers are fixed. No arbitrary credential CRUD,
 //! browser storage, file fallback, or raw OS error is exposed to the WebView.
 
-use std::sync::Mutex;
-
-use keyring_core::{Entry, Error as KeyringError};
-
 const SERVICE: &str = "ir.payamsystem.daftar.sync";
 const ACCOUNT: &str = "native-refresh-token";
 const STORAGE_ERROR: &str = "Secure credential storage is unavailable.";
 
-static CREDENTIAL_LOCK: Mutex<()> = Mutex::new(());
-static STORE_READY: Mutex<bool> = Mutex::new(false);
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+mod desktop {
+    use std::sync::Mutex;
 
-fn initialize_store() -> Result<(), ()> {
-    let mut ready = STORE_READY.lock().map_err(|_| ())?;
-    if *ready {
-        return Ok(());
+    use keyring_core::{Entry, Error as KeyringError};
+
+    use super::{ACCOUNT, SERVICE, STORAGE_ERROR};
+
+    static CREDENTIAL_LOCK: Mutex<()> = Mutex::new(());
+    static STORE_READY: Mutex<bool> = Mutex::new(false);
+
+    fn initialize_store() -> Result<(), ()> {
+        let mut ready = STORE_READY.lock().map_err(|_| ())?;
+        if *ready {
+            return Ok(());
+        }
+
+        #[cfg(target_os = "windows")]
+        {
+            let store = windows_native_keyring_store::Store::new().map_err(|_| ())?;
+            keyring_core::set_default_store(store);
+        }
+
+        #[cfg(target_os = "macos")]
+        {
+            let store = apple_native_keyring_store::keychain::Store::new().map_err(|_| ())?;
+            keyring_core::set_default_store(store);
+        }
+
+        #[cfg(target_os = "linux")]
+        {
+            let store = zbus_secret_service_keyring_store::Store::new().map_err(|_| ())?;
+            keyring_core::set_default_store(store);
+        }
+
+        *ready = true;
+        Ok(())
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        let store = windows_native_keyring_store::Store::new().map_err(|_| ())?;
-        keyring_core::set_default_store(store);
+    fn entry() -> Result<Entry, String> {
+        initialize_store().map_err(|_| STORAGE_ERROR.to_owned())?;
+        Entry::new(SERVICE, ACCOUNT).map_err(|_| STORAGE_ERROR.to_owned())
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let store = apple_native_keyring_store::keychain::Store::new().map_err(|_| ())?;
-        keyring_core::set_default_store(store);
+    /// Read the only credential this application stores through this boundary.
+    pub fn get_refresh_token() -> Result<Option<String>, String> {
+        let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
+        let credential = entry()?;
+        match credential.get_password() {
+            Ok(token) if !token.is_empty() => Ok(Some(token)),
+            Ok(_) => Err(STORAGE_ERROR.to_owned()),
+            Err(KeyringError::NoEntry) => Ok(None),
+            Err(_) => Err(STORAGE_ERROR.to_owned()),
+        }
     }
 
-    #[cfg(target_os = "linux")]
-    {
-        let store = zbus_secret_service_keyring_store::Store::new().map_err(|_| ())?;
-        keyring_core::set_default_store(store);
+    /// Persist a rotated refresh token before the frontend accepts the new session.
+    pub fn set_refresh_token(token: String) -> Result<(), String> {
+        if token.is_empty() {
+            return Err(STORAGE_ERROR.to_owned());
+        }
+        let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
+        entry()?.set_password(&token).map_err(|_| STORAGE_ERROR.to_owned())
     }
 
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        return Err(());
+    /// Remove the credential. Missing entries are already in the signed-out state.
+    pub fn delete_refresh_token() -> Result<(), String> {
+        let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
+        let credential = entry()?;
+        match credential.delete_credential() {
+            Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
+            Err(_) => Err(STORAGE_ERROR.to_owned()),
+        }
     }
-
-    *ready = true;
-    Ok(())
-}
-
-fn entry() -> Result<Entry, String> {
-    initialize_store().map_err(|_| STORAGE_ERROR.to_owned())?;
-    Entry::new(SERVICE, ACCOUNT).map_err(|_| STORAGE_ERROR.to_owned())
 }
 
 /// Read the only credential this application stores through this boundary.
 #[tauri::command]
 pub fn sync_get_refresh_token() -> Result<Option<String>, String> {
-    let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
-    let credential = entry()?;
-    match credential.get_password() {
-        Ok(token) if !token.is_empty() => Ok(Some(token)),
-        Ok(_) => Err(STORAGE_ERROR.to_owned()),
-        Err(KeyringError::NoEntry) => Ok(None),
-        Err(_) => Err(STORAGE_ERROR.to_owned()),
-    }
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    { desktop::get_refresh_token() }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    { Err(STORAGE_ERROR.to_owned()) }
 }
 
 /// Persist a rotated refresh token before the frontend accepts the new session.
 #[tauri::command]
 pub fn sync_set_refresh_token(token: String) -> Result<(), String> {
-    if token.is_empty() {
-        return Err(STORAGE_ERROR.to_owned());
-    }
-    let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
-    entry()?.set_password(&token).map_err(|_| STORAGE_ERROR.to_owned())
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    { desktop::set_refresh_token(token) }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    { let _ = token; Err(STORAGE_ERROR.to_owned()) }
 }
 
 /// Remove the credential. Missing entries are already in the signed-out state.
 #[tauri::command]
 pub fn sync_delete_refresh_token() -> Result<(), String> {
-    let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
-    let credential = entry()?;
-    match credential.delete_credential() {
-        Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
-        Err(_) => Err(STORAGE_ERROR.to_owned()),
-    }
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+    { desktop::delete_refresh_token() }
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    { Err(STORAGE_ERROR.to_owned()) }
 }
 
 #[cfg(test)]
