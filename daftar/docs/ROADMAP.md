@@ -5,6 +5,7 @@
 - PR #142 قرارداد معماری Snapshot و replay را تثبیت کرد؛ PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` session/itemهای immutable و API احراز‌شده create/page/finish را اضافه کرد.
 - PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` کلاینت Full Snapshot Resync را در main ادغام کرد: Dexie v4 staging، اعتبارسنجی canonical SHA-256 و metadata، fail-closed برای entity ناشناخته، تعویض اتمیک Notes فقط در Workspace هدف، حفظ local-only و Workspaceهای دیگر، quarantine برخورد شناسه، حفظ/مسدودسازی Outbox مرتبط، tombstone و Pull replay از snapshot boundary.
 - PR #148 با merge commit `9316df3acd21a3d67a65a995f29903a814d3e0bf` بسته پذیرش خودکار را تکمیل کرد: شکست digest در صفحه بعدی بدون تغییر Notes/cursor زنده، پاک‌سازی staging و abort best-effort؛ قطع شبکه و retry با session تازه؛ رد Snapshot پس از لغو عضویت؛ حفظ local-only/Workspace دیگر در برخورد شناسه؛ abort/expiry پایدار در MariaDB؛ و سناریوی دو دستگاه با Push پس از boundary و Pull replay. همه ۵ check پیش از merge سبز شدند.
+- PR #150 با merge commit `d85001b385a54f777498fbbeca6e3f482f5e5ec7` race مجوز را بست: Pull اکنون principal و عضویت را داخل transaction دوباره بررسی می‌کند؛ Push/Pull/Snapshot ردیف عضویت را با ترتیب قفل ثابت (membership سپس Workspace) قفل می‌کنند. آزمون MariaDB با پردازش مستقل ثابت می‌کند Push و Pull در زمان revocation معلق می‌مانند و پس از commit لغو عضویت با `workspace_forbidden` رد می‌شوند؛ آزمون PHP و MariaDB سبز شدند.
 - محدودیت سرور: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، page size از ۱ تا ۱۰۰ و انقضای session برابر ۳۰ دقیقه. Snapshot token فقط hash شده در سرور ذخیره می‌شود.
 - token کلاینت فقط در حافظه است؛ در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه لازم است و resume بین restart هنوز پشتیبانی نمی‌شود. قطع شبکه باعث عدم commit داده زنده می‌شود؛ کاربر می‌تواند Sync Now را دوباره اجرا کند تا session جدید ساخته شود.
 - کلاینت فعلی Notes-only است؛ entity ناشناخته fail-closed رد می‌شود. finish فقط بعد از commit محلی انجام می‌شود و abort در خطا best-effort است.
@@ -17,12 +18,12 @@
 
 ### Sync چندفضایی و گیت پذیرش
 - جداسازی Notes و Outbox بر اساس Workspace در PR #139 ادغام شده است؛ Snapshot #147 فقط Workspace انتخاب‌شده را جایگزین می‌کند و local-only/سایر Workspaceها را حفظ می‌کند.
-- تست‌های خودکار اکنون سناریوهای multi-workspace collision، pending Outbox، tombstone، digest failure، قطع شبکه، membership revoke و abort/expiry را پوشش می‌دهند.
+- تست‌های خودکار اکنون سناریوهای multi-workspace collision، pending Outbox، tombstone، digest failure، قطع شبکه، membership revoke، abort/expiry و race واقعی لغو عضویت در برابر Push/Pull را پوشش می‌دهند.
 - پذیرش staging و دو دستگاه فیزیکی هنوز انجام نشده است. همین‌طور concurrency واقعی Push/Snapshot تحت بار، Native OS-store واقعی و backup/restore روی داده staging هنوز بازند.
 - هیچ pruning/compaction یا جلو بردن retained floor مجاز نیست تا پذیرش restore/replay و سیاست retention جداگانه تصویب شود.
 - Sync عمومی خاموش می‌ماند؛ هیچ Production deployment، migration، ارسال داده واقعی یا Release جدیدی در این بسته انجام نشده است.
 
-### اولویت اجرایی بعدی — پس از تکمیل بسته خودکار PR #148
+### اولویت اجرایی بعدی — پس از تکمیل آزمون‌های خودکار و atomicity در PR #150
 1. اجرای Runbook در staging مجزا با دو حساب/دو دستگاه واقعی و ثبت شواهد redacted؛ آزمون خودکار CI این مرحله را جایگزین نمی‌کند.
 2. پذیرش Native Credential Store روی OS/device واقعی و بررسی Privacy Policy زنده، API origin، CSP و permissionهای شبکه.
 3. اجرای backup/restore/replay drill و اندازه‌گیری زمان قفل Workspace هنگام Snapshot در بار آزمایشی.
