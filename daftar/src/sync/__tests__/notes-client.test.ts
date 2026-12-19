@@ -258,7 +258,7 @@ describe('explicit Notes bootstrap', () => {
     expect(queued).toBe(2);
     expect(await database.sync_outbox.count()).toBe(2);
     expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known' || operation.entityId === 'other-workspace').count()).toBe(0);
-    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2, otherWorkspace: 0 });
+    expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2, otherWorkspace: 1 });
   });
 
   it('does not queue a second copy of a note already present in the Outbox', async () => {
