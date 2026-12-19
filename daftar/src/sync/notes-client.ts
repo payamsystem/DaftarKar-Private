@@ -438,15 +438,28 @@ export async function syncNotesOnce(db: DaftarDB, account: SyncAccountClient, wo
   }
   let pulled = 0; let cursor = Number(state.cursor ?? '0');
   if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+  let resyncAttempted = false;
   for (let page = 0; page < 10; page += 1) {
-    const result = await account.authorized(async (token) => {
-      const url = account.apiUrl('/api/v1/sync/pull');
-      url.searchParams.set('workspace_id', workspaceId); url.searchParams.set('cursor', String(cursor)); url.searchParams.set('limit', '50');
-      const response = await account.fetchWithToken(url, { method: 'GET' }, token);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
-      return data as PullResult;
-    });
+    let result: PullResult;
+    try {
+      result = await account.authorized(async (token) => {
+        const url = account.apiUrl('/api/v1/sync/pull');
+        url.searchParams.set('workspace_id', workspaceId); url.searchParams.set('cursor', String(cursor)); url.searchParams.set('limit', '50');
+        const response = await account.fetchWithToken(url, { method: 'GET' }, token);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
+        return data as PullResult;
+      });
+    } catch (error) {
+      if (error instanceof SyncApiError && error.code === 'resync_required' && !resyncAttempted) {
+        const recovered = await recoverNotesFromSnapshot(db, account, workspaceId, cursor);
+        pulled += recovered.pulled;
+        cursor = recovered.cursor;
+        resyncAttempted = true;
+        continue;
+      }
+      throw error;
+    }
     if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor)) throw new TypeError('Invalid Sync pull response.');
     await db.transaction('rw', [db.notes, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
       for (const item of result.changes) {
