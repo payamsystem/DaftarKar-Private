@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { freshDb } from '@/test/helpers';
 import { SyncAccountClient } from '@/auth/sync-client';
-import { syncNotesOnce } from './notes-client';
+import { syncNotesOnce } from '../notes-client';
 
 function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
