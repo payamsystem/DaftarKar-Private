@@ -26,6 +26,7 @@ function messageFor(error: unknown): string {
     invalid_password: 'گذرواژه شرایط امنیتی لازم را ندارد.',
     service_unavailable: 'سرویس حساب در دسترس نیست؛ بعداً دوباره تلاش کنید.',
     sync_not_enabled: 'همگام‌سازی این Workspace فعال نیست.',
+    single_workspace_required: 'تا زمانی که داده‌های محلی از هم تفکیک نشده‌اند، فقط یک Workspace می‌تواند همگام‌سازی فعال داشته باشد.',
     workspace_mismatch: 'Workspace نشست با Workspace انتخاب‌شده یکسان نیست.',
     remote_snapshot_unavailable: 'نسخه معتبر سرور هنوز دریافت نشده است؛ ابتدا همگام‌سازی را دوباره اجرا کنید.',
     local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
@@ -51,7 +52,9 @@ export function AccountSyncSettings() {
   const [result, setResult] = useState<{ pushed: number; pulled: number } | null>(null);
   const [notice, setNotice] = useState('');
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
-  const [conflictBusy, setConflictBusy] = useState<string | null>(null);\n  const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);\n  const [bootstrapBusy, setBootstrapBusy] = useState(false);
+  const [conflictBusy, setConflictBusy] = useState<string | null>(null);
+  const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);
+  const [bootstrapBusy, setBootstrapBusy] = useState(false);
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
@@ -86,7 +89,11 @@ export function AccountSyncSettings() {
     getDb().sync_state.get(session.workspace.id)
       .then((state) => { if (live) setSyncEnabled(state?.syncEnabled === true); })
       .catch(() => { if (live) setSyncEnabled(false); });
-    refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });\n    if (syncEnabled) previewNotesBootstrap(getDb(), session.workspace.id)\n      .then((preview) => { if (live) setBootstrapPreview(preview); })\n      .catch(() => { if (live) setBootstrapPreview(null); });\n    else setBootstrapPreview(null);
+    refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });
+    if (syncEnabled) previewNotesBootstrap(getDb(), session.workspace.id)
+      .then((preview) => { if (live) setBootstrapPreview(preview); })
+      .catch(() => { if (live) setBootstrapPreview(null); });
+    else setBootstrapPreview(null);
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
   }, [session, client, refreshConflicts, syncEnabled]);
