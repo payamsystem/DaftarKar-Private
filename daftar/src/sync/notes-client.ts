@@ -2,7 +2,8 @@ import type { DaftarDB } from '@/db/db';
 import type { Note } from '@/db/types';
 import type { SyncOutboxOperation } from './types';
 import { newId } from '@/lib/id';
-import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';\nimport { resyncNotesFromSnapshot } from './snapshot-client';
+import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
+import { resyncNotesFromSnapshot } from './snapshot-client';
 
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
 interface PullChange { sequence: number; operation_id: string; change: { entity_type: string; entity_id: string; revision: number; deleted: boolean; payload: Record<string, unknown> } }
