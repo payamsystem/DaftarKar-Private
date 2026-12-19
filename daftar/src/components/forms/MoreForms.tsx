@@ -26,7 +26,7 @@ export function GrowthActivityForm({ req, close }: Props<'growth_activity'>) {
   const f = useFormState(() => ({
     title: existing?.title ?? req.initial?.title ?? '',
     description: existing?.description ?? '',
-    categoryId: existing?.workspaceId ? null : (existing?.categoryId ?? null),
+    categoryId: existing?.categoryId ?? null,
     frequency: (existing?.frequency ?? 'weekly') as Frequency,
     intervalDays: existing?.intervalDays ?? 5,
     nextDueDate: existing?.nextDueDate ?? todayISO(),
