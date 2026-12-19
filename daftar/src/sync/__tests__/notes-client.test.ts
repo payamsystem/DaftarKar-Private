@@ -231,7 +231,7 @@ describe('explicit Notes bootstrap', () => {
     const queued = await queueNotesBootstrap(database, 'workspace-1');
     expect(queued).toBe(2);
     expect(await database.sync_outbox.count()).toBe(2);
-    expect(await database.sync_outbox.where('entityId').equals('remote-known').count()).toBe(0);
+    expect(await database.sync_outbox.filter((operation) => operation.entityId === 'remote-known').count()).toBe(0);
     expect(await previewNotesBootstrap(database, 'workspace-1')).toMatchObject({ eligible: 0, alreadySynced: 1, alreadyQueued: 2 });
   });
 
