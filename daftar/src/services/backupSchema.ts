@@ -313,6 +313,7 @@ export const TABLE_SCHEMAS = {
     ...soft,
     title: text,
     content: text,
+    workspaceId: id.nullable().optional(),
     categoryId: nid,
     tags: z.array(z.string().max(100)).max(50),
     customerId: nid,
