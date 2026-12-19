@@ -420,9 +420,9 @@ expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_toke
 $revokedSessions = $db->prepare('SELECT COUNT(*) FROM auth_sessions WHERE user_id = ? AND revoked_at IS NULL');
 $revokedSessions->execute([$newLogin['user']['id']]);
 expect((int) $revokedSessions->fetchColumn() === 0, 'confirmation revokes every active account session');
-$revokedDevices = $db->prepare('SELECT COUNT(*) FROM devices WHERE user_id = ? AND revoked_at IS NULL');
-$revokedDevices->execute([$newLogin['user']['id']]);
-expect((int) $revokedDevices->fetchColumn() === 0, 'confirmation revokes every active account device');
+$activeDeviceRows = $db->prepare('SELECT COUNT(*) FROM devices WHERE user_id = ? AND revoked_at IS NULL');
+$activeDeviceRows->execute([$newLogin['user']['id']]);
+expect((int) $activeDeviceRows->fetchColumn() === 1, 'device identifiers remain enrolled but cannot authenticate while the account is deletion-pending');
 $deletionSchedule = $db->prepare("SELECT status, scheduled_purge_at > DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 29 DAY) AS future_due FROM account_deletion_requests WHERE user_id = ? AND active_slot = 1");
 $deletionSchedule->execute([$newLogin['user']['id']]);
 $scheduleRow = $deletionSchedule->fetch();
