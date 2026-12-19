@@ -395,7 +395,7 @@ $expiredRecordCount->execute([$revocationSnapshot['snapshot_id']]);
 $recordsBeforeCleanup = (int) $expiredRecordCount->fetchColumn();
 $dryRunCommand = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../bin/sync-snapshot-cleanup.php') . ' --limit=10 --json';
 exec($dryRunCommand, $dryRunOutput, $dryRunExit);
-$dryRunReport = json_decode(implode("\\n", $dryRunOutput), true);
+$dryRunReport = json_decode(implode("\n", $dryRunOutput), true);
 expect($dryRunExit === 0 && is_array($dryRunReport)
     && ($dryRunReport['mode'] ?? null) === 'read_only_dry_run'
     && ($dryRunReport['database_mutations'] ?? true) === false
@@ -407,7 +407,7 @@ expect((int) $expiredSessionCount->fetchColumn() === 1 && (int) $expiredRecordCo
     'snapshot cleanup dry run leaves expired sessions and records unchanged');
 $executeCommand = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../bin/sync-snapshot-cleanup.php') . ' --limit=10 --execute --json';
 exec($executeCommand, $executeOutput, $executeExit);
-$executeReport = json_decode(implode("\\n", $executeOutput), true);
+$executeReport = json_decode(implode("\n", $executeOutput), true);
 expect($executeExit === 0 && is_array($executeReport)
     && ($executeReport['mode'] ?? null) === 'bounded_cleanup'
     && ($executeReport['deleted_sessions'] ?? 0) === 1
