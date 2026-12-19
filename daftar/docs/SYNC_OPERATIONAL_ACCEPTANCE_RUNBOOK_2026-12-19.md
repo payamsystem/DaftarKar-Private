@@ -73,6 +73,13 @@
 3. B1 دریافت صفحه بعدی یا finish را امتحان کند.
 4. انتظار: سرور `workspace_forbidden` برگرداند؛ Snapshot commit نشود؛ داده محلی B1 و cursor آن دست‌نخورده بمانند.
 
+### E2. رقابت واقعی لغو عضویت با Push/Pull در حال اجرا (آزمون خودکار MariaDB)
+1. آزمون یک تراکنش مستقل باز می‌کند و ردیف عضویت Workspace را قفل می‌کند.
+2. یک پردازش مستقل با نشست معتبر، Pull یا Push را آغاز می‌کند.
+3. در حالی که عملیات Sync پشت قفل عضویت منتظر است، تراکنش آزمون وضعیت عضویت را به revoked تغییر داده و commit می‌کند.
+4. انتظار: هر دو عملیات Pull و Push باید پس از آزادشدن قفل با `workspace_forbidden` رد شوند؛ هیچ Push پس از commit لغو عضویت ثبت نشود.
+5. این آزمون، race بین بررسی مجوز و خواندن/نوشتن داده را پوشش می‌دهد و جایگزین پذیرش staging چنددستگاهی یا آزمون بار نیست.
+
 ### F. Tombstone و برخورد شناسه
 1. یک Note را در دستگاه A1 soft-delete کنید و Sync کنید.
 2. در A2 stale-cursor Snapshot اجرا کنید.
@@ -94,7 +101,7 @@
 - هیچ local-only، pending/blocked Outbox یا conflict بدون تصمیم صریح کاربر حذف نشده باشد.
 - Snapshot فقط پس از اعتبارسنجی کامل و commit اتمیک جایگزین داده زنده شود.
 - Push بعد از Snapshot boundary با Pull replay شود.
-- لغو عضویت، token نامعتبر، expiry و abort در سرور fail-closed باشند.
+- لغو عضویت، token نامعتبر، expiry و abort در سرور fail-closed باشند؛ لغو عضویت باید با Push و Pull هم‌زمان نیز serialize شود.
 - خطای شبکه یا digest، Notes زنده و cursor را تغییر ندهد.
 - هیچ credential یا token در logs، reports یا screenshots افشا نشده باشد.
 
