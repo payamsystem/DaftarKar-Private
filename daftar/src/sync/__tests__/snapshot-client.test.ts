@@ -192,7 +192,7 @@ describe('Full Snapshot Notes resync', () => {
     const secondDigest = await pageDigest(second);
     const sessionOne = '66666666-6666-4666-8666-666666666666';
     const sessionTwo = '77777777-7777-4777-8777-777777777777';
-    const page = (sessionId: string, token: string, pageIndex: number, items: unknown[], digestValue: string) =>
+    const page = (sessionId: string, pageIndex: number, items: unknown[], digestValue: string) =>
       jsonResponse({ session_id: sessionId, workspace_id: 'workspace-1', snapshot_sequence: 20,
         page_index: pageIndex, next_page: pageIndex + 1, done: pageIndex === 1,
         item_count: 2, page_count: 2, page_digest: digestValue, items });
@@ -204,14 +204,14 @@ describe('Full Snapshot Notes resync', () => {
       // First attempt: page 1 is staged, then the connection drops before page 2.
       .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
       .mockResolvedValueOnce(create(sessionOne, '1'.repeat(64)))
-      .mockResolvedValueOnce(page(sessionOne, '1'.repeat(64), 0, first, firstDigest))
+      .mockResolvedValueOnce(page(sessionOne, 0, first, firstDigest))
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce(jsonResponse({ session_id: sessionOne, status: 'aborted' }))
       // Second explicit Sync Now: a new server session is created and fully applied.
       .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
       .mockResolvedValueOnce(create(sessionTwo, '2'.repeat(64)))
-      .mockResolvedValueOnce(page(sessionTwo, '2'.repeat(64), 0, first, firstDigest))
-      .mockResolvedValueOnce(page(sessionTwo, '2'.repeat(64), 1, second, secondDigest))
+      .mockResolvedValueOnce(page(sessionTwo, 0, first, firstDigest))
+      .mockResolvedValueOnce(page(sessionTwo, 1, second, secondDigest))
       .mockResolvedValueOnce(jsonResponse({ session_id: sessionTwo, status: 'completed' }))
       .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 20, has_more: false }));
     const account = new SyncAccountClient('https://api.example.test', device, fetcher);
