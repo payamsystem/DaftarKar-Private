@@ -277,6 +277,30 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('1');
   });
 
+  it('refuses conflict resolution while a local Note still has local-only references', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'referenced-note', workspaceId: null, title: 'یادداشت وابسته', content: 'باید حفظ شود',
+      categoryId: 'local-category', tags: [], customerId: 'local-customer', projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null,
+    });
+    await database.sync_conflicts.add({
+      id: 'referenced-conflict', workspaceId: 'workspace-1', operationId: 'referenced-op', entityType: 'note', entityId: 'referenced-note',
+      baseRevision: 0, localSnapshot: { title: 'یادداشت وابسته' },
+      remoteSnapshot: { title: 'نسخه سرور', content: 'remote', category_id: null, tags: [], customer_id: null,
+        project_id: null, idea_id: null, pinned: false, created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-02T00:00:00.000Z', deleted_at: null, serverRevision: 1 },
+      reason: 'note_workspace_scope_collision', createdAt: '2026-12-02T00:00:00.000Z', resolvedAt: null,
+    });
+    await expect(resolveNoteConflict(database, 'referenced-conflict', 'keep_local')).rejects.toMatchObject({
+      status: 409, code: 'note_local_references_unavailable',
+    });
+    await expect(resolveNoteConflict(database, 'referenced-conflict', 'use_remote')).rejects.toMatchObject({
+      status: 409, code: 'note_local_references_unavailable',
+    });
+    expect(await database.notes.get('referenced-note')).toMatchObject({ title: 'یادداشت وابسته', categoryId: 'local-category', customerId: 'local-customer' });
+  });
+
   it('refuses to resolve a collision by moving or replacing a note owned by another workspace', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     await database.notes.put({
