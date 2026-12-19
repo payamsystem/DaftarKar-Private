@@ -3,7 +3,7 @@
 ### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری
 - PR #135 با merge commit `610b4eb`: endpoint احراز‌شده `GET /api/v1/auth/workspaces` برای فهرست عضویت‌های فعال کاربر جاری و متد TypeScript با اعتبارسنجی سخت‌گیرانه پاسخ.
 - PR #137 با merge commit `952faff`: Dexie v3 و فیلد nullable/indexed `workspaceId` برای Notes؛ مهاجرت رکوردهای قدیمی به `null` (local-only) بدون تخصیص حدسی Workspace.
-- PR #134 طرح معماری multi-workspace Notes را اضافه کرد؛ PR #133 وضعیت #132 را در نقشه راه و وضعیت پروژه بازتطبیق کرد.
+- PR #139 با merge commit `67cf62b` جداسازی end-to-end Notes چندفضای‌کاری را اضافه کرد؛ PR #134 سند معماری پایه را فراهم کرد.
 - PR #132 با commit `5b55986`: Notes bootstrap با پیش‌نمایش فقط‌خواندنی، تأیید صریح، صف محلی بدون درخواست شبکه، شمارش یادداشت‌های synced/queued/deleted و جلوگیری از تخصیص چند Workspace. CI: Shared code validation، Classify changes و Web CSP audit همگی موفق.
 - PR #128 با commit `487dacb`: runbook پذیرش واقعی Native Credential Store برای پنج خانواده پلتفرم.
 - PR #120 با commit `e024d9c`: حل تعارض Notes در هسته؛ انتخاب تراکنشی keep-local یا use-remote با Snapshot معتبر و بدون upload خودکار.
@@ -12,7 +12,7 @@
 - PR #127 آزمون MariaDB برای dry-run حذف حساب را اضافه کرد؛ نامزدها، blocker فضای کاری مشترک، redaction خروجی و ثابت‌ماندن شمار ردیف‌های جداول حساس را بررسی می‌کند.
 - این تغییرات هیچ Build انتشار، deployment، migration تولیدی، تغییر permission شبکه یا فعال‌سازی Sync انجام ندادند.
 
-- بسته اجرایی چندفضای‌کاری Notes در PR #139 در حال CI نهایی است؛ scope آن در ادامه همین سند ثبت شده و تا ادغام موفق، بخشی از main محسوب نمی‌شود.
+- بسته Notes workspace isolation در PR #139 ادغام شده است. بسته بعدی، snapshot recovery و membership locking در PR #140 تحت CI نهایی است.
 
 ### محصول و Release
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ سایت رسمی `https://psqh.ir/`.
@@ -32,12 +32,13 @@
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
 - Bootstrap فقط صف را آماده می‌کند و خودش HTTP نمی‌زند؛ ارسال همچنان با Sync Now جداگانه است. Bootstrap نیازمند cursor صفر است؛ چند Workspace می‌توانند مستقل opt-in شوند، زیرا هر Note به یک scope صریح bind می‌شود و Outbox با همان Workspace partition می‌شود.
-- بسته اجرایی جاری در PR #139: Workspace picker در صفحه Notes، جداسازی Notes list/tags/search/global search/trash و صفحات CRM/Project، حفظ scope در فرم و Quick Add، هماهنگی scope بین تب‌ها، writeهای create/update/pin/delete/restore، Outbox مستقل و Pull collision quarantine. یادداشت Workspace به دسته یا CRM محلی لینک نمی‌شود؛ Bootstrap یادداشت‌های دارای وابستگی محلی را منتقل نمی‌کند. حذف دائمی محلی آن تا اجرای سیاست حذف سمت سرور ممنوع است.
-- گیت‌های باز: CI/merge این بسته، stale-cursor/full-resync، membership revoke/concurrent race tests، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
+- PR #139 در main: Workspace picker، جداسازی Notes list/tags/search/global search/trash و صفحات CRM/Project، scope در فرم و Quick Add، هماهنگی تب‌ها، writeهای scope-aware، Outbox مستقل، Pull collision quarantine، حذف دسته/CRM محلی از Bootstrap و ممنوعیت purge محلی یادداشت Workspace.
+- PR #140 تحت CI: retained cursor floor و پاسخ 409 `resync_required`، snapshotهای immutable با high-water و صفحه‌بندی، recovery اتمیک Notes با حفظ Outbox/conflicts/local-only/foreign workspaces، قفل membership در Push/Pull/snapshot و CLI پاکسازی snapshotهای منقضی با dry-run پیش‌فرض و `--execute` صریح. هیچ pruning از sync_changes یا Production cleanup انجام نشده است.
+- گیت‌های باز: CI/merge PR #140، آزمون race هم‌زمان در staging، retention policy و pruning کنترل‌شده، staging API، آزمون واقعی OS store، دو دستگاه و offline/reconnect، privacy/network configuration. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` و Sync عمومی خاموش می‌ماند.
 
 ### گام‌های بعدی به ترتیب
-1. تکمیل CI و merge بسته Notes workspace isolation؛ سپس آزمون staging برای چند Workspace، عضویت لغوشده، collision، Outbox مستقل و offline/reconnect.
-2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ عملیات Outbox و تعارض‌های حل‌نشده.
+1. تکمیل CI و merge PR #140؛ سپس staging acceptance برای cursor stale، snapshot interruption، membership revoke، دو تب/دو دستگاه و offline/reconnect.
+2. تصویب retention policy و طراحی pruning ledger به‌صورت جداگانه؛ تا آن زمان هیچ sync_changes حذف نشود.
 3. اجرای runbook #128 روی OS storeهای واقعی و signed devices با حساب آزمایشی و staging.
 4. تعیین و انتشار Privacy Policy و آماده‌سازی API origin/CSP/permission برای هر پلتفرم.
 5. آزمون دو دستگاه، offline/reconnect، conflict، tombstone، revoke و backup/restore؛ Sync عمومی تا آن زمان خاموش.
