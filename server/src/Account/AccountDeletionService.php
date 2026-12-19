@@ -63,6 +63,19 @@ final class AccountDeletionService
                 throw new RuntimeException('workspace_ownership_transfer_required');
             }
 
+            $this->db->prepare(
+                "UPDATE account_deletion_requests
+                 SET status = 'expired', active_slot = NULL, updated_at = UTC_TIMESTAMP(6)
+                 WHERE user_id = :user_id AND status = 'confirmation_pending'
+                   AND requested_at <= DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 24 HOUR)"
+            )->execute(['user_id' => $principal->userId]);
+            $this->db->prepare(
+                "UPDATE account_action_tokens
+                 SET consumed_at = UTC_TIMESTAMP(6)
+                 WHERE user_id = :user_id AND purpose = 'account_delete_confirm'
+                   AND consumed_at IS NULL AND expires_at <= UTC_TIMESTAMP(6)"
+            )->execute(['user_id' => $principal->userId]);
+
             $pending = $this->db->prepare(
                 "SELECT id FROM account_deletion_requests
                  WHERE user_id = :user_id AND active_slot = 1
@@ -77,8 +90,8 @@ final class AccountDeletionService
             $requestId = self::uuid();
             $this->db->prepare(
                 "INSERT INTO account_deletion_requests
-                 (id, user_id, status, active_slot, requested_at, created_at, updated_at)
-                 VALUES (:id, :user_id, 'confirmation_pending', 1, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))"
+                 (id, user_id, status, grace_period_days, active_slot, requested_at, created_at, updated_at)
+                 VALUES (:id, :user_id, 'confirmation_pending', {$graceDays}, 1, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))"
             )->execute(['id' => $requestId, 'user_id' => $principal->userId]);
 
             $this->db->prepare(
@@ -109,11 +122,10 @@ final class AccountDeletionService
     {
         $this->networkLimiter->consume('delete_confirm_ip', 10);
         $tokenHash = self::tokenHash($token);
-        $graceDays = self::gracePeriodDays();
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
-                "SELECT t.id AS token_id, t.user_id, u.email, r.id AS request_id
+                "SELECT t.id AS token_id, t.user_id, u.email, r.id AS request_id, r.grace_period_days
                  FROM account_action_tokens t
                  INNER JOIN users u ON u.id = t.user_id
                  INNER JOIN account_deletion_requests r ON r.user_id = t.user_id
@@ -130,6 +142,10 @@ final class AccountDeletionService
             $row = $query->fetch();
             if (!is_array($row)) {
                 throw new RuntimeException('invalid_or_expired_token');
+            }
+            $graceDays = (int) $row['grace_period_days'];
+            if ($graceDays < 1 || $graceDays > 3650) {
+                throw new RuntimeException('deletion_policy_not_configured');
             }
 
             $consume = $this->db->prepare(
