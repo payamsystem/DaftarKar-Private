@@ -20,8 +20,9 @@
 - #129 رابط وب تعارض‌ها را در تنظیمات حساب نمایش می‌دهد؛ انتخاب نسخه سرور نیازمند Snapshot کامل و تأیید صریح است. هیچ آپلود خودکار یا Sync پس‌زمینه‌ای ایجاد نشده است.
 - #114/#115/#117 backendهای Native Credential Store را برای Windows Credential Manager، macOS Keychain، Linux Secret Service، Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain اضافه کرده‌اند. #128 runbook پذیرش واقعی این Storeها را مستند کرده است؛ تست Mock/compile جای آزمون واقعی دستگاه و سیستم‌عامل را نمی‌گیرد.
 - PR #132 با commit `5b55986` bootstrap اولیه Notes را با preview فقط‌خواندنی، رضایت صریح، صف محلی بدون شبکه، جلوگیری از صف تکراری بین Workspaceها و fail-closed برای cursor غیرصفر/چند Workspace اضافه کرد. این هنوز multi-workspace isolation یا full-resync نیست.
+- PR #134 طرح معماری جداسازی چندفضای‌کاری Notes را تثبیت کرد؛ PR #135 با merge commit `610b4eb` endpoint احراز‌شده `GET /api/v1/auth/workspaces` و کلاینت TypeScript اعتبارسنجی‌شده را اضافه کرد. endpoint فقط عضویت‌های فعال کاربر جاری و فیلدهای شناسه/نام/نقش را برمی‌گرداند؛ انتخاب Workspace و جداسازی داده محلی هنوز پیاده نشده‌اند.
 - گیت‌های باز: جداسازی واقعی داده Notes بین چند Workspace، stale-cursor/full-resync، API staging/production، Privacy/CSP/network permissions، آزمون واقعی OS storeها و پذیرش دو دستگاه/offline-reconnect.
-- ریسک شناخته‌شده: داده محلی Notes به‌صورت عمومی workspace-partitioned نیست؛ مسیر opt-in باید چند Workspace را fail-closed نگه دارد. opt-in نباید به‌تنهایی داده‌های موجود را upload کند.
+- ریسک شناخته‌شده: داده محلی Notes به‌صورت عمومی workspace-partitioned نیست؛ مسیر opt-in باید چند Workspace را fail-closed نگه دارد. endpoint فهرست عضویت‌ها به‌تنهایی انتخاب/تغییر Workspace یا جداسازی داده را انجام نمی‌دهد. opt-in نباید به‌تنهایی داده‌های موجود را upload کند.
 
 ### نقشه راه کلان
 | فاز | وضعیت | گیت بعدی |
@@ -38,7 +39,7 @@
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
-1. طراحی و پیاده‌سازی جداسازی واقعی Notes بین Workspaceها؛ تا پیش از آن، multi-workspace opt-in باید fail-closed بماند.
+1. پیاده‌سازی مدل Dexie نسخه ۳ با `workspaceId` nullable و مهاجرت Notes قدیمی به حالت local-only؛ سپس فیلترهای workspace-aware در فهرست، جست‌وجو، برچسب‌ها، سطل زباله و نوشتن‌ها. endpoint فهرست عضویت‌ها در #135 آماده است؛ تا تکمیل scope واقعی، multi-workspace opt-in باید fail-closed بماند.
 2. طراحی و پیاده‌سازی stale-cursor/full-resync با حفظ Outbox و تعارض‌ها؛ هیچ ledger فعالی بدون پروتکل بازیابی prune نشود.
 3. پذیرش واقعی Native Credential Store روی OS/device واقعی با حساب آزمایشی و API staging.
 4. بستن گیت‌های Privacy و اتصال: Privacy Policy عمومی، API origin، CSP connect-src، Android INTERNET permission و تنظیمات شبکه iOS/Desktop.
