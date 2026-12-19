@@ -35,7 +35,7 @@ describe('SyncAccountClient', () => {
       .mockResolvedValueOnce(json({ status: 'if_account_requires_verification_email_sent' }, 202))
       .mockResolvedValueOnce(json({ status: 'if_account_exists_recovery_email_sent' }, 202))
       .mockResolvedValueOnce(json({ status: 'password_reset_sessions_revoked' }))
-      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
       .mockResolvedValueOnce(json({ devices: [{ id: 'd1', platform: 'web', app_version: '1.1.2', label: 'Web', last_seen_at: null, created_at: '2026-12-19', revoked: false, current: true }] }))
       .mockResolvedValueOnce(json({ status: 'device_revoked' }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
@@ -52,6 +52,16 @@ describe('SyncAccountClient', () => {
       '/api/v1/auth/password/forgot', '/api/v1/auth/password/reset', '/api/v1/auth/login',
       '/api/v1/auth/devices', '/api/v1/auth/devices/revoke',
     ]);
+  });
+  it('restores a Web session using the browser refresh cookie after reload', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(json({
+      user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+      device_id: 'd1', access_token: 'access-restored', expires_in: 900,
+    }));
+    const client = new SyncAccountClient('https://app.example.test', device, fetcher);
+    expect(await client.restoreSession()).toMatchObject({ accessToken: 'access-restored', refreshToken: null });
+    expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
+    expect(JSON.stringify(fetcher.mock.calls[0][1]?.body)).toBe('{}');
   });
   it('does not refresh or retry non-authentication failures', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ error: 'rate_limited' }, 429));
