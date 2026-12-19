@@ -3,7 +3,7 @@
 ### Snapshot resync — checkpoint اجرایی جاری
 - PR #141 با merge commit `acf87efd06697257c659c2c33ede823dee24d882` ادغام شد؛ Cursor قدیمی با `409 resync_required` و Cursor جلوتر با `409 cursor_ahead` متوقف می‌شود.
 - PR #142 با merge commit `8ec1a127b9baaefc779c584284bb61089e7f7f04` قرارداد Full Snapshot Resync را تثبیت کرد.
-- بسته اجرایی بعدی در PR باز #143: migration 009 برای Snapshot session/item، materialization محدود و immutable تحت قفل همان Workspace Sync state که Push استفاده می‌کند، API احراز‌شده create/page/finish، صفحه‌بندی ترتیبی و آزمون MariaDB برای Push هم‌زمان و replay از مرز Snapshot.
+- PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` پیاده‌سازی سمت سرور Snapshot را اضافه کرد: migration 009، session/itemهای immutable، API احراز‌شده create/page/finish، صفحه‌بندی ترتیبی و آزمون MariaDB برای حفظ مرز Snapshot در برابر Push بعدی و replay از آن مرز.
 - محدودیت سرور فعلی: حداکثر ۱۰٬۰۰۰ رکورد و ۸ MiB داده canonical، صفحه ۱ تا ۱۰۰، انقضای ۳۰ دقیقه؛ توکن ۲۵۶بیتی فقط به‌صورت hash ذخیره می‌شود. tombstoneها در Snapshot باقی می‌مانند.
 - این بسته هنوز client staging، resume پایدار، collision integration یا atomic Dexie swap را پیاده نمی‌کند؛ completion endpoint فقط پس از سرو همه صفحات اجازه پایان می‌دهد و کلاینت باید آن را پس از commit محلی فراخوانی کند.
 - Migration 009 فقط در مخزن است؛ هیچ Migration تولیدی، deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است.
