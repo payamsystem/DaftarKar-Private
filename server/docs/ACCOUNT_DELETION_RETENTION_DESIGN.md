@@ -2,7 +2,7 @@
 # طراحی حذف حساب، خروجی داده و نگهداری اطلاعات
 
 Date: 2026-12-19
-Status: Account export API implemented in the current feature branch; deletion, destructive migration, retention job and production deployment remain design-only.
+Status: Account export and verified deletion request/confirmation/cancellation APIs implemented on the current feature branch; final purge, retention job and production deployment remain unimplemented.
 
 ## 1. Purpose
 
@@ -19,7 +19,7 @@ This is a design gate, not permission to delete production data. No retention pe
 
 ## 2. Current implementation audit
 
-The PHP API supports registration, email verification, login, refresh rotation, logout, device listing/revocation, password recovery, Sync push/pull and (in the current feature branch) authenticated account data export. It does **not** expose self-service account deletion.
+The PHP API supports registration, email verification, login, refresh rotation, logout, device listing/revocation, password recovery, Sync push/pull and (in the current feature branch) authenticated account data export. It now exposes verified deletion request/confirmation/cancellation APIs, but does **not** perform final account or workspace purge.
 
 The following current schema constraints materially affect deletion:
 
@@ -163,10 +163,23 @@ The current feature branch adds `GET /api/v1/account/export`:
 - Fails closed instead of returning partial data when the export exceeds 100 active workspaces, 10,000 records/conflict snapshots combined or 8 MiB of stored payloads.
 - This is an API capability only; no account/settings UI or external attachment archive is included. It exports server-side Sync records only and cannot include local-only device data that has not been uploaded. No database migration or production deployment is required for this export implementation.
 
+## 10. Implemented deletion lifecycle boundary (feature branch)
+
+The current feature branch adds migration `007_account_deletion_lifecycle.sql` and:
+- `POST /api/v1/account/deletion/request`: authenticated access token plus current password; sends a one-time email confirmation token. The account remains active until confirmation.
+- `POST /api/v1/account/deletion/confirm`: consumes the confirmation token, marks the account `deletion_pending`, schedules a purge timestamp from the explicitly configured `ACCOUNT_DELETION_GRACE_DAYS`, revokes all sessions/access tokens/devices, and sends a separate cancellation token.
+- `POST /api/v1/account/deletion/cancel`: consumes the cancellation token before the scheduled timestamp and restores account status to `active`; previously revoked sessions remain revoked and a fresh login is required.
+- Confirmation and cancellation tokens are high-entropy, single-use, SHA-256 hashes in `account_action_tokens`; IP attempts are rate-limited and lifecycle events are audited without raw tokens.
+- Requests are blocked when the account owns an active workspace with other active members. No ownership is silently transferred.
+- `ACCOUNT_DELETION_GRACE_DAYS` is mandatory at runtime and accepts an explicit integer from 1 to 3650. There is no guessed production default; confirmation fails closed when it is absent/invalid.
+- The migration is additive. This implementation does not delete/anonymize user data, workspaces, shared records, Sync ledger, devices, action tokens or audit rows. No purge runner, cron, backup replay or retention job is included.
+
+This is a lifecycle-control milestone, not completion of account deletion. Before destructive purge, the owner must approve the actual grace period, audit/IP-HMAC retention, backup expiry/restore replay, email reuse, legal holds and workspace disposition. A later purge milestone must implement bounded transactional batches, workspace eligibility checks, shared-device provenance anonymization and restore-safe tombstones, then pass MariaDB rollback/replay tests.
+
 ## 8. Current release boundary
 
-- Account export API is implemented in the current feature branch; deletion request/confirmation/cancellation and final purge endpoints do not exist yet.
-- No deletion migration or retention/purge cron exists.
+- Account export and verified deletion request/confirmation/cancellation APIs are implemented in the current feature branch; final purge/anonymization endpoints and scheduled runner do not exist yet.
+- Additive migration 007 adds deletion request state; no destructive migration or retention/purge cron exists.
 - Audit retention and backup expiry are undefined.
 - No production migration has been applied on cPanel.
 - No production deployment or public Sync activation is authorized by this design.
