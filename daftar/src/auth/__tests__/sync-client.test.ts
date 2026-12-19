@@ -164,3 +164,29 @@ describe('SyncAccountClient', () => {
     await expect(client.authorized(async () => 'ok')).rejects.toBeInstanceOf(SyncApiError);
   });
 });
+
+
+describe('workspace membership listing', () => {
+  it('uses the authenticated API and validates workspace membership records', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      workspaces: [{ id: 'workspace-a', name: 'دفتر اصلی', role: 'owner' }, { id: 'workspace-b', name: 'تیم', role: 'editor' }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    const client = createClient(fetcher);
+    await loginClient(client);
+    const workspaces = await client.listWorkspaces();
+    expect(workspaces).toEqual([
+      { id: 'workspace-a', name: 'دفتر اصلی', role: 'owner' },
+      { id: 'workspace-b', name: 'تیم', role: 'editor' },
+    ]);
+    const request = fetcher.mock.calls.at(-1);
+    expect(String(request?.[0])).toContain('/api/v1/auth/workspaces');
+    expect(new Headers(request?.[1]?.headers).get('Authorization')).toBe('Bearer access-token');
+  });
+
+  it('rejects malformed workspace membership records', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ workspaces: [{ id: 'workspace-a', name: 'دفتر' }] }), { status: 200 }));
+    const client = createClient(fetcher);
+    await loginClient(client);
+    await expect(client.listWorkspaces()).rejects.toThrow('Invalid workspace membership response.');
+  });
+});
