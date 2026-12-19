@@ -357,6 +357,33 @@ expect(count($workspaceList['workspaces']) === 2, 'workspace list includes all a
 expect($workspaceList['workspaces'][1]['id'] === $secondWorkspaceId && $workspaceList['workspaces'][1]['role'] === 'editor', 'workspace list exposes the current users membership role');
 expect(!in_array($inactiveWorkspaceId, array_column($workspaceList['workspaces'], 'id'), true), 'revoked workspace membership is excluded');
 
+$db->prepare('INSERT INTO workspace_members (id, workspace_id, user_id, role, status, created_at, updated_at)
+ VALUES (?, ?, ?, \'editor\', \'active\', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))')
+    ->execute([uuid(), $workspaceId, $deviceLogin['user']['id']]);
+$sharedPush = $create;
+$sharedPush['workspace_id'] = $workspaceId;
+$sharedPush['operation_id'] = uuid();
+$sharedPush['entity_id'] = uuid();
+$sharedPush['payload'] = ['title' => 'shared member record'];
+expect($service->push($devicePrincipal, $sharedPush)['status'] === 'accepted', 'active shared workspace member can Push');
+$revocationSnapshot = $service->beginSnapshot($devicePrincipal, $workspaceId);
+$db->prepare('UPDATE workspace_members SET status = \'revoked\', updated_at = UTC_TIMESTAMP(6) WHERE workspace_id = ? AND user_id = ?')
+    ->execute([$workspaceId, $deviceLogin['user']['id']]);
+foreach ([
+    static fn () => $service->pull($devicePrincipal, $workspaceId, 0, 10),
+    static fn () => $service->beginSnapshot($devicePrincipal, $workspaceId),
+    static fn () => $service->snapshotPage($devicePrincipal, $workspaceId, $revocationSnapshot['snapshot_id'], 0, 10),
+    static fn () => $service->closeSnapshot($devicePrincipal, $workspaceId, $revocationSnapshot['snapshot_id']),
+    static fn () => $service->push($devicePrincipal, $sharedPush + ['operation_id' => uuid()]),
+] as $revokedOperation) {
+    try {
+        $revokedOperation();
+        throw new RuntimeException('FAIL: revoked workspace member must be denied');
+    } catch (RuntimeException $error) {
+        expect($error->getMessage() === 'workspace_forbidden', 'revoked membership is rechecked and denied for Sync operations');
+    }
+}
+
 $auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
 expect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
 
