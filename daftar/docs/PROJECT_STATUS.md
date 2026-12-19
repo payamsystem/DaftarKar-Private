@@ -5,7 +5,10 @@
 - PR #145 با merge commit `78a8d2c202e0c7c732b8e0e8aa44ddf046d82978` لایه Snapshot سمت سرور را اضافه کرد: migration 009، جدول‌های Session و materialized items و API احراز‌شده create/page/finish.
 - سرور هنگام ایجاد Snapshot همان ردیف `workspace_sync_state` را قفل می‌کند که Push برای تخصیص sequence قفل می‌کند؛ رکوردهای فعلی و tombstoneها در همان transaction به آیتم‌های immutable تبدیل می‌شوند. Pushهای بعدی مرز Snapshot را تغییر نمی‌دهند و از cursor مرزی با Pull عادی replay می‌شوند.
 - حدود فعلی: ۱۰٬۰۰۰ رکورد، ۸ MiB، page size حداکثر ۱۰۰، session با انقضای ۳۰ دقیقه؛ توکن session به صورت hash ذخیره می‌شود، عضویت و principal در هر page/finish بررسی می‌شوند، صفحه‌ها قابل retry هستند ولی skip رو به جلو مجاز نیست و completion پیش از سرو همه صفحه‌ها رد می‌شود.
-- هنوز client staging/resume، collision handling یکپارچه، atomic Dexie swap، client completion acknowledgement پس از commit محلی و restore/replay acceptance پیاده نشده‌اند. PR #145 ادغام شده است؛ این وضعیت جایگزین اشاره‌های قبلی به PR موقت #144 است.
+- شاخه اجرایی کلاینت Snapshot در حال پیاده‌سازی است: Dexie v4 staging، اعتبارسنجی ترتیبی صفحه‌ها و SHA-256 canonical digest، محدودسازی Notes-only و رد امن entity ناشناخته.
+- مسیر resync پس از 409های `resync_required` یا `cursor_ahead` به Snapshot منتقل می‌شود؛ پس از دریافت کامل، تراکنش اتمیک فقط Notes همان Workspace را جایگزین می‌کند، داده local-only و Workspaceهای دیگر را حفظ می‌کند، Outboxهای pending/blocked را نگه می‌دارد و برخورد شناسه را با conflict قرنطینه می‌کند.
+- cursor روی snapshot_sequence تنظیم و Pull عادی برای replay تغییرات بعد از Snapshot اجرا می‌شود؛ finish سمت سرور تنها پس از commit محلی فرستاده می‌شود. توکن کوتاه‌عمر فقط در حافظه است؛ پس از reload، session تازه ساخته می‌شود و resume بین restart هنوز باز است.
+- تا CI/merge و آزمون staging، این کد در main محسوب نمی‌شود. Migration 009 فقط در مخزن است؛ هیچ Production migration/deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است. Sync عمومی خاموش می‌ماند: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 - migration 009 فقط در مخزن است؛ Production migration/deployment، cleanup زمان‌بندی‌شده، pruning یا compaction انجام نشده است. Sync عمومی خاموش می‌ماند: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
 ### آخرین تغییرات ادغام‌شده و بسته اجرایی جاری

@@ -350,21 +350,29 @@ describe('opt-in Notes Sync gate', () => {
   });
 
 
-  it('keeps the local cursor unchanged when the server requires a full resync', async () => {
+  it('recovers a stale cursor through an empty Snapshot and replays from its boundary', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     const state = await database.sync_state.get('workspace-1');
     await database.sync_state.put({ ...state!, cursor: '5' });
     const fetcher = vi.fn()
       .mockResolvedValueOnce(jsonResponse(session))
-      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409));
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '33333333-3333-4333-8333-333333333333',
+        snapshot_token: 'c'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 6,
+        item_count: 0, page_size: 50, expires_in_seconds: 1800 }, 201))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '33333333-3333-4333-8333-333333333333',
+        workspace_id: 'workspace-1', snapshot_sequence: 6, page_index: 0, next_page: 1,
+        done: true, item_count: 0, page_count: 1,
+        page_digest: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', items: [] }))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '33333333-3333-4333-8333-333333333333', status: 'completed' }))
+      .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 6, has_more: false }));
     const account = new SyncAccountClient('https://api.example.test', {
       deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
     }, fetcher);
     await account.login('user@example.test', 'a sufficiently long password');
-    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toMatchObject({
-      status: 409, code: 'resync_required',
-    });
-    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('5');
+    await syncNotesOnce(database, account, 'workspace-1');
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('6');
+    expect(await database.snapshot_staging.count()).toBe(0);
   });
 
 });

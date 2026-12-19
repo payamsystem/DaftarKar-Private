@@ -73,6 +73,7 @@ export class DaftarDB extends Dexie {
   sync_outbox!: Table<SyncOutboxOperation, string>;
   sync_conflicts!: Table<SyncConflict, string>;
   sync_tombstones!: Table<SyncTombstone, string>;
+  snapshot_staging!: Table<{ id: string; sessionId: string; workspaceId: string; ordinal: number; createdAt: string; item: Record<string, unknown> }, string>;
 
   constructor(name: string) {
     super(name);
@@ -127,6 +128,16 @@ export class DaftarDB extends Dexie {
       await tx.table('notes').toCollection().modify((note: Record<string, unknown>) => {
         if (!Object.prototype.hasOwnProperty.call(note, 'workspaceId')) note.workspaceId = null;
       });
+    });
+    // Version 4 stages immutable server Snapshot pages without touching live Notes.
+    this.version(4).stores({
+      ...businessStores,
+      notes: 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt',
+      sync_state: 'id, workspaceId, deviceId',
+      sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
+      sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
+      sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
+      snapshot_staging: 'id, sessionId, workspaceId, ordinal, createdAt, [sessionId+ordinal], [workspaceId+sessionId], [workspaceId+createdAt]',
     });
   }
 }

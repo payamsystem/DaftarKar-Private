@@ -12,7 +12,7 @@ afterEach(async () => {
   }
 });
 
-describe('Dexie sync schema v3', () => {
+describe('Dexie sync schema v4', () => {
   it('upgrades a version-1 database without losing existing business rows', async () => {
     const name = `daftar-sync-migration-${Date.now()}-${Math.random()}`;
     const legacy = new Dexie(name);
@@ -29,7 +29,7 @@ describe('Dexie sync schema v3', () => {
       id: 'account-1',
       name: 'حساب قدیمی',
     });
-    expect(upgraded.verno).toBe(3);
+    expect(upgraded.verno).toBe(4);
     expect(await upgraded.sync_state.count()).toBe(0);
     expect(await upgraded.sync_outbox.count()).toBe(0);
     expect(await upgraded.sync_conflicts.count()).toBe(0);
@@ -52,7 +52,7 @@ describe('Dexie sync schema v3', () => {
     const upgraded = new DaftarDB(name);
     opened.push(upgraded);
     await upgraded.open();
-    expect(upgraded.verno).toBe(3);
+    expect(upgraded.verno).toBe(4);
     expect(await upgraded.notes.get('legacy-note')).toMatchObject({ workspaceId: null, title: 'یادداشت قدیمی' });
     expect(await upgraded.notes.where('workspaceId').equals('workspace-1').count()).toBe(0);
   });
