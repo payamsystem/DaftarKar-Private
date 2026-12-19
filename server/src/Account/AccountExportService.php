@@ -28,6 +28,29 @@ final class AccountExportService
      */
     public function export(Principal $principal): array
     {
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $export = $this->buildExport($principal);
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+            return $export;
+        } catch (\\Throwable $error) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function buildExport(Principal $principal): array
+    {
         $accountQuery = $this->db->prepare(
             'SELECT id, email, status, email_verified_at, created_at
              FROM users
