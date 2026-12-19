@@ -1,5 +1,17 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
+## ACCOUNT DELETION LIFECYCLE MILESTONE — 2026-12-19
+
+- PR #121 قابلیت Export حساب با موفقیت در main ادغام شد.
+- شاخه کاری بعدی: `feat/account-deletion-lifecycle-2026-12`؛ درخواست، تأیید ایمیلی و لغو حذف حساب پیاده‌سازی شده و PR/CI در حال تکمیل است.
+- Migration افزایشی 007 وضعیت درخواست حذف را نگهداری می‌کند؛ endpointهای request/confirm/cancel اضافه شده‌اند.
+- درخواست با access token و ورود مجدد گذرواژه انجام می‌شود؛ تأیید ایمیلی وضعیت را به `deletion_pending` می‌برد و همه session/access token/deviceها را فوراً باطل می‌کند.
+- لغو با کد ایمیلی یک‌بارمصرف حساب را فعال می‌کند، اما نشست‌های قبلی را زنده نمی‌کند؛ ورود مجدد لازم است.
+- `ACCOUNT_DELETION_GRACE_DAYS` باید صریحاً در محیط اجرا تنظیم شود؛ مقدار پیش‌فرض تولیدی وجود ندارد. مالکیت Workspace مشترک مانع درخواست حذف تا انتقال رسمی مالکیت است.
+- این گام هیچ داده‌ای را purge/anonymize نمی‌کند و cron/runner حذف ندارد. Retention، backup replay، email reuse و disposition داده‌های Workspace باید قبل از purge نهایی تصویب شوند.
+- گام بعد: پیاده‌سازی purge امن و محدودشده فقط پس از تکمیل policy gateها؛ هیچ حذف واقعی در cPanel یا production در این مرحله انجام نمی‌شود.
+
+
 ## ACCOUNT LIFECYCLE MILESTONE — 2026-12-19
 
 - گام اجرایی جاری در شاخه `feat/account-data-export-2026-12`: قابلیت Export احراز هویت‌شده در PHP API اضافه شده است؛ هنوز PR/CI/merge آن در حال تکمیل است.
