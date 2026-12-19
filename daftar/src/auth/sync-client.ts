@@ -103,7 +103,17 @@ export class SyncAccountClient {
     const isWeb = this.device.platform === 'web';
     const storedRefreshToken = isWeb ? null : await this.nativeCredentials.getRefreshToken();
     if (!isWeb && !storedRefreshToken) throw new SyncApiError(401, 'sign_in_required');
-    const result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: storedRefreshToken });
+    let result: LoginResponse;
+    try {
+      result = await this.request<LoginResponse>('/api/v1/auth/refresh', isWeb ? {} : { refresh_token: storedRefreshToken });
+    } catch (error) {
+      // A revoked/expired native refresh token must not remain available for a later retry.
+      if (!isWeb && error instanceof SyncApiError && error.status === 401) {
+        this.#session = null;
+        await this.nativeCredentials.deleteRefreshToken();
+      }
+      throw error;
+    }
     const t = tokens(result, !isWeb);
     if (!isRecord(result.user) || typeof result.user.id !== 'string' || typeof result.user.email !== 'string' || !isRecord(result.workspace) || typeof result.workspace.id !== 'string' || typeof result.workspace.name !== 'string' || typeof result.device_id !== 'string' || !result.device_id) throw new TypeError('Invalid refreshed account response.');
     if (!isWeb) await this.persistNativeRefreshToken(t.refresh_token!, t.access_token);
