@@ -93,9 +93,9 @@ export function AccountSyncSettings() {
       .catch(() => { if (live) setSyncEnabled(false); });
     refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });
     if (syncEnabled) previewNotesBootstrap(getDb(), session.workspace.id)
-      .then((preview) => { if (live) setBootstrapPreview(preview); })
-      .catch(() => { if (live) setBootstrapPreview(null); });
-    else setBootstrapPreview(null);
+      .then((preview) => { if (live) { setBootstrapPreview(preview); setBootstrapNotice(''); } })
+      .catch((error) => { if (live) { setBootstrapPreview(null); setBootstrapNotice(messageFor(error)); } });
+    else { setBootstrapPreview(null); setBootstrapNotice(''); }
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
   }, [session, client, refreshConflicts, syncEnabled]);
