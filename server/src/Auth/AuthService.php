@@ -240,6 +240,28 @@ final class AuthService
         return ['devices' => $devices];
     }
 
+    /** @return array{workspaces: list<array{id: string, name: string, role: string}>} */
+    public function listWorkspaces(Principal $principal): array
+    {
+        $query = $this->db->prepare(
+            'SELECT w.id, w.name, m.role
+             FROM workspace_members m
+             INNER JOIN workspaces w ON w.id = m.workspace_id
+             WHERE m.user_id = :user_id AND m.status = \'active\' AND w.status = \'active\'
+             ORDER BY w.created_at ASC, w.id ASC'
+        );
+        $query->execute(['user_id' => $principal->userId]);
+        $workspaces = [];
+        foreach ($query->fetchAll() as $row) {
+            $workspaces[] = [
+                'id' => (string) $row['id'],
+                'name' => (string) $row['name'],
+                'role' => (string) $row['role'],
+            ];
+        }
+        return ['workspaces' => $workspaces];
+    }
+
     public function logout(Principal $principal): void
     {
         $this->db->beginTransaction();
