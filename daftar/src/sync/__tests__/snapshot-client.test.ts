@@ -57,7 +57,8 @@ describe('Full Snapshot Notes resync', () => {
       lastErrorCode: null, createdAt: '2026-12-03T00:00:00.000Z', updatedAt: '2026-12-03T00:00:00.000Z' });
 
     const tombstone = { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3), deleted: true, payload: { ...noteItem('deleted-note', 'یادداشت حذف‌شده', 3).payload, deleted_at: '2026-12-04T00:00:00.000Z' } };
-    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2), tombstone,\n      noteItem('local-only', 'برخورد با یادداشت محلی'), noteItem('other-space', 'برخورد با فضای دیگر')];
+    const items = [noteItem('remote-note', 'نسخه سرور'), noteItem('pending-note', 'نسخه دوردست', 2), tombstone,
+      noteItem('local-only', 'برخورد با یادداشت محلی'), noteItem('other-space', 'برخورد با فضای دیگر')];
     const digest = await pageDigest(items);
     const fetcher = vi.fn()
       .mockResolvedValueOnce(jsonResponse(login))
@@ -80,7 +81,10 @@ describe('Full Snapshot Notes resync', () => {
     expect((await database.notes.get('remote-note'))?.title).toBe('نسخه سرور');
     expect((await database.notes.get('deleted-note'))?.deletedAt).toBe('2026-12-04T00:00:00.000Z');
     expect((await database.notes.get('local-only'))?.workspaceId ?? null).toBeNull();
-    expect((await database.notes.get('other-space'))?.workspaceId).toBe('workspace-2');\n    expect((await database.notes.get('local-only'))?.title).toBe('محلی');\n    expect((await database.notes.get('other-space'))?.title).toBe('فضای دیگر');\n    expect((await database.sync_conflicts.toArray()).filter((item) => item.reason === 'snapshot_workspace_or_pending_collision')).toHaveLength(3);
+    expect((await database.notes.get('other-space'))?.workspaceId).toBe('workspace-2');
+    expect((await database.notes.get('local-only'))?.title).toBe('محلی');
+    expect((await database.notes.get('other-space'))?.title).toBe('فضای دیگر');
+    expect((await database.sync_conflicts.toArray()).filter((item) => item.reason === 'snapshot_workspace_or_pending_collision')).toHaveLength(3);
     expect((await database.notes.get('pending-note'))?.title).toBe('ویرایش محلی');
     expect((await database.sync_outbox.get('pending-op'))?.status).toBe('blocked');
     expect((await database.sync_conflicts.toArray()).some((item) => item.entityId === 'pending-note')).toBe(true);
