@@ -51,7 +51,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql', '009_sync_snapshot_recovery.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -172,6 +172,51 @@ try {
 }
 $db->prepare('UPDATE workspace_sync_state SET min_retained_sequence = 1 WHERE workspace_id = ?')
     ->execute([$workspaceId]);
+
+$snapshot = $service->beginSnapshot($principal, $workspaceId);
+expect(($snapshot['high_water_sequence'] ?? null) === 2
+    && ($snapshot['min_retained_sequence'] ?? null) === 1
+    && ($snapshot['record_count'] ?? null) === 1,
+    'snapshot captures a stable high-water mark, retained floor and record count');
+$snapshotPage = $service->snapshotPage($principal, $workspaceId, $snapshot['snapshot_id'], 0, 10);
+expect(count($snapshotPage['records']) === 1
+    && $snapshotPage['records'][0]['entity_id'] === $entityId
+    && $snapshotPage['records'][0]['payload']['title'] === 'offline note updated'
+    && $snapshotPage['high_water_sequence'] === 2,
+    'snapshot page contains the latest record at its high-water boundary');
+
+$afterSnapshot = $create;
+$afterSnapshot['operation_id'] = uuid();
+$afterSnapshot['entity_id'] = uuid();
+$afterSnapshot['payload'] = ['title' => 'created after snapshot'];
+$afterSnapshotResult = $service->push($principal, $afterSnapshot);
+expect($afterSnapshotResult['sequence'] === 3, 'a later Push receives a sequence above snapshot high-water');
+$snapshotPageAgain = $service->snapshotPage($principal, $workspaceId, $snapshot['snapshot_id'], 0, 10);
+expect(count($snapshotPageAgain['records']) === 1 && $snapshotPageAgain['high_water_sequence'] === 2,
+    'immutable snapshot remains unchanged after a later Push');
+$afterHighWater = $service->pull($principal, $workspaceId, $snapshot['high_water_sequence'], 50);
+expect(count($afterHighWater['changes']) === 1
+    && $afterHighWater['changes'][0]['sequence'] === 3
+    && $afterHighWater['next_cursor'] === 3,
+    'ordinary Pull resumes after snapshot high-water and receives later changes');
+
+$completedSnapshot = $service->completeSnapshot($principal, $workspaceId, $snapshot['snapshot_id']);
+expect(($completedSnapshot['completed'] ?? false) === true, 'snapshot completion is acknowledged');
+try {
+    $service->snapshotPage($principal, $workspaceId, $snapshot['snapshot_id'], 0, 10);
+    throw new RuntimeException('FAIL: completed snapshot must not serve pages');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_not_found', 'completed snapshot pages are unavailable');
+}
+$abortSnapshot = $service->beginSnapshot($principal, $workspaceId);
+$aborted = $service->abortSnapshot($principal, $workspaceId, $abortSnapshot['snapshot_id']);
+expect(($aborted['aborted'] ?? false) === true, 'snapshot can be explicitly aborted');
+try {
+    $service->snapshotPage($principal, $workspaceId, $abortSnapshot['snapshot_id'], 0, 10);
+    throw new RuntimeException('FAIL: aborted snapshot must not serve pages');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'snapshot_not_found', 'aborted snapshot pages are unavailable');
+}
 
 $unsharedWorkspace = uuid();
 $db->prepare('INSERT INTO workspaces (id, owner_user_id, name, status, created_at, updated_at)
