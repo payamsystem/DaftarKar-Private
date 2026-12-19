@@ -148,6 +148,10 @@ export async function resolveNoteConflict(
     if (conflict.entityType !== 'note') throw new SyncApiError(400, 'unsupported_conflict_entity');
     const state = await db.sync_state.get(conflict.workspaceId);
     if (!state?.syncEnabled) throw new SyncApiError(403, 'sync_not_enabled');
+    const currentNote = await db.notes.get(conflict.entityId);
+    if (currentNote?.workspaceId && currentNote.workspaceId !== conflict.workspaceId) {
+      throw new SyncApiError(409, 'note_workspace_scope_mismatch');
+    }
 
     const serverRevision = conflict.remoteSnapshot.serverRevision;
     if (!Number.isSafeInteger(serverRevision) || (serverRevision as number) < 1) {
