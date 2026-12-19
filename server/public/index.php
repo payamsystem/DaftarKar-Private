@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use DaftarKar\Account\AccountExportService;
 use DaftarKar\Auth\AccountSecurityService;
 use DaftarKar\Auth\AuthService;
 use DaftarKar\Auth\Authenticator;
