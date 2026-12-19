@@ -157,4 +157,29 @@ describe('Full Snapshot Notes resync', () => {
     expect(finishCall).toBeDefined();
   });
 
+  it('does not commit a Snapshot after workspace membership is revoked', async () => {
+    await database.sync_state.put({ id: 'workspace-1', workspaceId: 'workspace-1', deviceId: 'device-1',
+      cursor: '7', protocolVersion: 1, lastSuccessfulSyncAt: null, createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z', syncEnabled: true });
+    await database.notes.put({ id: 'protected', workspaceId: 'workspace-1', title: 'بدون تغییر', content: 'محفوظ',
+      categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(login))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ session_id: '55555555-5555-4555-8555-555555555555',
+        snapshot_token: 'e'.repeat(64), workspace_id: 'workspace-1', snapshot_sequence: 15,
+        item_count: 0, page_size: 50, expires_in_seconds: 1800 }, 201))
+      .mockResolvedValueOnce(jsonResponse({ error: 'workspace_forbidden' }, 403))
+      .mockResolvedValueOnce(jsonResponse({ error: 'workspace_forbidden' }, 403));
+    const account = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toMatchObject({
+      status: 403, code: 'workspace_forbidden',
+    });
+    expect((await database.notes.get('protected'))?.title).toBe('بدون تغییر');
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('7');
+    expect(await database.snapshot_staging.count()).toBe(0);
+  });
+
 });
