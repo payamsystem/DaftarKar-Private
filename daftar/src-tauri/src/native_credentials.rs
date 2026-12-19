@@ -51,16 +51,39 @@ mod desktop {
         Entry::new(SERVICE, ACCOUNT).map_err(|_| STORAGE_ERROR.to_owned())
     }
 
+    /// The zbus Secret Service backend exposes a synchronous keyring API backed by
+    /// Tokio. Run it on a plain OS thread so it cannot try to start a nested Tokio
+    /// runtime if a future Tauri dispatcher invokes this command from a runtime thread.
+    fn run_store_operation<T, F>(operation: F) -> Result<T, String>
+    where
+        T: Send + 'static,
+        F: FnOnce() -> Result<T, String> + Send + 'static,
+    {
+        #[cfg(target_os = "linux")]
+        {
+            std::thread::spawn(operation)
+                .join()
+                .map_err(|_| STORAGE_ERROR.to_owned())?
+        }
+
+        #[cfg(not(target_os = "linux"))]
+        {
+            operation()
+        }
+    }
+
     /// Read the only credential this application stores through this boundary.
     pub fn get_refresh_token() -> Result<Option<String>, String> {
-        let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
-        let credential = entry()?;
-        match credential.get_password() {
-            Ok(token) if !token.is_empty() => Ok(Some(token)),
-            Ok(_) => Err(STORAGE_ERROR.to_owned()),
-            Err(KeyringError::NoEntry) => Ok(None),
-            Err(_) => Err(STORAGE_ERROR.to_owned()),
-        }
+        run_store_operation(|| {
+            let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
+            let credential = entry()?;
+            match credential.get_password() {
+                Ok(token) if !token.is_empty() => Ok(Some(token)),
+                Ok(_) => Err(STORAGE_ERROR.to_owned()),
+                Err(KeyringError::NoEntry) => Ok(None),
+                Err(_) => Err(STORAGE_ERROR.to_owned()),
+            }
+        })
     }
 
     /// Persist a rotated refresh token before the frontend accepts the new session.
@@ -68,18 +91,22 @@ mod desktop {
         if token.is_empty() {
             return Err(STORAGE_ERROR.to_owned());
         }
-        let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
-        entry()?.set_password(&token).map_err(|_| STORAGE_ERROR.to_owned())
+        run_store_operation(move || {
+            let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
+            entry()?.set_password(&token).map_err(|_| STORAGE_ERROR.to_owned())
+        })
     }
 
     /// Remove the credential. Missing entries are already in the signed-out state.
     pub fn delete_refresh_token() -> Result<(), String> {
-        let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
-        let credential = entry()?;
-        match credential.delete_credential() {
-            Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
-            Err(_) => Err(STORAGE_ERROR.to_owned()),
-        }
+        run_store_operation(|| {
+            let _guard = CREDENTIAL_LOCK.lock().map_err(|_| STORAGE_ERROR.to_owned())?;
+            let credential = entry()?;
+            match credential.delete_credential() {
+                Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
+                Err(_) => Err(STORAGE_ERROR.to_owned()),
+            }
+        })
     }
 }
 
