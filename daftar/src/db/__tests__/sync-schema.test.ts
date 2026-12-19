@@ -12,7 +12,7 @@ afterEach(async () => {
   }
 });
 
-describe('Dexie sync schema v3', () => {
+describe('Dexie sync schema v4', () => {
   it('upgrades a version-1 database without losing existing business rows', async () => {
     const name = `daftar-sync-migration-${Date.now()}-${Math.random()}`;
     const legacy = new Dexie(name);
@@ -29,11 +29,12 @@ describe('Dexie sync schema v3', () => {
       id: 'account-1',
       name: 'حساب قدیمی',
     });
-    expect(upgraded.verno).toBe(3);
+    expect(upgraded.verno).toBe(4);
     expect(await upgraded.sync_state.count()).toBe(0);
     expect(await upgraded.sync_outbox.count()).toBe(0);
     expect(await upgraded.sync_conflicts.count()).toBe(0);
     expect(await upgraded.sync_tombstones.count()).toBe(0);
+    expect(await upgraded.sync_snapshot_staging.count()).toBe(0);
   });
 
   it('migrates existing Notes to local-only without assigning an account workspace', async () => {
@@ -52,7 +53,7 @@ describe('Dexie sync schema v3', () => {
     const upgraded = new DaftarDB(name);
     opened.push(upgraded);
     await upgraded.open();
-    expect(upgraded.verno).toBe(3);
+    expect(upgraded.verno).toBe(4);
     expect(await upgraded.notes.get('legacy-note')).toMatchObject({ workspaceId: null, title: 'یادداشت قدیمی' });
     expect(await upgraded.notes.where('workspaceId').equals('workspace-1').count()).toBe(0);
   });
@@ -112,10 +113,23 @@ describe('Dexie sync schema v3', () => {
     });
   });
 
+  it('stages snapshot pages outside business backups', async () => {
+    const db = new DaftarDB(`daftar-snapshot-staging-${Date.now()}-${Math.random()}`);
+    opened.push(db);
+    await db.open();
+    await db.sync_snapshot_staging.put({
+      snapshotId: 'snapshot-1', workspaceId: 'workspace-1', entityType: 'note', entityId: 'note-1',
+      revision: 1, deleted: false, payload: { title: 'staged' }, expiresAt: '2026-12-19T15:00:00.000Z',
+    });
+    expect(await db.sync_snapshot_staging.where('snapshotId').equals('snapshot-1').count()).toBe(1);
+    expect(DATA_TABLES).not.toContain('sync_snapshot_staging' as never);
+  });
+
   it('keeps internal sync stores out of business backups', () => {
     expect(DATA_TABLES).not.toContain('sync_state' as never);
     expect(DATA_TABLES).not.toContain('sync_outbox' as never);
     expect(DATA_TABLES).not.toContain('sync_conflicts' as never);
     expect(DATA_TABLES).not.toContain('sync_tombstones' as never);
+    expect(DATA_TABLES).not.toContain('sync_snapshot_staging' as never);
   });
 });
