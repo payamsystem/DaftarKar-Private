@@ -1,20 +1,21 @@
 ## CURRENT PROJECT STATUS — 2026-12-19
 
-### گام اجرایی جاری: بسته خودکار Snapshot تکمیل شد؛ پذیرش staging/device باقی است
+### گام اجرایی جاری: Snapshot و atomicity لغو عضویت تکمیل شد؛ پذیرش staging/device باقی است
 - PR #147 با merge commit `4b39b123274fd00a663c62f60f05fdda13696b87` و PR #148 با merge commit `9316df3acd21a3d67a65a995f29903a814d3e0bf` در main ادغام شده‌اند. پیاده‌سازی کلاینت Full Snapshot Resync و بسته تکمیلی پذیرش خودکار دیگر در انتظار merge نیستند.
+- PR #150 با merge commit `d85001b385a54f777498fbbeca6e3f482f5e5ec7` نیز ادغام شد: Pull داخل transaction principal و عضویت فعال را دوباره بررسی می‌کند؛ تمام عملیات Sync ردیف membership و سپس Workspace را در ترتیب ثابت قفل می‌کنند؛ آزمون MariaDB با پردازش مستقل، revocation هم‌زمان با Push و Pull را بررسی می‌کند.
 - کلاینت Dexie v4 staging دارد؛ page metadata و canonical SHA-256 digest را بررسی می‌کند؛ داده‌های زنده تا اعتبارسنجی کامل دست‌نخورده می‌مانند؛ تعویض فقط برای Workspace هدف و در تراکنش اتمیک انجام می‌شود.
 - local-only Notes و Workspaceهای دیگر حفظ می‌شوند؛ برخورد شناسه به conflict قرنطینه می‌شود؛ عملیات مرتبط Outbox مسدود می‌شوند؛ tombstone حفظ می‌شود؛ cursor روی snapshot_sequence قرار می‌گیرد و Pull از همان مرز replay می‌شود.
 - Snapshot token فقط در حافظه است و در localStorage/IndexedDB ذخیره نمی‌شود. پس از reload/restart، session تازه ساخته می‌شود؛ resume بین restart هنوز پشتیبانی نمی‌شود. خطای شبکه/digest پیش از commit باید داده زنده و cursor را دست‌نخورده نگه دارد.
 - PR #147 تمام checkهای پیش از merge را با موفقیت گذراند؛ اجرای مجدد روی main نیز برای Shared Validation، Web CSP audit، Sync API Integration و PHP Backend Validation سبز شد.
 - PR #148 تست‌های Vitest برای multi-page digest failure، offline interruption/new session، membership revocation و local-only/other-workspace collision را اضافه کرد؛ تست MariaDB نیز abort، expiry پایدار، لغو عضویت و سناریوی دو دستگاه مستقل با Push پس از Snapshot boundary و Pull replay را پوشش می‌دهد. هر پنج check پیش از merge سبز شدند.
 - Runbook: `daftar/docs/SYNC_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-19.md` شامل سناریوهای A تا G برای multi-workspace، دو دستگاه، Outbox/conflict، Snapshot boundary و concurrent Push/replay، offline/reconnect، membership revoke، tombstone و backup/restore است.
-- CI خودکار به معنی پذیرش staging یا دستگاه واقعی نیست. API staging واقعی، دو دستگاه فیزیکی، OS credential store واقعی، backup/restore واقعی و concurrency تحت بار هنوز اجرا/تأیید نشده‌اند.
+- CI خودکار به معنی پذیرش staging یا دستگاه واقعی نیست. race لغو عضویت با Push/Pull اکنون در MariaDB و با پردازش مستقل آزموده شده؛ API staging واقعی، دو دستگاه فیزیکی، OS credential store واقعی، backup/restore واقعی و concurrency/کارایی Snapshot تحت بار هنوز اجرا/تأیید نشده‌اند.
 - Migrationهای 008/009 هنوز فقط در repository هستند؛ هیچ Production migration/deployment، ledger pruning/compaction، Snapshot cleanup job یا retention scheduler اجرا نشده است.
 - Sync عمومی همچنان خاموش است: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 
 ### آخرین تغییرات و شواهد
-- #141: stale/ahead cursor guard؛ #142: Snapshot architecture contract؛ #145: server Snapshot sessions/materialization؛ #147: کلاینت Snapshot و replay؛ #148: بسته تکمیلی آزمون عملیاتی خودکار.
-- آزمون‌های MariaDB فعلی: Snapshot boundary، Push پس از boundary، page ordering/retry، token mismatch، Pull replay؛ بسته جدید abort، expiry، membership revoke و دو دستگاه مستقل با replay تغییرات پس از boundary را هم می‌آزماید.
+- #141: stale/ahead cursor guard؛ #142: Snapshot architecture contract؛ #145: server Snapshot sessions/materialization؛ #147: کلاینت Snapshot و replay؛ #148: بسته تکمیلی آزمون عملیاتی خودکار؛ #150: قفل‌گذاری اتمیک عضویت و آزمون race هم‌زمان Push/Pull.
+- آزمون‌های MariaDB فعلی: Snapshot boundary، Push پس از boundary، page ordering/retry، token mismatch، Pull replay، abort/expiry، membership revoke، دو دستگاه مستقل و race لغو عضویت در برابر Push/Pull با پردازش مستقل را می‌آزماید.
 - آزمون‌های Vitest فعلی: atomic workspace replacement، حفظ local-only/سایر Workspaceها، pending Outbox و conflict، tombstone، digest mismatch؛ بسته جدید multi-page failure، offline/reconnect با session تازه و membership revoke را هم می‌آزماید.
 - هیچ release build یا deployment برای این بسته لازم نیست و ساخته نشده است.
 
