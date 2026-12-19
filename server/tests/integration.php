@@ -386,6 +386,38 @@ foreach ([
     }
 }
 
+$db->prepare('UPDATE sync_snapshot_sessions SET expires_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 1 MINUTE) WHERE id = ?')
+    ->execute([$revocationSnapshot['snapshot_id']]);
+$expiredSessionCount = $db->prepare('SELECT COUNT(*) FROM sync_snapshot_sessions WHERE id = ?');
+$expiredSessionCount->execute([$revocationSnapshot['snapshot_id']]);
+$expiredRecordCount = $db->prepare('SELECT COUNT(*) FROM sync_snapshot_records WHERE snapshot_id = ?');
+$expiredRecordCount->execute([$revocationSnapshot['snapshot_id']]);
+$recordsBeforeCleanup = (int) $expiredRecordCount->fetchColumn();
+$dryRunCommand = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../bin/sync-snapshot-cleanup.php') . ' --limit=10 --json';
+exec($dryRunCommand, $dryRunOutput, $dryRunExit);
+$dryRunReport = json_decode(implode("\\n", $dryRunOutput), true);
+expect($dryRunExit === 0 && is_array($dryRunReport)
+    && ($dryRunReport['mode'] ?? null) === 'read_only_dry_run'
+    && ($dryRunReport['database_mutations'] ?? true) === false
+    && ($dryRunReport['expired_candidates'] ?? 0) >= 1,
+    'snapshot cleanup defaults to a read-only dry run');
+$expiredSessionCount->execute([$revocationSnapshot['snapshot_id']]);
+$expiredRecordCount->execute([$revocationSnapshot['snapshot_id']]);
+expect((int) $expiredSessionCount->fetchColumn() === 1 && (int) $expiredRecordCount->fetchColumn() === $recordsBeforeCleanup,
+    'snapshot cleanup dry run leaves expired sessions and records unchanged');
+$executeCommand = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../bin/sync-snapshot-cleanup.php') . ' --limit=10 --execute --json';
+exec($executeCommand, $executeOutput, $executeExit);
+$executeReport = json_decode(implode("\\n", $executeOutput), true);
+expect($executeExit === 0 && is_array($executeReport)
+    && ($executeReport['mode'] ?? null) === 'bounded_cleanup'
+    && ($executeReport['deleted_sessions'] ?? 0) === 1
+    && ($executeReport['deleted_records'] ?? 0) === $recordsBeforeCleanup,
+    'explicit snapshot cleanup removes only expired sessions and cascades their records');
+$expiredSessionCount->execute([$revocationSnapshot['snapshot_id']]);
+$expiredRecordCount->execute([$revocationSnapshot['snapshot_id']]);
+expect((int) $expiredSessionCount->fetchColumn() === 0 && (int) $expiredRecordCount->fetchColumn() === 0,
+    'expired snapshot cleanup cascades staged records');
+
 $auth->revokeDevice($devicePrincipal, $devicePrincipal->deviceId);
 expect((new Authenticator($db))->authenticate('Bearer ' . $deviceLogin['access_token']) === null, 'device revocation invalidates its access token');
 
