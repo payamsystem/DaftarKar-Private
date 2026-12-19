@@ -211,6 +211,8 @@ export interface NoteInput {
   projectId?: ID | null;
   ideaId?: ID | null;
   pinned?: boolean;
+  /** null/omitted = local-only; a non-empty ID binds the note to one workspace. */
+  workspaceId?: string | null;
 }
 
 async function validateNote(input: NoteInput) {
@@ -221,6 +223,10 @@ async function validateNote(input: NoteInput) {
   if (input.categoryId) {
     const c = await d.categories.get(input.categoryId);
     assert(c && c.kind === 'note', 'دسته یادداشت نامعتبر است.');
+  }
+  if (input.workspaceId) {
+    assert(input.workspaceId.trim().length > 0, 'Workspace یادداشت نامعتبر است.');
+    assert(!input.customerId && !input.projectId && !input.ideaId, 'یادداشت Workspace نمی‌تواند به داده‌های محلی مشتری، پروژه یا ایده متصل شود.');
   }
   return {
     title,
@@ -244,6 +250,7 @@ export async function createNote(input: NoteInput): Promise<Note> {
   return executeLocalCommandForEnabledWorkspace({
     database: d,
     tables: NOTE_WRITE_TABLES(d),
+    workspaceId: input.workspaceId ?? null,
     command: 'note.create',
     entityType: 'note',
     entityId: id,
@@ -252,7 +259,7 @@ export async function createNote(input: NoteInput): Promise<Note> {
     payloadFromResult: (note) => ({ note }),
     mutate: async () => {
       const ts = now();
-      const n: Note = { id, ...(await validateNote(input)), workspaceId: null, createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
+      const n: Note = { id, ...(await validateNote(input)), workspaceId: input.workspaceId ?? null, createdAt: ts, updatedAt: ts, deletedAt: null, serverRevision: 0 };
       await d.notes.add(n);
       if (n.projectId) await logActivity({ entityType: 'note', entityId: n.id, action: 'note', message: `یادداشت «${n.title || 'بدون عنوان'}» اضافه شد`, projectId: n.projectId, customerId: n.customerId });
       return n;
@@ -262,9 +269,14 @@ export async function createNote(input: NoteInput): Promise<Note> {
 
 export async function updateNote(id: ID, input: NoteInput) {
   const d = db();
+  const before = await d.notes.get(id);
+  assert(before && !before.deletedAt, 'یادداشت پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace یادداشت مجاز نیست.');
   await executeLocalCommandForEnabledWorkspace({
     database: d,
     tables: NOTE_WRITE_TABLES(d),
+    workspaceId,
     command: 'note.update',
     entityType: 'note',
     entityId: id,
@@ -273,6 +285,7 @@ export async function updateNote(id: ID, input: NoteInput) {
     mutate: async () => {
       const current = await d.notes.get(id);
       assert(current && !current.deletedAt, 'یادداشت پیدا نشد.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace یادداشت تغییر کرده است؛ عملیات دوباره انجام شود.');
       const updated: Note = { ...current, ...(await validateNote(input)), updatedAt: now() };
       await d.notes.put(updated);
       return updated;
@@ -282,9 +295,13 @@ export async function updateNote(id: ID, input: NoteInput) {
 
 export async function toggleNotePinned(id: ID) {
   const d = db();
+  const before = await d.notes.get(id);
+  assert(before && !before.deletedAt, 'یادداشت پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
   await executeLocalCommandForEnabledWorkspace({
     database: d,
     tables: NOTE_WRITE_TABLES(d),
+    workspaceId,
     command: 'note.update',
     entityType: 'note',
     entityId: id,
@@ -293,6 +310,7 @@ export async function toggleNotePinned(id: ID) {
     mutate: async () => {
       const current = await d.notes.get(id);
       assert(current && !current.deletedAt, 'یادداشت پیدا نشد.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace یادداشت تغییر کرده است؛ عملیات دوباره انجام شود.');
       const updated: Note = { ...current, pinned: !current.pinned, updatedAt: now() };
       await d.notes.put(updated);
       return updated;
