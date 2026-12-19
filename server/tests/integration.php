@@ -140,6 +140,11 @@ $stale['payload'] = ['title' => 'stale offline edit'];
 $conflict = $service->push($principal, $stale);
 expect($conflict['status'] === 'conflict' && $conflict['server_revision'] === 2, 'stale base revision creates conflict instead of overwrite');
 
+$conflictExport = (new AccountExportService($db))->export($principal);
+expect(($conflictExport['summary']['conflict_count'] ?? null) === 1 && ($conflictExport['summary']['item_count'] ?? null) === 2, 'account export includes unresolved Sync conflict snapshots in its bounded item count');
+expect(($conflictExport['workspaces'][0]['conflicts'][0]['local_payload']['title'] ?? null) === 'stale offline edit', 'account export preserves the local side of a Sync conflict');
+
+
 $pageOne = $service->pull($principal, $workspaceId, 0, 1);
 expect(count($pageOne['changes']) === 1 && $pageOne['next_cursor'] === 1 && $pageOne['has_more'] === true, 'pull page is ordered and bounded');
 $pageTwo = $service->pull($principal, $workspaceId, $pageOne['next_cursor'], 50);
