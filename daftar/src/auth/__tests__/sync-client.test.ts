@@ -117,6 +117,27 @@ describe('SyncAccountClient', () => {
     expect(store.token).toBeNull();
     expect(client.currentSession).toBeNull();
   });
+  it('clears a revoked native refresh credential after an authorized request receives 401', async () => {
+    const store = {
+      token: 'revoked-refresh' as string | null,
+      async getRefreshToken() { return this.token; },
+      async setRefreshToken(token: string) { this.token = token; },
+      async deleteRefreshToken() { this.token = null; },
+    };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({
+        user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+        device_id: 'd1', access_token: 'access-1', refresh_token: 'revoked-refresh', expires_in: 900,
+      }))
+      .mockResolvedValueOnce(json({ error: 'session_revoked' }, 401));
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'windows' }, fetcher, store);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await expect(client.authorized(async () => { throw new SyncApiError(401, 'access_expired'); }))
+      .rejects.toMatchObject({ status: 401 });
+    expect(store.token).toBeNull();
+    expect(client.currentSession).toBeNull();
+  });
+
   it('does not create an authenticated native session when secure storage fails', async () => {
     const store = {
       async getRefreshToken() { return null; },
