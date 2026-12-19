@@ -217,6 +217,89 @@ describe('opt-in Notes Sync gate', () => {
     expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('3');
   });
 
+  it('recovers a stale cursor from a complete snapshot without overwriting local or foreign Notes', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.bulkPut([
+      { id: 'local-collision', workspaceId: null, title: 'یادداشت فقط محلی', content: 'حفظ شود', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 0 },
+      { id: 'foreign-note', workspaceId: 'workspace-2', title: 'یادداشت فضای دیگر', content: 'حفظ شود', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 1 },
+      { id: 'pending-note', workspaceId: 'workspace-1', title: 'ویرایش محلی در صف', content: 'حفظ شود', categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 0 },
+    ]);
+    await database.sync_outbox.bulkAdd([
+      { id: 'pending-op', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'pending-note', payload: { note: { title: 'ویرایش محلی در صف', content: 'حفظ شود', tags: [], pinned: false } }, baseRevisions: { note: 0 }, dependencies: [], status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' },
+      { id: 'pending-blocker', workspaceId: 'workspace-1', command: 'note.update', entityType: 'note', entityId: 'pending-note', payload: { note: { title: 'ویرایش محلی در صف', content: 'حفظ شود', tags: [], pinned: false } }, baseRevisions: { note: 0 }, dependencies: [], status: 'blocked', attempts: 0, nextAttemptAt: null, lastErrorCode: 'previous_conflict', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' },
+    ]);
+    const remote = (id: string, title: string) => ({
+      entity_type: 'note', entity_id: id, revision: 1, deleted: false,
+      payload: { title, content: 'از سرور', category_id: null, tags: ['سرور'], customer_id: null,
+        project_id: null, idea_id: null, pinned: false, created_at: '2026-12-01T00:00:00.000Z',
+        updated_at: '2026-12-02T00:00:00.000Z', deleted_at: null },
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ snapshot_id: 'snapshot-1', high_water_sequence: 10, record_count: 4, expires_at: '2026-12-19T15:00:00Z' }, 201))
+      .mockResolvedValueOnce(jsonResponse({
+        snapshot_id: 'snapshot-1', high_water_sequence: 10, record_count: 4,
+        records: [
+          remote('remote-note', 'یادداشت دوردست'),
+          remote('local-collision', 'نسخه سرور با شناسه محلی'),
+          remote('foreign-note', 'نسخه سرور با شناسه فضای دیگر'),
+          remote('pending-note', 'نسخه سرور در تعارض'),
+        ],
+        next_offset: 4, has_more: false,
+      }))
+      .mockResolvedValueOnce(jsonResponse({ closed: true }))
+      .mockResolvedValueOnce(jsonResponse({ changes: [], next_cursor: 10, has_more: false }));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    const result = await syncNotesOnce(database, account, 'workspace-1');
+
+    expect(result).toMatchObject({ pushed: 0, pulled: 1 });
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('10');
+    expect(await database.notes.get('remote-note')).toMatchObject({ title: 'یادداشت دوردست', workspaceId: 'workspace-1', serverRevision: 1 });
+    expect(await database.notes.get('local-collision')).toMatchObject({ title: 'یادداشت فقط محلی', workspaceId: null });
+    expect(await database.notes.get('foreign-note')).toMatchObject({ title: 'یادداشت فضای دیگر', workspaceId: 'workspace-2' });
+    expect(await database.notes.get('pending-note')).toMatchObject({ title: 'ویرایش محلی در صف', workspaceId: 'workspace-1' });
+    expect(await database.sync_outbox.get('pending-op')).toMatchObject({ status: 'pending' });
+    expect(await database.sync_outbox.get('pending-blocker')).toMatchObject({ status: 'blocked' });
+    const conflicts = await database.sync_conflicts.toArray();
+    expect(conflicts).toHaveLength(3);
+    expect(conflicts.map((item) => item.reason)).toContain('note_workspace_scope_collision');
+    expect(conflicts.map((item) => item.reason)).toContain('remote_change_while_local_pending');
+    expect(fetcher.mock.calls.some(([url, init]) => String(url).includes('/api/v1/sync/push') && init?.method === 'POST')).toBe(false);
+    expect(fetcher.mock.calls.some(([url, init]) => String(url).includes('/api/v1/sync/snapshot') && init?.method === 'DELETE')).toBe(true);
+  });
+
+  it('leaves local Notes and cursor untouched when a snapshot page is incomplete or malformed', async () => {
+    await enableNotesSync(database, 'workspace-1', 'device-1');
+    await database.notes.put({
+      id: 'must-survive', workspaceId: 'workspace-1', title: 'محلی', content: 'نباید تغییر کند',
+      categoryId: null, tags: [], customerId: null, projectId: null, ideaId: null, pinned: false,
+      createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z', deletedAt: null, serverRevision: 1,
+    });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(session))
+      .mockResolvedValueOnce(jsonResponse({ error: 'resync_required' }, 409))
+      .mockResolvedValueOnce(jsonResponse({ snapshot_id: 'snapshot-bad', high_water_sequence: 8, record_count: 1, expires_at: '2026-12-19T15:00:00Z' }, 201))
+      .mockResolvedValueOnce(jsonResponse({
+        snapshot_id: 'snapshot-bad', high_water_sequence: 8, record_count: 1,
+        records: [{ entity_type: 'note', entity_id: 'remote-bad', revision: 0, deleted: false, payload: {} }],
+        next_offset: 1, has_more: false,
+      }))
+      .mockResolvedValueOnce(jsonResponse({ closed: true }));
+    const account = new SyncAccountClient('https://api.example.test', {
+      deviceKey: '2a45e780-35f4-4f4a-9b91-5f63bb2d9e71', platform: 'web', appVersion: '1.1.2',
+    }, fetcher);
+    await account.login('user@example.test', 'a sufficiently long password');
+    await expect(syncNotesOnce(database, account, 'workspace-1')).rejects.toThrow('Invalid Sync snapshot record.');
+    expect((await database.sync_state.get('workspace-1'))?.cursor).toBe('0');
+    expect(await database.notes.get('must-survive')).toMatchObject({ title: 'محلی', content: 'نباید تغییر کند' });
+    expect(await database.notes.get('remote-bad')).toBeUndefined();
+    expect(fetcher.mock.calls.some(([url, init]) => String(url).includes('/api/v1/sync/snapshot') && init?.method === 'DELETE')).toBe(true);
+  });
+
   it('blocks an Outbox operation before network Push when the Note belongs to another workspace', async () => {
     await enableNotesSync(database, 'workspace-1', 'device-1');
     await database.notes.put({
