@@ -18,6 +18,14 @@ Configure `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and optional `DB_PORT`,
 
 Returns a generic service/database status. It never returns connection details or exception text.
 
+### Account deletion lifecycle
+
+- `POST /api/v1/account/deletion/request` — authenticated Bearer access token plus current password; sends a one-time email confirmation code. Existing sessions remain active until email confirmation.
+- `POST /api/v1/account/deletion/confirm` — accepts the confirmation code. Requires `ACCOUNT_DELETION_GRACE_DAYS` to be explicitly configured (integer 1–3650); there is no implicit production default. On confirmation, account status becomes `deletion_pending`, all sessions/access tokens/devices are revoked, and a separate one-time cancellation code is emailed with expiry at the scheduled purge time.
+- `POST /api/v1/account/deletion/cancel` — accepts the cancellation code before the scheduled purge time. Restores account status to `active`, but does not restore revoked sessions; the user must log in again.
+- Deletion requests are blocked when the account owns an active workspace with other active members; ownership transfer must be implemented and completed first.
+- This milestone does **not** purge users, workspaces, records, Sync history, devices or audit data. No purge runner/cron is present. The scheduled timestamp is a policy gate for a later separately reviewed purge implementation; no destructive action is triggered automatically.
+
 ### `GET /api/v1/account/export`
 
 Requires `Authorization: Bearer <opaque-access-token>`. Returns a versioned JSON export for the authenticated account, its own device metadata (never device keys), current records and conflict snapshots in active workspaces where the account has active membership. Shared workspace records are included because they are available to that member through the Sync access model; other members' personal identity data is not included. Credentials, sessions, token hashes, audit/rate-limit metadata, internal Sync cursors/operation provenance and unmanaged external attachments are excluded. The response is `Cache-Control: no-store`, audited as `account.export_requested`, and bounded to 100 active workspaces, 10,000 records/conflict snapshots combined and 8 MiB of stored payloads. Oversized exports fail with HTTP 413 rather than returning a partial archive. Format identifier: `daftarkar-account-export`, version 1. This API exports server-side Sync data only; local-only data that has not been uploaded to Sync, and unmanaged external attachments, are not included.
@@ -72,7 +80,7 @@ Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with 
 
 ## Account deletion and retention
 
-Authenticated JSON data export is implemented at `GET /api/v1/account/export` (format v1, bounded response, no-store, audit event); an end-user download UI and export of unmanaged external attachments are not included. Self-service account deletion is not implemented. Audit-event retention, IP-HMAC retention and database-backup expiry are not yet approved or automated. Workspace ownership and shared Sync-ledger preservation make deletion a multi-table operation; review [`docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`](docs/ACCOUNT_DELETION_RETENTION_DESIGN.md) before adding endpoints, migrations or purge jobs.
+Authenticated JSON data export is implemented at `GET /api/v1/account/export` (format v1, bounded response, no-store, audit event); an end-user download UI and export of unmanaged external attachments are not included. The verified request/confirmation/cancellation lifecycle is implemented, but final purge/anonymization is not implemented. Audit-event retention, IP-HMAC retention and database-backup expiry are not yet approved or automated. Workspace ownership and shared Sync-ledger preservation make deletion a multi-table operation; review [`docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`](docs/ACCOUNT_DELETION_RETENTION_DESIGN.md) before adding endpoints, migrations or purge jobs.
 
 ## Web refresh-cookie and CSRF boundary
 
