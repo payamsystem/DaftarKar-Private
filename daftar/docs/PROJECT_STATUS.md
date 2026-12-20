@@ -1,3 +1,16 @@
+## وضعیت جاری KAN-16 — به‌روزرسانی 2026-12-20 پس از PR #177
+
+- PR #176 ممیزی بین‌رویه‌ای transaction context را اضافه کرد و در commit `e5a5a3159244a1838faa55e9d749846ccc839a71` ادغام شد. روی SHA نهایی PR، Shared Validation، SBOM و Dependency Security Audit سبز شدند.
+- Artifact واقعی: ۱۸۰ فایل TS/TSX، ۳۵۷۰ function node، ۱۱۰ transaction roots، ۴۹۹ non-transaction roots، ۴۳۲۴ call edges، ۲۴۳ write sites و صفر parse errors؛ breakdown: ۱۳۵ lexical، ۷ transitive، ۸ mixed، ۱۸ outside و ۷۵ unknown. تمام unknownها test-only هستند.
+- PR #177 گزارش را در `TRANSACTION_CONTEXT_AUDIT_2026-12-20.md` ثبت و triage اولیه mixed helpers را مستند کرد؛ با squash در commit `ef9e319dae20b8c863e497785e0b4ed8080a6f7b` ادغام شد. تنها check مستنداتی Classify changes موفق بود و Shared Validation به‌درستی به‌دلیل docs-only بودن تغییرات اجرا نشد.
+- بازبینی callsiteهای `ensureDefaultsInTransaction`، `logActivity`، `createReminder`، `syncRelativeReminders` و `syncPlanReminder` نقص transaction boundary را اثبات نکرد؛ mixed عمدتاً ناشی از exported بودن helperهاست. قرارداد و بازبینی callsiteهای آینده باید حفظ شود.
+- KAN-16 همچنان **In Progress** است. موارد باز: triage کامل ۱۸ outside writes، ماتریس FK و rollback همه purgeهای پرریسک، تطبیق ۳۱ جدول با UI read consumerها/Service callsiteها/Backup/Reset/Sync، بررسی candidateهای بدون callsite و تحلیل race/partial-save در MA-01..MA-03 و F2-08.
+- هیچ runtime/schema migration، Release، tag، deploy یا تغییر دانلود عمومی GitHub Releases انجام نشد. Sync شبکه‌ای خاموش است (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`) و ارسال فروشگاهی همچنان متوقف است.
+
+گزارش تفصیلی: [TRANSACTION_CONTEXT_AUDIT_2026-12-20.md](TRANSACTION_CONTEXT_AUDIT_2026-12-20.md). بخش‌های قدیمی‌تر این فایل، تاریخچه‌اند و در تعارض با این وضعیت جاری، این بخش مرجع است.
+
+---
+
 ## CURRENT PROJECT STATUS — 2026-12-20
 
 ### KAN-16 — اجرای واقعی ممیزی Read/Write و مالکیت داده (۲۰۲۶-۱۲-۲۰)
