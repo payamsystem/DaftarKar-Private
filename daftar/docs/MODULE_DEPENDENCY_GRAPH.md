@@ -24,7 +24,7 @@
 - `FormHost.tsx` → FinanceForms, CrmForms, WorkForms, MoreForms, ViewModals؛ `REGISTRY` فرم‌ها را با `FormType` ثابت نگاشت می‌کند.
 - FinanceForms → finance/obligations/reminders services؛ CrmForms → crm services؛ WorkForms → projects/reminders services؛ MoreForms → growth/marketing/content services.
 - Notes/Ideas/AiTools، Tasks، Reminders و Dashboard بخشی از عملیات را مستقیم از Serviceها اجرا می‌کنند.
-- `Overlays.tsx` برای علامت‌گذاری اعلان خوانده‌شده، مستقیماً در `notification_state` می‌نویسد؛ این Device Local write از Service layer عبور نمی‌کند.
+- `Overlays.tsx` برای علامت‌گذاری اعلان خوانده‌شده از `services/notificationState.ts` استفاده می‌کند؛ write از Service layer عبور می‌کند.
 - `AppShell`، ReminderWatcher و NativeBridge را hard-code می‌کند؛ `boot.ts` نیز DB/defaults/seed/liveQuery را بدون Module Registry مقداردهی می‌کند.
 
 این Form Registry محلی، Module Registry کل برنامه نیست.
@@ -34,7 +34,7 @@
 | مبدأ | مقصد/محدوده | شاهد |
 |---|---|---|
 | settings | Finance, Work, CRM, Growth, Knowledge | `categoryUsage` هشت جدول را می‌شمارد |
-| backup | تمام ۲۴ جدول `DATA_TABLES` | export/import/merge/wipe |
+| backup | ۲۳ جدول `BACKUP_TABLES` برای فایل قابل‌انتقال؛ ۲۴ جدول `DATA_TABLES` برای Reset | export/import/merge و wipe محلی؛ `notification_state` فقط در Reset |
 | trash | چند حوزه | REFERENCES و child cleanup در purge |
 | base | DB و lib | دسترسی مشترک به Dexie، validation و logActivity |
 
@@ -126,3 +126,10 @@ flowchart LR
 - Sync همچنان صرفاً زیرساخت محلی است؛ هیچ Service تجاری از `executeLocalCommand` استفاده نمی‌کند.
 
 این تطبیق از سورس main و تست‌های موجود انجام شد؛ برای این اصلاحیه تست جدید یا تغییر runtime انجام نشده است.
+
+
+## بازبینی جاری KAN-16 — 2026-12-20
+
+- Schema جاری Dexie v4 شامل ۳۱ جدول است؛ `snapshot_staging` پنجمین جدول زیرساخت Sync و خارج از `DATA_TABLES`/Backup است.
+- `notification_state` از نظر runtime در Service نوشته و از Store خوانده می‌شود؛ طبق D-015 باید در فایل قابل‌انتقال Backup نباشد. اجرای این سیاست در PR #168 انجام شده و منتظر CI است.
+- `AccountSync.tsx` مسیر مستقیم DB در UI برای وضعیت و تعارض‌های Sync است؛ تمام فرم‌های دامنه همچنان از Serviceهای مالک حوزه استفاده می‌کنند.
