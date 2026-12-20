@@ -24,6 +24,17 @@ const exported = new Map();
 function fileOf(source) {
   return relative(root, source.fileName).split(sep).join('/');
 }
+function consumerKind(file) {
+  if (file.includes('/__tests__/') || file.endsWith('.test.ts') || file.endsWith('.test.tsx') || file.endsWith('.spec.ts') || file.endsWith('.spec.tsx')) return 'test';
+  if (file.startsWith('pages/')) return 'page';
+  if (file.startsWith('components/forms/')) return 'form';
+  if (file.startsWith('components/')) return 'component';
+  if (file.startsWith('hooks/')) return 'hook';
+  if (file.startsWith('store/')) return 'store';
+  if (file.startsWith('services/')) return 'service';
+  if (file.startsWith('domain/')) return 'domain';
+  return 'other';
+}
 function lineOf(node, source) {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }
@@ -117,10 +128,12 @@ for (const source of sources) {
         const parent = node.parent;
         const isCall = ts.isCallExpression(parent) && parent.expression === node;
         const sourceFile = node.getSourceFile();
+        const referenceFile = fileOf(sourceFile);
         const reference = {
-          file: fileOf(sourceFile),
+          file: referenceFile,
           line: lineOf(node, sourceFile),
           enclosingFunction: enclosingFunction(node),
+          consumerKind: consumerKind(referenceFile),
           kind: isCall ? 'call' : 'reference',
         };
         if (isCall) item.callsites.push(reference);
@@ -137,12 +150,22 @@ const entries = [...exported.values()].map(({ symbol, key, ...item }) => ({
   callsites: item.callsites.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
   references: item.references.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
 })).sort((a, b) => a.file.localeCompare(b.file) || a.name.localeCompare(b.name));
+function countConsumers(references) {
+  return references.reduce((counts, reference) => {
+    counts[reference.consumerKind] = (counts[reference.consumerKind] ?? 0) + 1;
+    return counts;
+  }, {});
+}
+const allCallsites = entries.flatMap((entry) => entry.callsites);
+const allReferences = entries.flatMap((entry) => entry.references);
 const report = {
   sourceFileCount: sources.length,
   serviceFileCount: services.length,
   exportedServiceFunctionCount: entries.length,
   calledExportCount: entries.filter((entry) => entry.callsites.length > 0).length,
   uncalledExportCount: entries.filter((entry) => entry.callsites.length === 0).length,
+  callsiteConsumerCounts: countConsumers(allCallsites),
+  referenceConsumerCounts: countConsumers(allReferences),
   parseErrors,
   exports: entries,
 };
@@ -155,6 +178,8 @@ if (process.argv.includes('--json')) {
   console.log('Exported callable service functions: ' + report.exportedServiceFunctionCount +
     '; with in-source calls: ' + report.calledExportCount +
     '; without detected calls: ' + report.uncalledExportCount + '.');
+  console.log('Callsite consumer layers: ' + JSON.stringify(report.callsiteConsumerCounts));
+  console.log('Reference consumer layers: ' + JSON.stringify(report.referenceConsumerCounts));
   for (const entry of entries) {
     console.log(entry.file + ':' + entry.line + ' ' + entry.name +
       ' | calls=' + entry.callsites.length + ' | references=' + entry.references.length);
