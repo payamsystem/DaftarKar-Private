@@ -20,7 +20,6 @@ DaftarKar یک برنامه فارسی و راست‌به‌چپ برای مدی
 - [وضعیت فعلی پروژه](../PROJECT_STATUS.md)
 - [نقشه راه اجرایی](../ROADMAP.md)
 - [سیاست انتشار پلتفرم‌ها](../PLATFORM_RELEASE_POLICY.md)
-- [مالکیت و منشأ کد](../OWNERSHIP_AND_PROVENANCE.md)
 - [اعلان‌های اجزای شخص ثالث](../../../THIRD_PARTY_NOTICES.md)
 
 ## مخزن و ارتباط
