@@ -57,7 +57,7 @@ describe('about page', () => {
     renderAt('/about');
     fireEvent.click(screen.getByRole('link', { name: /مشاهده مجوز نرم‌افزار/ }));
     expect(screen.getByRole('heading', { level: 1, name: 'مجوز نرم‌افزار' })).toBeInTheDocument();
-    expect(screen.getByText(/GNU Affero General Public License/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'GNU Affero General Public License' })).toBeInTheDocument();
     expect(screen.getByText(/فهرست کامل و قابل توزیع اعلان‌های آن اجزا هنوز در حال تکمیل است/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'درباره دفتر کار' }));
     expect(screen.getByRole('heading', { level: 1, name: 'درباره دفتر کار' })).toBeInTheDocument();
