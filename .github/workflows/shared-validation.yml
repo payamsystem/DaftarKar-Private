@@ -124,6 +124,28 @@ jobs:
       - name: Database audit classifier tests
         run: node --test scripts/database-audit-utils.test.mjs
 
+      - name: Interprocedural transaction context audit tests
+        run: node --test scripts/transaction-context-utils.test.mjs
+
+      - name: Interprocedural database transaction context audit
+        run: |
+          node scripts/audit-transaction-context.mjs --json > "$RUNNER_TEMP/transaction-context.json"
+          node --input-type=module - "$RUNNER_TEMP/transaction-context.json" <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          console.log(`Scanned ${report.sourceFileCount} files, ${report.functionCount} functions and ${report.callEdgeCount} local call edges.`);
+          console.log(`Database writes: ${report.writeSiteCount}; contexts: ${JSON.stringify(report.contextCounts)}.`);
+          if (report.parseErrors.length) throw new Error(`AST parse errors: ${report.parseErrors.length}`);
+          NODE
+
+      - name: Upload transaction context audit report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daftar-transaction-context-${{ github.sha }}
+          path: ${{ runner.temp }}/transaction-context.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Database access audit and ownership inventory
         run: |
           node scripts/audit-database-access.mjs --json > "$RUNNER_TEMP/database-access.json"
