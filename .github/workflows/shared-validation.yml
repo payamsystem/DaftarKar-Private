@@ -121,6 +121,9 @@ jobs:
         env:
           MODULE_AUDIT_FAIL_ON_RUNTIME_CYCLE: '1'
 
+      - name: Database audit classifier tests
+        run: node --test scripts/database-audit-utils.test.mjs
+
       - name: Database access audit and ownership inventory
         run: |
           node scripts/audit-database-access.mjs --json > "$RUNNER_TEMP/database-access.json"
