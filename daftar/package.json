@@ -24,6 +24,7 @@
     "test:desktop": "playwright test -c desktop-e2e/playwright.desktop.config.ts",
     "test:android": "playwright test -c android-e2e/playwright.android.config.ts",
     "audit:database": "node scripts/audit-database-access.mjs",
+    "audit:transactions": "node scripts/audit-transaction-context.mjs",
     "audit:services": "node scripts/audit-service-callgraph.mjs",
     "test:csp": "playwright test -c playwright.csp.config.ts"
   },
