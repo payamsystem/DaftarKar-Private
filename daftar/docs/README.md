@@ -35,7 +35,6 @@ Welcome to the project documentation hub. The source of truth is the current cod
 ## Release and governance
 - [Platform release policy](PLATFORM_RELEASE_POLICY.md)
 - [Project status](PROJECT_STATUS.md)
-- [Code provenance and licensing notes](OWNERSHIP_AND_PROVENANCE.md)
 - [Third-party notices](../../THIRD_PARTY_NOTICES.md)
 - [Security policy](../../SECURITY.md)
 
