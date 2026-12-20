@@ -1,3 +1,14 @@
+## checkpoint تکمیلی KAN-16 — triage خارج از transaction (2026-12-20)
+
+- ۱۸ write خارج از root دستی triage شدند؛ ۱۰ مورد غیر Sync به‌عنوان write تک‌جدولی یا seed نمایشی با semantics مشخص طبقه‌بندی شدند و نقص چندجدولی اثبات نشد.
+- ۸ مورد مرتبط با Sync (۵ Notes state/outbox و ۳ Snapshot staging) بدون تغییر باقی ماندند تا API staging واقعی در دسترس باشد. Sync شبکه‌ای خاموش می‌ماند.
+- لغو obligation/plan از طریق `reminderLinkGuard` بر نمایش Reminder اثر می‌گذارد؛ نیاز به write چندجدولی جداگانه دیده نشد.
+- گزارش و شواهد در [TRANSACTION_CONTEXT_AUDIT_2026-12-20.md](TRANSACTION_CONTEXT_AUDIT_2026-12-20.md) ثبت شده‌اند.
+
+**اولویت بعدی KAN-16:** تکمیل ماتریس FK/reference و rollback برای تمام عملیات‌های پرریسک purge/restore؛ سپس تطبیق نهایی ۳۱ جدول با UI consumerها و Service callsiteها و بررسی MA-01..MA-03/F2-08. KAN-16 هنوز In Progress است.
+
+---
+
 ## checkpoint جاری — KAN-16 database ownership & transaction audit (2026-12-20)
 
 **اولویت فعال: تکمیل KAN-16؛ KAN-32 تا بسته‌شدن معیارهای ممیزی شروع نمی‌شود.**
