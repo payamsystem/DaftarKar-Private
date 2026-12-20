@@ -220,8 +220,8 @@ jobs:
           const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
           console.log('Scanned ' + report.sourceFileCount + ' TS/TSX files and ' + report.tableCount + ' Dexie tables.');
           console.log('Detected read callsites: ' + report.tableReadCallsiteCount + '; tables with reads: ' +
-            report.tablesWithDetectedReads + '; dynamic accesses: ' + report.dynamicAccessCount +
-            '; parse errors: ' + report.parseErrors.length + '.');
+            report.tablesWithDetectedReads + '; whole-store subscriptions: ' + report.wholeStoreSubscriptionCount +
+            '; dynamic accesses: ' + report.dynamicAccessCount + '; parse errors: ' + report.parseErrors.length + '.');
           for (const table of report.tables) {
             console.log(table.table + ': reads=' + table.readCallsiteCount + '; consumer kinds=' +
               (table.consumerKinds.join(', ') || '(none detected)'));
