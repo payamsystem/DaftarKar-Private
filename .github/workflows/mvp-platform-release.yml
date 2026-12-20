@@ -4,24 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Build exactly one MVP platform
+        description: Build one private personal-use platform artifact
         required: true
         type: choice
         options:
           - web
           - windows
           - linux
+          - macos
         default: web
       version:
         description: Must match package.json and Tauri desktop version
         required: true
         type: string
         default: '1.0.0'
-      publish_release:
-        description: Create a GitHub draft release after the artifact is verified
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -33,7 +29,7 @@ concurrency:
 jobs:
   build:
     name: Build ${{ inputs.platform }} v${{ inputs.version }}
-    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-22.04' }}
+    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || inputs.platform == 'macos' && 'macos-15' || 'ubuntu-22.04' }}
     timeout-minutes: 90
     defaults:
       run:
@@ -61,11 +57,15 @@ jobs:
           cache-dependency-path: daftar/package-lock.json
 
       - name: Set up Rust
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
 
+      - name: Set up macOS universal Rust targets
+        if: inputs.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
       - name: Rust cache
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: './daftar/src-tauri -> target'
@@ -110,6 +110,10 @@ jobs:
         if: inputs.platform == 'windows'
         run: npm run tauri -- build
 
+      - name: Build universal macOS DMG
+        if: inputs.platform == 'macos'
+        run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
+
       - name: Prepare Web/PWA release assets
         if: inputs.platform == 'web'
         env:
@@ -129,7 +133,7 @@ jobs:
           unzip -Z1 "release-assets/DaftarKar-${RELEASE_VERSION}-web.zip" | grep -Fxq ".htaccess"
 
       - name: Prepare desktop release assets
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         env:
           PLATFORM: ${{ inputs.platform }}
         run: |
@@ -180,9 +184,6 @@ jobs:
           fs.writeFileSync(path.join(dir, 'RELEASE-METADATA.txt'), metadata);
           NODE
 
-      - name: Verify release tooling
-        run: gh --version
-
       - name: Upload selected platform artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -191,54 +192,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  publish-draft:
-    name: Create draft ${{ inputs.platform }} release
-    if: inputs.publish_release
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download selected platform artifact
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: daftar-${{ inputs.platform }}-${{ inputs.version }}-${{ github.run_number }}
-          path: release-assets
-
-      - name: Verify GitHub CLI
-        run: gh --version
-
-      - name: Create immutable-tag draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ inputs.platform }}
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          tag="${PLATFORM}/v${RELEASE_VERSION}"
-          set +e
-          git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}" > "$RUNNER_TEMP/tag-ref.txt"
-          tag_status=$?
-          set -e
-          if [[ "$tag_status" -eq 0 ]]; then
-            echo "::error::Tag $tag already exists; published version tags are immutable."
-            exit 1
-          elif [[ "$tag_status" -ne 2 ]]; then
-            echo "::error::Could not verify whether tag $tag already exists."
-            exit 1
-          fi
-          mapfile -t assets < <(find release-assets -maxdepth 1 -type f -print | sort)
-          if [[ "${#assets[@]}" -lt 3 ]]; then
-            echo "::error::Expected the platform bundle, SHA256SUMS.txt and RELEASE-METADATA.txt."
-            exit 1
-          fi
-          notes="Draft release for ${PLATFORM} v${RELEASE_VERSION}. Source commit: ${GITHUB_SHA}. Verify SHA256SUMS.txt and RELEASE-METADATA.txt before publishing."
-          if [[ "${PLATFORM}" == "windows" ]]; then
-            notes+=" Windows NSIS installer is not Authenticode-signed; review signing requirements before public distribution."
-          fi
-          gh release create "$tag" "${assets[@]}" \
-            --target "$GITHUB_SHA" \
-            --draft \
-            --title "DaftarKar ${PLATFORM} v${RELEASE_VERSION}" \
-            --notes "$notes" \
-            --repo "$GITHUB_REPOSITORY"
