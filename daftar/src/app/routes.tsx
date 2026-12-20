@@ -41,6 +41,7 @@ const GrowthReport = lazy(() => import('@/pages/reports/GrowthReport'));
 const Settings = lazy(() => import('@/pages/settings/Settings'));
 const About = lazy(() => import('@/pages/about/About'));
 const Privacy = lazy(() => import('@/pages/about/Privacy'));
+const Licenses = lazy(() => import('@/pages/about/Licenses'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 export const routes = [
@@ -113,6 +114,7 @@ export const routes = [
       { path: 'settings', element: <Settings /> },
       { path: 'about', element: <About /> },
       { path: 'privacy', element: <Privacy /> },
+      { path: 'licenses', element: <Licenses /> },
       { path: '*', element: <NotFound /> },
     ],
   },

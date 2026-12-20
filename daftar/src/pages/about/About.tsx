@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ChevronLeft, Info, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Info, Scale, ShieldCheck } from 'lucide-react';
 import { DEVELOPER } from '@/app/developer';
 import { useAppVersion } from '@/hooks/useAppVersion';
 import { faDigits } from '@/lib/digits';
@@ -60,6 +60,20 @@ export default function About() {
               )}
               <KeyValue label="توسعه‌دهنده">{DEVELOPER.name}</KeyValue>
             </dl>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="مجوز نرم‌افزار" icon={<Scale className="size-4" />} />
+          <CardBody className="space-y-4">
+            <p className={paragraph}>کد اصلی دفتر کار با مجوز GNU AGPL نسخه ۳ یا بالاتر منتشر شده است. متن کامل مجوز و توضیح وضعیت اعلان‌های اجزای شخص ثالث را ببینید.</p>
+            <Link
+              to="/licenses"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-soft px-4 text-sm font-medium text-primary-ink hover:brightness-95 dark:hover:brightness-125"
+            >
+              مشاهده مجوز نرم‌افزار
+              <ChevronLeft className="size-4" aria-hidden />
+            </Link>
           </CardBody>
         </Card>
 
