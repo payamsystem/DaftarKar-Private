@@ -95,6 +95,6 @@
 - `DATA_TABLES` دقیقاً ۲۴ جدول و `BACKUP_TABLES` دقیقاً ۲۳ جدول دارد؛ `backup_history` و `snapshots` بیرون از آن‌اند؛ چهار جدول `sync_*` و `snapshot_staging` پنج جدول زیرساختی خارج از Backup هستند.
 - `store/data.ts`، ۲۴ جدول `DATA_TABLES` به‌علاوه `backup_history` را با liveQuery mirror می‌کند؛ `snapshots` و جداول Sync در این mirror نیستند.
 - فهرست FKهای Backup با indexهای رابطه‌ای schema تطبیق داده شد؛ رابطه‌های polymorphic در `reminders` و `activity_log` باید با قرارداد Registry محافظت شوند، چون FK عادی Dexie ندارند.
-- مالکیت پیشنهادی همچنان: Finance=5، CRM=4، Work=2، Reminders=1، Growth=3، Advertising=2، Knowledge=3 و Core/Infrastructure=10 جدول.
+- مالکیت پیشنهادی همچنان: Finance=5، CRM=4، Work=2، Reminders=1، Growth=3، Advertising=2، Knowledge=3 و Core/Infrastructure=11 جدول.
 - این شمارش مالکیت، پیشنهاد منطقی است و به معنی جداسازی فیزیکی DB یا migration مستقل نیست.
 - سیاست D-015 در ADR-2026-12-20 تصویب شد؛ اجرای آن در PR #168 در حال اعتبارسنجی CI است.
