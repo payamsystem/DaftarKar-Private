@@ -11,6 +11,7 @@ import { listSnapshots, takeSnapshot } from '@/services/backup';
 import { freshDb } from '@/test/helpers';
 import About from '../About';
 import Privacy from '../Privacy';
+import Licenses from '../Licenses';
 // the project files the policy's statements depend on, read as text
 import manifest from '../../../../src-tauri/gen/android/app/src/main/AndroidManifest.xml?raw';
 import extractionRules from '../../../../src-tauri/gen/android/app/src/main/res/xml/data_extraction_rules.xml?raw';
@@ -19,11 +20,12 @@ import cargo from '../../../../src-tauri/Cargo.toml?raw';
 import tauriConf from '../../../../src-tauri/tauri.conf.json?raw';
 import packageJson from '../../../../package.json?raw';
 
-function renderAt(path: '/about' | '/privacy') {
+function renderAt(path: '/about' | '/privacy' | '/licenses') {
   const router = createMemoryRouter(
     [
       { path: '/about', element: <About /> },
       { path: '/privacy', element: <Privacy /> },
+      { path: '/licenses', element: <Licenses /> },
     ],
     { initialEntries: [path] },
   );
@@ -44,10 +46,21 @@ describe('about page', () => {
     expect(container).toHaveTextContent('پیام سیستم (Payam System) طراحی و توسعه داده شده است');
     expect(container.querySelectorAll('a[href^="http"]')).toHaveLength(0);
     expect(screen.getByRole('link', { name: /سیاست حریم خصوصی/ })).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: /مشاهده مجوز نرم‌افزار/ })).toHaveAttribute('href', '/licenses');
     // nothing invented: no e-mail, phone or other site
     expect(container.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]')).toHaveLength(0);
     // the browser build has no installed package version to show
     expect(screen.queryByTestId('app-version')).toBeNull();
+  });
+
+  it('opens the project license and links back', () => {
+    renderAt('/about');
+    fireEvent.click(screen.getByRole('link', { name: /مشاهده مجوز نرم‌افزار/ }));
+    expect(screen.getByRole('heading', { level: 1, name: 'مجوز نرم‌افزار' })).toBeInTheDocument();
+    expect(screen.getByText(/GNU Affero General Public License/)).toBeInTheDocument();
+    expect(screen.getByText(/فهرست کامل و قابل توزیع اعلان‌های آن اجزا هنوز در حال تکمیل است/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: 'درباره دفتر کار' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'درباره دفتر کار' })).toBeInTheDocument();
   });
 
   it('opens the privacy policy and links back', () => {
