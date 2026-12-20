@@ -7,7 +7,7 @@ import { createGrowthActivity, incrementGoal, createGrowthGoal, resolveGrowthAct
 import { createCampaign } from '../marketing';
 import { createAccount, createTransaction, deleteTransaction } from '../finance';
 import { createInstallmentPlan, createObligation, payInstallment } from '../obligations';
-import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
+import { convertLeadToCustomer, createCustomer, createFollowUp, createLead, logInteraction } from '../crm';
 import { createProject } from '../projects';
 import { BACKUP_SCHEMA_VERSION, MAX_BACKUP_BYTES, exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
 import { TABLE_SCHEMAS } from '../backupSchema';
@@ -190,6 +190,41 @@ describe('recycle bin', () => {
     expect(await db.installments.where('planId').equals(plan.id).count()).toBe(0);
     expect(await db.transactions.get(payment.id)).toMatchObject({ amount: 100, installmentId: null });
     expect(await db.reminders.where('[entityType+entityId]').equals(['installment_plan', plan.id]).count()).toBe(0);
+  });
+
+  it('preserves CRM history linked to the other parent during permanent deletion', async () => {
+    const customer = await createCustomer({ fullName: 'مشتری دارای تاریخچه مشترک' });
+    const lead = await createLead({ name: 'سرنخ دارای تاریخچه مشترک' });
+    const sharedFollowUp = await createFollowUp({ customerId: customer.id, leadId: lead.id, dueDate: today });
+    const customerOnlyFollowUp = await createFollowUp({ customerId: customer.id, dueDate: today });
+    const sharedInteraction = await logInteraction({
+      customerId: customer.id,
+      leadId: lead.id,
+      date: today,
+      channel: 'call',
+      summary: 'ارتباط مشترک',
+    });
+    const customerOnlyInteraction = await logInteraction({
+      customerId: customer.id,
+      date: today,
+      channel: 'call',
+      summary: 'ارتباط فقط برای مشتری',
+    });
+
+    await softDelete('customers', customer.id);
+    await purge('customers', customer.id);
+
+    expect(await db.follow_ups.get(sharedFollowUp.id)).toMatchObject({ customerId: null, leadId: lead.id });
+    expect(await db.interactions.get(sharedInteraction.id)).toMatchObject({ customerId: null, leadId: lead.id });
+    expect(await db.follow_ups.get(customerOnlyFollowUp.id)).toBeUndefined();
+    expect(await db.interactions.get(customerOnlyInteraction.id)).toBeUndefined();
+
+    // The preserved records now belong only to the lead and must survive the first purge,
+    // but be removed when that final parent is permanently deleted.
+    await softDelete('leads', lead.id);
+    await purge('leads', lead.id);
+    expect(await db.follow_ups.get(sharedFollowUp.id)).toBeUndefined();
+    expect(await db.interactions.get(sharedInteraction.id)).toBeUndefined();
   });
 
   it('rejects repeated soft-delete and restore transitions', async () => {
