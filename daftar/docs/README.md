@@ -33,6 +33,7 @@ Welcome to the project documentation hub. The source of truth is the current cod
 - [cPanel deployment guide](WEB_DEPLOYMENT_CPANEL.md)
 
 ## Release and governance
+- [Commercial distribution train](COMMERCIAL_RELEASE_TRAIN.md)
 - [Platform release policy](PLATFORM_RELEASE_POLICY.md)
 - [Project status](PROJECT_STATUS.md)
 - [Third-party notices](../../THIRD_PARTY_NOTICES.md)
