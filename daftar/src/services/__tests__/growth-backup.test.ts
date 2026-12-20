@@ -153,6 +153,16 @@ describe('recycle bin', () => {
   });
 });
 
+  it('rejects repeated soft-delete and restore transitions', async () => {
+    const customer = await createCustomer({ fullName: 'چرخه سطل' });
+    await softDelete('customers', customer.id);
+    await expect(softDelete('customers', customer.id)).rejects.toThrow();
+    await restore('customers', customer.id);
+    expect((await db.customers.get(customer.id))?.deletedAt).toBeNull();
+    await expect(restore('customers', customer.id)).rejects.toThrow();
+  });
+});
+
 describe('backup', () => {
   it('rejects oversized serialized backup text before JSON parsing', () => {
     const oversized = ' '.repeat(MAX_BACKUP_BYTES + 1);
