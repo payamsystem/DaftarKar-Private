@@ -973,3 +973,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - It selects due `deletion_pending` requests, dynamically counts direct user FK references, summarizes active workspace relationships and Sync-referenced devices, and emits a bounded report. Every candidate remains `manual_policy_review_required`; due date is not purge authorization.
 - Read-only scope: no DELETE/UPDATE/DDL, email, token mutation, audit write, anonymization, cron or purge runner. The CLI has not been run against production data; no production migration or deployment occurred.
 - Next major gate is a separately reviewed purge policy/execution design. Required decisions: legal holds; retention and audit/IP-HMAC windows; backup expiry and restore replay/tombstones; email reuse; shared workspace ownership/data disposition; export/attachment scope; bounded transaction and concurrency locking; retry/idempotency; and cPanel-compatible scheduling. Destructive purge remains prohibited until these gates are explicitly resolved and staging tests prove safety.
+
+
+## Commercial distribution train — 2026-12-20
+
+- PR #164 merged as `147348300ebcf5dbaf8737be25fa77d2351efe4b`; Third-party notice evidence workflow and Shared Validation both succeeded (run `50587437210` and `50587437182`). The output is an audit artifact with documented scope gaps, not complete legal approval.
+- Current release baseline remains `all-platforms/v1.1.2`: Web/Windows/Linux assets at 1.0.0 and Android APK/AAB at 1.1.2. These independent version lines have not been forcibly unified.
+- Android: signed APK/AAB workflow and Bazaar/Myket listing copy are present. Actual upload, publisher identity verification, screenshots and store review are not confirmed.
+- Windows: existing release installer is unsigned. The proposed updated manual workflow adds Authenticode signing/verification and blocks public Draft/Release when signing credentials are absent.
+- macOS: no distributable package is claimed in the current unified release. The proposed workflow adds universal DMG build, Developer ID verification and notarization/stapling; real Apple credentials and Mac acceptance remain external gates.
+- The release workflow update is pending PR checks; no new platform build, GitHub Release, store submission or cPanel deployment has been triggered by this documentation change.
+- Sync remains deferred; no staging API or production endpoint has been assumed.
