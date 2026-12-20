@@ -6,12 +6,12 @@ import { accountBalances } from '@/domain/finance';
 import { createGrowthActivity, incrementGoal, createGrowthGoal, resolveGrowthActivity, setGrowthActivityActive, undoOccurrence } from '../growth';
 import { createCampaign } from '../marketing';
 import { createAccount, createTransaction, deleteTransaction } from '../finance';
-import { createInstallmentPlan, createObligation } from '../obligations';
+import { createInstallmentPlan, createObligation, payInstallment } from '../obligations';
 import { convertLeadToCustomer, createCustomer, createLead } from '../crm';
 import { createProject } from '../projects';
 import { BACKUP_SCHEMA_VERSION, MAX_BACKUP_BYTES, exportBackup, importBackup, parseBackupText, validateBackup, listSnapshots, restoreSnapshot } from '../backup';
 import { TABLE_SCHEMAS } from '../backupSchema';
-import { purge, restore, softDelete } from '../trash';
+import { emptyTrash, purge, restore, softDelete } from '../trash';
 import { completeReminder, createReminder, setEntityReminder } from '../reminders';
 import { updateProject } from '../projects';
 import { seedDemoData } from '@/db/seed';
@@ -150,6 +150,46 @@ describe('recycle bin', () => {
     expect(validated.ok).toBe(true);
     const cleanedLog = validated.data!.tables.activity_log.find((entry) => (entry as { id: string }).id === deletionLog!.id) as { customerId: string | null } | undefined;
     expect(cleanedLog?.customerId).toBeNull();
+  });
+
+  it('rolls back an entire empty-trash batch when a later item is not eligible for purge', async () => {
+    const first = await createCustomer({ fullName: 'حذف دسته‌ای اول' });
+    const second = await createCustomer({ fullName: 'حذف دسته‌ای دوم' });
+    await softDelete('customers', first.id);
+
+    await expect(emptyTrash([
+      { table: 'customers', id: first.id, title: first.fullName, deletedAt: (await db.customers.get(first.id))!.deletedAt! },
+      { table: 'customers', id: second.id, title: second.fullName, deletedAt: today },
+    ])).rejects.toThrow('سطل بازیافت');
+
+    // The first nested purge ran before the second item failed; the outer transaction
+    // must restore both the parent row and every reference it would otherwise detach.
+    expect((await db.customers.get(first.id))?.deletedAt).toBeTruthy();
+    expect(await db.customers.get(second.id)).toBeDefined();
+  });
+
+  it('purges an installment plan without deleting its financial history', async () => {
+    const account = (await db.accounts.toArray())[0];
+    const plan = await createInstallmentPlan({
+      direction: 'payable',
+      title: 'طرح قابل حذف',
+      counterpartyName: 'طرف حساب',
+      totalAmount: 300,
+      count: 3,
+      firstDueDate: today,
+      recurrence: 'weekly',
+    });
+    const installments = await db.installments.where('planId').equals(plan.id).sortBy('seq');
+    const payment = await payInstallment(installments[0].id, { amount: 100, date: today, accountId: account.id });
+    await setEntityReminder('installment_plan', plan.id, 'یادآوری طرح', today, 1);
+    await softDelete('installment_plans', plan.id);
+
+    await purge('installment_plans', plan.id);
+
+    expect(await db.installment_plans.get(plan.id)).toBeUndefined();
+    expect(await db.installments.where('planId').equals(plan.id).count()).toBe(0);
+    expect(await db.transactions.get(payment.id)).toMatchObject({ amount: 100, installmentId: null });
+    expect(await db.reminders.where('[entityType+entityId]').equals(['installment_plan', plan.id]).count()).toBe(0);
   });
 
   it('rejects repeated soft-delete and restore transitions', async () => {
