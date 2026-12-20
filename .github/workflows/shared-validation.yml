@@ -126,7 +126,7 @@ jobs:
 
       - name: Exported service function call-graph audit
         run: |
-          npm run audit:services -- --json > "$RUNNER_TEMP/service-callgraph.json"
+          node scripts/audit-service-callgraph.mjs --json > "$RUNNER_TEMP/service-callgraph.json"
           node --input-type=module - "$RUNNER_TEMP/service-callgraph.json" <<'NODE'
           import fs from 'node:fs';
           const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
