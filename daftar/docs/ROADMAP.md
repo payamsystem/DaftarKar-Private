@@ -1,5 +1,26 @@
 ## CURRENT SOURCE OF TRUTH — 2026-12-19
 
+## CURRENT SOURCE OF TRUTH — 2026-12-20
+
+### checkpoint یکپارچه پس از PRهای #158 تا #161 و پاک‌سازی مستند مالکیت
+- PR #158 با merge commit `1498f4a2881d0b1fecc4420b6c86670f89a2f5c8` آزمون rollback اتمیک Restore را برای همه جدول‌ها اضافه کرد.
+- PR #159 با merge commit `23c63b6c722833e16a103b9a07b0fef76e3973a0` بازیابی Backup رمزگذاری‌شده را بین پایگاه‌های داده مستقل آزمود.
+- PR #160 با merge commit `20f4a86faa88aada46d864a2ea97c7ae8ddba1fd` allowlist مجوزهای APK نهایی را تثبیت کرد؛ تنها مجوز مجاز `android.permission.POST_NOTIFICATIONS` است و هر مجوز اضافه/حذف‌شده باعث شکست بررسی می‌شود.
+- PR #161 با merge commit `da424214b8534998750c8e9b7cf1af3bf1f07525` بسته اطلاعات صفحه فروشگاه Bazaar/Myket را اضافه کرد. این بسته به معنی ارسال یا تأیید فروشگاه نیست؛ انتشار همچنان به حساب ناشر و ارسال دستی وابسته است.
+- در سه commit بعدی، فایل `daftar/docs/OWNERSHIP_AND_PROVENANCE.md` و ارجاع‌هایش از README مستندات و Wiki حذف شدند؛ حذف فایل با 404 تأیید شد. این پاک‌سازی، مجوزهای موجود در کد یا حقوق اشخاص ثالث را تغییر نمی‌دهد.
+- آخرین Shared Validation پس از حذف مستندات روی commit `baaa165f270ff5b2ccd9a0a7a0991fd1dd35838f` با run `765` موفق شد.
+- PR باز و Issue باز در مخزن در زمان این checkpoint وجود ندارد.
+
+### گیت‌های عملیاتی واقعی — اولویت
+1. اجرای staging واقعی Sync با دو حساب و دو دستگاه، همراه با Native Credential Store واقعی؛ Sync عمومی خاموش می‌ماند.
+2. تکمیل پذیرش backup/restore/replay روی محیط staging؛ آزمون‌های #158/#159 فقط صحت rollback و round-trip رمزگذاری‌شده را در تست خودکار ثابت می‌کنند و جای تمرین بازیابی عملیاتی را نمی‌گیرند.
+3. تکمیل بررسی نهایی مجوزها و اعلان‌های شخص ثالث برای هر نوع خروجی؛ allowlist مجوز Android به‌تنهایی ممیزی مجوزهای کتابخانه‌ها نیست.
+4. ارسال دستی بسته فروشگاه‌ها پس از تأیید حساب ناشر، امضا و اطلاعات listing؛ ثبت نتیجه review.
+5. بستن گیت‌های امضای Windows، پذیرش macOS/iOS و تأیید headerهای زنده Privacy/CSP؛ از ساخت Full Release تا زمان نیاز خودداری شود.
+
+---
+
+
 ### به‌روزرسانی اجرایی CI و امنیت — پس از PRهای #152 تا #155
 - PR #152 (merge: `a45c990b44ec291a849750e74cd750b9bb95060f`) اعتبارسنجی PHP/Sync را در مسیر مشترک تجمیع کرد و اجرای خودکار workflowهای تکراری PHP/Sync را حذف کرد؛ مسیر MariaDB integration حفظ شد.
 - PR #153 (merge در main پیش از #154) ممیزی CSP وب را به Shared Validation منتقل کرد؛ build/CSP/browser audit فقط برای تغییرات مرتبط وب اجرا می‌شود و workflow مستقل CSP فقط دستی باقی مانده است.
