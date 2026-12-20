@@ -1,27 +1,22 @@
-name: Android market package
+name: Android personal package
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Build a test APK or a production-signed market APK
+        description: Build a test APK or a production-signed personal APK/AAB
         required: true
         type: choice
         options:
           - test
-          - market
+          - personal
         default: test
-      publish_release:
-        description: Create a GitHub draft release from verified production-signed APK and AAB
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-market-${{ github.ref }}
+  group: android-personal-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -29,7 +24,7 @@ jobs:
     name: Android ${{ inputs.mode }} package
     runs-on: ubuntu-latest
     environment:
-      name: ${{ inputs.mode == 'market' && 'android-production-signing' || 'android-test' }}
+      name: ${{ inputs.mode == 'personal' && 'android-production-signing' || 'android-test' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -39,14 +34,8 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       NDK_VERSION: 27.2.12479018
     steps:
-      - name: Reject release publication for test builds
-        if: inputs.publish_release && inputs.mode != 'market'
-        run: |
-          echo "::error::GitHub draft releases are allowed only for production-signed market builds."
-          exit 1
-
       - name: Reject production signing from untrusted refs
-        if: inputs.mode == 'market'
+        if: inputs.mode == 'personal'
         working-directory: ${{ github.workspace }}
         env:
           GITHUB_REF: ${{ github.ref }}
@@ -99,7 +88,7 @@ jobs:
         run: npm ci
 
       - name: Configure production signing key
-        if: inputs.mode == 'market'
+        if: inputs.mode == 'personal'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
@@ -121,7 +110,7 @@ jobs:
           chmod 600 "$key_path"
 
       - name: Verify release signing configuration
-        if: inputs.mode == 'market'
+        if: inputs.mode == 'personal'
         run: |
           set -euo pipefail
           test -s "$HOME/.android/daftar-release.jks"
@@ -130,8 +119,8 @@ jobs:
         if: inputs.mode == 'test'
         run: npm run android:build -- --debug
 
-      - name: Build production-signed market APK
-        if: inputs.mode == 'market'
+      - name: Build production-signed personal APK
+        if: inputs.mode == 'personal'
         env:
           DAFTAR_REQUIRE_RELEASE_SIGNING: 'true'
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
@@ -143,8 +132,8 @@ jobs:
         if: inputs.mode == 'test'
         run: npm run android:collect -- --debug
 
-      - name: Collect production market APK and checksum
-        if: inputs.mode == 'market'
+      - name: Collect production personal APK and checksum
+        if: inputs.mode == 'personal'
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.DAFTARKAR_ANDROID_PROD_KEY_ALIAS }}
@@ -152,7 +141,7 @@ jobs:
         run: npm run android:collect
 
       - name: Collect and verify production AAB and checksum
-        if: inputs.mode == 'market'
+        if: inputs.mode == 'personal'
         env:
           ANDROID_SIGNING_CERT_SHA256: ${{ secrets.DAFTARKAR_ANDROID_PROD_CERT_SHA256 }}
         run: |
@@ -182,7 +171,7 @@ jobs:
         run: node scripts/verify-android-release.mjs
 
       - name: Generate verified Android release metadata
-        if: inputs.mode == 'market'
+        if: inputs.mode == 'personal'
         run: |
           set -euo pipefail
           version="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.android.conf.json','utf8')).version")"
@@ -212,81 +201,3 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-  publish-draft:
-    name: Create draft Android release
-    needs: android
-    if: inputs.publish_release && inputs.mode == 'market'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download verified Android market artifact
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: daftar-android-market-${{ github.run_number }}
-          path: release-assets
-
-      - name: Verify GitHub CLI
-        run: gh --version
-
-      - name: Verify release assets and create immutable-tag draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mapfile -t apks < <(find release-assets -type f -name 'Daftar-*-android.apk' -print)
-          if [[ "${#apks[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one production-named APK; found ${#apks[@]}."
-            exit 1
-          fi
-          apk="${apks[0]}"
-          asset_dir="$(dirname "$apk")"
-          version="$(basename "$apk")"
-          version="${version#Daftar-}"
-          version="${version%-android.apk}"
-          aab="$asset_dir/Daftar-${version}-android.aab"
-          apk_checksum="$asset_dir/Daftar-${version}-android.sha256"
-          aab_checksum="$asset_dir/Daftar-${version}-android.aab.sha256"
-          for file in "$aab" "$apk_checksum" "$aab_checksum"; do
-            if [[ ! -s "$file" ]]; then
-              echo "::error::Required verified Android release asset is missing: $file"
-              exit 1
-            fi
-          done
-          expected_apk_hash="$(awk '{print $1}' "$apk_checksum")"
-          expected_aab_hash="$(awk '{print $1}' "$aab_checksum")"
-          actual_apk_hash="$(sha256sum "$apk" | awk '{print $1}')"
-          actual_aab_hash="$(sha256sum "$aab" | awk '{print $1}')"
-          if [[ "$expected_apk_hash" != "$actual_apk_hash" || "$expected_aab_hash" != "$actual_aab_hash" ]]; then
-            echo "::error::Android release checksum verification failed."
-            exit 1
-          fi
-          metadata="$asset_dir/RELEASE-METADATA.txt"
-          fingerprint_file="$asset_dir/ANDROID-SIGNING-CERTIFICATE-SHA256.txt"
-          fingerprint="$(cat "$fingerprint_file")"
-          if [[ ! -s "$metadata" ]] ||
-             ! grep -Fxq "source_commit=$GITHUB_SHA" "$metadata" ||
-             ! grep -Fxq "version=$version" "$metadata" ||
-             ! grep -Fxq "signing=production-certificate-verified" "$metadata" ||
-             [[ ! "$fingerprint" =~ ^[A-F0-9]{64}$ ]] ||
-             ! grep -Fxq "certificate_sha256=$fingerprint" "$metadata"; then
-            echo "::error::Android release metadata is missing or does not match this workflow run."
-            exit 1
-          fi
-          tag="android/v${version}"
-          set +e
-          git ls-remote --exit-code --tags "https://github.com/${GITHUB_REPOSITORY}.git" "refs/tags/${tag}" > "$RUNNER_TEMP/tag-ref.txt"
-          tag_status=$?
-          set -e
-          if [[ "$tag_status" -eq 0 ]]; then
-            echo "::error::Tag $tag already exists; published version tags are immutable."
-            exit 1
-          elif [[ "$tag_status" -ne 2 ]]; then
-            echo "::error::Could not verify whether tag $tag already exists."
-            exit 1
-          fi
-          gh release create "$tag" "$apk" "$aab" "$apk_checksum" "$aab_checksum" "$asset_dir/RELEASE-METADATA.txt" "$asset_dir/ANDROID-SIGNING-CERTIFICATE-SHA256.txt" \
-            --target "$GITHUB_SHA" \
-            --draft \
-            --title "DaftarKar Android v${version}" \
-            --notes "Production-signed APK and AAB. APK signature and AAB signing certificate were verified against protected production signing secrets. Draft only; marketplace submission is a separate step."
