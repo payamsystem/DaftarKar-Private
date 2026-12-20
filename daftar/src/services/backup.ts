@@ -1,5 +1,5 @@
 import type { Table } from 'dexie';
-import { DATA_TABLES, getAppMode, type DataTableName } from '@/db/db';
+import { BACKUP_TABLES, DATA_TABLES, getAppMode, type BackupTableName } from '@/db/db';
 import { ensureDefaultsInTransaction } from '@/db/defaults';
 import { formatJalaliShort, todayISO } from '@/lib/dates';
 import { toEnDigits } from '@/lib/digits';
@@ -21,15 +21,15 @@ export interface BackupFile {
   exportedAt: string;
   mode: 'real' | 'demo';
   counts: Record<string, number>;
-  tables: Record<DataTableName, unknown[]>;
+  tables: Record<BackupTableName, unknown[]>;
 }
 
 export async function exportBackup(): Promise<BackupFile> {
   const d = db();
-  const tables = {} as Record<DataTableName, unknown[]>;
+  const tables = {} as Record<BackupTableName, unknown[]>;
   const counts: Record<string, number> = {};
-  await d.transaction('r', DATA_TABLES.map((t) => d[t] as Table), async () => {
-    for (const t of DATA_TABLES) {
+  await d.transaction('r', BACKUP_TABLES.map((t) => d[t] as Table), async () => {
+    for (const t of BACKUP_TABLES) {
       tables[t] = await (d[t] as Table).toArray();
       counts[t] = tables[t].length;
     }
@@ -66,7 +66,7 @@ export interface ValidationResult {
 }
 
 /** foreign keys checked during import: table → [column, referenced table] */
-const FK: Partial<Record<DataTableName, [string, DataTableName][]>> = {
+const FK: Partial<Record<BackupTableName, [string, BackupTableName][]>> = {
   app_settings: [
     ['defaultIncomeCategoryId', 'categories'],
     ['defaultExpenseCategoryId', 'categories'],
@@ -144,7 +144,7 @@ const FK: Partial<Record<DataTableName, [string, DataTableName][]>> = {
 };
 
 /** Columns whose dangling reference makes a row unusable (row is dropped instead of nulled). */
-const REQUIRED_FK: Partial<Record<DataTableName, string[]>> = {
+const REQUIRED_FK: Partial<Record<BackupTableName, string[]>> = {
   transactions: ['accountId'],
   installments: ['planId'],
   growth_occurrences: ['activityId'],
@@ -167,8 +167,12 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (f.schemaVersion == null) warnings.push('نسخه ساختار پایگاه داده در فایل مشخص نیست؛ سازگاری آن کامل قابل تضمین نیست.');
   if (!f.tables || typeof f.tables !== 'object') return { ok: false, errors: ['جدول‌های داده در فایل پیدا نشد.'], warnings, counts };
 
-  const clean = {} as Record<DataTableName, Record<string, unknown>[]>;
-  for (const t of DATA_TABLES) {
+  // notification_state was included in older format-1 exports. Ignore it: read state belongs to this device.
+  if (Object.prototype.hasOwnProperty.call(f.tables, 'notification_state')) {
+    warnings.push('وضعیت خوانده‌شدن اعلان‌ها از پشتیبان نادیده گرفته شد؛ این داده مختص همین دستگاه است.');
+  }
+  const clean = {} as Record<BackupTableName, Record<string, unknown>[]>;
+  for (const t of BACKUP_TABLES) {
     const rows = (f.tables as Record<string, unknown>)[t];
     if (rows == null) {
       clean[t] = [];
@@ -181,7 +185,7 @@ export function validateBackup(raw: unknown): ValidationResult {
     }
     const schema = TABLE_SCHEMAS[t];
     const parsed: Record<string, unknown>[] = [];
-    const keyField = t === 'notification_state' ? 'key' : 'id';
+    const keyField = 'id';
     const seen = new Set<string>();
     rows.forEach((row, i) => {
       const r = schema.safeParse(row);
@@ -206,7 +210,7 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (errors.length) return { ok: false, errors, warnings, counts };
 
   // uniqueness constraints mirrored from the DB schema
-  const uniq = (t: DataTableName, key: (r: Record<string, unknown>) => string, label: string) => {
+  const uniq = (t: BackupTableName, key: (r: Record<string, unknown>) => string, label: string) => {
     const s = new Set<string>();
     for (const r of clean[t]) {
       const k = key(r);
@@ -228,11 +232,8 @@ export function validateBackup(raw: unknown): ValidationResult {
   // can invalidate optional references to that child (e.g. a transaction's installmentId).
   while (relationshipsChanged) {
     relationshipsChanged = false;
-    const ids = Object.fromEntries(DATA_TABLES.map((tableName) => {
-      const keyField = tableName === 'notification_state' ? 'key' : 'id';
-      return [tableName, new Set(clean[tableName].map((r) => String(r[keyField])))] as const;
-    })) as Record<DataTableName, Set<string>>;
-    for (const t of Object.keys(FK) as DataTableName[]) {
+    const ids = Object.fromEntries(BACKUP_TABLES.map((tableName) => [tableName, new Set(clean[tableName].map((r) => String(r.id)))] as const)) as Record<BackupTableName, Set<string>>;
+    for (const t of Object.keys(FK) as BackupTableName[]) {
       const required = REQUIRED_FK[t] ?? [];
       clean[t] = clean[t].filter((r) => {
         for (const [col, ref] of FK[t]!) {
@@ -253,7 +254,7 @@ export function validateBackup(raw: unknown): ValidationResult {
       counts[t] = clean[t].length;
     }
     // Reminder.entityId is polymorphic; validate it against the table selected by entityType.
-    const reminderEntityTable: Partial<Record<string, DataTableName>> = {
+    const reminderEntityTable: Partial<Record<string, BackupTableName>> = {
       task: 'tasks',
       project: 'projects',
       obligation: 'obligations',
@@ -348,7 +349,7 @@ export function validateBackup(raw: unknown): ValidationResult {
     warnings,
     counts,
     exportedAt: f.exportedAt,
-    data: { ...(f as BackupFile), tables: clean as Record<DataTableName, unknown[]> },
+    data: { ...(f as BackupFile), tables: clean },
   };
 }
 
@@ -397,9 +398,9 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
   const records = Object.values(result.counts).reduce((a, b) => a + b, 0);
   // Keep data replacement/merge, default recreation and its history entry atomic.
   // The pre-restore snapshot intentionally remains outside this transaction.
-  await d.transaction('rw', [...DATA_TABLES.map((t) => d[t] as Table), d.backup_history], async () => {
+  await d.transaction('rw', [...BACKUP_TABLES.map((t) => d[t] as Table), d.backup_history], async () => {
     if (mode === 'replace') {
-      for (const t of DATA_TABLES) {
+      for (const t of BACKUP_TABLES) {
         const tbl = d[t] as Table;
         const rows = tables[t] ?? [];
         await tbl.clear();
@@ -407,7 +408,7 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
       }
       if (!(tables.app_settings ?? []).length) await ensureDefaultsInTransaction(d);
     } else {
-      const incoming = await prepareMerge(tables as Record<DataTableName, Row[]>);
+      const incoming = await prepareMerge(tables as Record<BackupTableName, Row[]>);
       for (const t of DATA_TABLES) {
         // merging never overwrites the current preferences
         if (t === 'app_settings') continue;
@@ -422,7 +423,7 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
 type Row = Record<string, unknown> & { id?: string };
 
 /** Unique keys mirrored from the DB schema. Incoming rows that clash are mapped onto the existing row. */
-const UNIQUE_KEYS: Partial<Record<DataTableName, (r: Row) => string>> = {
+const UNIQUE_KEYS: Partial<Record<BackupTableName, (r: Row) => string>> = {
   categories: (r) => `${r.kind}|${r.name}`,
   accounts: (r) => String(r.name),
   advertising_channels: (r) => String(r.name),
@@ -436,11 +437,11 @@ const UNIQUE_KEYS: Partial<Record<DataTableName, (r: Row) => string>> = {
  * instead every foreign key pointing at it is rewritten to the existing row, so no transaction or
  * record is left pointing at a missing account or category.
  */
-async function prepareMerge(tables: Record<DataTableName, Row[]>): Promise<Record<DataTableName, Row[]>> {
+async function prepareMerge(tables: Record<BackupTableName, Row[]>): Promise<Record<BackupTableName, Row[]>> {
   const d = db();
   const remap = new Map<string, string>(); // keyed by referenced table + source id
   const dropped = new Set<string>();
-  for (const [t, keyOf] of Object.entries(UNIQUE_KEYS) as [DataTableName, (r: Row) => string][]) {
+  for (const [t, keyOf] of Object.entries(UNIQUE_KEYS) as [BackupTableName, (r: Row) => string][]) {
     const existing = (await (d[t] as Table).toArray()) as Row[];
     const owner = new Map(existing.map((r) => [keyOf(r), r.id as string]));
     for (const r of tables[t] ?? []) {
@@ -451,8 +452,8 @@ async function prepareMerge(tables: Record<DataTableName, Row[]>): Promise<Recor
       }
     }
   }
-  const out = {} as Record<DataTableName, Row[]>;
-  const activityEntityTable: Partial<Record<string, DataTableName>> = {
+  const out = {} as Record<BackupTableName, Row[]>;
+  const activityEntityTable: Partial<Record<string, BackupTableName>> = {
     account: 'accounts',
     category: 'categories',
     channel: 'advertising_channels',
