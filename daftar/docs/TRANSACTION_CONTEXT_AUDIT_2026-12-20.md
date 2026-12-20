@@ -101,7 +101,7 @@ Writeهای transitive در `services/content.ts` و `services/crm.ts` مسیر�
 
 ## اقدام‌های باز KAN-16
 
-- triage دستی هشت helper mixed و هجده outside write در ماتریس ownership؛ ثبت callsite، جدول، invariant و دلیل transaction boundary.
+- triage اولیه هشت helper mixed و هجده outside write انجام و در همین گزارش ثبت شد؛ follow-up مسیرهای Sync به API staging واقعی موکول است و قرارداد helperها باید در callsiteهای آینده حفظ شود.
 - تکمیل ماتریس FK و rollback برای تمام عملیات‌های پرریسک purge/restore و تطبیق آن با تست‌های موجود.
 - تطبیق ۳۱ جدول با read consumerهای UI، writerها، Service exports/callsites، transaction scope، Backup، Reset و Sync.
 - بررسی candidateهای بدون callsite در گزارش Service Call Graph با جست‌وجوی dynamic/runtime و مصرف‌کننده‌های بیرون `src`؛ حذف بدون اثبات ممنوع.
