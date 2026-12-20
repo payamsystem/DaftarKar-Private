@@ -2,7 +2,7 @@
 
 - وضعیت: طبقه‌بندی دستی AST روی HEAD فعلی تکمیل شده؛ ممیزی جامع ownership و semantics سرویس‌ها هنوز باز است؛ بدون تغییر runtime
 - مبنای فعلی AST: شاخه `main` در commit `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ Shared Validation Run #99 / `49140847736` موفق شد.
-- دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
+- دامنه اولیه: ۳۱ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
 - محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
 
 ## تکمیل inventory مصرف‌کننده‌های UI — 2026-12-13
@@ -284,3 +284,14 @@
 5. بازبینی نهایی FK/invariants و race-sensitive writeها برای هر ۳۰ جدول و تعیین Fixed/Still open/Needs verification با ارجاع به تست مشخص.
 
 **نتیجه این checkpoint:** چند یافته تاریخی F2-08/F2-09 و Backup/Reset با سورس فعلی دوباره تطبیق داده شدند؛ KAN-16 هنوز کامل نیست و باز می‌ماند. هیچ تغییر runtime یا migration در این checkpoint انجام نشد.
+
+
+## بازتطبیق KAN-16 با تصمیم Backup و Schema جاری — 2026-12-20
+
+- بازخوانی مستقیم `DaftarDB` روی main نشان داد schema نسخه ۴ دارای **۳۱ جدول** است؛ `snapshot_staging` از زمان Dexie v4 اضافه شده و در `sync/snapshot-client.ts::resyncNotesFromSnapshot` برای stage کردن صفحات Snapshot استفاده می‌شود. بنابراین شمارش‌های تاریخی ۳۰ جدولی باید به‌عنوان snapshot قبل از v4 خوانده شوند.
+- طبقه‌بندی جاری: ۲۴ جدول `DATA_TABLES` برای Store/Reset محلی؛ ۲۳ جدول `BACKUP_TABLES` برای فایل قابل‌انتقال؛ `backup_history` و `snapshots` محلی؛ چهار جدول `sync_*` به‌علاوه `snapshot_staging` زیرساخت Sync. Sync شبکه‌ای همچنان خاموش است.
+- تصمیم D-015 در `DECISIONS.md` می‌گوید `notification_state` device-local است و نباید در Backup قابل‌انتقال صادر یا اعمال شود. کد پیش از این checkpoint هنوز آن را در Backup می‌گنجاند.
+- PR #168 این مغایرت را اصلاح می‌کند: export/validation/replace/merge بر پایه ۲۳ `BACKUP_TABLES` انجام می‌شود؛ `notification_state` در Store و Reset باقی می‌ماند؛ فایل‌های format-1 قدیمی که این فیلد را دارند پذیرفته می‌شوند ولی مقدار آن نادیده گرفته می‌شود؛ Restore وضعیت محلی دستگاه مقصد را حفظ می‌کند.
+- تست‌های جدید، export بدون notification state، پذیرش فایل قدیمی با/بدون فیلد، حفظ state مقصد در Restore و پاک‌شدن آن در Reset را پوشش می‌دهند. CI مربوط به PR #168 باید قبل از ادغام سبز شود.
+- یافته مستقیم UI: `AccountSync.tsx` تنها صفحه‌ای است که در بررسی فعلی `getDb()` را مستقیماً برای خواندن `sync_state` و `sync_conflicts` و تحویل DB به commandهای Sync استفاده می‌کند؛ این مسیر در صفحه تنظیمات Sync محدود شده و به داده تجاری خارج از Notes دسترسی نمی‌دهد. مسیرهای write اصلی حوزه‌ها در Serviceها باقی مانده‌اند.
+- این checkpoint KAN-16 را نمی‌بندد: تطبیق تمام exported Service commands با فرم‌ها، ماتریس کامل purge/restore و آزمون‌های race/rollback باقیمانده هنوز ادامه دارد.
