@@ -409,7 +409,7 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
       if (!(tables.app_settings ?? []).length) await ensureDefaultsInTransaction(d);
     } else {
       const incoming = await prepareMerge(tables as Record<BackupTableName, Row[]>);
-      for (const t of DATA_TABLES) {
+      for (const t of BACKUP_TABLES) {
         // merging never overwrites the current preferences
         if (t === 'app_settings') continue;
         const rows = incoming[t];
@@ -459,7 +459,7 @@ async function prepareMerge(tables: Record<BackupTableName, Row[]>): Promise<Rec
     channel: 'advertising_channels',
     installment: 'installments',
   };
-  for (const t of DATA_TABLES) {
+  for (const t of BACKUP_TABLES) {
     const fks = FK[t] ?? [];
     out[t] = (tables[t] ?? [])
       .filter((r) => !dropped.has(`${t}:${r.id}`))
