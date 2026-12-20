@@ -169,17 +169,32 @@ function stateOrigin(identifier) {
 }
 function scanStateProperty(node, source) {
   if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return;
-  const rootId = rootIdentifier(node);
-  if (!rootId) return;
-  let origin = null;
-  if (ts.isCallExpression(unwrap(node.expression)) && isGetStateCall(node.expression)) origin = 'useData.getState';
-  else if (ts.isCallExpression(unwrap(node.expression)) && isGetDataCall(node.expression)) origin = 'getData';
-  else origin = stateOrigin(rootId);
-  if (!origin) return;
-  let first = null;
+  let directCall = null;
   let current = node;
   while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
-    if (current.expression === rootId) {
+    if (ts.isCallExpression(unwrap(current.expression))) {
+      directCall = unwrap(current.expression);
+      break;
+    }
+    current = current.expression;
+  }
+  const rootId = rootIdentifier(node);
+  let origin = directCall && isGetStateCall(directCall) ? 'useData.getState' :
+    directCall && isGetDataCall(directCall) ? 'getData' : null;
+  if (!origin && rootId) origin = stateOrigin(rootId);
+  if (!origin) return;
+  let first = null;
+  current = node;
+  while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+    if (ts.isCallExpression(unwrap(current.expression))) {
+      if (ts.isPropertyAccessExpression(current)) first = current.name.text;
+      else {
+        const arg = unwrap(current.argumentExpression);
+        first = arg && (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) ? arg.text : null;
+      }
+      break;
+    }
+    if (rootId && current.expression === rootId) {
       if (ts.isPropertyAccessExpression(current)) first = current.name.text;
       else {
         const arg = unwrap(current.argumentExpression);
