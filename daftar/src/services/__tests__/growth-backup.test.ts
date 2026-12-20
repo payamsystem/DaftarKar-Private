@@ -197,7 +197,7 @@ describe('backup', () => {
 
   it('uses an explicit backup schema version independent of the Dexie database version', async () => {
     const backup = await exportBackup();
-    expect(BACKUP_SCHEMA_VERSION).toBe(1);
+    expect(BACKUP_SCHEMA_VERSION).toBe(2);
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
     expect(db.verno).toBe(4);
     expect(validateBackup(backup).ok).toBe(true);
@@ -205,9 +205,9 @@ describe('backup', () => {
 
   it('accepts legacy backups with or without the device-local notification field', async () => {
     const legacy = JSON.parse(JSON.stringify(await exportBackup()));
-    // Simulate a previously released format-1 file that included notification_state.
+    // Simulate a previously released schema-version-1 file that included notification_state.
+    legacy.schemaVersion = 1;
     legacy.tables.notification_state = [{ key: 'old-device:read', readAt: new Date().toISOString() }];
-    delete legacy.schemaVersion;
     const withOldField = validateBackup(legacy);
     expect(withOldField.ok).toBe(true);
     expect(withOldField.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
@@ -215,6 +215,10 @@ describe('backup', () => {
 
     delete legacy.tables.notification_state;
     expect(validateBackup(legacy).ok).toBe(true);
+    delete legacy.schemaVersion;
+    const unknownVersion = validateBackup(legacy);
+    expect(unknownVersion.ok).toBe(true);
+    expect(unknownVersion.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
   });
   it('exports, validates and restores (replace) with identical numbers', async () => {
     await seedDemoData(db, today);
