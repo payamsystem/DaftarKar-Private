@@ -71,7 +71,7 @@ for (const statement of formHost.statements) {
     const symbol = checker.getSymbolAtLocation(element.name);
     const target = declarationsFor(symbol).find((decl) => exportedFunctionName(decl));
     componentImports.set(localName, {
-      component: exportedFunctionName(target),
+      component: target ? exportedFunctionName(target) : null,
       file: target ? relativeFile(target.getSourceFile()) : null,
     });
   }
@@ -155,7 +155,8 @@ for (const source of sources.filter((item) => relativeFile(item).startsWith('com
     /(?:FinanceForms|CrmForms|WorkForms|MoreForms)\.tsx$/.test(relativeFile(item)))) {
   for (const statement of source.statements) {
     if (ts.isFunctionDeclaration(statement) && statement.name &&
-        statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+        statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) &&
+        statement.parameters.some((parameter) => parameter.type?.getText(source).includes('Props<'))) {
       exportedFormComponents.push({ component: statement.name.text, file: relativeFile(source) });
     }
   }
