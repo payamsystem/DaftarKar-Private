@@ -212,6 +212,31 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: UI and Zustand read-consumer audit
+        run: |
+          node scripts/audit-ui-read-consumers.mjs --json > "$RUNNER_TEMP/ui-read-consumers.json"
+          node --input-type=module - "$RUNNER_TEMP/ui-read-consumers.json" <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          console.log('Scanned ' + report.sourceFileCount + ' TS/TSX files and ' + report.tableCount + ' Dexie tables.');
+          console.log('Detected read callsites: ' + report.tableReadCallsiteCount + '; tables with reads: ' +
+            report.tablesWithDetectedReads + '; whole-store subscriptions: ' + report.wholeStoreSubscriptionCount +
+            '; dynamic accesses: ' + report.dynamicAccessCount + '; parse errors: ' + report.parseErrors.length + '.');
+          for (const table of report.tables) {
+            console.log(table.table + ': reads=' + table.readCallsiteCount + '; consumer kinds=' +
+              (table.consumerKinds.join(', ') || '(none detected)'));
+          }
+          if (report.parseErrors.length) throw new Error('AST parse errors: ' + report.parseErrors.length);
+          NODE
+
+      - name: Upload UI read-consumer audit report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daftar-ui-read-consumers-${{ github.sha }}
+          path: ${{ runner.temp }}/ui-read-consumers.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Validate native platform configuration
         run: |
           node <<'NODE'

@@ -1,4 +1,6 @@
 # فهرست مصرف‌کننده‌های UI و Store برای جداول Dexie
+
+> وضعیت تکمیلی 2026-12-21: ابزار AST مستقل برای callsiteهای Zustand در `UI_READ_CONSUMER_AUDIT_2026-12-21.md` اضافه شده است. این inventory صفحه‌ای همچنان snapshot است و به‌تنهایی فهرست کامل callsiteها محسوب نمی‌شود.
 تاریخ بازبینی ساختاری: 2026-12-20
 مبنای schema جاری: `daftar/src/db/db.ts`، Dexie version 4؛ ۳۱ جدول
 وضعیت: فهرست مصرف‌کننده‌های صفحه‌ای زیر snapshot تاریخی است و ادعای تکمیل تمام callsiteهای UI/Service ندارد؛ برای آمار AST و ownership به گزارش‌های 2026-12-20 ارجاع شود.
