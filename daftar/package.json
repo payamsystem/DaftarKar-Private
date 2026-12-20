@@ -26,6 +26,7 @@
     "audit:database": "node scripts/audit-database-access.mjs",
     "audit:transactions": "node scripts/audit-transaction-context.mjs",
     "audit:services": "node scripts/audit-service-callgraph.mjs",
+    "audit:forms": "node scripts/audit-form-service-map.mjs",
     "test:csp": "playwright test -c playwright.csp.config.ts"
   },
   "dependencies": {
