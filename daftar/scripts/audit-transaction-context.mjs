@@ -106,7 +106,6 @@ function resolveFunctionIds(expression) {
 const transactionRoots = new Set();
 const calls = [];
 const nonTransactionRoots = new Set();
-const incoming = new Map(functionNodes.map((info) => [info.id, 0]));
 const parseErrors = [];
 const writeSites = [];
 const writeMethods = new Set(['add', 'put', 'update', 'delete', 'clear', 'bulkAdd', 'bulkPut', 'bulkUpdate', 'bulkDelete', 'modify']);
@@ -186,7 +185,6 @@ for (const info of functionNodes) {
       for (const target of resolveFunctionIds(node.expression)) {
         if (target !== info.id) {
           calls.push([info.id, target]);
-          incoming.set(target, (incoming.get(target) ?? 0) + 1);
         }
       }
     }
@@ -221,9 +219,6 @@ for (const source of sourceFiles) {
   visit(source);
 }
 
-for (const info of functionNodes) {
-  if (!incoming.get(info.id) && !transactionRoots.has(info.id)) nonTransactionRoots.add(info.id);
-}
 const contexts = classifyFunctionContexts({
   functions: functionNodes.map((info) => info.id),
   transactionRoots: [...transactionRoots],
