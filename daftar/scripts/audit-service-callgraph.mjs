@@ -178,6 +178,8 @@ if (process.argv.includes('--json')) {
   console.log('Exported callable service functions: ' + report.exportedServiceFunctionCount +
     '; with in-source calls: ' + report.calledExportCount +
     '; without detected calls: ' + report.uncalledExportCount + '.');
+  console.log('Callsite consumer layers: ' + JSON.stringify(report.callsiteConsumerCounts));
+  console.log('Reference consumer layers: ' + JSON.stringify(report.referenceConsumerCounts));
   for (const entry of entries) {
     console.log(entry.file + ':' + entry.line + ' ' + entry.name +
       ' | calls=' + entry.callsites.length + ' | references=' + entry.references.length);
