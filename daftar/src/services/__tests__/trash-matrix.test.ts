@@ -62,7 +62,12 @@ describe('trash lifecycle matrix', () => {
       expect((await store(fixture.table).get(fixture.id))?.deletedAt, fixture.table).toBeTruthy();
     }
 
-    for (const fixture of fixtures) {
+    // Financial transactions validate their linked obligation/installment plan on restore.
+    // Restore those parent records first so the matrix does not depend on fixture insertion order.
+    const restoreOrder = [...fixtures].sort((a, b) =>
+      Number(a.table === 'transactions') - Number(b.table === 'transactions'),
+    );
+    for (const fixture of restoreOrder) {
       await restore(fixture.table, fixture.id);
       expect((await store(fixture.table).get(fixture.id))?.deletedAt, fixture.table).toBeNull();
     }
