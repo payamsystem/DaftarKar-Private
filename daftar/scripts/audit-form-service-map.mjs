@@ -51,14 +51,11 @@ const formHost = sources.find((source) => relativeFile(source) === 'components/f
 if (!formHost) throw new Error('Could not locate components/forms/FormHost.tsx.');
 const formTypeDeclaration = sources.flatMap((source) => source.statements)
   .find((statement) => ts.isTypeAliasDeclaration(statement) && statement.name.text === 'FormType');
-if (!formTypeDeclaration || !ts.isUnionTypeNode(formTypeDeclaration.type)) {
-  throw new Error('Could not locate the FormType string-literal union.');
-}
-const declaredFormTypes = formTypeDeclaration.type.types
-  .filter(ts.isLiteralTypeNode)
-  .map((member) => member.literal)
-  .filter((literal) => ts.isStringLiteral(literal) || ts.isNoSubstitutionTemplateLiteral(literal))
-  .map((literal) => literal.text);
+if (!formTypeDeclaration) throw new Error('Could not locate the FormType type alias.');
+const formTypeType = checker.getTypeFromTypeNode(formTypeDeclaration.type);
+const declaredFormTypes = (formTypeType.isUnion() ? formTypeType.types : [formTypeType])
+  .filter((member) => (member.flags & ts.TypeFlags.StringLiteral) !== 0)
+  .map((member) => member.value);
 
 const componentImports = new Map();
 for (const statement of formHost.statements) {
