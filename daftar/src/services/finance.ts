@@ -206,7 +206,7 @@ export async function restoreTransaction(id: ID): Promise<void> {
   const d = db();
   await d.transaction('rw', TX_TABLES(), async () => {
     const t = await d.transactions.get(id);
-    assert(t, 'تراکنش پیدا نشد.');
+    assert(t && t.deletedAt, 'تراکنش در سطل بازیافت پیدا نشد.');
     // re-validate as if new (existing is deleted) so restoring cannot over-pay an obligation / installment
     await validate(t, t);
     await d.transactions.update(id, { deletedAt: null, updatedAt: now() });
