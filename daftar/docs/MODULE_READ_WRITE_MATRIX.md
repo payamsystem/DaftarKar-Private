@@ -1,3 +1,13 @@
+## triage خارج از transaction — 2026-12-20
+
+۱۸ write خارج از root به‌صورت دستی مرور شدند:
+- ۵ مورد seed نمایشی، ۱ مورد backup_history، ۱ مورد growth_goals، ۱ مورد notification_state و ۲ cancellation flag تک‌جدولی؛ نقص چندجدولی از شواهد فعلی اثبات نشد.
+- ۵ write در Notes Sync state/outbox و ۳ write در Snapshot staging به‌دلیل نبود API staging واقعی دست‌نخورده ماندند. Snapshot staging از داده زنده جداست و جایگزینی Workspace در transaction چندجدولی انجام می‌شود.
+- `reminderLinkGuard` Reminderهای obligation/plan لغوشده یا فاقد قسط باز را غیرفعال می‌کند.
+- جزئیات و محدودیت‌ها در [TRANSACTION_CONTEXT_AUDIT_2026-12-20.md](TRANSACTION_CONTEXT_AUDIT_2026-12-20.md) ثبت شده‌اند.
+
+---
+
 ## مبنای جاری ممیزی — 2026-12-20 (پس از PR #177)
 
 این بخش وضعیت جاری را مشخص می‌کند؛ شمارش‌ها و نتیجه‌گیری‌های بخش‌های قدیمی‌تر که بر ۳۰ جدول یا SHAهای پیشین تکیه دارند، تاریخچه‌اند. Schema فعلی ۳۱ جدول Dexie دارد.
