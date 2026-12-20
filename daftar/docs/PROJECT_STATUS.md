@@ -1,3 +1,15 @@
+## checkpoint معتبر KAN-16 — 2026-12-21
+
+- PR #183 ادغام شد: `4e9ac0cf3726d2e3776d32d82479317e91c4268f`؛ Shared Validation run `50676495428` کامل سبز است.
+- PRهای #168 تا #183 اکنون ادغام شده‌اند. پوشش شامل ۱۶ چرخه Trash، detach/orphan handling، rollback چندجدولی پنج والد، purge ویژه اقساط/رشد و rollback CRM پس از orphan cleanup است.
+- triage ۱۸ outside write تکمیل شد: ۱۰ مورد غیر Sync بدون نقص چندجدولی اثبات‌شده؛ ۸ مورد Notes Sync/Snapshot staging بدون تغییر و منوط به API آزمایشی.
+- MA-01، MA-02 در مسیرهای پرداخت بررسی‌شده، MA-03، F2-08 و F2-09 Fixed هستند؛ نباید به‌عنوان کار باز گزارش شوند.
+- کار باز: تطبیق کامل ۳۱ جدول با UI read consumerها و FormHost/registry/callsites؛ بررسی dynamic/runtime references و بیرون `src` برای `getEntityReminderOffset` و `reorderCategories`؛ تکمیل FK/ownership/Backup/Reset/Trash/Sync matrix، به‌ویژه روابط category/channel و مرزهای `app_settings`.
+- `MODULE_UI_CONSUMER_INVENTORY.md` snapshot صفحه‌ای است و ادعای پوشش همه callsiteهای UI ندارد. دو Service candidate حذف نمی‌شوند تا نبود مصرف‌کننده غیرمستقیم اثبات شود.
+- Sync شبکه‌ای خاموش است؛ انتشار فروشگاهی متوقف؛ دانلود عمومی GitHub Releases برقرار. هیچ Release، deploy یا migration در این checkpoint ایجاد نشده است.
+
+---
+
 ## تکمیل triage اولیه outside writes — 2026-12-20
 
 - بازبینی ۱۸ write خارج از ریشه تراکنش در main انجام شد. برای ۱۰ مورد غیر Sync، نقص چندجدولی/اتمیک از شواهد فعلی به دست نیامد: ۵ write در seed نمایشی، یک backup_history، یک growth_goals، یک notification_state و دو cancellation flag تک‌جدولی.
