@@ -233,7 +233,13 @@ jobs:
           NODE
 
       - name: Install Chromium for browser E2E and CSP audits
-        run: npx playwright install --with-deps chromium
+        run: |
+          # The hosted runner's optional Microsoft apt feed can intermittently return 403
+          # and make apt-get update fail before Playwright installs its Linux dependencies.
+          while IFS= read -r source; do
+            sudo mv "$source" "$source.disabled"
+          done < <(sudo grep -RIl 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          npx playwright install --with-deps chromium
 
       - name: Browser end-to-end tests
         run: npm run test:e2e
