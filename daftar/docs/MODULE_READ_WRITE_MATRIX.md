@@ -342,3 +342,13 @@
 - تست ماتریسی چرخه Trash به‌تازگی اضافه شده و باید CI آن سبز شود.
 - ماتریس کامل FK/transaction/failure برای تمام روابط چندجدولی، بازبینی race/partial-save و تطبیق نهایی ۳۱ جدول همچنان معیارهای باز هستند.
 - KAN-16 تا تأیید این موارد In Progress می‌ماند.
+
+
+## checkpoint یکپارچه KAN-16 — 2026-12-20 (پس از PR #179)
+
+- PR #178 (`70b22b65d350e329a771d393fc0f63d9d2d401c3`) و PR #179 (`9d3cf422ab84a2e87633e48112a2667ba3902755`) با squash در main ادغام شدند؛ Shared Validation هر دو سبز است.
+- PR #178 روابط FK و رفتار detach/orphan را برای customers، projects، leads، obligations، advertising_campaigns، ideas و tasks با آزمون مستقل پوشش می‌دهد.
+- PR #179 رفتار ویژه purge طرح اقساط (حذف installments/reminder و حفظ تراکنش با `installmentId=null`)، rollback در شکست حذف قسط، و purge فعالیت رشد (occurrences و reminder) را پوشش می‌دهد.
+- وضعیت MA-01، MA-02، MA-03، F2-08 و F2-09: Fixed؛ این موارد از backlog باز خارج‌اند.
+- موارد باز: تطبیق کامل ۳۱ جدول با همه read consumerها و write callsiteها/Serviceها؛ تکمیل FK و failure-injection برای purgeهای چندجدولی باقی‌مانده؛ بررسی دو Service candidate بدون callsite (`getEntityReminderOffset` و `reorderCategories`) در کل repository و مسیرهای dynamic/runtime؛ و مرزبندی پذیرش Sync staging بدون API آزمایشی.
+- KAN-16 همچنان In Progress است؛ هیچ تغییر runtime یا schema در PRهای تستی فوق انجام نشده.
