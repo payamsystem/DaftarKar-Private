@@ -1,4 +1,4 @@
-name: MVP platform release
+name: Personal platform build
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mvp-platform-release-${{ inputs.platform }}
+  group: personal-platform-build-${{ inputs.platform }}
   cancel-in-progress: false
 
 jobs:
@@ -141,8 +141,10 @@ jobs:
           mkdir -p release-assets
           if [[ "$PLATFORM" == "windows" ]]; then
             mapfile -t bundles < <(find src-tauri/target/release/bundle -type f -name '*.exe' -print)
-          else
+          elif [[ "$PLATFORM" == "linux" ]]; then
             mapfile -t bundles < <(find src-tauri/target/release/bundle -type f \( -name '*.AppImage' -o -name '*.deb' \) -print)
+          else
+            mapfile -t bundles < <(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print)
           fi
           if [[ "${#bundles[@]}" -eq 0 ]]; then
             echo "::error::No installer bundle was produced for $PLATFORM."
@@ -170,10 +172,12 @@ jobs:
           });
           fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), checksums.join('\n') + '\n');
           const signing = process.env.PLATFORM === 'windows'
-            ? 'unsigned; no Authenticode certificate configured'
+            ? 'unsigned personal Windows build; no Authenticode signing'
             : process.env.PLATFORM === 'linux'
-              ? 'unsigned Linux bundles; SHA-256 checksums provided'
-              : 'not applicable';
+              ? 'unsigned personal Linux bundles; SHA-256 checksums provided'
+              : process.env.PLATFORM === 'macos'
+                ? 'unsigned personal macOS DMG; no notarization'
+                : 'not applicable';
           const metadata = [
             `platform=${process.env.PLATFORM}`,
             `version=${process.env.RELEASE_VERSION}`,
