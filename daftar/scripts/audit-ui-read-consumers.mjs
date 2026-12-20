@@ -229,12 +229,28 @@ function visitSchema(node) {
   }
   ts.forEachChild(node, visitSchema);
 }
+function readStringArrayConstant(source, name) {
+  let values = null;
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name &&
+        node.initializer && ts.isArrayLiteralExpression(unwrap(node.initializer))) {
+      values = unwrap(node.initializer).elements.map((element) =>
+        ts.isStringLiteral(element) || ts.isNoSubstitutionTemplateLiteral(element) ? element.text : null);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return values;
+}
 const dbSource = sources.find((source) => relativeFile(source) === 'db/db.ts');
 if (!dbSource) throw new Error('Could not locate src/db/db.ts.');
 visitSchema(dbSource);
-if (tableNames.size !== 31) {
-  throw new Error('Expected 31 Dexie tables; extracted ' + tableNames.size + '. Review schema extraction before trusting this audit.');
+const dataTableNames = readStringArrayConstant(dbSource, 'DATA_TABLES');
+if (tableNames.size !== 31 || !dataTableNames || dataTableNames.some((name) => !name || !tableNames.has(name)) ||
+    !tableNames.has('backup_history')) {
+  throw new Error('Could not verify 31 Dexie tables and literal DATA_TABLES/backup_history ownership.');
 }
+const wholeStoreTables = [...new Set([...dataTableNames, 'backup_history'])];
 for (const source of sources) {
   for (const diagnostic of source.parseDiagnostics) {
     parseErrors.push({ file: relativeFile(source), message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n') });
@@ -244,7 +260,9 @@ for (const source of sources) {
       const expression = unwrap(node.expression);
       if (ts.isIdentifier(expression) && isStoreExport(expression, 'useData')) {
         if (node.arguments[0]) selectorTables(node.arguments[0], node, source);
-        else addDynamic(node, source, 'useData', null);
+        else {
+          for (const table of wholeStoreTables) addRead(table, node, source, 'whole-store-subscription', 'useData');
+        }
       } else if (ts.isIdentifier(expression) && isStoreExport(expression, 'useAlive')) {
         const arg = node.arguments[0] ? unwrap(node.arguments[0]) : null;
         if (arg && (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) && tableNames.has(arg.text)) {
@@ -288,6 +306,8 @@ const report = {
   tablesWithDetectedReads: byTable.filter((table) => table.readCallsiteCount > 0).length,
   tablesWithoutDetectedReads: byTable.filter((table) => table.readCallsiteCount === 0).map((table) => table.table),
   dynamicAccessCount: dynamicAccesses.length,
+  wholeStoreSubscriptionCount: reads.filter((read) => read.access === 'whole-store-subscription').length / wholeStoreTables.length,
+  wholeStoreTables: wholeStoreTables,
   tables: byTable,
   reads: finalReads,
   dynamicAccesses: dynamicAccesses.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line),
