@@ -110,7 +110,6 @@ const incoming = new Map(functionNodes.map((info) => [info.id, 0]));
 const parseErrors = [];
 const writeSites = [];
 const writeMethods = new Set(['add', 'put', 'update', 'delete', 'clear', 'bulkAdd', 'bulkPut', 'bulkUpdate', 'bulkDelete', 'modify']);
-const functionStack = [];
 
 function isDexieTable(node) {
   const type = checker.getTypeAtLocation(node);
@@ -232,6 +231,16 @@ const contexts = classifyFunctionContexts({
   calls,
 });
 
+const contextCounts = { lexical: 0, transitive: 0, mixed: 0, outside: 0, unknown: 0 };
+const auditedWriteSites = writeSites.map((site) => {
+  let context = site.lexicalTransaction ? 'lexical' : site.functionId ? contexts[site.functionId]?.context : 'non-transactional';
+  if (context === 'transaction-only') context = 'transitive';
+  else if (context === 'non-transactional') context = 'outside';
+  else if (context === 'unreachable') context = 'unknown';
+  contextCounts[context] = (contextCounts[context] ?? 0) + 1;
+  return { ...site, context };
+});
+
 const report = {
   sourceFileCount: sourceFiles.length,
   functionCount: functionNodes.length,
@@ -239,15 +248,8 @@ const report = {
   nonTransactionRootCount: nonTransactionRoots.size,
   callEdgeCount: calls.length,
   writeSiteCount: writeSites.length,
-  contextCounts: { lexical: 0, transitive: 0, mixed: 0, outside: 0, unknown: 0 },
-  writeSites: writeSites.map((site) => {
-    let context = site.lexicalTransaction ? 'lexical' : site.functionId ? contexts[site.functionId]?.context : 'non-transactional';
-    if (context === 'transaction-only') context = 'transitive';
-    else if (context === 'non-transactional') context = 'outside';
-    else if (context === 'unreachable') context = 'unknown';
-    report.contextCounts[context] = (report.contextCounts[context] ?? 0) + 1;
-    return { ...site, context };
-  }),
+  contextCounts,
+  writeSites: auditedWriteSites,
   functions: functionNodes.map((info) => ({
     id: info.id,
     file: sourceName(info.source),
