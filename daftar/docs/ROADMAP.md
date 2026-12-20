@@ -1,3 +1,27 @@
+## checkpoint جاری — KAN-16 database ownership & transaction audit (2026-12-20)
+
+**اولویت فعال: تکمیل KAN-16؛ KAN-32 تا بسته‌شدن معیارهای ممیزی شروع نمی‌شود.**
+
+### تکمیل‌شده
+- PRهای #168 تا #175: سیاست Backup/Reset، rollback و purge چندجدولی، پوشش Trash، Service Call Graph و Database Ownership inventory.
+- PR #176: تحلیل بین‌رویه‌ای transaction context؛ ۲۴۳ write site روی ۱۸۰ فایل و ۳۵۷۰ تابع، بدون parse error؛ تمام ۷۵ unknown در تست‌ها هستند.
+- PR #177: ثبت گزارش و triage callsiteهای mixed helpers. هیچ نقص transaction boundary در callsiteهای production بررسی‌شده اثبات نشد.
+- Jira KAN-16 به‌روزرسانی شده و همچنان In Progress است.
+
+### کارهای اصلی باقی‌مانده به ترتیب
+1. تکمیل triage دستی ۱۸ outside write و ثبت invariant، owner، دلیل مستقل بودن و نیاز/عدم نیاز به transaction.
+2. تکمیل ماتریس FK/reference و rollback برای تمام عملیات‌های پرریسک purge/restore؛ هر رابطه باید با رفتار detach/delete و تست شکست میانی تطبیق داده شود.
+3. تطبیق هر ۳۱ جدول با read consumerهای UI، writerها، Service exports/callsites، transaction scope، Backup، Reset و Sync؛ موارد dynamic باید جداگانه توضیح داده شوند.
+4. بررسی candidateهای Service فاقد callsite با جست‌وجوی dynamic/runtime و بیرون `src`؛ هیچ تابعی صرفاً بر اساس نبود callsite حذف نشود.
+5. بررسی race و partial-save در MA-01..MA-03 و F2-08؛ در صورت اثبات نقص، اصلاح جامع و regression tests اضافه شود.
+6. فقط پس از تکمیل شواهد و معیارهای پذیرش، KAN-16 بسته شود؛ سپس KAN-32 طبق ADR با manifest/registry سایه‌ای و بدون تغییر رفتار آغاز شود.
+
+**گیت‌های ثابت:** بدون Release/build پلتفرمی غیرضروری، بدون تغییر در دانلود عمومی GitHub Releases، بدون submission فروشگاهی، بدون فعال‌سازی Sync شبکه‌ای و بدون migration/deploy. 
+
+گزارش transaction context: [TRANSACTION_CONTEXT_AUDIT_2026-12-20.md](TRANSACTION_CONTEXT_AUDIT_2026-12-20.md).
+
+---
+
 ## وضعیت اجرایی معتبر — ۲۰۲۶-۱۲-۲۰
 
 - **مدل استفاده:** دفترکار محصول شخصی local-first/offline-first است؛ بدون حساب و اینترنت باید قابل استفاده بماند.
