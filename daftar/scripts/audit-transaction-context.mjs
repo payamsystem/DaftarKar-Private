@@ -141,6 +141,9 @@ function tableOrigin(node, visited = new Set()) {
       }
     }
   }
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+    return tableOrigin(node.expression.expression, visited);
+  }
   return isDexieTable(node) ? '(table alias)' : null;
 }
 function isLexicallyInTransaction(node) {
