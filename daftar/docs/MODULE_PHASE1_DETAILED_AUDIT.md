@@ -114,3 +114,13 @@
 - تکمیل ماتریس روابط FK و اثبات هر purge/restore چندجدولی با تست failure/rollback مناسب.
 - بازبینی race/partial-save در عملیات چندمرحله‌ای قدیمی، به‌ویژه MA-01 تا MA-03 و F2-08.
 - تطبیق نهایی تمام ۳۱ جدول با UI consumer، writer، transaction scope، Backup، Reset و Sync؛ سپس ثبت نتیجه نهایی در ماتریس اصلی.
+
+
+## تکمیل شواهد Service callgraph و چرخه Trash — 2026-12-20
+
+- PR #172 روی main ادغام شد و CI مربوط به SHA نهایی سبز بود: Shared Validation، Dependency Security Audit و تولید npm/Rust SBOM.
+- گزارش Service callgraph: ۱۷۹ فایل TS/TSX، ۲۵ ماژول Service، ۱۱۸ callable export، ۱۱۶ دارای callsite شناسایی‌شده، دو مورد بدون callsite و صفر parse error. این ابزار فقط شواهد ایستای AST می‌دهد؛ reflection، lookup رشته‌ای، property call و مصرف‌کننده بیرون از `src` می‌توانند خارج از دید آن باشند.
+- دو مورد `getEntityReminderOffset` و `reorderCategories` فقط candidate بررسی‌اند؛ هیچ حذف یا تغییر API انجام نشده است. گزارش کامل: `SERVICE_CALLGRAPH_AUDIT_2026-12-20.md`.
+- چرخه Trash در سورس ۱۶ نوع را پشتیبانی می‌کند. تست table-driven جدید در شاخه `kan16-trash-lifecycle-matrix-2026-12` برای هر نوع یک رکورد demo را از soft-delete/restore/purge عبور می‌دهد؛ نتیجه CI هنوز باید تأیید شود.
+- PRهای #168 تا #172 ادغام شده‌اند؛ هیچ‌کدام Sync شبکه‌ای را فعال نکرده‌اند، migration تولیدی یا Release عمومی نساخته‌اند و مسیر دانلود عمومی GitHub Releases دست‌نخورده مانده است.
+- موارد باز KAN-16: تطبیق ۱۱۶ callsite با form registry و page actions، بررسی دستی دو candidate، ماتریس FK و failure/rollback برای تمام روابط purge، و بازبینی نهایی race/partial-save و همه ۳۱ جدول. تیکت همچنان In Progress است.

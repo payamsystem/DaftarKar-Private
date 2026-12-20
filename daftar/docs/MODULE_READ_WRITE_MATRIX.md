@@ -295,3 +295,26 @@
 - تست‌های جدید، export بدون notification state، پذیرش فایل قدیمی با/بدون فیلد، حفظ state مقصد در Restore و پاک‌شدن آن در Reset را پوشش می‌دهند. CI مربوط به PR #168 باید قبل از ادغام سبز شود.
 - یافته مستقیم UI: `AccountSync.tsx` تنها صفحه‌ای است که در بررسی فعلی `getDb()` را مستقیماً برای خواندن `sync_state` و `sync_conflicts` و تحویل DB به commandهای Sync استفاده می‌کند؛ این مسیر در صفحه تنظیمات Sync محدود شده و به داده تجاری خارج از Notes دسترسی نمی‌دهد. مسیرهای write اصلی حوزه‌ها در Serviceها باقی مانده‌اند.
 - این checkpoint KAN-16 را نمی‌بندد: تطبیق تمام exported Service commands با فرم‌ها، ماتریس کامل purge/restore و آزمون‌های race/rollback باقیمانده هنوز ادامه دارد.
+
+
+## به‌روزرسانی ممیزی جامع — 2026-12-20، پس از PR #172
+
+این بخش وضعیت جاری را بر بخش‌های تاریخی و checkpointهای قبلی مقدم می‌داند.
+
+### مدل داده و Recovery
+- Schema Dexie v4 شامل ۳۱ جدول است؛ ۲۴ جدول در `DATA_TABLES`، ۲۳ جدول در `BACKUP_TABLES`، دو جدول `backup_history` و `snapshots` محلی و پنج جدول `sync_*`/ `snapshot_staging` زیرساخت Sync هستند.
+- PRهای #168 تا #171 ادغام شده‌اند: سیاست device-local برای `notification_state`، rollback در `emptyTrash`، حفظ تاریخچه مالی هنگام purge طرح اقساط، حفظ رکوردهای CRM دارای دو والد و آزمون یکپارچگی purge پروژه.
+- PR #172 ادغام شده و `audit:services` را به Shared Validation افزوده است. گزارش AST روی ۱۷۹ فایل TS/TSX و ۲۵ ماژول Service اجرا شد: ۱۱۸ callable export، ۱۱۶ دارای callsite شناسایی‌شده، دو مورد بدون callsite و صفر parse error.
+- دو candidate عبارت‌اند از `getEntityReminderOffset` در `services/reminders.ts:195` و `reorderCategories` در `services/settings.ts:94`. هیچ‌کدام حذف یا dead code اعلام نشده‌اند؛ نبود callsite مستقیم، اثبات نبود مصرف runtime/dynamic نیست.
+- جزئیات و محدودیت‌های ابزار در `SERVICE_CALLGRAPH_AUDIT_2026-12-20.md` ثبت شده است.
+
+### ماتریس Trash
+- `TrashTable` شامل ۱۶ نوع قابل soft-delete/restore/purge است. نگاشت FKهای شناخته‌شده در `REFERENCES` و روابط ویژه history/reminder/installment در `services/trash.ts` تعریف شده‌اند.
+- PR جاری `kan16-trash-lifecycle-matrix-2026-12` تست table-driven اضافه می‌کند که برای هر ۱۶ نوع، یک fixture seeded را از soft-delete، restore، soft-delete مجدد و purge عبور می‌دهد. ترتیب purge اجازه می‌دهد تاریخچه‌ای که طبق قرارداد فقط به والد حذف‌شده وابسته است، پیش‌تر cascade-delete شود؛ `ignoreMissing` فقط برای همین cascadeهای مجاز استفاده می‌شود.
+- وضعیت تست تازه تا زمان سبزشدن CI: **در انتظار تأیید**؛ هنوز به‌عنوان پوشش موفق ثبت نمی‌شود.
+
+### وضعیت KAN-16
+- callgraph خودکار اکنون به CI متصل است، اما callsiteهای registry/form و ارجاع‌های غیرمستقیم باید با شواهد دستی تطبیق داده شوند.
+- تست ماتریسی چرخه Trash به‌تازگی اضافه شده و باید CI آن سبز شود.
+- ماتریس کامل FK/transaction/failure برای تمام روابط چندجدولی، بازبینی race/partial-save و تطبیق نهایی ۳۱ جدول همچنان معیارهای باز هستند.
+- KAN-16 تا تأیید این موارد In Progress می‌ماند.
