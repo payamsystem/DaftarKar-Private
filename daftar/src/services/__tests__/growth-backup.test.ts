@@ -151,7 +151,6 @@ describe('recycle bin', () => {
     const cleanedLog = validated.data!.tables.activity_log.find((entry) => (entry as { id: string }).id === deletionLog!.id) as { customerId: string | null } | undefined;
     expect(cleanedLog?.customerId).toBeNull();
   });
-});
 
   it('rejects repeated soft-delete and restore transitions', async () => {
     const customer = await createCustomer({ fullName: 'چرخه سطل' });
