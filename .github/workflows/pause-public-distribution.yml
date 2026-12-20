@@ -1,0 +1,40 @@
+name: Pause public releases
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/pause-public-distribution.yml
+
+permissions:
+  contents: write
+
+jobs:
+  unpublish-existing-releases:
+    name: Move existing releases back to draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth status
+
+      - name: Unpublish every currently published GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t release_ids < <(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.draft == false) | .id')
+          for release_id in "${release_ids[@]}"; do
+            echo "Moving published release $release_id back to draft."
+            gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -f draft=true >/dev/null
+          done
+          remaining="$(gh api --paginate "repos/$GH_REPO/releases" --jq '[.[] | select(.draft == false)] | length')"
+          if [[ "$remaining" != "0" ]]; then
+            echo "::error::There are still $remaining publicly published GitHub releases."
+            exit 1
+          fi
+          echo "All existing GitHub releases are drafts; public release distribution is paused."
