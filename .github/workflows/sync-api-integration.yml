@@ -22,9 +22,9 @@ concurrency:
 
 jobs:
   mariadb-integration:
-    name: MariaDB Sync API integration
+    name: MariaDB + ephemeral HTTP API acceptance
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     services:
       mariadb:
         image: mariadb:11.4
@@ -66,7 +66,7 @@ jobs:
               usleep(1000000);
             }
           } while (time() < $deadline);
-          fwrite(STDERR, "MariaDB did not become ready.\n");
+          fwrite(STDERR, "MariaDB did not become ready.\\n");
           exit(1);
           '
       - name: PHP syntax, foundation, schema and contract checks
@@ -90,3 +90,5 @@ jobs:
           echo "PHP, identity, authentication and Sync schema invariants passed."
       - name: Run real MariaDB integration
         run: php server/tests/integration.php
+      - name: Run HTTP acceptance against disposable API + MariaDB
+        run: bash server/tests/http-acceptance.sh
