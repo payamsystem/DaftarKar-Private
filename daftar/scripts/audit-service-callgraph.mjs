@@ -25,7 +25,7 @@ function fileOf(source) {
   return relative(root, source.fileName).split(sep).join('/');
 }
 function consumerKind(file) {
-  if (file.includes('/__tests__/') || /\\.(?:test|spec)\\.[cm]?tsx?$/.test(file)) return 'test';
+  if (file.includes('/__tests__/') || file.endsWith('.test.ts') || file.endsWith('.test.tsx') || file.endsWith('.spec.ts') || file.endsWith('.spec.tsx')) return 'test';
   if (file.startsWith('pages/')) return 'page';
   if (file.startsWith('components/forms/')) return 'form';
   if (file.startsWith('components/')) return 'component';
