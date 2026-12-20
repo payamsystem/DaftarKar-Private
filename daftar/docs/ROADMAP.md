@@ -1060,3 +1060,13 @@
 - Added CLI-only `server/bin/account-deletion-dry-run.php` and `server/docs/ACCOUNT_DELETION_DRY_RUN.md`. The report is read-only, bounded to 1–100 candidates, reports FK reference counts and workspace/Sync provenance blockers, and always assigns `manual_policy_review_required`.
 - This is an audit/reporting capability only. It does not purge, anonymize, revoke, email, write audit events, or run as cron. No production migration/deployment was performed.
 - Next: design the purge policy and execution contract (legal/retention holds, backup/restore replay, email reuse, workspace disposition, audit/IP retention, locking/idempotency/retry and cPanel scheduling). Keep destructive execution blocked until policy and staging evidence are approved.
+
+
+## Commercial distribution train — 2026-12-20
+
+- Direction: deliver one product through verified platform-specific release tracks, not repeated micro-audits. Keep platform version lines independent until a deliberate migration is planned.
+- PR #164 third-party license evidence collector merged after successful workflow and Shared Validation runs. Evidence scope is limited and is not legal clearance.
+- A cohesive release workflow update is proposed to extend the manual Web/Windows/Linux track with universal macOS DMG, Windows Authenticode signing, Apple Developer ID signing/notarization, SHA-256 metadata, and fail-closed public publication. This remains pending PR CI and an actual signing-enabled run.
+- Android market path remains separate and production-signed: Bazaar/Myket listing text is ready for panel entry, but screenshots, publisher account identity, upload, review and approval are external gates. No submission is claimed.
+- Current external blockers: Windows code-signing certificate; Apple Developer ID certificate and notarization credentials; access to publisher panels and verified support contact details. Sync is explicitly deferred until a real API environment exists.
+- Main acceptance target: install the exact release artifacts on real devices, verify data persistence and upgrades, and record each store's review separately.
