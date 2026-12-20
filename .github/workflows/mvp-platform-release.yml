@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Build exactly one MVP platform
+        description: Build exactly one distribution platform
         required: true
         type: choice
         options:
           - web
           - windows
           - linux
+          - macos
         default: web
       version:
         description: Must match package.json and Tauri desktop version
@@ -33,8 +34,17 @@ concurrency:
 jobs:
   build:
     name: Build ${{ inputs.platform }} v${{ inputs.version }}
-    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-22.04' }}
+    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || inputs.platform == 'macos' && 'macos-15' || 'ubuntu-22.04' }}
     timeout-minutes: 90
+    env:
+      WINDOWS_CERTIFICATE_BASE64: ${{ secrets.DAFTARKAR_WINDOWS_CERTIFICATE_BASE64 }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.DAFTARKAR_WINDOWS_CERTIFICATE_PASSWORD }}
+      APPLE_CERTIFICATE: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.DAFTARKAR_APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.DAFTARKAR_APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.DAFTARKAR_APPLE_TEAM_ID }}
     defaults:
       run:
         shell: bash
@@ -61,11 +71,15 @@ jobs:
           cache-dependency-path: daftar/package-lock.json
 
       - name: Set up Rust
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
 
+      - name: Set up macOS universal Rust targets
+        if: inputs.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
       - name: Rust cache
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: './daftar/src-tauri -> target'
@@ -110,6 +124,61 @@ jobs:
         if: inputs.platform == 'windows'
         run: npm run tauri -- build
 
+      - name: Build universal macOS DMG
+        if: inputs.platform == 'macos'
+        run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
+
+      - name: Require real signing credentials for public desktop releases
+        if: inputs.publish_release && (inputs.platform == 'windows' || inputs.platform == 'macos')
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          set -euo pipefail
+          if [[ "$PLATFORM" == "windows" ]]; then
+            test -n "$WINDOWS_CERTIFICATE_BASE64" || { echo "::error::Missing DAFTARKAR_WINDOWS_CERTIFICATE_BASE64."; exit 1; }
+            test -n "$WINDOWS_CERTIFICATE_PASSWORD" || { echo "::error::Missing Windows certificate password."; exit 1; }
+          else
+            for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+              [[ -n "${!name}" ]] || { echo "::error::Missing Apple Developer ID/notarization credential: ${name}."; exit 1; }
+            done
+          fi
+
+      - name: Sign Windows installer with Authenticode
+        if: inputs.platform == 'windows' && env.WINDOWS_CERTIFICATE_BASE64 != ''
+        shell: pwsh
+        working-directory: daftar
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $certPath = Join-Path $env:RUNNER_TEMP 'daftarkar-publisher.pfx'
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          try {
+            $installerFiles = Get-ChildItem 'src-tauri/target/release/bundle' -Recurse -File -Filter '*.exe'
+            if ($installerFiles.Count -eq 0) { throw 'No Windows installer executable was produced.' }
+            $signtool = (Get-Command signtool.exe -ErrorAction Stop).Source
+            foreach ($file in $installerFiles) {
+              & $signtool sign /fd SHA256 /td SHA256 /tr 'http://timestamp.digicert.com' /f $certPath /p $env:WINDOWS_CERTIFICATE_PASSWORD $file.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Authenticode signing failed for $($file.Name)." }
+              & $signtool verify /pa /all $file.FullName
+              if ($LASTEXITCODE -ne 0) { throw "Authenticode verification failed for $($file.Name)." }
+            }
+            'authenticode=verified' | Set-Content 'src-tauri/target/release/bundle/WINDOWS-SIGNING-STATUS.txt'
+          } finally {
+            Remove-Item $certPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Sign and notarize macOS DMG
+        if: inputs.platform == 'macos' && env.APPLE_CERTIFICATE != '' && env.APPLE_CERTIFICATE_PASSWORD != '' && env.APPLE_SIGNING_IDENTITY != '' && env.APPLE_ID != '' && env.APPLE_PASSWORD != '' && env.APPLE_TEAM_ID != ''
+        run: |
+          set -euo pipefail
+          app="$(find src-tauri/target/universal-apple-darwin/release/bundle -type d -name '*.app' -print -quit)"
+          dmg="$(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print -quit)"
+          test -n "$app" && test -n "$dmg"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          printf 'codesign=verified\nnotarization=accepted-and-stapled\n' > src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt
+
       - name: Prepare Web/PWA release assets
         if: inputs.platform == 'web'
         env:
@@ -129,7 +198,7 @@ jobs:
           unzip -Z1 "release-assets/DaftarKar-${RELEASE_VERSION}-web.zip" | grep -Fxq ".htaccess"
 
       - name: Prepare desktop release assets
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         env:
           PLATFORM: ${{ inputs.platform }}
         run: |
@@ -137,8 +206,10 @@ jobs:
           mkdir -p release-assets
           if [[ "$PLATFORM" == "windows" ]]; then
             mapfile -t bundles < <(find src-tauri/target/release/bundle -type f -name '*.exe' -print)
-          else
+          elif [[ "$PLATFORM" == "linux" ]]; then
             mapfile -t bundles < <(find src-tauri/target/release/bundle -type f \( -name '*.AppImage' -o -name '*.deb' \) -print)
+          else
+            mapfile -t bundles < <(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print)
           fi
           if [[ "${#bundles[@]}" -eq 0 ]]; then
             echo "::error::No installer bundle was produced for $PLATFORM."
@@ -147,6 +218,12 @@ jobs:
           for bundle in "${bundles[@]}"; do
             cp "$bundle" release-assets/
           done
+          if [[ "$PLATFORM" == "windows" && -f src-tauri/target/release/bundle/WINDOWS-SIGNING-STATUS.txt ]]; then
+            cp src-tauri/target/release/bundle/WINDOWS-SIGNING-STATUS.txt release-assets/
+          fi
+          if [[ "$PLATFORM" == "macos" && -f src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt ]]; then
+            cp src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt release-assets/
+          fi
 
       - name: Generate checksums and release metadata
         env:
@@ -166,10 +243,12 @@ jobs:
           });
           fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), checksums.join('\n') + '\n');
           const signing = process.env.PLATFORM === 'windows'
-            ? 'unsigned; no Authenticode certificate configured'
-            : process.env.PLATFORM === 'linux'
-              ? 'unsigned Linux bundles; SHA-256 checksums provided'
-              : 'not applicable';
+            ? (fs.existsSync(path.join(dir, 'WINDOWS-SIGNING-STATUS.txt')) ? 'Authenticode-signed-and-verified' : 'unsigned; Authenticode certificate not configured')
+            : process.env.PLATFORM === 'macos'
+              ? (fs.existsSync(path.join(dir, 'MACOS-SIGNING-STATUS.txt')) ? 'Developer-ID-signed-and-notarized' : 'unsigned; Developer ID signing/notarization not configured')
+              : process.env.PLATFORM === 'linux'
+                ? 'unsigned Linux bundles; SHA-256 checksums provided'
+                : 'not applicable';
           const metadata = [
             `platform=${process.env.PLATFORM}`,
             `version=${process.env.RELEASE_VERSION}`,
@@ -234,7 +313,9 @@ jobs:
           fi
           notes="Draft release for ${PLATFORM} v${RELEASE_VERSION}. Source commit: ${GITHUB_SHA}. Verify SHA256SUMS.txt and RELEASE-METADATA.txt before publishing."
           if [[ "${PLATFORM}" == "windows" ]]; then
-            notes+=" Windows NSIS installer is not Authenticode-signed; review signing requirements before public distribution."
+            grep -Fxq 'signing=Authenticode-signed-and-verified' release-assets/RELEASE-METADATA.txt || { echo '::error::Unsigned Windows installer cannot be published.'; exit 1; }
+          elif [[ "${PLATFORM}" == "macos" ]]; then
+            grep -Fxq 'signing=Developer-ID-signed-and-notarized' release-assets/RELEASE-METADATA.txt || { echo '::error::Unnotarized macOS DMG cannot be published.'; exit 1; }
           fi
           gh release create "$tag" "${assets[@]}" \
             --target "$GITHUB_SHA" \
