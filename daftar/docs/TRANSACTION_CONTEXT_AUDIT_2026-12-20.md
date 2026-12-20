@@ -69,6 +69,27 @@ Writeهای transitive در `services/content.ts` و `services/crm.ts` مسیر�
 - `sync/snapshot-client.ts`: سه عملیات روی snapshot_staging.
 - خارج بودن از transaction به‌تنهایی bug نیست؛ هر مسیر باید با invariant دامنه و atomicity موردنیاز سنجیده شود.
 
+## triage دستی ۱۸ write خارج از ریشه تراکنش — 2026-12-20
+
+**نتیجه: برای writeهای غیر Sync، نقص چندجدولی/اتمیک از شواهد بررسی‌شده به دست نیامد. هشت write مرتبط با Sync عمداً تا پذیرش staging واقعی دست‌نخورده می‌مانند.**
+
+| گروه | تعداد | نتیجه بررسی |
+|---|---:|---|
+| `db/seed.ts` | ۵ | یک bulkAdd برای growth_occurrences و چهار ایجاد Reminder در seed نمایشی؛ مسیر داده نمایشی و جدا از داده واقعی کاربر است. اتمیک بودن کل seed هدف این audit نیست. |
+| `backup_history` | ۱ | `recordBackupExport` پس از تأیید آغاز ذخیره/دانلود، یک رکورد history می‌نویسد؛ تک‌جدولی و مستقل از payload Backup. |
+| `growth_goals` | ۱ | `createGrowthGoal` فقط یک ردیف در یک جدول ایجاد می‌کند؛ write چندجدولی یا reference جدید ندارد. |
+| `notification_state` | ۱ | `markNotificationsRead` یک bulkPut فقط روی جدول محلی device-local انجام می‌دهد؛ جدول از portable Backup خارج است و در Reset محلی باقی می‌ماند/طبق سیاست فعلی پاک می‌شود. |
+| cancellation flags | ۲ | `setObligationCancelled` و `setPlanCancelled` هرکدام فقط یک فیلد در یک جدول را update می‌کنند. `reminderLinkGuard` برای obligation دارای cancelledAt و plan دارای cancelledAt، Reminder مرتبط را غیرفعال می‌کند؛ بنابراین side-effect چندجدولی لازم نیست. |
+| Notes Sync state/outbox | ۵ | دو write به `sync_state` برای enable/disable و سه update تک‌جدولی `sync_outbox` در مسیرهای وضعیت/خطا/retry. این مسیرها تا وجود API staging و پذیرش واقعی بررسی عملیاتی نمی‌شوند؛ Sync شبکه‌ای خاموش است. |
+| Snapshot staging | ۳ | پاک‌سازی staging قدیمی، bulkPut صفحه‌های دریافتی و cleanup نهایی فقط روی `snapshot_staging` هستند. این جدول موقت است؛ جایگزینی داده زنده در transaction جداگانه شامل notes، sync_state، sync_outbox، sync_conflicts، sync_tombstones و snapshot_staging انجام می‌شود. پذیرش واقعی Snapshot همچنان نیازمند staging است. |
+
+### شواهد و مرز نتیجه‌گیری
+
+- در `domain/links.ts::reminderLinkGuard`، Reminder مربوط به obligation لغوشده با `cancelledAt` و plan لغوشده با `cancelledAt` یا نبود قسط باز، از خروجی حذف می‌شود.
+- writeهای Sync خارج از transaction به معنی فعال بودن Sync نیستند؛ مسیرهای Notes/Snapshot در کد وجود دارند اما feature flag شبکه خاموش است. بدون API آزمایشی، هیچ اصلاح یا فعال‌سازی روی این مسیرها انجام نمی‌شود.
+- `snapshot_staging` از داده زنده جداست؛ page staging قبل از commit جایگزینی انجام می‌شود و پاک‌سازی/تخلیه نهایی نیز فقط staging را لمس می‌کند. transaction اصلی تعویض Workspace atomic باقی می‌ماند.
+- این triage بررسی static callsites و semantics موجود است؛ معادل آزمون API staging، دو دستگاه واقعی یا fault injection عملیاتی نیست.
+
 ## یافته‌های مهم و محدودیت‌ها
 
 1. تمام ۷۵ مورد unknown در تست‌ها قرار دارند؛ هیچ production write site در این دسته نیست.
