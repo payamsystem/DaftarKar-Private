@@ -324,6 +324,7 @@ describe('backup restore safety', () => {
 
     // Older format-1 backups carried this field. It is accepted for compatibility but ignored.
     const legacy = JSON.parse(JSON.stringify(exported));
+    legacy.schemaVersion = 1;
     legacy.tables.notification_state = [{ key: 'remote:notification', readAt: '2026-12-19T08:00:00.000Z' }];
     const validated = validateBackup(legacy);
     expect(validated.ok).toBe(true);
