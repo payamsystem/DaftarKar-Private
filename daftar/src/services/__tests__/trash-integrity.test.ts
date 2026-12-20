@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DaftarDB } from '@/db/db';
 import { freshDb } from '@/test/helpers';
-import { createAccount, createTransaction } from '../finance';
+import { createTransaction } from '../finance';
 import { createObligation, createInstallmentPlan } from '../obligations';
 import { addProjectNote, createProject, createTask } from '../projects';
 import { createReminder } from '../reminders';
