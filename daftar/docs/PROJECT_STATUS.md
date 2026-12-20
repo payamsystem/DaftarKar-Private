@@ -1,3 +1,13 @@
+## تکمیل triage اولیه outside writes — 2026-12-20
+
+- بازبینی ۱۸ write خارج از ریشه تراکنش در main انجام شد. برای ۱۰ مورد غیر Sync، نقص چندجدولی/اتمیک از شواهد فعلی به دست نیامد: ۵ write در seed نمایشی، یک backup_history، یک growth_goals، یک notification_state و دو cancellation flag تک‌جدولی.
+- ۸ مورد Sync-related (۵ مورد Notes Sync state/outbox و ۳ مورد Snapshot staging) به‌دلیل نبود API staging واقعی عمداً تغییر نکردند. stagingهای Snapshot از داده زنده جدا هستند و جایگزینی Workspace در transaction چندجدولی انجام می‌شود؛ پذیرش عملیاتی همچنان باز است.
+- `reminderLinkGuard` لغو obligation/plan را در نمایش Reminder لحاظ می‌کند؛ writeهای cancellation تک‌جدولی با قرارداد فعلی سازگارند.
+- گزارش کامل: [TRANSACTION_CONTEXT_AUDIT_2026-12-20.md](TRANSACTION_CONTEXT_AUDIT_2026-12-20.md).
+- باقی‌مانده KAN-16: ماتریس FK و rollback همه purgeهای پرریسک، تطبیق نهایی ۳۱ جدول با UI/Service/Backup/Reset/Sync، بررسی candidateهای بدون callsite و race/partial-save در MA-01..MA-03 و F2-08. KAN-16 همچنان In Progress است.
+
+---
+
 ## وضعیت جاری KAN-16 — به‌روزرسانی 2026-12-20 پس از PR #177
 
 - PR #176 ممیزی بین‌رویه‌ای transaction context را اضافه کرد و در commit `e5a5a3159244a1838faa55e9d749846ccc839a71` ادغام شد. روی SHA نهایی PR، Shared Validation، SBOM و Dependency Security Audit سبز شدند.
