@@ -3,7 +3,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DaftarDB } from '@/db/db';
-import { DATA_TABLES } from '@/db/db';
+import { BACKUP_TABLES, DATA_TABLES } from '@/db/db';
 import { accountBalances, totalBalance } from '@/domain/finance';
 import { obligationSummary, obligationTotals, paidByObligation } from '@/domain/obligations';
 import { computeAttention } from '@/domain/attention';
@@ -286,10 +286,10 @@ describe('backup restore safety', () => {
     await db.notification_state.put({ key: 'notifications:read', readAt: new Date().toISOString() });
 
     const before = new Map<string, unknown[]>();
-    for (const table of DATA_TABLES) {
+    for (const table of BACKUP_TABLES) {
       before.set(table, await (db[table] as import('dexie').Table).toArray());
     }
-    expect(DATA_TABLES).toHaveLength(24);
+    expect(BACKUP_TABLES).toHaveLength(23);
     expect([...before.values()].every((rows) => rows.length > 0)).toBe(true);
 
     const backup = JSON.parse(JSON.stringify(await exportBackup()));
@@ -304,13 +304,33 @@ describe('backup restore safety', () => {
 
     await expect(importBackup(validated, 'replace')).rejects.toThrow();
 
-    // Every store must be byte-for-byte equivalent at the object level to its pre-restore rows.
-    for (const table of DATA_TABLES) {
+    // Every portable store must be byte-for-byte equivalent at the object level to its pre-restore rows.
+    for (const table of BACKUP_TABLES) {
       expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(before.get(table));
     }
+    expect(await db.notification_state.toArray()).toEqual([{ key: 'notifications:read', readAt: expect.any(String) }]);
     // The pre-restore snapshot intentionally commits outside the failed replacement transaction.
     expect(await db.snapshots.count()).toBe(1);
     expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(0);
+  });
+
+  it('keeps notification read state device-local across portable backup and legacy restore', async () => {
+    const localState = { key: 'local:notification', readAt: '2026-12-20T08:00:00.000Z' };
+    await db.notification_state.put(localState);
+
+    const exported = await exportBackup();
+    expect(exported.tables).not.toHaveProperty('notification_state');
+    expect(exported.counts).not.toHaveProperty('notification_state');
+
+    // Older format-1 backups carried this field. It is accepted for compatibility but ignored.
+    const legacy = JSON.parse(JSON.stringify(exported));
+    legacy.tables.notification_state = [{ key: 'remote:notification', readAt: '2026-12-19T08:00:00.000Z' }];
+    const validated = validateBackup(legacy);
+    expect(validated.ok).toBe(true);
+    expect(validated.data!.tables).not.toHaveProperty('notification_state');
+
+    await importBackup(validated, 'replace');
+    expect(await db.notification_state.toArray()).toEqual([localState]);
   });
 
   it('rejects a backup that omits a current table before taking a snapshot or replacing data', async () => {
@@ -346,6 +366,7 @@ describe('backup restore safety', () => {
   });
 
   it('wipes business data, recreates defaults and keeps a pre-reset snapshot', async () => {
+    await db.notification_state.put({ key: 'reset:local', readAt: new Date().toISOString() });
     const customer = await createCustomer({ fullName: 'پیش از بازنشانی' });
     await createTransaction({
       type: 'income',
@@ -359,6 +380,7 @@ describe('backup restore safety', () => {
 
     expect(await db.customers.count()).toBe(0);
     expect(await db.transactions.count()).toBe(0);
+    expect(await db.notification_state.count()).toBe(0);
     expect(await db.accounts.count()).toBe(2);
     expect(await db.categories.count()).toBeGreaterThan(0);
     expect(await db.advertising_channels.count()).toBeGreaterThan(0);
