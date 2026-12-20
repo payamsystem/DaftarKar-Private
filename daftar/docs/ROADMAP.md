@@ -1,3 +1,15 @@
+## checkpoint جاری KAN-16 — پس از ادغام PR #183 (2026-12-21)
+
+- PRهای #168 تا #183 ادغام شده‌اند؛ آخرین commit این زنجیره `4e9ac0cf3726d2e3776d32d82479317e91c4268f` است. Shared Validation run `50676495428` برای PR #183 کامل سبز شد.
+- آزمون CRM اکنون failure را روی deleting والد، یعنی آخرین write در purge، تزریق می‌کند؛ در نتیجه rollback detach تمام FKها و حذف تاریخچه orphan-only را می‌آزماید.
+- triage ۱۸ outside write تکمیل شده است؛ ۱۰ مورد غیر Sync نقص چندجدولی نشان ندادند و ۸ مورد Notes Sync/Snapshot staging بدون API آزمایشی تغییر نمی‌کنند.
+- MA-01، MA-02 در مسیرهای پرداخت بازبینی‌شده، MA-03، F2-08 و F2-09 Fixed هستند؛ این موارد در backlog باز نیستند.
+- **کارهای باز:** تکمیل تطبیق ۳۱ جدول با تمام read consumerها، writerها و فرم/registry؛ بررسی dynamic/runtime و بیرون `src` برای دو Service candidate؛ تکمیل ماتریس روابط FK غیر Trash (از جمله category/channel) و per-table Backup/Reset/Trash/Sync؛ بررسی مرزهای `app_settings` و پذیرش staging محلی بدون فعال‌سازی شبکه.
+- KAN-16 همچنان In Progress است؛ KAN-32 تا تکمیل معیارهای خروج شروع نمی‌شود.
+- گیت‌ها: Sync شبکه‌ای خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، انتشار فروشگاهی متوقف، دانلود عمومی GitHub Releases فعال و دست‌نخورده؛ بدون Release/deploy/migration برای این ممیزی.
+
+---
+
 ## checkpoint تکمیلی KAN-16 — triage خارج از transaction (2026-12-20)
 
 - ۱۸ write خارج از root دستی triage شدند؛ ۱۰ مورد غیر Sync به‌عنوان write تک‌جدولی یا seed نمایشی با semantics مشخص طبقه‌بندی شدند و نقص چندجدولی اثبات نشد.
