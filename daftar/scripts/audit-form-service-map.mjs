@@ -38,11 +38,16 @@ function exportedFunctionName(declaration) {
       ts.isIdentifier(declaration.name)) return declaration.name.text;
   return null;
 }
-function enclosingNamedFunction(node) {
+function enclosingRegisteredComponent(node, components) {
   for (let current = node.parent; current; current = current.parent) {
-    if ((ts.isFunctionDeclaration(current) || ts.isMethodDeclaration(current)) && current.name) return current.name.text;
-    if ((ts.isArrowFunction(current) || ts.isFunctionExpression(current)) &&
-        ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) return current.parent.name.text;
+    let candidate = null;
+    if ((ts.isFunctionDeclaration(current) || ts.isMethodDeclaration(current)) && current.name) {
+      candidate = current.name.text;
+    } else if ((ts.isArrowFunction(current) || ts.isFunctionExpression(current)) &&
+        ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) {
+      candidate = current.parent.name.text;
+    }
+    if (candidate && components.has(candidate)) return candidate;
   }
   return null;
 }
@@ -118,7 +123,7 @@ for (const source of sources) {
   }
   function visit(node) {
     if (ts.isCallExpression(node)) {
-      const component = enclosingNamedFunction(node);
+      const component = enclosingRegisteredComponent(node, componentToForm);
       const form = component ? componentToForm.get(component) : null;
       if (form) {
         const expression = node.expression;
