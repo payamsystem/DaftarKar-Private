@@ -77,3 +77,40 @@
 - بازبینی مجدد `wipeAllData` نشان داد پاک‌سازی ۲۴ جدول و بازسازی defaults از طریق `ensureDefaultsInTransaction` در **یک transaction واحد** انجام می‌شود. snapshot قبل از آن عمداً در transaction جداگانه ثبت می‌شود تا امکان بازیابی باقی بماند.
 - تست‌های موجود در `services/__tests__/audit.test.ts` هم موفقیت reset، حفظ snapshot پیش از reset و بازگشت مقدار نام مشتری seedشده، تعداد حساب‌ها و دسته‌بندی‌ها، وجود defaultAccountId در تنظیمات app و باقی‌ماندن یک snapshot را در صورت شکست ایجاد defaults بررسی می‌کند؛ این assertionها به‌تنهایی rollback تمام ۲۴ جدول را اثبات نمی‌کنند. بنابراین یادداشت‌های قدیمی درباره اجرای `ensureDefaults(getDb())` پس از `wipeAllData()` و دو commit برای reset، با سورس فعلی منطبق نیستند و باید به‌عنوان یافته تاریخی/منسوخ خوانده شوند.
 - این مرحله فقط بازبینی سورس و تست‌های موجود بود؛ تست جدید یا تغییر runtime انجام نشد. هنوز تمام ۳۰ جدول و همه call graphهای فرم/صفحه به‌صورت نهایی تأیید نشده‌اند.
+
+## اجرای جاری KAN-16 — بازتطبیق runtime، Backup و چرخه حذف — 2026-12-20
+
+این بخش وضعیت جاری سورس را جایگزین شمارش‌های تاریخی بالا می‌کند؛ گزارش‌های ۳۰ جدولی مربوط به قبل از Dexie v4 هستند.
+
+### مدل واقعی جدول‌ها
+- schema فعلی Dexie نسخه ۴ و شامل **۳۱ جدول** است.
+- **۲۴ جدول DATA_TABLES** برای Store و Reset محلی تعریف شده‌اند.
+- **۲۳ جدول BACKUP_TABLES** در فایل قابل‌انتقال Backup صادر و بازیابی می‌شوند.
+- notification_state در Store/Reset محلی باقی می‌ماند، اما در Backup قابل‌انتقال نیست.
+- backup_history و snapshots محلی‌اند؛ چهار جدول sync_* و snapshot_staging زیرساخت Sync هستند و در Backup تجاری وارد نمی‌شوند.
+- snapshot_staging در Dexie v4 برای دریافت صفحه‌ای Snapshot Notes استفاده می‌شود و عضو Store یا Reset عمومی نیست.
+
+### یافته‌های runtime که در PR #168 اصلاح شدند
+- **D-015 / Device Local:** export، شمارش، validation، merge و replace بر پایه BACKUP_TABLES انجام می‌شود. در نتیجه Restore نه وضعیت اعلان دستگاه مبدأ را منتقل می‌کند و نه وضعیت دستگاه مقصد را پاک می‌کند.
+- **سازگاری فایل‌های قدیمی:** فایل schemaVersion=1 که notification_state دارد پذیرفته می‌شود؛ فیلد قدیمی نادیده گرفته می‌شود. فایل‌های بدون schemaVersion نیز با هشدار سازگاری پذیرفته می‌شوند. نسخه payload جدید ۲ است و نسخه Dexie همچنان مستقل است.
+- **Reset:** همچنان از DATA_TABLES استفاده می‌کند؛ بنابراین notification_state در Reset پاک می‌شود و رفتار پاک‌سازی داده‌های محلی تغییر نکرده است.
+- **Trash:** soft-delete تکراری رد می‌شود؛ restore برای رکوردهای معمولی check-and-update را در transaction انجام می‌دهد؛ restore تراکنش مالی فقط برای رکورد حذف‌شده مجاز است. تست regression برای restore تکراری تراکنش اضافه شده است.
+- **AST audit:** اسکریپت audit-database-access.mjs اکنون وجود و یکتایی آرایه‌های DATA_TABLES/BACKUP_TABLES، زیرمجموعه‌بودن Backup، ارجاع به جدول‌های واقعی و خارج‌بودن notification_state و snapshot_staging از Backup را بررسی می‌کند.
+
+### مسیرهای مستقیم UI و Sync
+- AccountSync.tsx تنها مصرف‌کننده UI شناسایی‌شده برای دسترسی مستقیم به getDb() در وضعیت فعلی است؛ خواندن sync_state و sync_conflicts را انجام می‌دهد. mutationهای Notes از command/serviceهای Sync عبور می‌کنند.
+- Sync موجود در سورس Notes-only است؛ sync_tombstones هنوز مسیر write فعال عمومی ندارد و Sync شبکه‌ای تا فراهم‌شدن API آزمایشی خاموش می‌ماند.
+
+### شواهد CI در اجرای جاری
+- TypeScript typecheck: موفق.
+- ESLint: موفق.
+- Unit/Integration tests with coverage: موفق؛ شامل تست‌های Backup legacy، حفظ state مقصد در Merge/Replace، Reset، Trash و restore تکراری تراکنش.
+- Module architecture audit: موفق.
+- Database access audit: موفق؛ قرارداد مجموعه جدول‌ها بدون خطا عبور کرده است.
+- Browser E2E/CSP و build هنوز در همین اجرای CI در حال انجام‌اند؛ تا تکمیل آن‌ها KAN-16 بسته نمی‌شود.
+
+### موارد باز برای بستن KAN-16
+- تکمیل مرور تمام exported Service functions و تمام form registry/callsiteها، نه صرفاً مسیرهای direct DB.
+- تکمیل ماتریس روابط FK و اثبات هر purge/restore چندجدولی با تست failure/rollback مناسب.
+- بازبینی race/partial-save در عملیات چندمرحله‌ای قدیمی، به‌ویژه MA-01 تا MA-03 و F2-08.
+- تطبیق نهایی تمام ۳۱ جدول با UI consumer، writer، transaction scope، Backup، Reset و Sync؛ سپس ثبت نتیجه نهایی در ماتریس اصلی.
