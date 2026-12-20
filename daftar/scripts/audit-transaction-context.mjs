@@ -117,7 +117,7 @@ function isDexieTable(node) {
     const symbol = part.aliasSymbol ?? part.getSymbol();
     return symbol?.getName() === 'Table' &&
       (symbol.declarations ?? []).some((declaration) => declaration.getSourceFile().fileName.replace(/\\/g, '/').includes('/node_modules/dexie/'));
-  }) || /\bTable\s*</.test(checker.typeToString(type));
+  }) || parts.some((part) => /^(?:import\([\"']dexie[\"']\)\.)?Table\\s*</.test(checker.typeToString(part)));
 }
 function tableOrigin(node, visited = new Set()) {
   node = unwrap(node);
@@ -176,6 +176,60 @@ for (const source of sourceFiles) {
     ts.forEachChild(node, inspect);
   }
   inspect(source);
+}
+
+// A callback stored on an object argument may be invoked by a helper from
+// inside its Dexie transaction (e.g. executeLocalCommand({ mutate: ... })).
+// Propagate that transaction context to the callback only when the helper
+// invokes the matching parameter property lexically inside its transaction.
+const callbackPropertiesByFunction = new Map();
+for (const info of functionNodes) {
+  info.node.parameters.forEach((parameter, index) => {
+    if (!ts.isIdentifier(parameter.name)) return;
+    const parameterName = parameter.name.text;
+    const properties = new Set();
+    function findInvokedCallbacks(node) {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          ts.isIdentifier(node.expression.expression) && node.expression.expression.text === parameterName &&
+          isLexicallyInTransaction(node)) {
+        properties.add(node.expression.name.text);
+      }
+      ts.forEachChild(node, findInvokedCallbacks);
+    }
+    findInvokedCallbacks(info.node.body);
+    if (properties.size) callbackPropertiesByFunction.set(info.id, [
+      ...(callbackPropertiesByFunction.get(info.id) ?? []),
+      ...[...properties].map((property) => ({ index, property })),
+    ]);
+  });
+}
+
+function propertyInitializer(object, propertyName) {
+  if (!object || !ts.isObjectLiteralExpression(unwrap(object))) return null;
+  const literal = unwrap(object);
+  for (const property of literal.properties) {
+    if (ts.isPropertyAssignment(property) &&
+        (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+        property.name.text === propertyName) return property.initializer;
+    if (ts.isShorthandPropertyAssignment(property) && property.name.text === propertyName) return property.name;
+  }
+  return null;
+}
+
+for (const source of sourceFiles) {
+  function propagateCallbackArguments(node) {
+    if (ts.isCallExpression(node)) {
+      for (const target of resolveFunctionIds(node.expression)) {
+        for (const mapping of callbackPropertiesByFunction.get(target) ?? []) {
+          const argument = node.arguments[mapping.index];
+          const callback = propertyInitializer(argument, mapping.property);
+          if (callback) for (const callbackId of resolveFunctionIds(callback)) transactionRoots.add(callbackId);
+        }
+      }
+    }
+    ts.forEachChild(node, propagateCallbackArguments);
+  }
+  propagateCallbackArguments(source);
 }
 
 for (const info of functionNodes) {
