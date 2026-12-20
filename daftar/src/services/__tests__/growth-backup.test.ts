@@ -155,6 +155,7 @@ describe('recycle bin', () => {
   it('rolls back an entire empty-trash batch when a later item is not eligible for purge', async () => {
     const first = await createCustomer({ fullName: 'حذف دسته‌ای اول' });
     const second = await createCustomer({ fullName: 'حذف دسته‌ای دوم' });
+    const linkedProject = await createProject({ name: 'پروژه مرجع حذف دسته‌ای', customerId: first.id });
     await softDelete('customers', first.id);
 
     await expect(emptyTrash([
@@ -166,6 +167,7 @@ describe('recycle bin', () => {
     // must restore both the parent row and every reference it would otherwise detach.
     expect((await db.customers.get(first.id))?.deletedAt).toBeTruthy();
     expect(await db.customers.get(second.id)).toBeDefined();
+    expect((await db.projects.get(linkedProject.id))?.customerId).toBe(first.id);
   });
 
   it('purges an installment plan without deleting its financial history', async () => {
