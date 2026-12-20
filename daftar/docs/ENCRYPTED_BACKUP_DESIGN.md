@@ -19,7 +19,7 @@
 
 ## 2. وضعیت فعلی که باید حفظ شود
 
-- فایل فعلی یک JSON با app ID، format=1، schemaVersion=1، زمان خروجی، mode، counts و جدول‌های DATA_TABLES است.
+- فایل فعلی یک JSON با app ID، format=1، schemaVersion=1، زمان خروجی، mode، counts و جدول‌های BACKUP_TABLES است.
 - BACKUP_FORMAT، BACKUP_SCHEMA_VERSION و نسخه‌های migration داخلی Dexie سه مفهوم مستقل‌اند؛ رمزگذاری نباید این قراردادها را با هم ادغام کند.
 - parseBackupText سقف 50 MiB را در مرز سرویس enforce می‌کند؛ validator جدول‌های غایب، ردیف‌ها، شناسه‌ها، ارتباط‌ها و چند invariant مالی را بررسی می‌کند.
 - Restore فقط پس از اعتبارسنجی و تأیید کاربر انجام می‌شود؛ importBackup پیش از تغییر داده Snapshot می‌گیرد و Replace/Merge را در transaction انجام می‌دهد.
