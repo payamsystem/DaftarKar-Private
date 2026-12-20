@@ -1,3 +1,25 @@
+## تطبیق تکمیلی شش جدول بدون Zustand read — 2026-12-21 (پس از PR #186)
+
+این بخش بر جمع‌بندی‌های قدیمی‌تر مقدم است و نتیجه Artifact واقعی PR #186 را با direct Dexie access و مسیرهای زیرساختی تطبیق می‌دهد.
+
+- PR #186 ادغام شد؛ commit نهایی bfefb92962c04dfe282da137bdc958938a1e5e89. سه Workflow شامل Shared Validation، Dependency Security Audit و Software Bill of Materials موفق شدند.
+- Artifact: ۱۸۴ فایل TS/TSX، ۳۱ جدول، ۳۲۰ read callsite استاتیک، ۲۵ جدول دارای read، ۶ جدول بدون read استاتیک، ۲ dynamic access، یک whole-store subscription و صفر parse error.
+- دو dynamic access در store/data.ts مربوط به useAlive(table) و useById(table) هستند؛ هر دو generic و محدود به DataTableName هستند.
+- نبود Zustand read به معنی نبود direct Dexie read نیست؛ به‌ویژه sync_state و sync_conflicts از صفحه تنظیمات Sync مستقیماً خوانده می‌شوند.
+
+| جدول | Read / Write واقعی | Transaction و مرز داده | Backup / Reset / Trash |
+|---|---|---|---|
+| snapshots | backup.ts::takeSnapshot/listSnapshots/restoreSnapshot؛ درج و prune تا سقف ۳ snapshot در transaction روی همین جدول | محتوای snapshot از exportBackup ساخته می‌شود؛ بازیابی از مسیر اعتبارسنجی Backup و importBackup عبور می‌کند. | خود جدول در BACKUP_TABLES و DATA_TABLES نیست؛ wipeAllData آن را پاک نمی‌کند؛ Trash ندارد. |
+| sync_state | notes-client.ts: enable/disable، خواندن state، cursor و آخرین Sync؛ snapshot-client.ts: بررسی opt-in و به‌روزرسانی cursor؛ AccountSync UI read مستقیم | state مربوط به device/workspace و Notes Sync است؛ writeها در مسیرهای مشخص‌شده انجام می‌شوند؛ فعال‌بودن schema به معنی فعال‌بودن Sync شبکه‌ای نیست. | خارج از Backup/Reset/Trash و Store عمومی. |
+| sync_outbox | commands.ts::executeLocalCommand؛ notes-client.ts: bootstrap، push/retry، conflict resolution؛ snapshot-client.ts: خواندن pending/blocked و ثبت/به‌روزرسانی collision operation | commandهای opted-in با جدول‌های اعلام‌شده در transaction مشترک ثبت می‌شوند؛ جایگزینی Snapshot نیز outbox را در transaction مشترک با Notes و conflict/state بررسی و تغییر می‌دهد. | خارج از Backup/Reset/Trash و Store عمومی. |
+| sync_conflicts | notes-client.ts و snapshot-client.ts ایجاد/به‌روزرسانی/حل؛ AccountSync.tsx read مستقیم فهرست تعارض‌ها | resolution و collision quarantine در transactionهای مشترک با Notes/Outbox/State انجام می‌شود. | خارج از Backup/Reset/Trash و Store عمومی. |
+| sync_tombstones | هیچ read/write عملیاتی در callsiteهای بررسی‌شده پیدا نشد؛ فقط schema/type و عضویت در transaction scope Snapshot | قرار گرفتن در scope تراکنش Snapshot به‌تنهایی عملیات روی جدول را اثبات نمی‌کند؛ مسیر عمومی تولید tombstone برای hard-deleteها موجود نیست. | رزروشده؛ خارج از Backup/Reset/Trash و Store عمومی. |
+| snapshot_staging | snapshot-client.ts: پاک‌سازی رکوردهای stale، bulkPut صفحات، count/sortBy، حذف session پس از apply و cleanup در finally | staging پیش از دست‌زدن به Notes انجام می‌شود؛ جایگزینی Notes، state، outbox، conflicts، tombstones و پاک‌سازی staging در transaction نهایی واحد انجام می‌شود. | موقت و device-local؛ خارج از Backup/Reset/Trash و Store عمومی. |
+
+**نتیجهٔ این دور:** پنج جدول از شش جدول دارای مصرف مستقیم یا نقش زیرساختی مستند هستند؛ sync_tombstones فعلاً schema-reserved و بدون مسیر mutation عملیاتی است. هیچ جدول حذف یا migration نمی‌شود. بررسی پذیرش واقعی Sync، امنیت session/token، پاک‌سازی staging پس از crash و تصمیم نهایی درباره tombstoneها همچنان در مرزهای KAN-16/Sync باقی می‌ماند؛ بدون API آزمایشی، هیچ تست شبکه‌ای یا فعال‌سازی انجام نمی‌شود.
+
+---
+
 ## وضعیت مرجع KAN-16 — 2026-12-21 (پس از PR #183)
 
 این checkpoint بر بخش‌های تاریخی پایین‌تر مقدم است.

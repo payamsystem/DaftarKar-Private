@@ -1,3 +1,24 @@
+## بازتطبیق نهایی جدول‌های فاقد Zustand read — 2026-12-21
+
+این بخش بر جدول «هفت جدول داخلی» و هر نتیجه تاریخی پایین‌تر مقدم است. Artifact اجرای Shared Validation روی commit PR #186 شامل ۱۸۴ فایل TS/TSX، ۳۱ جدول، ۳۲۰ read callsite قابل‌حل، ۲۵ جدول دارای read، ۶ جدول بدون read استاتیک، ۲ دسترسی پویا، یک whole-store subscription و صفر parse error بود. PR #186 با commit نهایی bfefb92962c04dfe282da137bdc958938a1e5e89 ادغام شد.
+
+| جدول | دلیل صفر بودن Zustand read | مصرف‌کننده/مسیر واقعی تأییدشده | Store / Backup / Reset |
+|---|---|---|---|
+| snapshots | عمداً خارج از Store عمومی است | services/backup.ts: takeSnapshot، listSnapshots، restoreSnapshot؛ حداکثر ۳ snapshot محلی نگه‌داری می‌شود. | خارج از DATA_TABLES، BACKUP_TABLES و Sync؛ wipeAllData آن را پاک نمی‌کند. |
+| sync_state | read از Zustand نیست؛ دسترسی مستقیم Dexie است | sync/notes-client.ts و sync/snapshot-client.ts وضعیت رضایت/دستگاه/cursor را می‌خوانند و به‌روزرسانی می‌کنند؛ pages/settings/AccountSync.tsx وضعیت را مستقیم می‌خواند. | Device-local؛ خارج از Store، Backup و Reset تجاری. |
+| sync_outbox | زیرساخت command و Notes Sync است، نه Store UI | sync/commands.ts برای ثبت command؛ sync/notes-client.ts برای bootstrap، push، retry و مدیریت عملیات؛ sync/snapshot-client.ts برای محافظت از عملیات pending/blocked و collision. | Device-local؛ خارج از Store، Backup و Reset تجاری. |
+| sync_conflicts | UI آن را مستقیم از Dexie می‌خواند، نه از Zustand | pages/settings/AccountSync.tsx فهرست تعارض‌های حل‌نشده را مستقیم می‌خواند؛ notes-client.ts و snapshot-client.ts تعارض را ایجاد/به‌روزرسانی/حل می‌کنند. | Device-local؛ خارج از Store، Backup و Reset تجاری. |
+| sync_tombstones | مصرف عملیاتی خواندن/نوشتن پیدا نشد | فقط در schema/type و فهرست جدول‌های transaction در snapshot-client.ts دیده شد؛ transaction scope به‌تنهایی اثبات read/write نیست. مسیر ساخت tombstone برای hard-deleteهای عمومی وجود ندارد. | زیرساخت رزروشده؛ خارج از Store، Backup و Reset تجاری. |
+| snapshot_staging | داده موقت Sync است و نباید در Store عمومی نمایش داده شود | sync/snapshot-client.ts::resyncNotesFromSnapshot: پاک‌سازی staging قدیمی، bulkPut صفحه‌ها، شمارش و مرتب‌سازی session، سپس حذف staging در transaction نهایی و finally. | Device-local موقت؛ خارج از Store، Backup و Reset تجاری. |
+
+دو dynamic access گزارش‌شده در store/data.ts خطوط ۸۱ و ۹۷، پارامتر جدول generic در useById(table) و useAlive(table) هستند؛ نوع generic آن‌ها به DataTableName محدود است و در runtime به جداول DATA_TABLES مربوط می‌شود. این موارد جدول جدید یا consumer گمشده‌ای برای شش جدول داخلی ایجاد نمی‌کنند.
+
+**محدودیت تفسیر:** ابزار UI read-consumer، selectorهای Zustand و helperهای شناخته‌شده را می‌شمارد؛ direct Dexie reads در آن منظور نمی‌شود. بنابراین صفر بودن read callsite استاتیک برای sync_state، sync_conflicts و snapshots با مصرف مستقیم Dexie تناقض ندارد. نتیجهٔ این تطبیق، dead-table بودن هیچ‌یک از این شش جدول را ادعا نمی‌کند.
+
+**گیت عملیاتی:** وجود Notes Sync client و کد API در repository به معنی پذیرش عملیاتی نیست. تا فراهم‌شدن API آزمایشی و پذیرش مستقل، Sync شبکه‌ای فعال نمی‌شود؛ این ممیزی هیچ تنظیم، اتصال یا داده‌ای را برای فعال‌سازی Sync تغییر نداده است.
+
+---
+
 # فهرست مصرف‌کننده‌های UI و Store برای جداول Dexie
 
 > وضعیت تکمیلی 2026-12-21: ابزار AST مستقل برای callsiteهای Zustand در `UI_READ_CONSUMER_AUDIT_2026-12-21.md` اضافه شده است. این inventory صفحه‌ای همچنان snapshot است و به‌تنهایی فهرست کامل callsiteها محسوب نمی‌شود.

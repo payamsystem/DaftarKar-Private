@@ -1,3 +1,15 @@
+## وضعیت جاری KAN-16 — پس از ادغام PR #186 (2026-12-21)
+
+- PR #186 ادغام شد: bfefb92962c04dfe282da137bdc958938a1e5e89. Shared Validation run 50686042103، Dependency Security Audit run 50686042033 و Software Bill of Materials run 50686042015 همگی success شدند.
+- ممیزی UI read consumer روی ۱۸۴ فایل TS/TSX و ۳۱ جدول: ۳۲۰ read callsite، ۲۵ جدول دارای read، شش جدول بدون Zustand read، دو dynamic access، یک whole-store subscription و صفر parse error.
+- شش جدول بدون Zustand read با سورس تطبیق شدند؛ snapshots در Backup recovery مصرف می‌شود؛ sync_state و sync_conflicts در Notes Sync و AccountSync UI از Dexie مستقیم خوانده می‌شوند؛ sync_outbox در command/Notes Sync مصرف می‌شود؛ snapshot_staging در Snapshot resync staging است؛ sync_tombstones فعلاً مسیر read/write عملیاتی ندارد و فقط schema-reserved است.
+- دو dynamic access در store/data.ts مربوط به helperهای generic useAlive و useById و محدود به DataTableName هستند.
+- اسناد UI inventory و Read/Write matrix به‌روزرسانی شده‌اند. هیچ جدول حذف یا schema/runtime تغییر نکرده است.
+- **بازمانده‌های KAN-16:** یکپارچه‌سازی نهایی ماتریس تمام ۳۱ جدول با UI/FormHost/Service/DB callgraph؛ بررسی FK/transaction و Backup/Reset/Trash/Sync per-table؛ مرزهای field-level app_settings؛ روابط category/channel و تعیین تکلیف دو Service candidate پویا/runtime. KAN-16 همچنان In Progress است.
+- Sync شبکه‌ای خاموش و بدون API آزمایشی؛ انتشار فروشگاهی متوقف؛ دانلود عمومی GitHub Releases برقرار. هیچ Release، deploy، migration یا store submission انجام نشده است.
+
+---
+
 ## checkpoint ممیزی UI read consumer — 2026-12-21
 
 - PR #185 ادغام شده است: commit `731c009aaee0b6d0a991b51f549a65f9bb817f66`؛ ممیزی FormHost در CI روی ۱۸۴ فایل، ۲۴ FormType/Registry entry و ۴۶ Service call موفق شد.
