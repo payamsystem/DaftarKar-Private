@@ -509,7 +509,7 @@ describe('reference validation write transactions', () => {
       expect((await db.tasks.get(created.value.id))?.categoryId).toBe(category.id);
     } else {
       expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
-      expect(await db.tasks.where('title').equals('تسک هم‌زمان').count()).toBe(0);
+      expect((await db.tasks.toArray()).filter((task) => task.title === 'تسک هم‌زمان')).toHaveLength(0);
       expect(await db.categories.get(category.id)).toBeUndefined();
     }
   });
