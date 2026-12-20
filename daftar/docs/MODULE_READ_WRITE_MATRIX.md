@@ -1,3 +1,17 @@
+## مبنای جاری ممیزی — 2026-12-20 (پس از PR #177)
+
+این بخش وضعیت جاری را مشخص می‌کند؛ شمارش‌ها و نتیجه‌گیری‌های بخش‌های قدیمی‌تر که بر ۳۰ جدول یا SHAهای پیشین تکیه دارند، تاریخچه‌اند. Schema فعلی ۳۱ جدول Dexie دارد.
+
+- Database Access audit در PR #175: ۱۸۰ فایل TS/TSX، ۳۱ جدول، ۶۴۹ read calls، ۲۳۷ write calls، ۵۳ dynamic accesses و ۰ parse errors.
+- Transaction Context audit در PR #176: ۱۸۰ فایل، ۳۵۷۰ function nodes، ۴۳۲۴ call edges، ۲۴۳ write sites و ۰ parse errors؛ ۱۳۵ lexical، ۷ transitive، ۸ mixed، ۱۸ outside و ۷۵ unknown.
+- شش write اضافه نسبت به inventory قبلی از dynamic table aliases در Backup و Trash شناسایی شدند؛ هیچ‌یک از ۲۳۷ مورد قبلی جا نیفتاده است.
+- triage callsiteهای mixed در PR #177 ثبت شد: helperهای defaults، activity log و reminders در callsiteهای production بررسی‌شده قرارداد transaction خود را رعایت می‌کنند؛ mixed عمدتاً ناشی از exported بودن helperهاست، نه اثبات اجرای بیرون transaction.
+- ۷۵ unknown فقط در تست‌ها هستند. Outside بودن write به‌تنهایی bug نیست و باید بر اساس invariant دامنه ارزیابی شود.
+- گزارش‌های کامل: [DATABASE_OWNERSHIP_AUDIT_2026-12-20.md](DATABASE_OWNERSHIP_AUDIT_2026-12-20.md)، [SERVICE_CALLGRAPH_AUDIT_2026-12-20.md](SERVICE_CALLGRAPH_AUDIT_2026-12-20.md)، [TRANSACTION_CONTEXT_AUDIT_2026-12-20.md](TRANSACTION_CONTEXT_AUDIT_2026-12-20.md).
+- KAN-16 هنوز باز است: triage ۱۸ outside writes، FK/rollback همه purgeهای پرریسک، تطبیق کامل ۳۱ جدول با UI/Service/Backup/Reset/Sync و تحلیل MA-01..MA-03/F2-08 باقی است.
+
+---
+
 # ممیزی مسیرهای خواندن و نوشتن جداول — فاز دوم
 
 - وضعیت: طبقه‌بندی دستی AST روی HEAD فعلی تکمیل شده؛ ممیزی جامع ownership و semantics سرویس‌ها هنوز باز است؛ بدون تغییر runtime
