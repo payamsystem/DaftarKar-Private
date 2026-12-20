@@ -6,7 +6,7 @@
 ## 1. روش و دامنه
 - schema از `src/db/db.ts` استخراج شد.
 - ۲۴ جدول کسب‌وکار/داده اصلی در `DATA_TABLES` قرار دارند و توسط `src/store/data.ts` با Dexie `liveQuery` به Zustand منتقل می‌شوند.
-- شش جدول داخلی دیگر عبارت‌اند از `backup_history`، `snapshots`، `sync_state`، `sync_outbox`، `sync_conflicts` و `sync_tombstones`.
+- هفت جدول خارج از `DATA_TABLES` عبارت‌اند از `backup_history`، `snapshots`، چهار جدول `sync_*` و `snapshot_staging`.
 - صفحه‌های اصلی، فرم‌ها، لایه Overlay، Hookهای مشتق و Domainهای مصرف‌کننده به‌صورت ایستا بررسی شدند.
 - «مصرف‌کننده صفحه‌ای» یعنی فایل UI در selector خود مستقیماً جدول را از Store انتخاب کرده یا داده آن را از Hook/Domain مرتبط دریافت می‌کند. این فهرست، فهرست callsiteهای تمام کامپوننت‌های مشترک نیست و نباید به‌عنوان شمارش کامل read queryها تلقی شود.
 - همه مصرف‌های UI محلی‌اند؛ وجود Store/liveQuery به معنی Sync بین دستگاه‌ها نیست.
@@ -38,7 +38,7 @@
 | `ai_tools` | AiTools، Global Search Overlay | MoreForms و Content service؛ دسته‌بندی از categories. |
 | `notes` | Notes، CustomerDetail، ProjectDetail، Global Search Overlay | MoreForms و Content service؛ یادداشت می‌تواند به مشتری، پروژه یا ایده متصل باشد. |
 | `activity_log` | CustomerDetail، LeadDetail، ProjectDetail (Timeline) | ثبت از Base/Domain serviceها؛ Timeline نمایش‌دهنده است. Activity log محلی، جایگزین Audit server-side نیست. |
-| `notification_state` | Overlays (وضعیت خوانده‌شدن اعلان‌ها) | `services/notificationState.ts` write را انجام می‌دهد؛ جدول در Store از DATA_TABLES می‌آید، پس در Backup فعلی هم قرار می‌گیرد. سیاست انتقال بین دستگاه‌ها هنوز باید نهایی شود. |
+| `notification_state` | Overlays (وضعیت خوانده‌شدن اعلان‌ها) | `services/notificationState.ts` write را انجام می‌دهد؛ جدول در Store و Reset محلی از `DATA_TABLES` می‌آید، اما طبق D-015 از Backup قابل‌انتقال خارج است. |
 
 ## 3. شش جدول داخلی
 
@@ -50,6 +50,7 @@
 | `sync_outbox` | `sync/commands.ts::executeLocalCommand` | فقط helper محلی command؛ سرویس‌های تجاری به آن متصل نیستند و dispatcher/transport مشاهده نشد. |
 | `sync_conflicts` | schema و typeهای Sync | صفحه یا جریان conflict resolution اجرایی مشاهده نشد. |
 | `sync_tombstones` | schema و typeهای Sync | صفحه یا write path تجاری متصل مشاهده نشد؛ hard-deleteهای فعلی به‌صورت خودکار tombstone نمی‌سازند. |
+| `snapshot_staging` | `sync/snapshot-client.ts::resyncNotesFromSnapshot` | صفحات Snapshot را موقتاً نگه می‌دارد؛ هنگام موفقیت/خطا پاک می‌شود و در شروع بعدی داده‌های قدیمی‌تر از ۳۰ دقیقه پاک‌سازی می‌شوند؛ خارج از Store و Backup است. |
 
 ## 4. مسیرهای سراسری و وابستگی‌های مشتق
 - `src/store/data.ts`: همه ۲۴ جدول `DATA_TABLES` و `backup_history` را با `liveQuery(...toArray())` در Zustand بارگذاری می‌کند؛ بنابراین تغییر جدول می‌تواند چند صفحه را هم‌زمان به‌روزرسانی کند.
@@ -62,14 +63,14 @@
 ## 5. موارد باز برای تکمیل قطعی
 1. استخراج callsiteهای کامل read/write از تمام ۱۶۱ فایل با AST روی SHA جاری؛ این سند inventory صفحه‌ای است و جایگزین آن نیست.
 2. ثبت مسیر هر فرم و هر عملیات مستقیم در ماتریس مالکیت write؛ به‌ویژه ViewModals، FormHost و helperهای مشترک.
-3. تطبیق دقیق read consumerهای ۳۰ جدول با مرزهای ماژول در `MODULE_BOUNDARIES.md` و `MODULE_DEPENDENCY_GRAPH.md`.
+3. تطبیق دقیق read consumerهای ۳۱ جدول با مرزهای ماژول در `MODULE_BOUNDARIES.md` و `MODULE_DEPENDENCY_GRAPH.md`.
 4. بررسی اینکه بارگذاری کامل هر جدول با `toArray()` در Store برای رشد داده و حجم بزرگ، محدودیت عملکردی ایجاد می‌کند یا نه؛ این موضوع فعلاً ریسک بالقوه است نه باگ اثبات‌شده.
-5. تکمیل سیاست Backup و Sync برای `notification_state` و فیلدهای ترکیبی `app_settings` پیش از طراحی migration.
+5. اجرای سیاست مصوب D-015 در Backup و تکمیل بررسی field-level برای `app_settings` پیش از هر طراحی migration.
 
 ## 6. معیار پذیرش این inventory
-- هر ۳۰ جدول دقیقاً یک ردیف دارد.
+- هر ۳۱ جدول دقیقاً یک ردیف دارد.
 - مصرف‌کننده‌های UI که مستقیماً در سورس مشاهده شدند نام برده شده‌اند.
-- شش جدول داخلی از ۲۴ جدول اصلی تفکیک شده‌اند.
+- هفت جدول زیرساختی/محلی خارج از `DATA_TABLES` از ۲۴ جدول Store/Reset تفکیک شده‌اند.
 - مسیرهای Store/Hook/Domain مشترک جداگانه ثبت شده‌اند.
 - مواردی که هنوز نیازمند AST کامل هستند صریحاً باز مانده‌اند؛ سند ادعای تکمیل نهایی read/write audit نمی‌کند.
 
