@@ -1,3 +1,18 @@
+## وضعیت مرجع KAN-16 — 2026-12-21 (پس از PR #183)
+
+این checkpoint بر بخش‌های تاریخی پایین‌تر مقدم است.
+
+- PR #183 در commit `4e9ac0cf3726d2e3776d32d82479317e91c4268f` ادغام شد؛ Shared Validation run `50676495428` کامل سبز است. Failure injection تست CRM اکنون در deleting والد و پس از FK detach و orphan cleanup انجام می‌شود.
+- ۱۸ outside write triage شده‌اند؛ ۱۰ مورد غیر Sync نقص چندجدولی نشان ندادند؛ ۸ مورد Notes Sync/Snapshot staging تا وجود API آزمایشی دست‌نخورده می‌مانند.
+- MA-01، MA-02 در مسیرهای پرداخت بازبینی‌شده، MA-03، F2-08 و F2-09 Fixed هستند.
+- `setPlanReminder` در `services/reminders.ts` اکنون read/derive/write قسط بعدی و تغییر Reminder را در transaction شامل `installments`، `transactions` و `reminders` اجرا می‌کند؛ هر متن تاریخی که آن را بیرون transaction توصیف می‌کند، پیش از PR #33 است. `setEntityReminder` نیز transaction مستقل خود را دارد و می‌تواند در transaction aggregate والد nested شود.
+- D-015 اجرا شده: `notification_state` در `DATA_TABLES`/Reset محلی باقی است اما از `BACKUP_TABLES` خارج است؛ هر متن قدیمی که آن را عضو Backup می‌داند، منسوخ است.
+- schema Dexie v4 شامل ۳۱ جدول است؛ جدول‌بندی‌های ۳۰‌تایی پایین‌تر تاریخچه پیش از v4 هستند. Notes Sync کد client/outbox/staging دارد، اما Sync شبکه‌ای محصول خاموش است و پذیرش staging واقعی انجام نشده است.
+- بازمانده‌ها: تطبیق کامل read/write consumerهای ۳۱ جدول با FormHost/registry و callsiteها؛ بررسی دو Service candidate در مسیرهای dynamic/runtime و بیرون `src`؛ ماتریس روابط FK غیر Trash مانند category/channel؛ تعیین مرزهای field-level برای `app_settings`؛ تکمیل Backup/Reset/Trash/Sync per-table.
+- هیچ Release/deploy/migration یا store submission انجام نشود؛ دانلود عمومی GitHub Releases فعال و Sync شبکه‌ای خاموش بماند.
+
+---
+
 ## triage خارج از transaction — 2026-12-20
 
 ۱۸ write خارج از root به‌صورت دستی مرور شدند:
