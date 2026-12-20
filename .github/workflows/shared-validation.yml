@@ -124,6 +124,28 @@ jobs:
       - name: Database access audit
         run: npm run audit:database
 
+      - name: Exported service function call-graph audit
+        run: |
+          node scripts/audit-service-callgraph.mjs --json > "$RUNNER_TEMP/service-callgraph.json"
+          node --input-type=module - "$RUNNER_TEMP/service-callgraph.json" <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          console.log(`Scanned ${report.sourceFileCount} TS/TSX files and ${report.serviceFileCount} service modules.`);
+          console.log(`Exported callable service functions: ${report.exportedServiceFunctionCount}; called: ${report.calledExportCount}; no in-source call detected: ${report.uncalledExportCount}.`);
+          for (const item of report.exports.filter((entry) => entry.callsites.length === 0)) {
+            console.log(`Uncalled export candidate: ${item.file}:${item.line} ${item.name}`);
+          }
+          if (report.parseErrors.length) throw new Error(`AST parse errors: ${report.parseErrors.length}`);
+          NODE
+
+      - name: Upload service call-graph audit report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daftar-service-callgraph-${{ github.sha }}
+          path: ${{ runner.temp }}/service-callgraph.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Validate native platform configuration
         run: |
           node <<'NODE'
