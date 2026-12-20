@@ -43,12 +43,20 @@
 
 ## موارد نیازمند triage دستی
 
-### هشت helper با context مختلط
+### triage callsiteهای helperهای mixed — بازبینی سورس main پس از PR #176
 
-- `db/defaults.ts::ensureDefaultsInTransaction`: چهار write روی categories، advertising_channels، accounts و app_settings. نام و قرارداد تابع انتظار اجرای درون تراکنش دارد؛ mixed بودن ناشی از export/potential external entrypoint است و باید callsiteها/قرارداد بررسی شوند.
-- `services/base.ts::logActivity`: یک write تک‌جدولی؛ helper عمومی است و می‌تواند در تراکنش فراخواننده یا مستقل اجرا شود.
-- `services/reminders.ts::createReminder`، `syncRelativeReminders` و `syncPlanReminder`: چند مسیر transaction-scoped شناخته شده‌اند؛ export شدن helperها سبب طبقه‌بندی محافظه‌کارانه mixed شده است. تمام callsiteها باید با ماتریس سرویس تطبیق داده شوند.
-- `services/content.ts` و `services/crm.ts` دارای writeهای transitive مشخص‌شده در خروجی هستند؛ این موارد به‌عنوان evidence مسیر helper ثبت می‌شوند، نه ایراد مستقل.
+**نتیجه فعلی: هیچ نقص transaction boundary در این helperها از شواهد بررسی‌شده اثبات نشد؛ طبقه‌بندی mixed عمدتاً محافظه‌کارانه و ناشی از export بودن تابع است.**
+
+- `db/defaults.ts::ensureDefaultsInTransaction`: چهار write روی categories، advertising_channels، accounts و app_settings. تمام callsiteهای production پیدا شده‌اند: `ensureDefaults()` که transaction خودش را با هر چهار جدول باز می‌کند؛ `importBackup()` که آن را داخل transaction شامل `BACKUP_TABLES` فراخوانی می‌کند؛ و `wipeAllData()` که آن را داخل transaction شامل `DATA_TABLES` اجرا می‌کند. قرارداد خود تابع نیز صریحاً مسئولیت scope را بر عهده caller می‌گذارد. mixed به‌دلیل exported بودن helper است؛ callsiteهای شناخته‌شده رعایت قرارداد را نشان می‌دهند.
+- `services/base.ts::logActivity`: write تک‌جدولی به activity_log است. callsiteهای مرورشده در create/updateهای CRM، Project/Task، Finance، Obligations، Content و Trash در transactionهای aggregate قرار دارند و جدول activity_log در scope آن‌ها وجود دارد. تابع به‌عنوان helper داخلی مشترک export شده؛ هیچ callsite production مستقل و خارج از transaction در نمونه‌های بررسی‌شده پیدا نشد.
+- `services/reminders.ts::createReminder`: write تک‌جدولی به reminders است. مسیرهای مستقیم UI/seed آن را به‌عنوان ایجاد یک Reminder مستقل فراخوانی می‌کنند؛ مسیر `setEntityReminder` نیز آن را در transaction شامل reminders اجرا می‌کند. مستقل بودن write تک‌جدولی با قرارداد فعلی سازگار است و به‌تنهایی نیازمند transaction چندجدولی نیست.
+- `syncRelativeReminders`: callsiteهای فعلی در `updateProject`، `updateTask`، `updateObligation` و `snoozeTask` داخل transactionهای والد قرار دارند؛ scopeهای مربوطه reminders را شامل می‌شوند. حلقه چندردیفی آن خارج از این callsiteهای شناخته‌شده نباید به‌صورت مستقل استفاده شود؛ این محدودیت باید در قرارداد Service حفظ شود.
+- `syncPlanReminder`: callsiteهای فعلی در `updateInstallmentPlan`، `updateInstallmentDueDate`، `payInstallment` و مسیر restore تراکنش/قسط، در transactionهای والد شامل installments، transactions و reminders اجرا می‌شوند. export مجدد آن از obligations برای مصرف finance است؛ callsite شناخته‌شده خارج از transaction مشاهده نشد.
+- در نتیجه، mixed بودن این helperها اثبات‌کننده اجرای واقعی بیرون transaction نیست. فعلاً حذف/تغییر API آن‌ها توجیه ندارد؛ باید قرارداد و تست‌های regression حفظ شود و هر callsite جدید خارج از scope بازبینی شود.
+
+### writeهای transitive
+
+Writeهای transitive در `services/content.ts` و `services/crm.ts` مسیرهای helper داخل aggregate transaction را نشان می‌دهند؛ آن‌ها به‌خودی‌خود ایراد مستقل نیستند و با تست‌های rollback/purge قبلی پوشش داده می‌شوند.
 
 ### هجده write خارج از ریشه تراکنش
 
