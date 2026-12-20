@@ -39,7 +39,7 @@ function store(name: keyof DaftarDB): Table<Record<string, unknown>, string> {
 
 describe('CRM orphan-history purge rollback', () => {
   it.each(CASES)(
-    'restores orphan-only and dual-parent history when $parent purge fails after cascade deletion',
+    'restores orphan-only and dual-parent history when $parent purge fails after orphan cleanup',
     async ({ parent, parentColumn, activityLogColumn, otherParentColumn }) => {
       const parentId = `rollback-crm-parent-${parent}`;
       const orphanFollowUpId = `rollback-orphan-follow-up-${parent}`;
@@ -74,17 +74,19 @@ describe('CRM orphan-history purge rollback', () => {
         [activityLogColumn]: parentId,
       });
 
+      // The parent delete is the final purge write, after FK detachment and orphan-history deletion.
+      // Failing here proves the entire multi-table transaction restores every earlier mutation.
       const failAfterOrphanCleanup = () => {
         throw new Error(`injected late ${parent} purge failure`);
       };
-      store('activity_log').hook('updating').subscribe(failAfterOrphanCleanup);
+      store(parent).hook('deleting').subscribe(failAfterOrphanCleanup);
 
       try {
         await expect(purge(parent, parentId)).rejects.toThrow(
           `injected late ${parent} purge failure`,
         );
       } finally {
-        store('activity_log').hook('updating').unsubscribe(failAfterOrphanCleanup);
+        store(parent).hook('deleting').unsubscribe(failAfterOrphanCleanup);
       }
 
       expect(await store(parent).get(parentId)).toBeDefined();
