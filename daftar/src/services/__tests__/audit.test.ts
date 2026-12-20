@@ -329,6 +329,8 @@ describe('backup restore safety', () => {
     expect(validated.ok).toBe(true);
     expect(validated.data!.tables).not.toHaveProperty('notification_state');
 
+    await importBackup(validated, 'merge');
+    expect(await db.notification_state.toArray()).toEqual([localState]);
     await importBackup(validated, 'replace');
     expect(await db.notification_state.toArray()).toEqual([localState]);
   });
