@@ -1,5 +1,15 @@
 # CURRENT RELEASE POLICY — 2026-12-18
 
+## Commercial distribution train — updated 2026-12-20
+
+- PR #164 merged: npm production/Cargo root-level third-party license evidence workflow passes. It remains an audit aid, not complete legal clearance; Android Gradle/Maven, nested notices, generated assets and build-host tools remain outside its scope.
+- The manual MVP platform release workflow now includes Web, Windows, Linux and universal macOS DMG. Windows Authenticode and macOS Developer ID/notarization are enforced before Draft/Release publication; unsigned artifacts may be retained for controlled testing only.
+- Production desktop signing uses protected GitHub Environment `desktop-production-signing`; artifact-only builds use `desktop-build`. Required Windows and Apple secrets are documented in [COMMERCIAL_RELEASE_TRAIN.md](COMMERCIAL_RELEASE_TRAIN.md).
+- Android remains a separate production-signing workflow. The Bazaar/Myket listing copy exists at [STORE_LISTING.md](../marketplace/android/STORE_LISTING.md); no store submission or review is implied by a GitHub Release.
+- Version lines remain intentionally independent: Web/desktop 1.0.0 and Android 1.1.2 until a deliberate compatible version transition is approved.
+- No automatic platform builds run on ordinary pushes/PRs. Sync remains outside the commercial release train until a real API environment exists.
+
+
 این بخش مرجع فعلی است؛ snapshotهای پایین‌تر برای تاریخچه حفظ شده‌اند.
 
 ## Unified Release
