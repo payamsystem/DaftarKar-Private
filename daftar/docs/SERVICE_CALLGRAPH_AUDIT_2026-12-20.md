@@ -42,3 +42,11 @@
 2. callsiteهای 116 تابع دیگر را با فرم‌های `FormHost`/registry، صفحه‌های مستقیم و orchestrationهای سرویس تطبیق دهید.
 3. ماتریس ۳۱ جدول را با read consumer، write owner، FK، transaction scope، Trash، Backup و Reset به‌روزرسانی کنید.
 4. فقط پس از ثبت شواهد و تست‌های متناظر، KAN-16 را برای خروج از In Progress ارزیابی کنید.
+
+
+## گسترش طبقه‌بندی مصرف‌کننده‌ها — PR بعدی KAN-16
+
+- نسخه اولیه ابزار callsiteها را به فایل و خط محدود می‌کرد؛ برای اتصال مستقیم‌تر به ماتریس UI، شاخه `kan16-service-consumer-classification-2026-12` طبقه مصرف‌کننده را نیز به هر callsite/reference اضافه می‌کند.
+- طبقه‌ها: `page`، `form`، `component`، `hook`، `store`، `service`، `domain`، `test` و `other`.
+- گزارش JSON شامل شمارش callsiteها و referenceها به تفکیک این طبقه‌ها خواهد بود؛ خروجی متنی نیز خلاصه را چاپ می‌کند. این کار همچنان تحلیل استاتیک است و جایگزین بررسی dynamic dispatch یا ثبت write ownership/transaction boundary نیست.
+- نتیجه نهایی و شمارش‌های واقعی فقط پس از اجرای موفق CI روی PR ثبت می‌شوند؛ تا آن زمان این طبقه‌بندی در وضعیت candidate است.
