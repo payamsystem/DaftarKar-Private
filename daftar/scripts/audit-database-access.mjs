@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { consumerKind, isWithinTransactionCallback } from './database-audit-utils.mjs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
@@ -213,18 +213,6 @@ function enclosingFunction(node) {
   }
   return '(module scope)';
 }
-function inTransactionScope(node) {
-  for (let current = node.parent; current; current = current.parent) {
-    if (ts.isCallExpression(current) && ts.isPropertyAccessExpression(current.expression) &&
-        current.expression.name.text === 'transaction' && current.arguments.some((arg) => {
-          const start = arg.getStart();
-          const end = arg.getEnd();
-          return node.getStart() >= start && node.getEnd() <= end;
-        })) return true;
-    if (ts.isFunctionLike(current)) break;
-  }
-  return false;
-}
 function add(table, kind, method, node, source, extra = {}) {
   const file = fileName(source);
   const line = lineOf(node, source);
@@ -232,7 +220,7 @@ function add(table, kind, method, node, source, extra = {}) {
   const key = [file, line, table ?? '*dynamic*', kind, method ?? ''].join('|');
   if (seen.has(key)) return;
   seen.add(key);
-  const entry = { file, line, function: fn, kind, method: method ?? null, ...extra };
+  const entry = { file, line, function: fn, consumerKind: consumerKind(file), kind, method: method ?? null, ...extra };
   if (table) {
     if (!rows.has(table)) rows.set(table, []);
     rows.get(table).push(entry);
@@ -253,7 +241,7 @@ for (const source of sourceFiles) {
       if (origin) {
         const kind = writeMethods.has(method) ? 'write' : readMethods.has(method) ? 'read' :
           queryMethods.has(method) ? 'query' : lifecycleMethods.has(method) ? 'lifecycle' : 'unknown';
-        const details = { ...(origin.dynamic ? { dynamic: true } : {}) };
+        const details = { ...(origin.dynamic ? { dynamic: true } : {}), transactionScoped: isWithinTransactionCallback(node, ts) };
         add(origin.table, kind, method, node, source, details);
         if (kind === 'unknown') unknownMethods.push({ file: fileName(source), line: lineOf(node, source), method, table: origin.table });
       }
@@ -266,8 +254,9 @@ for (const source of sourceFiles) {
         if (origin.dynamic) {
           add(null, 'dynamic-table-reference', ts.isPropertyAccessExpression(node) ? node.name.text : null, node, source);
         } else {
-          add(origin.table, inTransactionScope(node) ? 'transaction-scope' : 'table-reference',
-            ts.isPropertyAccessExpression(node) ? node.name.text : null, node, source);
+          add(origin.table, isWithinTransactionCallback(node, ts) ? 'transaction-scope' : 'table-reference',
+            ts.isPropertyAccessExpression(node) ? node.name.text : null, node, source,
+            { transactionScoped: isWithinTransactionCallback(node, ts) });
         }
       } else if (ts.isElementAccessExpression(node) && isDaftarDb(node.expression) &&
           !(node.argumentExpression && (ts.isStringLiteral(node.argumentExpression) || ts.isNoSubstitutionTemplateLiteral(node.argumentExpression)))) {
@@ -277,6 +266,13 @@ for (const source of sourceFiles) {
     ts.forEachChild(node, visit);
   }
   visit(source);
+}
+
+function countConsumers(entries) {
+  return entries.reduce((counts, entry) => {
+    counts[entry.consumerKind] = (counts[entry.consumerKind] ?? 0) + 1;
+    return counts;
+  }, {});
 }
 
 const report = {
@@ -295,6 +291,11 @@ const report = {
       lifecycleRegistrations: entries.filter((entry) => entry.kind === 'lifecycle').length,
       unknownCalls: entries.filter((entry) => entry.kind === 'unknown').length,
       transactionScopes: entries.filter((entry) => entry.kind === 'transaction-scope').length,
+      transactionScopedCalls: entries.filter((entry) => entry.transactionScoped && ['read', 'write', 'unknown'].includes(entry.kind)).length,
+      nonTransactionalWriteCalls: entries.filter((entry) => entry.kind === 'write' && !entry.transactionScoped).length,
+      readConsumerCounts: countConsumers(entries.filter((entry) => entry.kind === 'read')),
+      writeConsumerCounts: countConsumers(entries.filter((entry) => entry.kind === 'write')),
+      writeSites: entries.filter((entry) => entry.kind === 'write'),
       files: [...new Set(entries.map((entry) => entry.file))],
       accesses: entries,
     };
