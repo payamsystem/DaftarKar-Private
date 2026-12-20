@@ -2,7 +2,7 @@
 
 - وضعیت: طبقه‌بندی دستی AST روی HEAD فعلی تکمیل شده؛ ممیزی جامع ownership و semantics سرویس‌ها هنوز باز است؛ بدون تغییر runtime
 - مبنای فعلی AST: شاخه `main` در commit `aec21c7e8b8e8ad3c3e1c762f5c6e775e832063d`؛ Shared Validation Run #99 / `49140847736` موفق شد.
-- دامنه: ۳۰ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
+- دامنه اولیه: ۳۱ جدول Dexie، سرویس‌های دامنه، لایه Store، Backup و زیرساخت Sync
 - محدودیت: این ماتریس مالکیت write و وابستگی‌های بین‌جدولی را در سطح سرویس مشخص می‌کند. استخراج کامل همه مصرف‌کننده‌های UI و callsiteهای غیرمستقیم هنوز ادامه دارد؛ بنابراین این سند قرارداد نهایی ماژول‌ها نیست.
 
 ## تکمیل inventory مصرف‌کننده‌های UI — 2026-12-13
@@ -68,13 +68,13 @@
 | `ai_tools` | `services/content.ts`؛ seed | صفحه ابزارها، دسته AI و جست‌وجو | create/update و اعتبارسنجی category در transaction مشترک‌اند؛ URL duplicate check در validation است، اما unique index مستقل وجود ندارد. |
 | `notes` | `services/content.ts`؛ `services/projects.ts` برای یادداشت پروژه؛ seed | مشتری، پروژه، ایده، جست‌وجو و Knowledge UI | `createNote`، Note و Activity Log را در یک transaction می‌نویسد؛ یادداشت پروژه نیز با پروژه و activity log در transaction مربوط ساخته می‌شود. |
 | `activity_log` | `services/base.ts::logActivity`؛ فراخوانی از سرویس‌های CRM/Finance/Projects/Obligations/Trash | Timeline مشتری/پروژه/سرنخ و جزئیات موجودیت | نوشتن باید در scope تراکنش فراخواننده باشد؛ log محلی audit معتبر server-side نیست. |
-| `notification_state` | `services/notificationState.ts::markNotificationsRead`؛ فراخوانی از `Overlays.tsx` | وضعیت خواندن اعلان‌ها در پنل اعلان؛ `store/data.ts` آن را از `DATA_TABLES` به liveQuery متصل می‌کند | جدول فعال و Device Local از نظر Sync است، اما عضو `DATA_TABLES` و قابل‌انتقال در Backup فعلی است؛ تصمیم Backup portability باز است. |
+| `notification_state` | `services/notificationState.ts::markNotificationsRead`؛ فراخوانی از `Overlays.tsx` | وضعیت خواندن اعلان‌ها؛ Store از `DATA_TABLES` آن را mirror می‌کند | Device Local؛ در `DATA_TABLES` برای Store/Reset باقی است، اما طبق D-015 از `BACKUP_TABLES` خارج شده؛ PR #168 تست سازگاری legacy و حفظ state مقصد را اضافه می‌کند. |
 | `backup_history` | `services/backup.ts` در export/import | `store/data.ts` آن را برای نمایش وضعیت بارگذاری می‌کند | در schema ثبت شده و در `SYNCED` store است؛ عمداً عضو `DATA_TABLES` backup نیست. |
 | `snapshots` | `services/backup.ts` در take/list/restore و پاک‌سازی snapshotهای قدیمی | صفحه Backup و بازیابی محلی | Device Local؛ در `DATA_TABLES` و `SYNCED` نیست و نباید Workspace Sync شود. |
-| `sync_state` | schema داخلی؛ write path محصولی فعال در سرویس‌های تجاری پیدا نشد | metadata دستگاه/workspace و cursor طبق type | وجود schema به معنی فعال بودن Sync نیست. |
-| `sync_outbox` | فقط helper زیرساختی `sync/commands.ts::executeLocalCommand` | عملیات محلی منتظر ارسال؛ مصرف‌کننده شبکه‌ای/dispatcher در محصول پیدا نشد | helper transactional آماده است، اما سرویس‌های تجاری هنوز به آن متصل نیستند. |
-| `sync_conflicts` | schema/type؛ مسیر write فعال پیدا نشد | طراحی تعارض و snapshotهای محلی/remote | زیرساخت رزروشده؛ conflict resolution اجرایی وجود ندارد. |
-| `sync_tombstones` | schema/type؛ مسیر write فعال پیدا نشد | حذف معنایی موجودیت‌ها در Sync آینده | تا وقتی commandهای حذف به آن متصل نشوند، hard-deleteها برای Sync قابل مشاهده نیستند. |
+| `sync_state` | `sync/notes-client.ts`؛ `enableNotesSync`، `disableNotesSync`، `syncNotesOnce`؛ `sync/snapshot-client.ts` | `AccountSync.tsx` وضعیت را مستقیم می‌خواند؛ cursor و opt-in دستگاه/workspace | مسیر اجرایی Notes-only وجود دارد؛ state محلی است و از Backup تجاری خارج است؛ UI/شبکه همچنان feature-flagged و بدون پذیرش staging واقعی. |
+| `sync_outbox` | `sync/commands.ts::executeLocalCommandForEnabledWorkspace`؛ `notes-client.ts` bootstrap/push/retry/conflict؛ `snapshot-client.ts` | عملیات Notes منتظر ارسال و وضعیت retry/blocked | write path واقعی برای Notes وجود دارد؛ اتمیک با mutationهای opted-in؛ عمومی‌سازی یا فعال‌سازی بدون API آزمایشی ممنوع. |
+| `sync_conflicts` | `sync/notes-client.ts` ایجاد/حل تعارض؛ `sync/snapshot-client.ts` collision quarantine | `AccountSync.tsx` فهرست تعارض‌ها را مستقیم می‌خواند؛ `resolveNoteConflict` mutation است | conflict flow برای Notes در کد وجود دارد؛ هنوز پذیرش عملیاتی واقعی انجام نشده است. |
+| `sync_tombstones` | schema/type؛ در `snapshot-client.ts` فقط در transaction scope آمده و read/write مستقیم مشاهده نشد | حذف نسخه‌دار برای Sync آینده | فعلاً رزروشده و بدون مسیر mutation فعال؛ نباید آن را Sync کامل همه موجودیت‌ها تلقی کرد. |
 
 ## ۳. یافته‌های write path و وضعیت اصلاحات
 
@@ -284,3 +284,14 @@
 5. بازبینی نهایی FK/invariants و race-sensitive writeها برای هر ۳۰ جدول و تعیین Fixed/Still open/Needs verification با ارجاع به تست مشخص.
 
 **نتیجه این checkpoint:** چند یافته تاریخی F2-08/F2-09 و Backup/Reset با سورس فعلی دوباره تطبیق داده شدند؛ KAN-16 هنوز کامل نیست و باز می‌ماند. هیچ تغییر runtime یا migration در این checkpoint انجام نشد.
+
+
+## بازتطبیق KAN-16 با تصمیم Backup و Schema جاری — 2026-12-20
+
+- بازخوانی مستقیم `DaftarDB` روی main نشان داد schema نسخه ۴ دارای **۳۱ جدول** است؛ `snapshot_staging` از زمان Dexie v4 اضافه شده و در `sync/snapshot-client.ts::resyncNotesFromSnapshot` برای stage کردن صفحات Snapshot استفاده می‌شود. بنابراین شمارش‌های تاریخی ۳۰ جدولی باید به‌عنوان snapshot قبل از v4 خوانده شوند.
+- طبقه‌بندی جاری: ۲۴ جدول `DATA_TABLES` برای Store/Reset محلی؛ ۲۳ جدول `BACKUP_TABLES` برای فایل قابل‌انتقال؛ `backup_history` و `snapshots` محلی؛ چهار جدول `sync_*` به‌علاوه `snapshot_staging` زیرساخت Sync. Sync شبکه‌ای همچنان خاموش است.
+- تصمیم D-015 در `DECISIONS.md` می‌گوید `notification_state` device-local است و نباید در Backup قابل‌انتقال صادر یا اعمال شود. کد پیش از این checkpoint هنوز آن را در Backup می‌گنجاند.
+- PR #168 این مغایرت را اصلاح می‌کند: export/validation/replace/merge بر پایه ۲۳ `BACKUP_TABLES` انجام می‌شود؛ `notification_state` در Store و Reset باقی می‌ماند؛ فایل‌های format-1 قدیمی که این فیلد را دارند پذیرفته می‌شوند ولی مقدار آن نادیده گرفته می‌شود؛ Restore وضعیت محلی دستگاه مقصد را حفظ می‌کند.
+- تست‌های جدید، export بدون notification state، پذیرش فایل قدیمی با/بدون فیلد، حفظ state مقصد در Restore و پاک‌شدن آن در Reset را پوشش می‌دهند. CI مربوط به PR #168 باید قبل از ادغام سبز شود.
+- یافته مستقیم UI: `AccountSync.tsx` تنها صفحه‌ای است که در بررسی فعلی `getDb()` را مستقیماً برای خواندن `sync_state` و `sync_conflicts` و تحویل DB به commandهای Sync استفاده می‌کند؛ این مسیر در صفحه تنظیمات Sync محدود شده و به داده تجاری خارج از Notes دسترسی نمی‌دهد. مسیرهای write اصلی حوزه‌ها در Serviceها باقی مانده‌اند.
+- این checkpoint KAN-16 را نمی‌بندد: تطبیق تمام exported Service commands با فرم‌ها، ماتریس کامل purge/restore و آزمون‌های race/rollback باقیمانده هنوز ادامه دارد.

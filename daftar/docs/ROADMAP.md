@@ -5,7 +5,10 @@
 - **اولویت توسعه:** قابلیت‌های خود برنامه و معماری داخلی؛ نه آماده‌سازی فروشگاه، بازاریابی یا rollout عمومی.
 - **Sync:** به دلیل نبود API محیط آزمایشی، Sync شبکه‌ای خاموش می‌ماند (VITE_ENABLE_SYNC_ACCOUNT_UI=false)؛ هیچ staging/API فرضی یا ارسال داده واقعی ایجاد نشود.
 - **مرحله معماری:** تصمیم‌های محصولی Essential/Optional، Knowledge، category namespace، Backup، app settings، حساب محلی، Demo، پیوست و حریم خصوصی در DECISIONS.md و MODULE_BOUNDARIES.md با ADR-2026-12-20 تصویب شدند.
-- **گام بزرگ بعدی:** تکمیل KAN-16 به‌عنوان ممیزی نهایی مرزهای Read/Write، مالکیت ۳۰ جدول، transaction/FK/delete/restore/Backup و مسیرهای مستقیم UI؛ سپس اجرای یکپارچه KAN-32 برای Static Module Registry. پیش از KAN-16 هیچ refactor گسترده یا migration schema انجام نشود.
+- **گام بزرگ بعدی:** تکمیل KAN-16 به‌عنوان ممیزی نهایی مرزهای Read/Write، مالکیت ۳۱ جدول، transaction/FK/delete/restore/Backup و مسیرهای مستقیم UI؛ سپس اجرای یکپارچه KAN-32 برای Static Module Registry. پیش از KAN-16 هیچ refactor گسترده یا migration schema انجام نشود.
+- **شروع KAN-16:** PR #168 نخستین اصلاح runtime را برای اجرای تصمیم D-015 آغاز کرده است: ۲۳ جدول در Backup قابل‌انتقال، ۲۴ جدول در Store/Reset محلی؛ `notification_state` در Restore از دستگاه مقصد حفظ می‌شود. TypeScript و ESLint سبز شده‌اند؛ نتیجه کامل CI هنوز در انتظار است.
+- قرارداد فایل Backup از `schemaVersion=1` به `schemaVersion=2` ارتقا یافته؛ validator نسخه ۱ را برای سازگاری با فایل‌های قدیمی حفظ می‌کند.
+- Schema فعلی Dexie نسخه ۴ و شامل ۳۱ جدول است؛ `snapshot_staging` جدول زیرساختی Sync است و در Backup تجاری قرار نمی‌گیرد.
 - **ساخت خروجی:** فقط هنگام نیاز واقعی به Artifact شخصی یا پذیرش محصول؛ build همه پلتفرم‌ها برای تغییرات نامرتبط اجرا نشود.
 
 ---

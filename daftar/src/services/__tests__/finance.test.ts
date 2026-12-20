@@ -72,6 +72,8 @@ describe('transactions & accounts', () => {
     expect((await balances()).map.get(a)).toBe(10_000_000);
     await restoreTransaction(t.id);
     expect((await balances()).map.get(a)).toBe(7_000_000);
+    await expect(restoreTransaction(t.id)).rejects.toThrow('تراکنش در سطل بازیافت پیدا نشد');
+    expect((await balances()).map.get(a)).toBe(7_000_000);
   });
 
   it('rejects repeated transaction deletion and missing account mutations', async () => {

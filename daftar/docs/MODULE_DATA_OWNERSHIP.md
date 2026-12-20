@@ -18,14 +18,14 @@
 
 ## شمارش schema فعلی
 
-کلاس `DaftarDB` در حال حاضر ۳۰ جدول تعریف می‌کند:
-- ۲۴ جدول در `DATA_TABLES` هستند و در مسیر export/import پشتیبان و wipe فعلی مشارکت می‌کنند.
-- `backup_history` و `snapshots` در `DATA_TABLES` نیستند و محلی باقی می‌مانند.
-- چهار جدول `sync_*` زیرساخت داخلی Sync هستند و در backup تجاری فعلی نیستند.
+کلاس `DaftarDB` در HEAD فعلی ۳۱ جدول تعریف می‌کند:
+- ۲۴ جدول در `DATA_TABLES` هستند؛ Store آن‌ها را mirror می‌کند و Reset محلی آن‌ها را پاک می‌کند.
+- ۲۳ جدول در `BACKUP_TABLES` هستند و در فایل قابل‌انتقال Backup صادر/وارد می‌شوند.
+- `notification_state` در `DATA_TABLES` باقی می‌ماند، اما به‌دلیل Device Local بودن از `BACKUP_TABLES` خارج شده است؛ Restore وضعیت دستگاه مقصد را حفظ می‌کند و Reset آن را پاک می‌کند.
+- `backup_history` و `snapshots` دو جدول محلی خارج از `DATA_TABLES` هستند.
+- چهار جدول Sync به‌علاوه `snapshot_staging` پنج جدول زیرساختی Sync هستند و در Backup تجاری وارد نمی‌شوند.
 
-توجه: `notification_state` در `DATA_TABLES` حضور دارد؛ با وجود طبقه‌بندی Device Local در ماتریس Sync، فعلاً همراه backup صادر/وارد و هنگام wipe پاک می‌شود. این یک تصمیم حل‌نشده است، نه سیاست نهایی.
-
-## نگاشت پیشنهادی ۳۰ جدول
+## نگاشت پیشنهادی ۳۱ جدول
 
 | جدول | مالک منطقی پیشنهادی | مصرف‌کننده/رابطه مهم | طبقه‌بندی اولیه |
 |---|---|---|---|
@@ -52,13 +52,14 @@
 | `ai_tools` | knowledge | categories و notes/دانش ابزار | Workspace Sync پیشنهادی |
 | `notes` | knowledge | categories، customers، projects، ideas | Workspace Sync |
 | `activity_log` | core / activity | همه حوزه‌ها؛ ثبت رخدادهای محلی و نمایش تاریخچه | محلی فعلی؛ audit معتبر آینده server-authoritative |
-| `notification_state` | core / device notifications | وضعیت خواندن/نمایش اعلان‌ها | Device Local؛ backup policy باز |
+| `notification_state` | core / device notifications | وضعیت خواندن/نمایش اعلان‌ها | Device Local؛ خارج از Backup قابل‌انتقال، پاک‌شونده در Reset |
 | `backup_history` | core / backup | تاریخچه export/import محلی | Device Local؛ خارج از DATA_TABLES |
 | `snapshots` | core / recovery | snapshotهای بازیابی محلی | Device Local؛ خارج از DATA_TABLES |
 | `sync_state` | core / sync | workspace/device cursor و وضعیت sync | Device Local؛ زیرساخت |
 | `sync_outbox` | core / sync | commandهای محلی منتظر ارسال | Device Local؛ زیرساخت |
 | `sync_conflicts` | core / sync | تعارض‌های دریافتی/حل‌نشده | Device Local؛ زیرساخت |
 | `sync_tombstones` | core / sync | حذف‌های ثبت‌شده برای انتشار | Device Local؛ زیرساخت |
+| `snapshot_staging` | core / sync | صفحات Snapshot موقت و immutable برای بازسازی Notes workspace | Device Local؛ staging موقت Sync، خارج از Backup و Store عمومی |
 
 ## روابط مهم بین حوزه‌ها
 
@@ -90,10 +91,10 @@
 
 ## نتیجه تطبیق دور دوم
 
-- ۳۰ property/table در کلاس `DaftarDB` تأیید شد.
-- `DATA_TABLES` دقیقاً ۲۴ جدول دارد؛ `backup_history` و `snapshots` بیرون از آن‌اند؛ چهار جدول `sync_*` نیز خارج از Backup تجاری فعلی‌اند.
+- ۳۱ property/table در کلاس `DaftarDB` تأیید شد.
+- `DATA_TABLES` دقیقاً ۲۴ جدول و `BACKUP_TABLES` دقیقاً ۲۳ جدول دارد؛ `backup_history` و `snapshots` بیرون از آن‌اند؛ چهار جدول `sync_*` و `snapshot_staging` پنج جدول زیرساختی خارج از Backup هستند.
 - `store/data.ts`، ۲۴ جدول `DATA_TABLES` به‌علاوه `backup_history` را با liveQuery mirror می‌کند؛ `snapshots` و جداول Sync در این mirror نیستند.
 - فهرست FKهای Backup با indexهای رابطه‌ای schema تطبیق داده شد؛ رابطه‌های polymorphic در `reminders` و `activity_log` باید با قرارداد Registry محافظت شوند، چون FK عادی Dexie ندارند.
-- مالکیت پیشنهادی همچنان: Finance=5، CRM=4، Work=2، Reminders=1، Growth=3، Advertising=2، Knowledge=3 و Core/Infrastructure=10 جدول.
+- مالکیت پیشنهادی همچنان: Finance=5، CRM=4، Work=2، Reminders=1، Growth=3، Advertising=2، Knowledge=3 و Core/Infrastructure=11 جدول.
 - این شمارش مالکیت، پیشنهاد منطقی است و به معنی جداسازی فیزیکی DB یا migration مستقل نیست.
-- ناسازگاری notification_state با backup قابل حمل همچنان باز است؛ رفتار کد عمداً در این مرحله تغییر نکرده است.
+- سیاست D-015 در ADR-2026-12-20 تصویب شد؛ اجرای آن در PR #168 در حال اعتبارسنجی CI است.

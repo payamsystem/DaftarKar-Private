@@ -142,7 +142,7 @@ export class DaftarDB extends Dexie {
   }
 }
 
-/** Tables that hold business data (included in backups, cleared on reset). */
+/** Tables mirrored into the application store and cleared on reset. */
 export const DATA_TABLES = [
   'app_settings',
   'categories',
@@ -170,7 +170,35 @@ export const DATA_TABLES = [
   'notification_state',
 ] as const;
 
+/** Portable backup payload excludes device-local notification read state. */
+export const BACKUP_TABLES = [
+  'app_settings',
+  'categories',
+  'accounts',
+  'transactions',
+  'obligations',
+  'installment_plans',
+  'installments',
+  'customers',
+  'leads',
+  'interactions',
+  'follow_ups',
+  'projects',
+  'tasks',
+  'reminders',
+  'growth_activities',
+  'growth_occurrences',
+  'growth_goals',
+  'advertising_channels',
+  'advertising_campaigns',
+  'ideas',
+  'ai_tools',
+  'notes',
+  'activity_log',
+] as const;
+
 export type DataTableName = (typeof DATA_TABLES)[number];
+export type BackupTableName = (typeof BACKUP_TABLES)[number];
 
 
 export type AppMode = 'real' | 'demo';

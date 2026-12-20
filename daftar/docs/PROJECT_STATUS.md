@@ -1,5 +1,15 @@
 ## CURRENT PROJECT STATUS — 2026-12-20
 
+### KAN-16 — اجرای واقعی ممیزی Read/Write و مالکیت داده (۲۰۲۶-۱۲-۲۰)
+- بازخوانی سورس HEAD نشان داد شمارش ۳۰ جدولی اسناد قبلی پس از Dexie v4 قدیمی است: `DaftarDB` اکنون ۳۱ جدول دارد؛ `snapshot_staging` برای Snapshot Resync در Sync client استفاده می‌شود.
+- `DATA_TABLES` شامل ۲۴ جدول Store/Reset است؛ `BACKUP_TABLES` جدید ۲۳ جدول قابل‌انتقال را تعریف می‌کند. `notification_state` همچنان محلی و در Reset پاک می‌شود، اما در Backup export/import شرکت نمی‌کند.
+- PR #168: [اجرای D-015 برای Backup](https://github.com/payamsystem/DaftarKar-Private/pull/168). تست‌های سازگاری format-1 قدیمی، حفظ notification state دستگاه مقصد در Restore و پاک‌سازی آن در Reset اضافه شده‌اند. TypeScript و ESLint در Shared Validation موفق شده‌اند؛ Unit/Integration و سایر مراحل هنوز در حال اجرا هستند.
+- `BACKUP_SCHEMA_VERSION` به ۲ افزایش یافته است؛ فایل‌های schemaVersion=1 همچنان پذیرفته می‌شوند و `notification_state` قدیمی از آن‌ها نادیده گرفته می‌شود.
+- `AccountSync.tsx` مسیر مستقیم DB در UI برای خواندن `sync_state`/`sync_conflicts` و اجرای commandهای Sync است؛ صفحه/مسیر Sync شبکه‌ای همچنان خاموش و خارج از پذیرش عملیاتی است.
+- KAN-16 باز می‌ماند تا تمام Service exports، مصرف‌کننده‌های FormHost/UI، FKها و ماتریس purge/restore با تست‌های واقعی نهایی شوند.
+- هیچ Dexie migration، Release، tag، artifact یا ارسال فروشگاهی در PR #168 انجام نشده است.
+
+
 ### گیت مجوزها و اعلان‌های ثالث — بازبینی واقعی سورس
 - فایل ریشه `LICENSE` در HEAD فعلی وجود دارد و متن آن مجوز `AGPL-3.0-or-later` است؛ `package.json` و `Cargo.toml` نیز همین شناسه را اعلام می‌کنند. گزارش‌های تاریخی پایین‌تر که نبودن فایل LICENSE را ثبت کرده‌اند، وضعیت قدیمی‌اند و نباید مبنای تصمیم انتشار باشند.
 - `THIRD_PARTY_NOTICES.md` در ریشه مخزن وجود دارد، اما محتوای آن عمدتاً گزارش ممیزی، inventory، تفسیر scope و یافته‌های زنجیره تأمین است؛ این فایل هنوز فهرست حقوقی نهایی و آماده ارائه به کاربر نهایی نیست.

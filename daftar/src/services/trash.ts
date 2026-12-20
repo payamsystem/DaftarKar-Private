@@ -131,7 +131,7 @@ export async function softDelete(name: TrashTable, id: string) {
   }
   await d.transaction('rw', [table(name), d.activity_log], async () => {
     const row = await table(name).get(id);
-    assert(row, 'مورد پیدا نشد.');
+    assert(row && !row.deletedAt, 'مورد پیدا نشد یا قبلاً به سطل بازیافت منتقل شده است.');
     await table(name).update(id, { deletedAt: now() } as never);
     const entity = ENTITY_FOR[name];
     if (entity === 'customer' || entity === 'project' || entity === 'lead') {
@@ -175,9 +175,12 @@ export async function restore(name: TrashTable, id: string) {
     });
     return;
   }
-  const row = await table(name).get(id);
-  assert(row, 'مورد پیدا نشد.');
-  await table(name).update(id, { deletedAt: null } as never);
+  const d = db();
+  await d.transaction('rw', table(name), async () => {
+    const row = await table(name).get(id);
+    assert(row && row.deletedAt, 'مورد در سطل بازیافت پیدا نشد.');
+    await table(name).update(id, { deletedAt: null } as never);
+  });
 }
 
 /** Reminder entity type for each trash table (reminders of a purged entity are removed with it). */

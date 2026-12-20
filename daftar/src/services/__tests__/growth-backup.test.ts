@@ -151,6 +151,15 @@ describe('recycle bin', () => {
     const cleanedLog = validated.data!.tables.activity_log.find((entry) => (entry as { id: string }).id === deletionLog!.id) as { customerId: string | null } | undefined;
     expect(cleanedLog?.customerId).toBeNull();
   });
+
+  it('rejects repeated soft-delete and restore transitions', async () => {
+    const customer = await createCustomer({ fullName: 'چرخه سطل' });
+    await softDelete('customers', customer.id);
+    await expect(softDelete('customers', customer.id)).rejects.toThrow();
+    await restore('customers', customer.id);
+    expect((await db.customers.get(customer.id))?.deletedAt).toBeNull();
+    await expect(restore('customers', customer.id)).rejects.toThrow();
+  });
 });
 
 describe('backup', () => {
@@ -188,21 +197,28 @@ describe('backup', () => {
 
   it('uses an explicit backup schema version independent of the Dexie database version', async () => {
     const backup = await exportBackup();
-    expect(BACKUP_SCHEMA_VERSION).toBe(1);
+    expect(BACKUP_SCHEMA_VERSION).toBe(2);
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
     expect(db.verno).toBe(4);
     expect(validateBackup(backup).ok).toBe(true);
   });
 
-  it('accepts a legacy file without schemaVersion only with a warning and full current table shape', async () => {
+  it('accepts legacy backups with or without the device-local notification field', async () => {
     const legacy = JSON.parse(JSON.stringify(await exportBackup()));
-    delete legacy.schemaVersion;
-    const result = validateBackup(legacy);
-    expect(result.ok).toBe(true);
-    expect(result.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
+    // Simulate a previously released schema-version-1 file that included notification_state.
+    legacy.schemaVersion = 1;
+    legacy.tables.notification_state = [{ key: 'old-device:read', readAt: new Date().toISOString() }];
+    const withOldField = validateBackup(legacy);
+    expect(withOldField.ok).toBe(true);
+    expect(withOldField.warnings.join(' ')).toContain('وضعیت خوانده‌شدن اعلان‌ها');
+    expect(withOldField.data!.tables).not.toHaveProperty('notification_state');
 
     delete legacy.tables.notification_state;
-    expect(validateBackup(legacy).ok).toBe(false);
+    expect(validateBackup(legacy).ok).toBe(true);
+    delete legacy.schemaVersion;
+    const unknownVersion = validateBackup(legacy);
+    expect(unknownVersion.ok).toBe(true);
+    expect(unknownVersion.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
   });
   it('exports, validates and restores (replace) with identical numbers', async () => {
     await seedDemoData(db, today);
