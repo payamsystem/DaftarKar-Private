@@ -114,3 +114,11 @@ Writeهای transitive در `services/content.ts` و `services/crm.ts` مسیر�
 - هیچ فروشگاه یا مسیر submission/metadata/signing تغییر نکرد.
 - هیچ Sync شبکه‌ای فعال نشد؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی می‌ماند.
 - هیچ تست دستی دستگاه یا staging واقعی از این ممیزی استنتاج نمی‌شود.
+
+
+## تکمیل پوشش purge ویژه — PR #178 و #179 (2026-12-20)
+
+- PR #178: آزمون مستقل FK برای روابط customers/projects/leads/obligations/advertising_campaigns/ideas/tasks؛ رفتار detach و حذف orphanهای CRM را مستقل از map داخلی `REFERENCES` assert می‌کند.
+- PR #179: آزمون purge طرح اقساط با حفظ تراکنش و detach قسط؛ failure injection هنگام حذف installment و اثبات rollback طرح/اقساط/FK تراکنش/Reminder؛ purge فعالیت رشد و حذف occurrenceها و Reminder.
+- هر دو PR با squash ادغام شده‌اند و Shared Validation کامل سبز است. این شواهد، پوشش چند مسیر پرریسک را افزایش می‌دهد اما اثبات نمی‌کند همه purgeهای چندجدولی و تمام failure pointها پوشش یافته‌اند.
+- KAN-16 تا تکمیل ماتریس تمام FKها، UI/Service consumerها و بررسی dynamic/runtime references باز می‌ماند.
