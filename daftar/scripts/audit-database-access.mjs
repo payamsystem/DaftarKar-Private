@@ -43,6 +43,45 @@ if (!dbClassFound || tableNames.size === 0) {
   process.exit(1);
 }
 
+function readStringArrayConstant(name) {
+  let values = null;
+  function visit(node) {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
+        node.name.text === name && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
+      values = node.initializer.elements.map((element) =>
+        ts.isStringLiteral(element) || ts.isNoSubstitutionTemplateLiteral(element) ? element.text : null);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(dbFile);
+  return values;
+}
+
+const dataTables = readStringArrayConstant('DATA_TABLES');
+const backupTables = readStringArrayConstant('BACKUP_TABLES');
+const tableSetErrors = [];
+if (!dataTables || !backupTables || dataTables.some((name) => name === null) || backupTables.some((name) => name === null)) {
+  tableSetErrors.push('Could not extract literal DATA_TABLES and BACKUP_TABLES declarations.');
+} else {
+  const unique = (values) => new Set(values).size === values.length;
+  if (!unique(dataTables)) tableSetErrors.push('DATA_TABLES contains duplicate table names.');
+  if (!unique(backupTables)) tableSetErrors.push('BACKUP_TABLES contains duplicate table names.');
+  for (const name of dataTables) if (!tableNames.has(name)) tableSetErrors.push('DATA_TABLES references an undeclared Dexie table: ' + name);
+  for (const name of backupTables) {
+    if (!dataTables.includes(name)) tableSetErrors.push('BACKUP_TABLES must be a subset of DATA_TABLES: ' + name);
+  }
+  if (!dataTables.includes('notification_state')) tableSetErrors.push('notification_state must remain in local/reset DATA_TABLES.');
+  if (backupTables.includes('notification_state')) tableSetErrors.push('Device-local notification_state must stay outside portable BACKUP_TABLES.');
+  if (!tableNames.has('snapshot_staging') || dataTables.includes('snapshot_staging') || backupTables.includes('snapshot_staging')) {
+    tableSetErrors.push('snapshot_staging must be declared as an internal Dexie table outside DATA_TABLES and BACKUP_TABLES.');
+  }
+}
+if (tableSetErrors.length) {
+  console.error('Dexie table ownership contract failed:');
+  for (const error of tableSetErrors) console.error('- ' + error);
+  process.exit(1);
+}
+
 const readMethods = new Set([
   // Terminal operations that actually execute a read against IndexedDB.
   'get', 'getKey', 'bulkGet', 'toArray', 'first', 'last', 'count', 'keys', 'primaryKeys',
@@ -237,6 +276,9 @@ for (const source of sourceFiles) {
 const report = {
   sourceFileCount: sourceFiles.length,
   tableCount: tableNames.size,
+  dataTableCount: dataTables.length,
+  backupTableCount: backupTables.length,
+  infrastructureTableCount: tableNames.size - dataTables.length,
   tables: [...tableNames].sort().map((table) => {
     const entries = (rows.get(table) ?? []).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
     return {
@@ -260,6 +302,7 @@ if (process.argv.includes('--json')) {
   process.stdout.write(JSON.stringify(report, null, 2) + '\n');
 } else {
   console.log('Dexie access audit: ' + report.sourceFileCount + ' TS/TSX files, ' + report.tableCount + ' declared tables.');
+  console.log('Table sets: ' + dataTables.length + ' local/reset, ' + backupTables.length + ' portable backup, ' + (tableNames.size - dataTables.length) + ' infrastructure tables outside DATA_TABLES.');
   console.log('Table | executed reads | query builders | writes | lifecycle hooks | unknown calls | transaction scopes | source files');
   for (const item of report.tables) {
     console.log(item.table + ' | ' + item.readCalls + ' | ' + item.queryCalls + ' | ' + item.writeCalls + ' | ' +
