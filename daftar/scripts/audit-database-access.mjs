@@ -46,9 +46,10 @@ if (!dbClassFound || tableNames.size === 0) {
 function readStringArrayConstant(name) {
   let values = null;
   function visit(node) {
+    const initializer = node.initializer ? unwrap(node.initializer) : null;
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
-        node.name.text === name && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
-      values = node.initializer.elements.map((element) =>
+        node.name.text === name && initializer && ts.isArrayLiteralExpression(initializer)) {
+      values = initializer.elements.map((element) =>
         ts.isStringLiteral(element) || ts.isNoSubstitutionTemplateLiteral(element) ? element.text : null);
     }
     ts.forEachChild(node, visit);
@@ -69,6 +70,11 @@ if (!dataTables || !backupTables || dataTables.some((name) => name === null) || 
   for (const name of dataTables) if (!tableNames.has(name)) tableSetErrors.push('DATA_TABLES references an undeclared Dexie table: ' + name);
   for (const name of backupTables) {
     if (!dataTables.includes(name)) tableSetErrors.push('BACKUP_TABLES must be a subset of DATA_TABLES: ' + name);
+  }
+  for (const name of dataTables) {
+    if (name !== 'notification_state' && !backupTables.includes(name)) {
+      tableSetErrors.push('Every DATA_TABLES entry except notification_state must be portable: ' + name);
+    }
   }
   if (!dataTables.includes('notification_state')) tableSetErrors.push('notification_state must remain in local/reset DATA_TABLES.');
   if (backupTables.includes('notification_state')) tableSetErrors.push('Device-local notification_state must stay outside portable BACKUP_TABLES.');
