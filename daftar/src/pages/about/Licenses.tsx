@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { ArrowRight, Scale } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/Page';
-import licenseText from '../../../LICENSE?raw';
+import licenseText from '../../../../LICENSE?raw';
 
 export default function Licenses() {
   return (
