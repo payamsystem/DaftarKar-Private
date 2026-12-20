@@ -1,3 +1,13 @@
+## checkpoint ممیزی UI read consumer — 2026-12-21
+
+- PR #185 ادغام شده است: commit `731c009aaee0b6d0a991b51f549a65f9bb817f66`؛ ممیزی FormHost در CI روی ۱۸۴ فایل، ۲۴ FormType/Registry entry و ۴۶ Service call موفق شد.
+- گام بعدی، ابزار AST برای selectorهای Zustand و مسیرهای `useData.getState()`، `getData()`، `useAlive()`، `useById()` و `useSettings()` است؛ این ممیزی فقط مصرف‌های استاتیک قابل‌حل را ثبت می‌کند و موارد dynamic را جدا نگه می‌دارد.
+- نتیجه ابزار در Artifact هفت‌روزه CI ثبت می‌شود؛ گزارش برای هر یک از ۳۱ جدول callsite و فایل‌های مصرف‌کننده را نشان می‌دهد.
+- این گزارش به‌تنهایی اثبات تمام runtime reads نیست؛ دسترسی مستقیم Dexie در audit موجود Database Access و dynamic references نیازمند triage جداگانه‌اند.
+- KAN-16 همچنان In Progress است؛ هیچ تغییر runtime/schema/migration، Release، deploy، Sync activation یا store submission در این گام انجام نمی‌شود.
+
+---
+
 ## checkpoint معتبر KAN-16 — 2026-12-21
 
 - PR #183 ادغام شد: `4e9ac0cf3726d2e3776d32d82479317e91c4268f`؛ Shared Validation run `50676495428` کامل سبز است.
