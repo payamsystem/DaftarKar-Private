@@ -117,7 +117,7 @@ function isDexieTable(node) {
     const symbol = part.aliasSymbol ?? part.getSymbol();
     return symbol?.getName() === 'Table' &&
       (symbol.declarations ?? []).some((declaration) => declaration.getSourceFile().fileName.replace(/\\/g, '/').includes('/node_modules/dexie/'));
-  }) || parts.some((part) => /^(?:import\([\"']dexie[\"']\)\.)?Table\\s*</.test(checker.typeToString(part)));
+  }) || parts.some((part) => /^(?:import\([\"']dexie[\"']\)\.)?Table\s*</.test(checker.typeToString(part)));
 }
 function tableOrigin(node, visited = new Set()) {
   node = unwrap(node);
