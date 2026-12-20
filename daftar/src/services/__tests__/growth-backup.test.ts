@@ -194,15 +194,18 @@ describe('backup', () => {
     expect(validateBackup(backup).ok).toBe(true);
   });
 
-  it('accepts a legacy file without schemaVersion only with a warning and full current table shape', async () => {
+  it('accepts legacy backups with or without the device-local notification field', async () => {
     const legacy = JSON.parse(JSON.stringify(await exportBackup()));
+    // Simulate a previously released format-1 file that included notification_state.
+    legacy.tables.notification_state = [{ key: 'old-device:read', readAt: new Date().toISOString() }];
     delete legacy.schemaVersion;
-    const result = validateBackup(legacy);
-    expect(result.ok).toBe(true);
-    expect(result.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
+    const withOldField = validateBackup(legacy);
+    expect(withOldField.ok).toBe(true);
+    expect(withOldField.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
+    expect(withOldField.data!.tables).not.toHaveProperty('notification_state');
 
     delete legacy.tables.notification_state;
-    expect(validateBackup(legacy).ok).toBe(false);
+    expect(validateBackup(legacy).ok).toBe(true);
   });
   it('exports, validates and restores (replace) with identical numbers', async () => {
     await seedDemoData(db, today);
