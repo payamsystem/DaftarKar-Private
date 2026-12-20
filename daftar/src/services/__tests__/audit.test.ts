@@ -231,10 +231,10 @@ describe('backup restore safety', () => {
 
     await importBackup(validation, 'replace', 'roundtrip-encrypted.json');
 
-    // Compare every business table with the validated backup representation.
+    // Compare every portable table with the validated backup representation.
     // Validation intentionally strips sync-only fields such as notes.serverRevision.
     expect(validation.data).toBeTruthy();
-    for (const table of DATA_TABLES) {
+    for (const table of BACKUP_TABLES) {
       expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(validation.data!.tables[table]);
     }
     expect(await db.snapshots.count()).toBe(1);
@@ -296,7 +296,7 @@ describe('backup restore safety', () => {
     const validated = validateBackup(backup);
     expect(validated.ok).toBe(true);
 
-    // Notes are near the end of DATA_TABLES. A duplicate primary key makes bulkAdd fail
+    // Notes are near the end of BACKUP_TABLES. A duplicate primary key makes bulkAdd fail
     // only after the restore has already cleared and rewritten the preceding stores.
     const notes = validated.data!.tables.notes as unknown[];
     expect(notes.length).toBeGreaterThan(0);
