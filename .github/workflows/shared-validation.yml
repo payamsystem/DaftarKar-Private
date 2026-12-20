@@ -121,8 +121,28 @@ jobs:
         env:
           MODULE_AUDIT_FAIL_ON_RUNTIME_CYCLE: '1'
 
-      - name: Database access audit
-        run: npm run audit:database
+      - name: Database access audit and ownership inventory
+        run: |
+          node scripts/audit-database-access.mjs --json > "$RUNNER_TEMP/database-access.json"
+          node --input-type=module - "$RUNNER_TEMP/database-access.json" <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          console.log(`Scanned ${report.sourceFileCount} TS/TSX files and ${report.tableCount} Dexie tables.`);
+          console.log(`Local/reset tables: ${report.dataTableCount}; portable backup tables: ${report.backupTableCount}; infrastructure tables: ${report.infrastructureTableCount}.`);
+          console.log(`Dynamic accesses: ${report.dynamicAccesses.length}; unknown methods: ${report.unknownMethods.length}; parse errors: ${report.parseErrors.length}.`);
+          for (const table of report.tables) {
+            console.log(`${table.table}: reads=${table.readCalls}, writes=${table.writeCalls}, transaction-scoped calls=${table.transactionScopedCalls}, non-transactional writes=${table.nonTransactionalWriteCalls}`);
+          }
+          if (report.parseErrors.length) throw new Error(`AST parse errors: ${report.parseErrors.length}`);
+          NODE
+
+      - name: Upload database ownership audit report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daftar-database-ownership-${{ github.sha }}
+          path: ${{ runner.temp }}/database-access.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Exported service function call-graph audit
         run: |
