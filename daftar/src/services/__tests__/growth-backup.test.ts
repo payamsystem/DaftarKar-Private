@@ -210,7 +210,7 @@ describe('backup', () => {
     legacy.tables.notification_state = [{ key: 'old-device:read', readAt: new Date().toISOString() }];
     const withOldField = validateBackup(legacy);
     expect(withOldField.ok).toBe(true);
-    expect(withOldField.warnings.join(' ')).toContain('نسخه ساختار پایگاه داده');
+    expect(withOldField.warnings.join(' ')).toContain('وضعیت خوانده‌شدن اعلان‌ها');
     expect(withOldField.data!.tables).not.toHaveProperty('notification_state');
 
     delete legacy.tables.notification_state;
