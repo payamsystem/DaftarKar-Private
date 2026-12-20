@@ -35,6 +35,8 @@ jobs:
   build:
     name: Build ${{ inputs.platform }} v${{ inputs.version }}
     runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || inputs.platform == 'macos' && 'macos-15' || 'ubuntu-22.04' }}
+    environment:
+      name: ${{ inputs.publish_release && 'desktop-production-signing' || 'desktop-build' }}
     timeout-minutes: 90
     env:
       WINDOWS_CERTIFICATE_BASE64: ${{ secrets.DAFTARKAR_WINDOWS_CERTIFICATE_BASE64 }}
