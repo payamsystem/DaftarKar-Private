@@ -1110,3 +1110,12 @@
 - Added CLI-only `server/bin/account-deletion-dry-run.php` and `server/docs/ACCOUNT_DELETION_DRY_RUN.md`. The report is read-only, bounded to 1–100 candidates, reports FK reference counts and workspace/Sync provenance blockers, and always assigns `manual_policy_review_required`.
 - This is an audit/reporting capability only. It does not purge, anonymize, revoke, email, write audit events, or run as cron. No production migration/deployment was performed.
 - Next: design the purge policy and execution contract (legal/retention holds, backup/restore replay, email reuse, workspace disposition, audit/IP retention, locking/idempotency/retry and cPanel scheduling). Keep destructive execution blocked until policy and staging evidence are approved.
+
+
+## وضعیت اجرایی KAN-16 — به‌روزرسانی 2026-12-20
+
+- PRهای ممیزی/آزمون #168 تا #179 (به‌جز #177 که گزارش triage را تکمیل کرد) در main ادغام شده‌اند؛ PR #178 و #179 آزمون‌های تکمیلی FK، purge ویژه و rollback را اضافه کردند.
+- معیارهای باقیمانده KAN-16: تطبیق کامل ۳۱ جدول با UI/Service/Backup/Reset/Sync، تکمیل ماتریس FK و rollback همه purgeهای چندجدولی، و بررسی دو export فاقد callsite شناسایی‌شده بدون حذف تا اثبات نبود مصرف‌کننده.
+- MA-01..MA-03 و F2-08/F2-09 رفع شده‌اند و نباید به‌عنوان آیتم باز در نقشه راه تکرار شوند.
+- پس از تکمیل شواهد و پذیرش KAN-16، مرحله KAN-32 طبق ADR آغاز می‌شود؛ تا آن زمان رفتار runtime و مرزهای ماژولار تغییر نمی‌کنند.
+- Sync شبکه‌ای خاموش باقی می‌ماند؛ هیچ store submission انجام نمی‌شود و دانلود عمومی GitHub Releases فعال و دست‌نخورده است.

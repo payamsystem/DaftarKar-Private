@@ -1006,3 +1006,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - It selects due `deletion_pending` requests, dynamically counts direct user FK references, summarizes active workspace relationships and Sync-referenced devices, and emits a bounded report. Every candidate remains `manual_policy_review_required`; due date is not purge authorization.
 - Read-only scope: no DELETE/UPDATE/DDL, email, token mutation, audit write, anonymization, cron or purge runner. The CLI has not been run against production data; no production migration or deployment occurred.
 - Next major gate is a separately reviewed purge policy/execution design. Required decisions: legal holds; retention and audit/IP-HMAC windows; backup expiry and restore replay/tombstones; email reuse; shared workspace ownership/data disposition; export/attachment scope; bounded transaction and concurrency locking; retry/idempotency; and cPanel-compatible scheduling. Destructive purge remains prohibited until these gates are explicitly resolved and staging tests prove safety.
+
+
+## وضعیت ممیزی داده — 2026-12-20 (پس از PR #179)
+
+- PR #179 با commit `9d3cf422ab84a2e87633e48112a2667ba3902755` ادغام شد. Shared Validation شامل Browser E2E، Web/PWA build، CSP Report-Only، CSP Enforced روی preview ایزوله و inventory خروجی کامل و سبز بود.
+- PR #178 و #179 صرفاً regression test افزودند؛ runtime/schema/migration/dependency/lockfile تغییر نکرد.
+- پوشش جدید: FK detach/orphan برای parentهای اصلی، purge طرح اقساط با حفظ تراکنش و detach قسط، rollback کامل در failure injection، و purge occurrence/reminder فعالیت رشد.
+- Schema جاری: ۳۱ جدول Dexie version 4؛ ۲۴ در DATA_TABLES، ۲۳ در BACKUP_TABLES و هفت جدول خارج از DATA_TABLES شامل backup_history، snapshots، چهار sync_* و snapshot_staging.
+- KAN-16 هنوز In Progress است؛ تطبیق جامع UI/Service consumer graph، ماتریس نهایی FK/rollback و بررسی دو Service candidate بدون callsite باقی است. MA-01..MA-03 و F2-08/F2-09 Fixed هستند.
+- هیچ Release عمومی، asset، tag، مسیر دانلود، deploy یا store submission تغییر نکرده؛ Sync شبکه‌ای خاموش است.

@@ -1,7 +1,7 @@
 # فهرست مصرف‌کننده‌های UI و Store برای جداول Dexie
-تاریخ ممیزی: 2026-12-13
-مبنای سورس: شاخه `main` در آغاز این ممیزی، commit `343e0b825d159dda3211071dc81c496febe78724`
-وضعیت: ممیزی ایستا از فایل‌های صفحه، فرم، Store، Hook و Domain؛ بدون تغییر runtime.
+تاریخ بازبینی ساختاری: 2026-12-20
+مبنای schema جاری: `daftar/src/db/db.ts`، Dexie version 4؛ ۳۱ جدول
+وضعیت: فهرست مصرف‌کننده‌های صفحه‌ای زیر snapshot تاریخی است و ادعای تکمیل تمام callsiteهای UI/Service ندارد؛ برای آمار AST و ownership به گزارش‌های 2026-12-20 ارجاع شود.
 
 ## 1. روش و دامنه
 - schema از `src/db/db.ts` استخراج شد.
@@ -40,7 +40,7 @@
 | `activity_log` | CustomerDetail، LeadDetail، ProjectDetail (Timeline) | ثبت از Base/Domain serviceها؛ Timeline نمایش‌دهنده است. Activity log محلی، جایگزین Audit server-side نیست. |
 | `notification_state` | Overlays (وضعیت خوانده‌شدن اعلان‌ها) | `services/notificationState.ts` write را انجام می‌دهد؛ جدول در Store و Reset محلی از `DATA_TABLES` می‌آید، اما طبق D-015 از Backup قابل‌انتقال خارج است. |
 
-## 3. شش جدول داخلی
+## 3. هفت جدول داخلی
 
 | جدول | مصرف‌کننده مشاهده‌شده | وضعیت |
 |---|---|---|
@@ -79,3 +79,13 @@
 - سند اولیه بر مبنای commit `343e0b825d159dda3211071dc81c496febe78724` تهیه شده و فهرست صفحه‌ای آن باید به‌عنوان snapshot تاریخی خوانده شود.
 - Database Access Audit در Shared Validation مربوط به PR #54 روی سورس جاری تا commit آن PR موفق شد؛ این ابزار read/write accessهای Dexie را در سطح AST طبقه‌بندی می‌کند، اما فهرست صفحه‌ای و مسیرهای غیرمستقیم FormHost/registry را به‌صورت خودکار جایگزین نمی‌کند.
 - برای بستن KAN-16، inventory صفحه‌ها، فرم‌ها، ViewModals، Overlayها، Hookها و Domainها باید مجدداً روی SHA جاری اجرا و به ماتریس write ownership پیوند داده شود. هیچ ادعای کامل‌بودن consumer graph در این checkpoint اضافه نمی‌شود.
+
+
+## بازتطبیق schema و مرز جداول — 2026-12-20
+
+- schema جاری Dexie version 4 دقیقاً ۳۱ جدول دارد: ۲۴ جدول `DATA_TABLES`، دو جدول محلی `backup_history` و `snapshots` و پنج جدول زیرساختی Sync شامل چهار `sync_*` و `snapshot_staging`؛ بنابراین مجموع خارج از `DATA_TABLES` برابر هفت جدول است.
+- `snapshot_staging` در schema version 4 اضافه شده و برای staging صفحه‌های Snapshot استفاده می‌شود؛ عضو `DATA_TABLES`، `BACKUP_TABLES`، Store عمومی و Reset کسب‌وکار نیست.
+- تیتر قدیمی «شش جدول داخلی» اشتباه بود؛ جدول زیر آن از قبل هفت ردیف داشته و اکنون عنوان با محتوا هماهنگ شده است.
+- شمارش AST در Database Ownership Audit: ۱۸۰ فایل TS/TSX، ۳۱ جدول، ۶۴۹ read calls، ۲۳۷ write calls و ۵۳ dynamic accesses. Transaction Context Audit شش write اضافه از aliasهای پویا در Backup/Trash را نیز آشکار کرده و مجموع write sites را به ۲۴۳ رسانده است؛ این دو عدد دو نوع inventory با روش شمارش متفاوت‌اند و نباید با هم جمع شوند.
+- PR #178 تست مستقل detach/orphan handling برای روابط FK والدهای customer/project/lead/obligation/campaign/idea/task اضافه کرد. PR #179 purge ویژه installment plan و growth activity و rollback شکست میانی را آزمود؛ هر دو ادغام و CI کامل آن‌ها موفق است.
+- همچنان لازم است read consumerهای تمام فرم‌ها/کامپوننت‌های مشترک و dynamic/runtime references با callgraph تطبیق داده شوند. این سند به‌تنهایی معیار بستن KAN-16 نیست.
