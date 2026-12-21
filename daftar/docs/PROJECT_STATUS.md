@@ -1081,4 +1081,4 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - سیاست گزینه دوم تصویب و روی branch پیاده‌سازی شد: فقط تنظیمات workspace از `app_settings` منتقل می‌شوند؛ ظاهر، اعلان‌ها و defaultهای دستگاه در مقصد باقی می‌مانند.
 - Replace پیش‌فرض‌های محلی را با هویت معنایی (نام حساب؛ نوع+نام دسته) به رکوردهای مقصد نگاشت می‌کند و در نبود معادل، pointer را null می‌کند. Merge تنظیمات workspace را اعمال می‌کند و local defaults/preferences را حفظ می‌کند.
 - schema نسخه Backup به 3 ارتقا یافته؛ schemaهای قدیمی 1 و 2 قابل Restore هستند اما local settings آن‌ها اعمال نمی‌شود و هشدار نمایش داده می‌شود.
-- تست‌های رمزگذاری‌شده round-trip، legacy v2، Merge بین‌دستگاهی و mapping پیش‌فرض‌ها اضافه/به‌روز شدند. هنوز نتیجه CI پس از اجرای PR باید بررسی شود.
+- PR #192 با squash در `d16bfde4dad853b0922095d2149d1be0e95cee2e` ادغام شد. Shared Validation run #881 (`50740029838`) روی SHA نهایی `44818dd606a486f903647ce3d58e8b688976f67c` کامل success شد: TypeScript، ESLint، Unit/Integration، تمام auditهای معماری/DB/Service/Form/UI، Browser E2E، production Web/PWA build، CSP Report-Only، enforced-mode و output inventory/upload.

@@ -76,3 +76,10 @@ The owner approved field-selective portable Backup. Runtime now exports only wor
 This pass reconciles the current FK/purge source, category/channel writers, Backup and Reset implementation against the integrated 31-table review. The owner has now approved D-022 and the field-selective `app_settings` Backup policy is implemented with legacy compatibility and regression coverage. Real hosted Sync staging remains explicitly blocked until an actual API environment is available.
 
 KAN-16 remains **In Progress**. This report does not authorize KAN-32, network Sync activation, migration, Release, deployment or store submission.
+
+
+## D-022 implementation verification — 2026-12-21
+
+- Owner approval: option 2. Implementation PR #192 merged as `d16bfde4dad853b0922095d2149d1be0e95cee2e`.
+- Shared Validation run #881 (`50740029838`) succeeded on PR head `44818dd606a486f903647ce3d58e8b688976f67c`, including TypeScript, ESLint, unit/integration, architecture/database/transaction/service/form/UI audits, Browser E2E, production Web/PWA build, CSP Report-Only and isolated enforced-mode verification.
+- The physical `app_settings` row and Dexie schema remain unchanged; portable Backup schema v3 applies the field-selective policy while accepting legacy v1/v2.
