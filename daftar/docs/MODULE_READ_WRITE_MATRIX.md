@@ -415,7 +415,7 @@
 
 ## Final source reconciliation — 2026-12-21
 
-See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) for the source-level FK-to-`REFERENCES` crosswalk, specialized installment/Growth cleanup, polymorphic audit-log semantics, category/channel writer transactions, and Backup/Reset rollback evidence. The review found no additional concrete runtime defect. The only owner-level Backup policy still open is whether device-local fields in the whole-row `app_settings` export should be filtered; network Sync staging remains blocked pending a real API environment.
+See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) for the source-level FK-to-`REFERENCES` crosswalk, specialized installment/Growth cleanup, polymorphic audit-log semantics, category/channel writer transactions, and Backup/Reset rollback evidence. The review found no additional concrete runtime defect. D-022 now implements the approved field-selective `app_settings` Backup policy; network Sync staging remains blocked pending a real API environment.
 
 
 ## سیاست Backup برای app_settings — D-022
