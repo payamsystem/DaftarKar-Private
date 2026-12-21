@@ -20,7 +20,7 @@ import { convertLeadToCustomer, createCustomer, createFollowUp, createLead } fro
 import { createProject, createTask, setProjectStatus, setTaskStatus, updateProject, updateTask } from '../projects';
 import { completeReminder, setEntityReminder, setPlanReminder } from '../reminders';
 import { createGrowthActivity, resolveGrowthActivity } from '../growth';
-import { exportBackup, exportBackupJson, importBackup, parseBackupText, recordBackupExport, takeSnapshot, validateBackup, wipeAllData } from '../backup';
+import { exportBackup, exportBackupJson, importBackup, parseBackupText, recordBackupExport, restoreSnapshot, takeSnapshot, validateBackup, wipeAllData } from '../backup';
 import { decryptBackupText, encryptBackupText } from '../backupEncryption';
 import { purge, softDelete, restore, emptyTrash } from '../trash';
 import { ensureDefaults } from '@/db/defaults';
@@ -212,7 +212,7 @@ describe('financial edits & restores', () => {
 });
 
 describe('backup restore safety', () => {
-  it('restores a full encrypted export into a separate fresh database with exact data fidelity', async () => {
+  it('restores encrypted business data while preserving destination device settings', async () => {
     // Source device: populate every business table and set portable workspace settings.
     await seedDemoData(db);
     const sourceSettings = (await db.app_settings.get('app'))!;
@@ -304,6 +304,21 @@ describe('backup restore safety', () => {
     expect(restoredSettings.defaultExpenseCategoryId).toBe((await db.categories.toArray()).find((c) => c.kind === destinationExpense!.kind && c.name === destinationExpense!.name)?.id ?? null);
     expect(await db.snapshots.count()).toBe(1);
     expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(1);
+  });
+
+  it('restores a local snapshot without overwriting the device preferences changed afterward', async () => {
+    const initial = (await db.app_settings.get('app'))!;
+    await db.app_settings.put({ ...initial, currencyLabel: 'تومان', theme: 'light', digitStyle: 'en' });
+    await takeSnapshot('پیش از تغییر تنظیمات');
+    const [snapshot] = await db.snapshots.toArray();
+
+    await db.app_settings.update('app', { currencyLabel: 'ریال', theme: 'dark', digitStyle: 'fa' });
+    await restoreSnapshot(snapshot.id);
+
+    const restored = (await db.app_settings.get('app'))!;
+    expect(restored.currencyLabel).toBe('تومان');
+    expect(restored.theme).toBe('dark');
+    expect(restored.digitStyle).toBe('fa');
   });
 
   it('merging the same backup twice creates no duplicates', async () => {
