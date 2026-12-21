@@ -1,4 +1,12 @@
-## وضعیت جاری KAN-16 — Runbook پذیرش Backup آفلاین آماده شد (2026-12-21)
+## وضعیت جاری KAN-16 — ممیزی Native Credential Store (2026-12-21)
+
+- ممیزی ایستای Tauri IPC، capability، CSP، شناسه‌های ثابت، backendهای Windows/macOS/Linux/Android/iOS و lifecycle کلاینت انجام شد: [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md).
+- نتیجه: مرز محدود و fail-closed در سورس مشاهده شد؛ هیچ fallback به browser storage/file/preferences دیده نشد. نقص runtime جدیدی که تغییر حدسی را توجیه کند اثبات نشد.
+- پذیرش واقعی OS store هنوز برای هر پنج پلتفرم **Not Run** است. CI فعلی فقط Mock/compile/dependency audit را ثابت می‌کند.
+- تفکیک گیت‌ها: آزمون آفلاین OS store بدون API از چرخه عمر نشست/rotation/revoke جداست. دومی تا ایجاد API staging مجاز **Blocked** است. ابزار diagnostic آفلاین مستقل در برنامه وجود ندارد؛ از command موقت/تزریق JS استفاده نشود.
+- KAN-16 همچنان In Progress؛ Sync UI/network خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، بدون تغییر Android INTERNET permission، CSP/API origin، Release، deployment، migration یا store submission. دانلود عمومی GitHub Releases دست‌نخورده می‌ماند.
+
+---
 
 - Runbook پذیرش عملیاتی Backup/Restore آفلاین اضافه شد: [BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md](BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md). دامنه آن encrypted export، اعتبارسنجی/رد فایل، Replace/Merge و D-022، Snapshot restore، crash-recovery و legacy fixture است.
 - وضعیت اجرا: **Not Run**؛ سند دستورالعمل است و به‌هیچ‌وجه Pass عملیاتی محسوب نمی‌شود. اجرای آن فقط با داده ساختگی و پروفایل/دستگاه آزمایشی انجام شود.
