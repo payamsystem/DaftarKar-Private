@@ -1,6 +1,7 @@
 import type { Table } from 'dexie';
-import { BACKUP_TABLES, DATA_TABLES, getAppMode, type BackupTableName } from '@/db/db';
-import { ensureDefaultsInTransaction } from '@/db/defaults';
+import { BACKUP_TABLES, DATA_TABLES, getAppMode, type BackupTableName, type DaftarDB } from '@/db/db';
+import { defaultSettings, ensureDefaultsInTransaction } from '@/db/defaults';
+import type { AppSettings } from '@/db/types';
 import { formatJalaliShort, todayISO } from '@/lib/dates';
 import { toEnDigits } from '@/lib/digits';
 import { UserError } from '@/lib/errors';
@@ -10,7 +11,7 @@ import { TABLE_SCHEMAS } from './backupSchema';
 export const BACKUP_APP_ID = 'daftar-business-manager';
 export const BACKUP_FORMAT = 1;
 /** Version of the business-data schema serialized in Backup files; independent of Dexie migrations. */
-export const BACKUP_SCHEMA_VERSION = 2;
+export const BACKUP_SCHEMA_VERSION = 3;
 /** Maximum UTF-8 size accepted for an imported backup (matches the UI file picker limit). */
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 
@@ -34,6 +35,8 @@ export async function exportBackup(): Promise<BackupFile> {
       counts[t] = tables[t].length;
     }
   });
+  // Keep the historical row shape for compatibility, but never export device-local values.
+  tables.app_settings = tables.app_settings.map((row) => portableAppSettings(row as AppSettings));
   return { app: BACKUP_APP_ID, format: BACKUP_FORMAT, schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now(), mode: getAppMode(), counts, tables };
 }
 
@@ -165,6 +168,7 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (typeof f.schemaVersion === 'number' && f.schemaVersion > BACKUP_SCHEMA_VERSION)
     return { ok: false, errors: ['ساختار این فایل پشتیبان جدیدتر از این نسخه برنامه است. ابتدا برنامه را به‌روزرسانی کنید.'], warnings, counts };
   if (f.schemaVersion == null) warnings.push('نسخه ساختار پایگاه داده در فایل مشخص نیست؛ سازگاری آن کامل قابل تضمین نیست.');
+  if (f.schemaVersion == null || f.schemaVersion < BACKUP_SCHEMA_VERSION) warnings.push('ترجیحات ظاهری و پیش‌فرض‌های دستگاه از فایل قدیمی بازیابی نمی‌شوند؛ تنظیمات دستگاه مقصد حفظ می‌شوند.');
   if (!f.tables || typeof f.tables !== 'object') return { ok: false, errors: ['جدول‌های داده در فایل پیدا نشد.'], warnings, counts };
 
   // notification_state was included in older format-1 exports. Ignore it: read state belongs to this device.
@@ -396,9 +400,10 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
   const tables = result.data.tables;
   // One transaction: if anything fails, IndexedDB rolls back and the current data is untouched.
   const records = Object.values(result.counts).reduce((a, b) => a + b, 0);
-  // Keep data replacement/merge, default recreation and its history entry atomic.
-  // The pre-restore snapshot intentionally remains outside this transaction.
+  // Keep data replacement/merge, local-setting reconciliation and history atomic.
+  // The pre-restore safety snapshot intentionally remains outside this transaction.
   await d.transaction('rw', [...BACKUP_TABLES.map((t) => d[t] as Table), d.backup_history], async () => {
+    const localSettings = await captureDeviceLocalSettings(d);
     if (mode === 'replace') {
       for (const t of BACKUP_TABLES) {
         const tbl = d[t] as Table;
@@ -406,18 +411,110 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
         await tbl.clear();
         if (rows.length) await tbl.bulkAdd(rows);
       }
-      if (!(tables.app_settings ?? []).length) await ensureDefaultsInTransaction(d);
+      if (!localSettings.settings || !(tables.app_settings ?? []).length) {
+        await d.app_settings.delete('app');
+        await ensureDefaultsInTransaction(d);
+      }
+      await applyPortableSettings(d, tables.app_settings[0] as AppSettings | undefined, localSettings, 'replace');
     } else {
+      if (!localSettings.settings) {
+        await d.app_settings.delete('app');
+        await ensureDefaultsInTransaction(d);
+      }
       const incoming = await prepareMerge(tables as Record<BackupTableName, Row[]>);
       for (const t of BACKUP_TABLES) {
-        // merging never overwrites the current preferences
         if (t === 'app_settings') continue;
         const rows = incoming[t];
         if (rows.length) await (d[t] as Table).bulkPut(rows);
       }
+      await applyPortableSettings(d, incoming.app_settings[0] as unknown as AppSettings | undefined, localSettings, 'merge');
     }
     await d.backup_history.add({ id: newId(), at: now(), kind: 'import', fileName, size: 0, recordCount: records, note: mode === 'replace' ? 'جایگزینی کامل' : 'ادغام' });
   });
+}
+
+type DeviceLocalSettingsSnapshot = {
+  settings: AppSettings | undefined;
+  accountName: string | null;
+  incomeCategory: { kind: string; name: string } | null;
+  expenseCategory: { kind: string; name: string } | null;
+};
+
+function portableAppSettings(settings: AppSettings): AppSettings {
+  return {
+    ...settings,
+    digitStyle: 'fa',
+    dateFormat: 'long',
+    theme: 'system',
+    density: 'comfortable',
+    fontScale: 'md',
+    defaultIncomeCategoryId: null,
+    defaultExpenseCategoryId: null,
+    defaultAccountId: null,
+    systemNotifications: false,
+    onboardingDismissed: false,
+  };
+}
+
+async function captureDeviceLocalSettings(d: DaftarDB): Promise<DeviceLocalSettingsSnapshot> {
+  const settings = await d.app_settings.get('app');
+  const [account, incomeCategory, expenseCategory] = await Promise.all([
+    settings?.defaultAccountId ? d.accounts.get(settings.defaultAccountId) : undefined,
+    settings?.defaultIncomeCategoryId ? d.categories.get(settings.defaultIncomeCategoryId) : undefined,
+    settings?.defaultExpenseCategoryId ? d.categories.get(settings.defaultExpenseCategoryId) : undefined,
+  ]);
+  return {
+    settings,
+    accountName: account?.name ?? null,
+    incomeCategory: incomeCategory ? { kind: incomeCategory.kind, name: incomeCategory.name } : null,
+    expenseCategory: expenseCategory ? { kind: expenseCategory.kind, name: expenseCategory.name } : null,
+  };
+}
+
+async function applyPortableSettings(
+  d: DaftarDB,
+  incoming: AppSettings | undefined,
+  local: DeviceLocalSettingsSnapshot,
+  mode: 'replace' | 'merge',
+): Promise<void> {
+  const current = (await d.app_settings.get('app')) ?? defaultSettings();
+  const localSettings = local.settings ?? defaultSettings();
+
+  if (incoming) {
+    current.currencyLabel = incoming.currencyLabel;
+    current.reminders = incoming.reminders;
+    current.advertisingCategoryId = incoming.advertisingCategoryId;
+    current.updatedAt = incoming.updatedAt;
+  }
+
+  current.digitStyle = localSettings.digitStyle;
+  current.dateFormat = localSettings.dateFormat;
+  current.theme = localSettings.theme;
+  current.density = localSettings.density;
+  current.fontScale = localSettings.fontScale;
+  current.systemNotifications = localSettings.systemNotifications;
+  current.onboardingDismissed = localSettings.onboardingDismissed;
+
+  if (mode === 'replace' && local.settings) {
+    // Replace changes account/category rows. Rebind local defaults by stable semantic identity,
+    // never by device-specific IDs from the imported file.
+    const [accounts, categories] = await Promise.all([d.accounts.toArray(), d.categories.toArray()]);
+    current.defaultAccountId = local.accountName
+      ? accounts.find((account) => account.name === local.accountName)?.id ?? null
+      : null;
+    current.defaultIncomeCategoryId = local.incomeCategory
+      ? categories.find((category) => category.kind === local.incomeCategory!.kind && category.name === local.incomeCategory!.name)?.id ?? null
+      : null;
+    current.defaultExpenseCategoryId = local.expenseCategory
+      ? categories.find((category) => category.kind === local.expenseCategory!.kind && category.name === local.expenseCategory!.name)?.id ?? null
+      : null;
+  } else if (mode === 'merge' && local.settings) {
+    current.defaultAccountId = localSettings.defaultAccountId;
+    current.defaultIncomeCategoryId = localSettings.defaultIncomeCategoryId;
+    current.defaultExpenseCategoryId = localSettings.defaultExpenseCategoryId;
+  }
+
+  await d.app_settings.put(current);
 }
 
 type Row = Record<string, unknown> & { id?: string };

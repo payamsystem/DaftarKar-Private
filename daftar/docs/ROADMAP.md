@@ -5,7 +5,7 @@
 - شش جدول بدون Zustand read با direct Dexie/زیرساخت تطبیق شدند: snapshots (Backup recovery)، sync_state و sync_conflicts (Notes Sync و AccountSync UI)، sync_outbox (command/Notes Sync)، snapshot_staging (Snapshot resync) و sync_tombstones (فعلاً بدون read/write عملیاتی؛ schema-reserved).
 - دو dynamic access در useAlive(table) و useById(table) به‌واسطه DataTableName محدود به جداول Store هستند؛ consumer پنهان برای جداول داخلی از این دو مورد نتیجه نمی‌شود.
 - اسناد MODULE_UI_CONSUMER_INVENTORY.md و MODULE_READ_WRITE_MATRIX.md با این تطبیق به‌روز شدند. این نتیجه dead-table بودن هیچ‌یک از شش جدول را ادعا نمی‌کند.
-- **گام بزرگ بعدی KAN-16:** یکپارچه‌سازی ماتریس ۳۱ جدول با read/write consumer، FormHost و Service callgraph، FK/transaction، Backup/Reset/Trash/Sync و ثبت موارد فاقد مسیر/مالک روشن؛ سپس ممیزی field-level مرزهای app_settings و روابط category/channel. KAN-16 تا تکمیل معیارهای خروج باز می‌ماند.
+- **وضعیت گام بزرگ KAN-16:** ماتریس یکپارچه ۳۱ جدول و ممیزی FK/category/channel تکمیل شده‌اند؛ سیاست field-level برای `app_settings` با تصمیم D-022 تصویب و در PR #192 پیاده‌سازی شده است. گیت‌های باقی‌مانده، پذیرش Sync staging واقعی (فعلاً مسدود به‌علت نبود API)، تصمیم/شواهد نهایی Service candidateها و پذیرش عملیاتی دستی هستند. KAN-16 تا تکمیل این موارد In Progress می‌ماند.
 - Sync شبکه‌ای همچنان خاموش؛ هیچ API آزمایشی در دسترس نیست. انتشار فروشگاهی متوقف، دانلود عمومی GitHub Releases برقرار؛ بدون Release، deploy، migration یا تغییر runtime در این checkpoint.
 
 ---
@@ -1173,5 +1173,14 @@
 
 - گزارش [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) سورس Dexie v4 و `trash.ts` را رابطه‌به‌رابطه تطبیق داد؛ parent FKها، روابط ویژه اقساط/رشد، تاریخچه polymorphic، category/channel writerها و رفتار Backup/Reset مستند شدند.
 - در این بازبینی نقص runtime جدیدی که تغییر حدسی کد را توجیه کند پیدا نشد. تست‌های موجود rollback برای ۲۳ جدول Backup و ۲۴ جدول Reset، چرخه ۱۶ نوع Trash، purgeهای ویژه و raceهای category/channel را پوشش می‌دهند.
-- تصمیم مالک درباره اینکه آیا فیلدهای device-local در `app_settings` از Backup قابل‌انتقال حذف شوند هنوز لازم است؛ رفتار فعلی export/Replace کل row و Merge بدون جایگزینی آن است.
+- تصمیم D-022 مالک درباره حذف فیلدهای device-local از Backup تصویب و پیاده‌سازی شد؛ فقط فیلدهای workspace منتقل می‌شوند و Replace/Merge تنظیمات محلی مقصد را حفظ می‌کنند.
 - پذیرش Sync staging همچنان به API واقعی/محیط میزبانی‌شده نیاز دارد؛ شبکه فعال نمی‌شود. KAN-16 همچنان In Progress است.
+
+
+## سیاست نهایی Backup برای app_settings — D-022 (2026-12-21)
+
+- تصمیم مالک: گزینه دوم تصویب شد. Backup قابل‌انتقال فقط `currencyLabel`، `reminders` و `advertisingCategoryId` را منتقل می‌کند؛ ترجیحات ظاهری، اعلان‌ها و defaultهای حساب/دسته مختص دستگاه باقی می‌مانند.
+- `app_settings` همچنان یک رکورد فیزیکی است و migration یا تغییر schema Dexie انجام نشده است. خروجی Backup برای حفظ سازگاری ساختاری، مقادیر خنثی/تهی برای فیلدهای محلی می‌نویسد.
+- Restore در Replace تنظیمات workspace را اعمال می‌کند و ترجیحات دستگاه مقصد را نگه می‌دارد؛ defaultها با نام حساب و نوع+نام دسته به داده بازیابی‌شده نگاشت می‌شوند. اگر معادل وجود نداشته باشد، pointer تهی می‌شود. Merge نیز تنظیمات workspace را وارد می‌کند ولی local settings/default IDs را نگه می‌دارد.
+- Backup schema به v3 افزایش یافت؛ نسخه‌های قدیمی 1 و 2 همچنان پذیرفته می‌شوند و مقادیر محلی آن‌ها نادیده گرفته می‌شود.
+- تست‌های encrypted round-trip، legacy v2، Merge بین‌دستگاهی و حفظ/نگاشت پیش‌فرض‌ها به مجموعه regression افزوده شدند.

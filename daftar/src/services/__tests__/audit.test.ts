@@ -20,7 +20,7 @@ import { convertLeadToCustomer, createCustomer, createFollowUp, createLead } fro
 import { createProject, createTask, setProjectStatus, setTaskStatus, updateProject, updateTask } from '../projects';
 import { completeReminder, setEntityReminder, setPlanReminder } from '../reminders';
 import { createGrowthActivity, resolveGrowthActivity } from '../growth';
-import { exportBackup, exportBackupJson, importBackup, parseBackupText, recordBackupExport, takeSnapshot, validateBackup, wipeAllData } from '../backup';
+import { exportBackup, exportBackupJson, importBackup, parseBackupText, recordBackupExport, restoreSnapshot, takeSnapshot, validateBackup, wipeAllData } from '../backup';
 import { decryptBackupText, encryptBackupText } from '../backupEncryption';
 import { purge, softDelete, restore, emptyTrash } from '../trash';
 import { ensureDefaults } from '@/db/defaults';
@@ -212,33 +212,113 @@ describe('financial edits & restores', () => {
 });
 
 describe('backup restore safety', () => {
-  it('restores a full encrypted export into a separate fresh database with exact data fidelity', async () => {
-    // Source device: populate every business table, then capture the exact exported state.
+  it('restores encrypted business data while preserving destination device settings', async () => {
+    // Source device: populate every business table and set portable workspace settings.
     await seedDemoData(db);
+    const sourceSettings = (await db.app_settings.get('app'))!;
+    await db.app_settings.put({
+      ...sourceSettings,
+      currencyLabel: 'ریال',
+      reminders: { ...sourceSettings.reminders, customerFollowUpDays: 9 },
+      theme: 'light',
+      digitStyle: 'en',
+      systemNotifications: true,
+    });
     const { json } = await exportBackupJson();
+    const exportedSettings = JSON.parse(json).tables.app_settings[0];
+    expect(exportedSettings.currencyLabel).toBe('ریال');
+    expect(exportedSettings.reminders.customerFollowUpDays).toBe(9);
+    expect(exportedSettings.theme).toBe('system');
+    expect(exportedSettings.digitStyle).toBe('fa');
+    expect(exportedSettings.systemNotifications).toBe(false);
+    expect(exportedSettings.defaultAccountId).toBeNull();
+    expect(exportedSettings.defaultIncomeCategoryId).toBeNull();
+    expect(exportedSettings.defaultExpenseCategoryId).toBeNull();
+    // Simulate a schema-v2 backup from another device: its local preferences must be ignored.
+    const legacy = JSON.parse(json);
+    legacy.schemaVersion = 2;
+    Object.assign(legacy.tables.app_settings[0], {
+      theme: 'light',
+      digitStyle: 'en',
+      dateFormat: 'short',
+      density: 'compact',
+      fontScale: 'lg',
+      systemNotifications: true,
+      onboardingDismissed: true,
+      defaultAccountId: 'remote-device-account',
+      defaultIncomeCategoryId: 'remote-device-income',
+      defaultExpenseCategoryId: 'remote-device-expense',
+    });
     const passphrase = 'عبارت عبور امن و مستقل برای آزمون بازیابی';
-    const encrypted = await encryptBackupText(json, passphrase);
+    const encrypted = await encryptBackupText(JSON.stringify(legacy), passphrase);
     expect(encrypted).not.toContain('علی رضایی');
     expect(encrypted).not.toContain('حساب بانک ملت');
     expect(encrypted).not.toContain('طراحی سایت فروشگاهی رضایی');
 
-    // Destination device: a separate IndexedDB database with its own initial defaults.
+    // Destination device: its own display preferences and defaults must survive.
     db = await freshDb();
+    const destinationSettings = (await db.app_settings.get('app'))!;
+    const destinationAccount = await db.accounts.get(destinationSettings.defaultAccountId!);
+    const destinationIncome = await db.categories.get(destinationSettings.defaultIncomeCategoryId!);
+    const destinationExpense = await db.categories.where('kind').equals('expense').first();
+    await db.app_settings.put({
+      ...destinationSettings,
+      theme: 'dark',
+      digitStyle: 'fa',
+      dateFormat: 'short',
+      density: 'compact',
+      fontScale: 'lg',
+      systemNotifications: true,
+      onboardingDismissed: true,
+      defaultExpenseCategoryId: destinationExpense?.id ?? null,
+    });
     const decrypted = await decryptBackupText(encrypted, passphrase);
     const validation = parseBackupText(decrypted);
     expect(validation.ok).toBe(true);
     expect(validation.errors).toEqual([]);
+    expect(validation.warnings.join(' ')).toContain('ترجیحات ظاهری و پیش‌فرض‌های دستگاه');
 
     await importBackup(validation, 'replace', 'roundtrip-encrypted.json');
 
-    // Compare every portable table with the validated backup representation.
-    // Validation intentionally strips sync-only fields such as notes.serverRevision.
+    // All business tables round-trip exactly; app_settings intentionally combines
+    // portable workspace fields with this device's own preferences/defaults.
     expect(validation.data).toBeTruthy();
     for (const table of BACKUP_TABLES) {
+      if (table === 'app_settings') continue;
       expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(validation.data!.tables[table]);
     }
+    const restoredSettings = (await db.app_settings.get('app'))!;
+    const portableSettings = validation.data!.tables.app_settings[0] as Record<string, unknown>;
+    expect(restoredSettings.currencyLabel).toBe('ریال');
+    expect(restoredSettings.reminders.customerFollowUpDays).toBe(9);
+    expect(restoredSettings.advertisingCategoryId).toBe(portableSettings.advertisingCategoryId);
+    expect(restoredSettings.theme).toBe('dark');
+    expect(restoredSettings.digitStyle).toBe('fa');
+    expect(restoredSettings.dateFormat).toBe('short');
+    expect(restoredSettings.density).toBe('compact');
+    expect(restoredSettings.fontScale).toBe('lg');
+    expect(restoredSettings.systemNotifications).toBe(true);
+    expect(restoredSettings.onboardingDismissed).toBe(true);
+    expect(restoredSettings.defaultAccountId).toBe((await db.accounts.toArray()).find((a) => a.name === destinationAccount!.name)?.id ?? null);
+    expect(restoredSettings.defaultIncomeCategoryId).toBe((await db.categories.toArray()).find((c) => c.kind === destinationIncome!.kind && c.name === destinationIncome!.name)?.id ?? null);
+    expect(restoredSettings.defaultExpenseCategoryId).toBe((await db.categories.toArray()).find((c) => c.kind === destinationExpense!.kind && c.name === destinationExpense!.name)?.id ?? null);
     expect(await db.snapshots.count()).toBe(1);
     expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(1);
+  });
+
+  it('restores a local snapshot without overwriting the device preferences changed afterward', async () => {
+    const initial = (await db.app_settings.get('app'))!;
+    await db.app_settings.put({ ...initial, currencyLabel: 'تومان', theme: 'light', digitStyle: 'en' });
+    await takeSnapshot('پیش از تغییر تنظیمات');
+    const [snapshot] = await db.snapshots.toArray();
+
+    await db.app_settings.update('app', { currencyLabel: 'ریال', theme: 'dark', digitStyle: 'fa' });
+    await restoreSnapshot(snapshot.id);
+
+    const restored = (await db.app_settings.get('app'))!;
+    expect(restored.currencyLabel).toBe('تومان');
+    expect(restored.theme).toBe('dark');
+    expect(restored.digitStyle).toBe('fa');
   });
 
   it('merging the same backup twice creates no duplicates', async () => {
@@ -259,6 +339,15 @@ describe('backup restore safety', () => {
     const otherAcc = (await other.accounts.toArray()).find((x) => x.type === 'bank')!;
     const otherCat = (await other.categories.toArray()).find((c) => c.kind === 'expense' && c.name === 'تبلیغات')!;
     await createTransaction({ type: 'expense', amount: 250, date: today, accountId: otherAcc.id, categoryId: otherCat.id });
+    const sourceSettings = (await other.app_settings.get('app'))!;
+    await other.app_settings.put({
+      ...sourceSettings,
+      currencyLabel: 'ریال',
+      reminders: { ...sourceSettings.reminders, leadFollowUpDays: 11 },
+      advertisingCategoryId: otherCat.id,
+      theme: 'light',
+      digitStyle: 'en',
+    });
     const backupB = JSON.parse(JSON.stringify(await exportBackup()));
 
     // "device A"
@@ -266,7 +355,8 @@ describe('backup restore safety', () => {
     const accA = (await db.accounts.toArray()).find((x) => x.type === 'bank')!;
     const catA = (await db.categories.toArray()).find((c) => c.kind === 'expense' && c.name === 'تبلیغات')!;
     await createTransaction({ type: 'income', amount: 1000, date: today, accountId: accA.id });
-    const settingsBefore = await db.app_settings.get('app');
+    const settingsBefore = (await db.app_settings.get('app'))!;
+    await db.app_settings.put({ ...settingsBefore, theme: 'dark', digitStyle: 'fa', currencyLabel: 'تومان' });
     await importBackup(validateBackup(backupB), 'merge');
 
     const accounts = await db.accounts.toArray();
@@ -276,8 +366,14 @@ describe('backup restore safety', () => {
     expect(merged.accountId).toBe(accA.id);
     expect(merged.categoryId).toBe(catA.id);
     expect(totalBalance(accounts, txs)).toBe(1000 - 250);
-    // current preferences are kept on merge
-    expect((await db.app_settings.get('app'))!.defaultAccountId).toBe(settingsBefore!.defaultAccountId);
+    const mergedSettings = (await db.app_settings.get('app'))!;
+    // Workspace settings come from the backup; device-local preferences/defaults stay here.
+    expect(mergedSettings.currencyLabel).toBe('ریال');
+    expect(mergedSettings.reminders.leadFollowUpDays).toBe(11);
+    expect(mergedSettings.advertisingCategoryId).toBe(catA.id);
+    expect(mergedSettings.theme).toBe('dark');
+    expect(mergedSettings.digitStyle).toBe('fa');
+    expect(mergedSettings.defaultAccountId).toBe(settingsBefore.defaultAccountId);
   });
 
   it('rolls back every business table when a restore fails after earlier tables were replaced', async () => {
@@ -355,8 +451,12 @@ describe('backup restore safety', () => {
     b.tables.app_settings = [];
     const v = validateBackup(b);
     expect(v.ok).toBe(true);
+    await db.app_settings.clear(); // destination may have lost its local settings row
     await importBackup(v, 'replace');
-    expect(await db.app_settings.get('app')).toBeTruthy();
+    const restoredSettings = (await db.app_settings.get('app'))!;
+    expect(restoredSettings).toBeTruthy();
+    expect(restoredSettings.defaultAccountId).toBeTruthy();
+    expect(restoredSettings.defaultIncomeCategoryId).toBeTruthy();
     expect(await db.categories.count()).toBe((b.tables.categories as unknown[]).length);
   });
 

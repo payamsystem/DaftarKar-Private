@@ -5,7 +5,7 @@
 - شش جدول بدون Zustand read با سورس تطبیق شدند؛ snapshots در Backup recovery مصرف می‌شود؛ sync_state و sync_conflicts در Notes Sync و AccountSync UI از Dexie مستقیم خوانده می‌شوند؛ sync_outbox در command/Notes Sync مصرف می‌شود؛ snapshot_staging در Snapshot resync staging است؛ sync_tombstones فعلاً مسیر read/write عملیاتی ندارد و فقط schema-reserved است.
 - دو dynamic access در store/data.ts مربوط به helperهای generic useAlive و useById و محدود به DataTableName هستند.
 - اسناد UI inventory و Read/Write matrix به‌روزرسانی شده‌اند. هیچ جدول حذف یا schema/runtime تغییر نکرده است.
-- **بازمانده‌های KAN-16:** یکپارچه‌سازی نهایی ماتریس تمام ۳۱ جدول با UI/FormHost/Service/DB callgraph؛ بررسی FK/transaction و Backup/Reset/Trash/Sync per-table؛ مرزهای field-level app_settings؛ روابط category/channel و تعیین تکلیف دو Service candidate پویا/runtime. KAN-16 همچنان In Progress است.
+- **بازمانده‌های KAN-16:** پذیرش Sync staging واقعی (مسدود به‌علت نبود API)، پذیرش عملیاتی دستی/crash-recovery و حفظ تصمیم مستند درباره دو Service candidate بدون callsite. ماتریس ۳۱ جدول، FK/category/channel و سیاست field-level `app_settings` با D-022 تکمیل/تصویب شده‌اند. KAN-16 همچنان In Progress است.
 - Sync شبکه‌ای خاموش و بدون API آزمایشی؛ انتشار فروشگاهی متوقف؛ دانلود عمومی GitHub Releases برقرار. هیچ Release، deploy، migration یا store submission انجام نشده است.
 
 ---
@@ -1072,5 +1072,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 - Added [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) after reading current Dexie schema, Trash, Settings, Marketing, Backup and regression-test source on main.
 - Direct parent FK map, installment/Growth special cleanup, polymorphic activity-log history semantics, category/channel reference writers, and 23-table Backup / 24-table Reset rollback evidence were reconciled. No additional concrete runtime defect was found in this pass.
-- Remaining owner decision: whether device-local fields/defaults in the single `app_settings` row should be excluded from portable Backup; current code exports and Replace-restores the whole row while Merge skips it.
+- D-022 owner decision implemented: portable Backup carries workspace settings only; Replace/Merge preserve device-local settings and defaults, with semantic remapping during Replace.
 - Real hosted Sync staging and two-device acceptance remain blocked; no network Sync activation. KAN-16 remains In Progress.
+
+
+## اجرای تصمیم D-022 — Backup قابل‌انتقال (2026-12-21)
+
+- سیاست گزینه دوم تصویب و روی branch پیاده‌سازی شد: فقط تنظیمات workspace از `app_settings` منتقل می‌شوند؛ ظاهر، اعلان‌ها و defaultهای دستگاه در مقصد باقی می‌مانند.
+- Replace پیش‌فرض‌های محلی را با هویت معنایی (نام حساب؛ نوع+نام دسته) به رکوردهای مقصد نگاشت می‌کند و در نبود معادل، pointer را null می‌کند. Merge تنظیمات workspace را اعمال می‌کند و local defaults/preferences را حفظ می‌کند.
+- schema نسخه Backup به 3 ارتقا یافته؛ schemaهای قدیمی 1 و 2 قابل Restore هستند اما local settings آن‌ها اعمال نمی‌شود و هشدار نمایش داده می‌شود.
+- تست‌های رمزگذاری‌شده round-trip، legacy v2، Merge بین‌دستگاهی و mapping پیش‌فرض‌ها اضافه/به‌روز شدند. هنوز نتیجه CI پس از اجرای PR باید بررسی شود.
