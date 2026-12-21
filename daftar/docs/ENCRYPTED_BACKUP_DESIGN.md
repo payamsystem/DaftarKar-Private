@@ -25,6 +25,7 @@
 - Restore فقط پس از اعتبارسنجی و تأیید کاربر انجام می‌شود؛ importBackup پیش از تغییر داده Snapshot می‌گیرد و Replace/Merge را در transaction انجام می‌دهد.
 - فایل‌های JSON قدیمی باید همچنان بدون گذرواژه قابل Import باشند. هیچ مهاجرت خودکاری برای داده‌های قدیمی حدس زده نمی‌شود.
 - D-022: `app_settings` همچنان یک رکورد فیزیکی است، اما export فقط `currencyLabel`، `reminders` و `advertisingCategoryId` را به‌عنوان workspace settings حمل می‌کند. کلیدهای local برای سازگاری schema با مقدار خنثی/تهی serialize می‌شوند؛ در Replace/Merge تنظیمات محلی مقصد حفظ می‌شوند و Replace defaultهای حساب/دسته را با هویت معنایی به داده بازیابی‌شده نگاشت می‌کند.
+- پیاده‌سازی D-022 در PR #192 با commit `d16bfde4dad853b0922095d2149d1be0e95cee2e` ادغام شد؛ Shared Validation run #881 (`50740029838`) شامل تست‌ها، Browser E2E، Web/PWA build و CSP Report-Only/enforced موفق شد.
 - از PR #168، `BACKUP_SCHEMA_VERSION=2` برای خروج `notification_state` از فایل قابل‌انتقال استفاده شد. با D-022، نسخه جاری به 3 افزایش یافته است: فقط تنظیمات workspace از `app_settings` منتقل می‌شوند؛ ترجیحات و defaultهای device-local مقصد حفظ می‌شوند. validator نسخه‌های 1 و 2 را همچنان می‌پذیرد اما مقادیر device-local آن‌ها را نادیده می‌گیرد و هشدار می‌دهد؛ نسخه‌های جدیدتر از نسخه برنامه fail-closed رد می‌شوند.
 
 ## 3. تصمیم پیشنهادی رمزنگاری
