@@ -143,6 +143,7 @@ export function BackupSettings() {
           <CardHeader title="تهیه پشتیبان" icon={<Download className="size-4" />} />
           <CardBody className="space-y-3">
             <p className="text-sm leading-7 text-fg-muted">پشتیبان رمزگذاری‌شده برای نگهداری در فضای ابری یا رسانه قابل‌حمل مناسب‌تر است. فایل فقط با گذرواژه شما باز می‌شود.</p>
+            <p className="text-xs leading-6 text-fg-muted">واحد پول، قواعد یادآوری و دسته هزینه تبلیغات همراه داده‌های کاری منتقل می‌شوند؛ ظاهر برنامه، اعلان‌ها و حساب و دسته پیش‌فرض مختص هر دستگاه هستند.</p>
             <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-xs leading-6 text-warning-ink">
               <ShieldCheck className="mt-0.5 size-4 shrink-0" />
               گذرواژه روی دستگاه ذخیره نمی‌شود و قابل بازیابی نیست؛ آن را در جای امنی نگه دارید. رمزگذاری این فایل به معنی رمزگذاری پایگاه داده یا نسخه‌های خودکار محلی نیست.
@@ -195,6 +196,7 @@ export function BackupSettings() {
           <CardHeader title="بازیابی از پشتیبان" icon={<Upload className="size-4" />} />
           <CardBody className="space-y-3">
             <p className="text-sm leading-7 text-fg-muted">فایل پشتیبان «دفتر کار» را انتخاب کنید. قبل از اعمال، ساختار و ارتباط داده‌ها بررسی می‌شود.</p>
+            <p className="text-xs leading-6 text-fg-muted">هنگام بازیابی، تنظیمات ظاهری، اعلان‌ها و پیش‌فرض‌های دستگاه مقصد حفظ می‌شوند؛ فقط تنظیمات فضای کاری از فایل اعمال می‌شوند.</p>
             <input
               ref={fileRef}
               type="file"
