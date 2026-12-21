@@ -19,12 +19,13 @@
 
 ## 2. وضعیت فعلی که باید حفظ شود
 
-- فایل فعلی یک JSON با app ID، format=1، schemaVersion=2، زمان خروجی، mode، counts و جدول‌های BACKUP_TABLES است.
+- فایل فعلی یک JSON با app ID، format=1، schemaVersion=3، زمان خروجی، mode، counts و جدول‌های BACKUP_TABLES است.
 - BACKUP_FORMAT، BACKUP_SCHEMA_VERSION و نسخه‌های migration داخلی Dexie سه مفهوم مستقل‌اند؛ رمزگذاری نباید این قراردادها را با هم ادغام کند.
 - parseBackupText سقف 50 MiB را در مرز سرویس enforce می‌کند؛ validator جدول‌های غایب، ردیف‌ها، شناسه‌ها، ارتباط‌ها و چند invariant مالی را بررسی می‌کند.
 - Restore فقط پس از اعتبارسنجی و تأیید کاربر انجام می‌شود؛ importBackup پیش از تغییر داده Snapshot می‌گیرد و Replace/Merge را در transaction انجام می‌دهد.
 - فایل‌های JSON قدیمی باید همچنان بدون گذرواژه قابل Import باشند. هیچ مهاجرت خودکاری برای داده‌های قدیمی حدس زده نمی‌شود.
-- از PR #168، `BACKUP_SCHEMA_VERSION=2` است؛ علت تغییر قرارداد، خروج `notification_state` از فایل قابل‌انتقال است. validator نسخه ۱ را همچنان می‌پذیرد و فیلد قدیمی را نادیده می‌گیرد؛ نسخه‌های جدیدتر از نسخه برنامه fail-closed رد می‌شوند.
+- D-022: `app_settings` همچنان یک رکورد فیزیکی است، اما export فقط `currencyLabel`، `reminders` و `advertisingCategoryId` را به‌عنوان workspace settings حمل می‌کند. کلیدهای local برای سازگاری schema با مقدار خنثی/تهی serialize می‌شوند؛ در Replace/Merge تنظیمات محلی مقصد حفظ می‌شوند و Replace defaultهای حساب/دسته را با هویت معنایی به داده بازیابی‌شده نگاشت می‌کند.
+- از PR #168، `BACKUP_SCHEMA_VERSION=2` برای خروج `notification_state` از فایل قابل‌انتقال استفاده شد. با D-022، نسخه جاری به 3 افزایش یافته است: فقط تنظیمات workspace از `app_settings` منتقل می‌شوند؛ ترجیحات و defaultهای device-local مقصد حفظ می‌شوند. validator نسخه‌های 1 و 2 را همچنان می‌پذیرد اما مقادیر device-local آن‌ها را نادیده می‌گیرد و هشدار می‌دهد؛ نسخه‌های جدیدتر از نسخه برنامه fail-closed رد می‌شوند.
 
 ## 3. تصمیم پیشنهادی رمزنگاری
 
