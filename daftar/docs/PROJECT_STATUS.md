@@ -1059,3 +1059,10 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - `app_settings` remains a single physical row. D-016's workspace/device ownership is a logical Sync policy only: portable Backup exports the whole row, Replace restores the whole row, Merge skips the row, and Reset rebuilds defaults. Field-level Backup filtering is not implemented and must not be implied.
 - KAN-16 remains In Progress. Remaining work: final 31-table crosswalk across UI/FormHost/Service/DB reads-writes and Backup/Reset/Trash/Sync; remaining high-risk FK purge/rollback evidence; dynamic/runtime and external-consumer review for `getEntityReminderOffset` and `reorderCategories`; explicit policy/compatibility decision for app_settings Backup field boundaries; Sync staging acceptance remains blocked without a test API.
 - Sync network remains disabled (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`); store submissions remain paused; public GitHub Releases/downloads remain available. No release, deploy, migration, store submission, or public download change occurred.
+
+
+## integrated 31-table KAN-16 exit review — 2026-12-21
+
+- سند [KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md](KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md) شواهد فعلی را برای تمام ۳۱ جدول در یک ماتریس یکپارچه تجمیع می‌کند: ownership، read/write، Store/Backup/Reset/Trash/Sync، FK/purge، transaction، FormHost و UI consumerها.
+- دو Service candidate در جست‌وجوی repository-wide فقط declaration و اسناد را نشان دادند؛ چون مصرف بیرونی/reflection قابل رد قطعی نیست، حذف نمی‌شوند.
+- KAN-16 همچنان In Progress است؛ سند گیت خروج و موارد مسدود/نیازمند تصمیم را مشخص می‌کند و جایگزین پذیرش staging واقعی یا تأیید مالک برای سیاست Backup نیست.
