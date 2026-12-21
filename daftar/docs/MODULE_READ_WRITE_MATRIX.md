@@ -1,3 +1,12 @@
+## تعیین تکلیف دو Service candidate — 2026-12-21
+
+- جست‌وجوی repository-wide برای `getEntityReminderOffset` و `reorderCategories` فقط declaration و ارجاع‌های audit/status را یافت؛ هیچ code consumer، string lookup یا callsite دیگری در مخزن پیدا نشد.
+- `getEntityReminderOffset` رفتار خواندن offset یادآور فعال را دارد؛ `reorderCategories` تغییر ترتیب دسته‌ها را در transaction محدود به `categories` انجام می‌دهد.
+- هر دو export بدون تغییر حفظ شدند؛ این نتیجه نبود مصرف‌کننده خارجی، reflection یا runtime injection را اثبات نمی‌کند و حذف API را توجیه نمی‌کند.
+- گزارش کامل: [KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md](KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md).
+
+---
+
 ## تطبیق تکمیلی شش جدول بدون Zustand read — 2026-12-21 (پس از PR #186)
 
 این بخش بر جمع‌بندی‌های قدیمی‌تر مقدم است و نتیجه Artifact واقعی PR #186 را با direct Dexie access و مسیرهای زیرساختی تطبیق می‌دهد.
