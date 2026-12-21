@@ -27,7 +27,7 @@ Legend:
 
 | # | Table | Owner / principal readers and writers | Store / Reset | Portable Backup | Trash / integrity boundary | Sync / open evidence |
 |---:|---|---|---|---|---|---|
-| 1 | `app_settings` | Core preferences; Settings service, defaults, settings hooks and many forms | Yes | Yes, whole row | Not Trash; category/account deletion clears affected defaults | D-016 logical workspace/device field ownership exists, but no field-level Backup filter. Replace imports whole row; Merge skips it; Reset rebuilds defaults. |
+| 1 | `app_settings` | Core preferences; Settings service, defaults, settings hooks and many forms | Yes | Yes, workspace fields only (D-022) | Not Trash; category/account deletion clears affected defaults | One physical row; portable Backup exports currencyLabel/reminders/advertisingCategoryId. Device-local preferences/default IDs are neutralized in export and preserved on import; Replace rebinds defaults by semantic identity; Merge preserves destination defaults. |
 | 2 | `categories` | Shared taxonomy; Settings service; Finance, CRM, Work, Growth, Knowledge and Advertising consumers | Yes | Yes | Not Trash; referenced categories are archived; unused categories deleted with settings cleanup in one transaction | Category deletion race tests cover Transaction, Project, Customer and Task creation (#188). |
 | 3 | `accounts` | Finance service; Finance pages, reports and derived balance selectors | Yes | Yes | Not Trash; account deletion path must preserve/detach financial references per Finance rules | Local business data; no network Sync acceptance. |
 | 4 | `transactions` | Finance service; Finance/CRM/Project/Campaign dashboards and reports | Yes | Yes | Trash-capable; purge detaches references rather than silently deleting financial history; installment plan purge preserves transactions and clears installmentId | Financial data remains outside accepted network Sync. |
@@ -88,14 +88,14 @@ Legend:
 ### 3.4 app_settings and Backup
 
 - D-016 classifies fields logically for future Sync ownership, but `app_settings` remains one physical row.
-- Portable Backup exports the whole row. Replace restore replaces it; Merge skips it; Reset rebuilds defaults.
-- Device-local fields can therefore be included in portable export. A field-selective Backup policy requires a separate compatibility decision and explicit round-trip tests. Do not infer that the Sync field ownership policy already filters Backup.
+- D-022 implementation: portable Backup exports workspace fields only (`currencyLabel`, `reminders`, `advertisingCategoryId`) and neutral placeholders for device-local fields. Replace/Merge preserve destination preferences; Replace maps local defaults by semantic identity. Schema v3 accepts legacy v1/v2 while ignoring their local values.
+- The owner approved D-022; field-selective Backup is implemented and covered by encrypted round-trip, legacy v2 import, cross-device merge and local-default remapping tests. The physical `app_settings` row remains unchanged.
 
 ## 4. Explicitly unresolved / blocked
 
 1. **Runtime/external reference proof for the two Service candidates:** in-repository source and string searches found no consumers; public API compatibility and runtime/reflection consumers outside this repository cannot be proven from GitHub source alone. Keep both exports.
 2. **Sync staging acceptance:** requires a real test API and separate two-device acceptance. Do not enable Sync or fabricate staging evidence.
-3. **Field-level Backup policy for app_settings:** owner decision and compatibility plan are still required if device-local preferences must be excluded from portable exports.
+3. **Field-level Backup policy for app_settings:** closed by owner decision D-022 and implementation; legacy schema compatibility is tested.
 4. **Per-table semantic acceptance:** this crosswalk consolidates static and existing regression evidence; it is not a claim that every user journey, crash-recovery case or real-device scenario has been manually exercised.
 5. **Remaining FK edge cases:** if subsequent source/AST review identifies any additional writer or parent relationship outside the named purge/race coverage, add a focused regression before closure.
 
@@ -106,7 +106,7 @@ KAN-16 may move to Done only after:
 - [ ] Every destructive parent purge has its reference list reconciled with schema indexes/types and rollback evidence at the last destructive write.
 - [ ] All category/channel and other non-Trash reference writers are covered by transaction/race invariants.
 - [ ] The two unreferenced Service exports have a documented keep decision and repository-wide search evidence; no unsafe deletion.
-- [ ] app_settings whole-row Backup behavior and unresolved field-level policy are explicitly accepted by the owner.
+- [x] app_settings field-selective Backup policy is accepted by the owner (D-022), implemented and covered by legacy/round-trip tests.
 - [ ] Sync staging is either formally marked blocked/out-of-scope pending API, or accepted against a real test environment; network Sync remains disabled until then.
 - [ ] ROADMAP, PROJECT_STATUS, this matrix and Jira issue KAN-16 agree on the same status and evidence.
 
