@@ -1153,3 +1153,12 @@
 - MA-01..MA-03 و F2-08/F2-09 رفع شده‌اند و نباید به‌عنوان آیتم باز در نقشه راه تکرار شوند.
 - پس از تکمیل شواهد و پذیرش KAN-16، مرحله KAN-32 طبق ADR آغاز می‌شود؛ تا آن زمان رفتار runtime و مرزهای ماژولار تغییر نمی‌کنند.
 - Sync شبکه‌ای خاموش باقی می‌ماند؛ هیچ store submission انجام نمی‌شود و دانلود عمومی GitHub Releases فعال و دست‌نخورده است.
+
+
+## KAN-16 — category/channel race coverage و app_settings boundary (2026-12-21)
+
+- PR #188 با موفقیت ادغام شد: `5757888a7bda7061959d92c0ec7c185bf530f2a8`. Shared Validation run `50687598153` تمام شد و همه مراحل موفق بودند؛ شامل Browser E2E، production Web/PWA build، CSP Report-Only و isolated enforced-mode verification و production output inventory.
+- تست‌های هم‌زمانی مرجع category برای Transaction/Project/Customer/Task و مرجع channel برای Customer/Lead create/update تکمیل شد. این گام test-only بود.
+- ممیزی بعدی باید یکپارچه‌سازی نهایی ماتریس ۳۱ جدول، تکمیل FK/purge rollbackهای باقیمانده، اثبات مرز dynamic/runtime برای دو Service candidate و تعیین سیاست field-level برای Backup در `app_settings` را ادامه دهد.
+- نکته مهم: D-016 مالکیت منطقی فیلدهای `app_settings` را برای Sync مشخص می‌کند، اما جدول هنوز یک رکورد فیزیکی است؛ Backup export کل رکورد را صادر می‌کند، Replace کل رکورد را جایگزین می‌کند و Merge از جایگزینی آن صرف‌نظر می‌کند. این رفتار با تفکیک منطقی Sync یکی نیست و نباید خلاف آن مستند شود.
+- KAN-16 همچنان In Progress است. Sync شبکه‌ای خاموش؛ store submission متوقف؛ دانلود عمومی GitHub Releases برقرار. هیچ Release/deploy/migration یا تغییر مسیر دانلود در این گام انجام نشده است.

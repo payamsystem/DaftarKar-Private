@@ -136,3 +136,12 @@
 - چرخه Trash در سورس ۱۶ نوع را پشتیبانی می‌کند. تست table-driven جدید در شاخه `kan16-trash-lifecycle-matrix-2026-12` برای هر نوع یک رکورد demo را از soft-delete/restore/purge عبور می‌دهد؛ نتیجه CI هنوز باید تأیید شود.
 - PRهای #168 تا #172 ادغام شده‌اند؛ هیچ‌کدام Sync شبکه‌ای را فعال نکرده‌اند، migration تولیدی یا Release عمومی نساخته‌اند و مسیر دانلود عمومی GitHub Releases دست‌نخورده مانده است.
 - موارد باز KAN-16: تطبیق ۱۱۶ callsite با form registry و page actions، بررسی دستی دو candidate، ماتریس FK و failure/rollback برای تمام روابط purge، و بازبینی نهایی race/partial-save و همه ۳۱ جدول. تیکت همچنان In Progress است.
+
+
+## تکمیل شواهد race و مرز app_settings — 2026-12-21
+
+- PR #188 با commit `5757888a7bda7061959d92c0ec7c185bf530f2a8` ادغام شد. Shared Validation run `50687598153` در تمام مراحل، از TypeScript/ESLint و تست‌های Unit/Integration و auditهای AST تا Browser E2E، build وب، CSP و inventory خروجی موفق بود.
+- raceهای حذف category در برابر ایجاد Transaction، Project، Customer و Task پوشش داده شدند؛ raceهای حذف channel در برابر update مشتری و create/update سرنخ نیز آزموده شدند. این تست‌ها invariant عدم ایجاد FK آویزان را تثبیت می‌کنند؛ تغییر runtime یا schema انجام نشده است.
+- `app_settings` هنوز یک رکورد فیزیکی است. D-016 مالکیت منطقی workspace/device را برای فیلدهای Sync تعریف می‌کند، اما این تفکیک به فیلتر field-level در Backup تبدیل نشده است.
+- Backup قابل‌حمل کل رکورد را export می‌کند؛ Replace کل رکورد را جایگزین می‌کند؛ Merge از جایگزینی `app_settings` صرف‌نظر می‌کند؛ Reset محلی defaults را بازسازی می‌کند. بنابراین فیلدهای device-local ممکن است در export قابل‌حمل حضور داشته باشند؛ این تفاوت باید در تصمیم سازگاری Backup صریح بماند.
+- هیچ API staging یا پذیرش شبکه‌ای Sync در این مرحله استفاده نشد؛ دو Service candidate بدون callsite نیز حذف نمی‌شوند.

@@ -389,3 +389,20 @@
 - وضعیت MA-01، MA-02، MA-03، F2-08 و F2-09: Fixed؛ این موارد از backlog باز خارج‌اند.
 - موارد باز: تطبیق کامل ۳۱ جدول با همه read consumerها و write callsiteها/Serviceها؛ تکمیل FK و failure-injection برای purgeهای چندجدولی باقی‌مانده؛ بررسی دو Service candidate بدون callsite (`getEntityReminderOffset` و `reorderCategories`) در کل repository و مسیرهای dynamic/runtime؛ و مرزبندی پذیرش Sync staging بدون API آزمایشی.
 - KAN-16 همچنان In Progress است؛ هیچ تغییر runtime یا schema در PRهای تستی فوق انجام نشده.
+
+
+## category/channel reference integrity checkpoint — 2026-12-21 (PR #188)
+
+- PR #188 merged in commit `5757888a7bda7061959d92c0ec7c185bf530f2a8`; Shared Validation run `50687598153` completed successfully, including TypeScript, ESLint, unit/integration coverage, all static audits, Browser E2E, production Web/PWA build, CSP Report-Only and isolated enforced-mode verification, and output inventory.
+- Category deletion race coverage now includes concurrent creation of Transaction, Project, Customer and Task records. The invariant is either the reference write commits and the category is archived, or category deletion commits and no dangling reference remains.
+- Channel deletion race coverage now includes Customer source-channel update and Lead create/update paths, complementing existing campaign create/update tests. A committed reference prevents deletion; if deletion wins, the referencing write cannot persist a dangling channel ID.
+- These are regression tests; PR #188 made no runtime, schema, migration, Sync, release, deploy, store-submission or public-download changes.
+
+## app_settings field ownership and backup/reset boundary — 2026-12-21
+
+`app_settings` remains one physical Dexie row; field ownership is a logical policy, not a schema split. D-016 in `DECISIONS.md` and `SYNC_ENTITY_MATRIX.md` defines workspace-owned fields (`currencyLabel`, `reminders`, `advertisingCategoryId`), device-local preferences (`theme`, `digitStyle`, `dateFormat`, `density`, `fontScale`, `systemNotifications`, `onboardingDismissed`) and device-local defaults (`defaultAccountId`, `defaultIncomeCategoryId`, `defaultExpenseCategoryId`).
+
+- Portable Backup exports the full `app_settings` row. Replace restore replaces the full row; merge restore skips `app_settings` and preserves the destination device's current preferences.
+- `wipeAllData()` rebuilds the default row as part of local reset. Category deletion clears the applicable income/expense/advertising category defaults; account deletion clears `defaultAccountId` when needed.
+- This current whole-row Backup behavior means portable export can carry device-local preference fields. Do not describe the logical Sync ownership split as an implemented field-level Backup filter. A future field-selective export/import change requires an explicit compatibility decision and tests; no schema migration or Sync activation is implied here.
+- No network Sync acceptance was performed because no staging API is available.

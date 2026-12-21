@@ -1050,3 +1050,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Schema جاری: ۳۱ جدول Dexie version 4؛ ۲۴ در DATA_TABLES، ۲۳ در BACKUP_TABLES و هفت جدول خارج از DATA_TABLES شامل backup_history، snapshots، چهار sync_* و snapshot_staging.
 - KAN-16 هنوز In Progress است؛ تطبیق جامع UI/Service consumer graph، ماتریس نهایی FK/rollback و بررسی دو Service candidate بدون callsite باقی است. MA-01..MA-03 و F2-08/F2-09 Fixed هستند.
 - هیچ Release عمومی، asset، tag، مسیر دانلود، deploy یا store submission تغییر نکرده؛ Sync شبکه‌ای خاموش است.
+
+
+## KAN-16 current checkpoint — after PR #188 (2026-12-21)
+
+- PR #188 merged successfully with squash commit `5757888a7bda7061959d92c0ec7c185bf530f2a8`. Shared Validation run `50687598153` completed with success across TypeScript, ESLint, unit/integration coverage, architecture/database/transaction/service/form/UI audits, Browser E2E, production Web/PWA build, CSP Report-Only, isolated enforced-mode verification, and output inventory.
+- Added category reference race tests for Transaction, Project, Customer and Task creation versus category deletion, and channel reference race tests for Customer updates and Lead creation/updates versus channel deletion.
+- `app_settings` remains a single physical row. D-016's workspace/device ownership is a logical Sync policy only: portable Backup exports the whole row, Replace restores the whole row, Merge skips the row, and Reset rebuilds defaults. Field-level Backup filtering is not implemented and must not be implied.
+- KAN-16 remains In Progress. Remaining work: final 31-table crosswalk across UI/FormHost/Service/DB reads-writes and Backup/Reset/Trash/Sync; remaining high-risk FK purge/rollback evidence; dynamic/runtime and external-consumer review for `getEntityReminderOffset` and `reorderCategories`; explicit policy/compatibility decision for app_settings Backup field boundaries; Sync staging acceptance remains blocked without a test API.
+- Sync network remains disabled (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`); store submissions remain paused; public GitHub Releases/downloads remain available. No release, deploy, migration, store submission, or public download change occurred.
