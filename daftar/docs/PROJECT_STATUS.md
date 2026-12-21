@@ -5,7 +5,7 @@
 - شش جدول بدون Zustand read با سورس تطبیق شدند؛ snapshots در Backup recovery مصرف می‌شود؛ sync_state و sync_conflicts در Notes Sync و AccountSync UI از Dexie مستقیم خوانده می‌شوند؛ sync_outbox در command/Notes Sync مصرف می‌شود؛ snapshot_staging در Snapshot resync staging است؛ sync_tombstones فعلاً مسیر read/write عملیاتی ندارد و فقط schema-reserved است.
 - دو dynamic access در store/data.ts مربوط به helperهای generic useAlive و useById و محدود به DataTableName هستند.
 - اسناد UI inventory و Read/Write matrix به‌روزرسانی شده‌اند. هیچ جدول حذف یا schema/runtime تغییر نکرده است.
-- **بازمانده‌های KAN-16:** یکپارچه‌سازی نهایی ماتریس تمام ۳۱ جدول با UI/FormHost/Service/DB callgraph؛ بررسی FK/transaction و Backup/Reset/Trash/Sync per-table؛ مرزهای field-level app_settings؛ روابط category/channel و تعیین تکلیف دو Service candidate پویا/runtime. KAN-16 همچنان In Progress است.
+- **بازمانده‌های KAN-16:** پذیرش Sync staging واقعی (مسدود به‌علت نبود API)، پذیرش عملیاتی دستی/crash-recovery و حفظ تصمیم مستند درباره دو Service candidate بدون callsite. ماتریس ۳۱ جدول، FK/category/channel و سیاست field-level `app_settings` با D-022 تکمیل/تصویب شده‌اند. KAN-16 همچنان In Progress است.
 - Sync شبکه‌ای خاموش و بدون API آزمایشی؛ انتشار فروشگاهی متوقف؛ دانلود عمومی GitHub Releases برقرار. هیچ Release، deploy، migration یا store submission انجام نشده است.
 
 ---
