@@ -1,4 +1,11 @@
-## checkpoint آماده‌سازی پذیرش عملیاتی Backup آفلاین — 2026-12-21
+## checkpoint ممیزی مرز Native Credential Store — 2026-12-21
+
+- ممیزی ایستا و منبع‌محور مخزن اعتبارنامه بومی انجام شد؛ سه Tauri command ثابت، شناسه‌های ثابت، backendهای پنج سیستم‌عامل، fail-closed، عدم fallback و رفتار چرخه عمر در گزارش [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md) ثبت شدند.
+- در سورس، نقص runtime تازه‌ای برای اصلاح حدسی اثبات نشد. شواهد Mock/compile/Gradle audit همچنان جای پذیرش واقعی OS store روی دستگاه/پروفایل نصب‌شده را نمی‌گیرد.
+- پیشنهاد پذیرش به دو گروه جدا تقسیم شد: آزمون آفلاین خود OS store (بدون API/فعال‌سازی Sync) و چرخه عمر نشست/rotation/revoke که staging واقعی می‌خواهد و فعلاً blocked است. برنامه فعلی ابزار تشخیصی آفلاین مستقل ندارد؛ هیچ command موقت یا JS تزریقی استفاده نشود.
+- Sync UI/network خاموش می‌ماند؛ هیچ مجوز اینترنت، API origin، Release، deploy یا store submission اضافه نمی‌شود.
+
+---
 
 - Runbook اجرایی Backup/Restore آفلاین در [BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md](BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md) اضافه شد؛ سناریوهای encrypted export، wrong-passphrase/tamper، Replace/Merge و D-022، Snapshot restore، قطع واقعی حین Restore و legacy fixture را با معیار Pass/Fail/Not Run تعریف می‌کند.
 - این سند فقط پروتکل است؛ هیچ سناریوی دستی یا crash-recovery اجرا نشده و هیچ Pass عملیاتی ادعا نمی‌شود. اجرا فقط روی داده ساختگی و نصب آزمایشی مجاز است.
