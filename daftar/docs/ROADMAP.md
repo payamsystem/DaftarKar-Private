@@ -1162,3 +1162,8 @@
 - ممیزی بعدی باید یکپارچه‌سازی نهایی ماتریس ۳۱ جدول، تکمیل FK/purge rollbackهای باقیمانده، اثبات مرز dynamic/runtime برای دو Service candidate و تعیین سیاست field-level برای Backup در `app_settings` را ادامه دهد.
 - نکته مهم: D-016 مالکیت منطقی فیلدهای `app_settings` را برای Sync مشخص می‌کند، اما جدول هنوز یک رکورد فیزیکی است؛ Backup export کل رکورد را صادر می‌کند، Replace کل رکورد را جایگزین می‌کند و Merge از جایگزینی آن صرف‌نظر می‌کند. این رفتار با تفکیک منطقی Sync یکی نیست و نباید خلاف آن مستند شود.
 - KAN-16 همچنان In Progress است. Sync شبکه‌ای خاموش؛ store submission متوقف؛ دانلود عمومی GitHub Releases برقرار. هیچ Release/deploy/migration یا تغییر مسیر دانلود در این گام انجام نشده است.
+
+
+## گام بزرگ ممیزی یکپارچه KAN-16 — 2026-12-21
+
+سند یکپارچه [KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md](KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md) ایجاد شد. این سند شواهد ۳۱ جدول را در یک crosswalk واحد با مالک، مصرف‌کننده/نویسنده، Store، Backup، Reset، Trash، Sync و استثناها کنار هم قرار می‌دهد و گیت خروج KAN-16 را به‌صورت قابل‌بررسی ثبت می‌کند. موارد unresolved از جمله API staging، مرز field-level برای app_settings و محدودیت اثبات مصرف‌کننده خارجی دو Service candidate صریحاً باز نگه داشته شده‌اند. این سند به‌تنهایی مجوز بستن KAN-16 یا شروع KAN-32 نیست.
