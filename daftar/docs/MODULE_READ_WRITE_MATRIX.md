@@ -411,3 +411,8 @@
 ## مرجع یکپارچه خروج KAN-16 — 2026-12-21
 
 برای جلوگیری از پراکندگی شواهد ۳۱ جدول، سند [KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md](KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md) ماتریس تجمیعی مالکیت، read/write، FormHost، UI، transaction، FK/purge و Backup/Reset/Trash/Sync را ارائه می‌کند. این سند بر پایه شواهد PRهای #168 تا #189 نوشته شده و موارد حل‌نشده را به‌عنوان گیت خروج نگه می‌دارد؛ هیچ جدول یا تابعی بر اساس نبود مصرف‌کننده استاتیک حذف نمی‌شود.
+
+
+## Final source reconciliation — 2026-12-21
+
+See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) for the source-level FK-to-`REFERENCES` crosswalk, specialized installment/Growth cleanup, polymorphic audit-log semantics, category/channel writer transactions, and Backup/Reset rollback evidence. The review found no additional concrete runtime defect. The only owner-level Backup policy still open is whether device-local fields in the whole-row `app_settings` export should be filtered; network Sync staging remains blocked pending a real API environment.
