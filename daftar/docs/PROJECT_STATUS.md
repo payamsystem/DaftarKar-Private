@@ -1,3 +1,12 @@
+## وضعیت جاری KAN-16 — پس از بررسی Service candidates (2026-12-21)
+
+- جست‌وجوی repository-wide برای `getEntityReminderOffset` و `reorderCategories` فقط declaration و ارجاع‌های مستنداتی را نشان داد؛ هیچ code consumer یا string lookup داخل مخزن پیدا نشد.
+- هر دو export عمداً حفظ شدند؛ شواهد منفی static مجوز حذف یا dead-code نامیدن آن‌ها نیست. گزارش: [KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md](KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md).
+- بررسی repository-level این دو candidate بسته شد. KAN-16 همچنان In Progress است: پذیرش عملیاتی دستی backup/restore/replay/crash-recovery و Sync staging واقعی با API میزبانی‌شده باقی‌اند. مورد دوم تا فراهم‌شدن API مجاز blocked است.
+- Sync شبکه‌ای خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، انتشار فروشگاهی متوقف و دانلود عمومی GitHub Releases برقرار می‌ماند. هیچ Release، deploy، migration یا store submission انجام نشده است.
+
+---
+
 ## وضعیت جاری KAN-16 — پس از ادغام PR #186 (2026-12-21)
 
 - PR #186 ادغام شد: bfefb92962c04dfe282da137bdc958938a1e5e89. Shared Validation run 50686042103، Dependency Security Audit run 50686042033 و Software Bill of Materials run 50686042015 همگی success شدند.
