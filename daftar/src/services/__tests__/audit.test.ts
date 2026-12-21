@@ -225,6 +225,15 @@ describe('backup restore safety', () => {
       systemNotifications: true,
     });
     const { json } = await exportBackupJson();
+    const exportedSettings = JSON.parse(json).tables.app_settings[0];
+    expect(exportedSettings.currencyLabel).toBe('ریال');
+    expect(exportedSettings.reminders.customerFollowUpDays).toBe(9);
+    expect(exportedSettings.theme).toBe('system');
+    expect(exportedSettings.digitStyle).toBe('fa');
+    expect(exportedSettings.systemNotifications).toBe(false);
+    expect(exportedSettings.defaultAccountId).toBeNull();
+    expect(exportedSettings.defaultIncomeCategoryId).toBeNull();
+    expect(exportedSettings.defaultExpenseCategoryId).toBeNull();
     // Simulate a schema-v2 backup from another device: its local preferences must be ignored.
     const legacy = JSON.parse(json);
     legacy.schemaVersion = 2;
