@@ -49,14 +49,14 @@ Additional guards and transaction behavior:
 
 - Dexie v4 has 31 physical tables: 24 `DATA_TABLES`, 23 `BACKUP_TABLES`, and seven local/infrastructure tables outside `DATA_TABLES`.
 - `notification_state` is in Store/Reset but not portable Backup. Legacy format-1 payloads containing it are accepted and the field is ignored.
-- Portable Backup exports the entire `app_settings` row. Replace imports the entire row; Merge skips `app_settings` and preserves the destination row; Reset clears the 24 `DATA_TABLES` and rebuilds defaults.
+- D-022 now governs portable `app_settings`: export carries only workspace fields (`currencyLabel`, `reminders`, `advertisingCategoryId`) and neutral/null compatibility placeholders for local fields. Replace/Merge apply workspace fields while retaining destination device preferences and defaults; Replace remaps local account/category defaults by semantic identity. Backup schema v3 accepts legacy v1/v2 and ignores their local settings.
 - Backup Replace is fail-closed for missing tables and transactional across all 23 portable tables plus `backup_history`; the pre-restore safety snapshot is intentionally outside that transaction.
 - Reset snapshots first, then clears all 24 `DATA_TABLES` and rebuilds defaults in one transaction.
 - Existing tests compare rollback across all 23 portable tables on failed Replace and all 24 reset tables on failed default initialization; the device-local notification state tests also pass by design.
 
-### Owner decision still required: `app_settings`
+### Approved policy: `app_settings` (D-022)
 
-D-016 classifies fields logically for future Sync ownership, but it does not implement field-level Backup filtering. Current portable export can carry device-local preferences/defaults because it exports the whole row. Changing this requires a compatibility decision and round-trip tests (including old backups and destination-device defaults). No field-level behavior is changed in this audit.
+The owner approved field-selective portable Backup. Runtime now exports only workspace-scoped settings and neutral compatibility placeholders for device-local fields. Replace preserves destination preferences and rebinds local account/category defaults by semantic identity; Merge applies workspace settings but retains local preferences/default IDs. Legacy schema v1/v2 remains readable and remote local values are ignored with a warning. Regression coverage includes encrypted round-trip, legacy import, cross-device merge and semantic default remapping.
 
 ## 4. Exit-gate disposition
 
@@ -66,13 +66,13 @@ D-016 classifies fields logically for future Sync ownership, but it does not imp
 | Last-write rollback and batch rollback | Existing regression evidence covers the reviewed parent paths and `emptyTrash`; no new runtime defect found |
 | Category/channel reference races | Covered by existing tests and PR #188 |
 | Backup/Reset atomicity | Existing all-table rollback tests cover 23 Backup tables and 24 Reset tables |
-| `app_settings` field-level portable Backup policy | **Owner decision required**; current whole-row behavior is explicit, not filtered |
+| `app_settings` field-level portable Backup policy | **Approved and implemented by D-022**; schema v3, legacy v1/v2 compatible |
 | Sync staging/API acceptance | **Blocked**: no real staging API or two-device acceptance; do not enable network Sync. A disposable CI API environment is not equivalent to hosted staging |
 | Two Service exports without direct callsites | Keep both; repository-wide searches found declarations/docs only, but external/reflection consumers cannot be disproved from this repository |
 | Manual end-to-end / crash-recovery acceptance | Not implied by automated tests or static audits; remains a separate product acceptance caveat |
 
 ## 5. Conclusion
 
-This pass reconciles the current FK/purge source, category/channel writers, Backup and Reset implementation against the integrated 31-table review. It found no additional concrete runtime defect that justifies a speculative code change. The correct next action is to retain the verified implementation, resolve the owner decision for field-level `app_settings` Backup, and keep real Sync staging explicitly blocked until an actual API environment is available.
+This pass reconciles the current FK/purge source, category/channel writers, Backup and Reset implementation against the integrated 31-table review. The owner has now approved D-022 and the field-selective `app_settings` Backup policy is implemented with legacy compatibility and regression coverage. Real hosted Sync staging remains explicitly blocked until an actual API environment is available.
 
 KAN-16 remains **In Progress**. This report does not authorize KAN-32, network Sync activation, migration, Release, deployment or store submission.
