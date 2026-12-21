@@ -1,5 +1,9 @@
 # Native Credential Store — Engineering Plan
 # مخزن امن اعتبارنامه بومی — طرح اجرایی
+
+## Latest source audit / آخرین ممیزی منبع
+
+ممیزی ایستای مرز IPC، capability، CSP، backendها و lifecycle در [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md) ثبت شده است. این بررسی، پذیرش واقعی OS store یا چرخه عمر نشست روی دستگاه را انجام نداده است.
 Date: 2026-12-19
 Status: Native credential backends implemented for Windows, macOS, Linux, Android and iOS; signed-device/runtime acceptance remains open.
 
