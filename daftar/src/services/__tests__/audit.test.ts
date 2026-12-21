@@ -213,17 +213,56 @@ describe('financial edits & restores', () => {
 
 describe('backup restore safety', () => {
   it('restores a full encrypted export into a separate fresh database with exact data fidelity', async () => {
-    // Source device: populate every business table, then capture the exact exported state.
+    // Source device: populate every business table and set portable workspace settings.
     await seedDemoData(db);
+    const sourceSettings = (await db.app_settings.get('app'))!;
+    await db.app_settings.put({
+      ...sourceSettings,
+      currencyLabel: 'ریال',
+      reminders: { ...sourceSettings.reminders, customerFollowUpDays: 9 },
+      theme: 'light',
+      digitStyle: 'en',
+      systemNotifications: true,
+    });
     const { json } = await exportBackupJson();
+    // Simulate a schema-v2 backup from another device: its local preferences must be ignored.
+    const legacy = JSON.parse(json);
+    legacy.schemaVersion = 2;
+    Object.assign(legacy.tables.app_settings[0], {
+      theme: 'light',
+      digitStyle: 'en',
+      dateFormat: 'short',
+      density: 'compact',
+      fontScale: 'lg',
+      systemNotifications: true,
+      onboardingDismissed: true,
+      defaultAccountId: 'remote-device-account',
+      defaultIncomeCategoryId: 'remote-device-income',
+      defaultExpenseCategoryId: 'remote-device-expense',
+    });
     const passphrase = 'عبارت عبور امن و مستقل برای آزمون بازیابی';
-    const encrypted = await encryptBackupText(json, passphrase);
+    const encrypted = await encryptBackupText(JSON.stringify(legacy), passphrase);
     expect(encrypted).not.toContain('علی رضایی');
     expect(encrypted).not.toContain('حساب بانک ملت');
     expect(encrypted).not.toContain('طراحی سایت فروشگاهی رضایی');
 
-    // Destination device: a separate IndexedDB database with its own initial defaults.
+    // Destination device: its own display preferences and defaults must survive.
     db = await freshDb();
+    const destinationSettings = (await db.app_settings.get('app'))!;
+    const destinationAccount = await db.accounts.get(destinationSettings.defaultAccountId!);
+    const destinationIncome = await db.categories.get(destinationSettings.defaultIncomeCategoryId!);
+    const destinationExpense = await db.categories.where('kind').equals('expense').first();
+    await db.app_settings.put({
+      ...destinationSettings,
+      theme: 'dark',
+      digitStyle: 'fa',
+      dateFormat: 'short',
+      density: 'compact',
+      fontScale: 'lg',
+      systemNotifications: true,
+      onboardingDismissed: true,
+      defaultExpenseCategoryId: destinationExpense?.id ?? null,
+    });
     const decrypted = await decryptBackupText(encrypted, passphrase);
     const validation = parseBackupText(decrypted);
     expect(validation.ok).toBe(true);
@@ -231,12 +270,28 @@ describe('backup restore safety', () => {
 
     await importBackup(validation, 'replace', 'roundtrip-encrypted.json');
 
-    // Compare every portable table with the validated backup representation.
-    // Validation intentionally strips sync-only fields such as notes.serverRevision.
+    // All business tables round-trip exactly; app_settings intentionally combines
+    // portable workspace fields with this device's own preferences/defaults.
     expect(validation.data).toBeTruthy();
     for (const table of BACKUP_TABLES) {
+      if (table === 'app_settings') continue;
       expect(await (db[table] as import('dexie').Table).toArray(), table).toEqual(validation.data!.tables[table]);
     }
+    const restoredSettings = (await db.app_settings.get('app'))!;
+    const portableSettings = validation.data!.tables.app_settings[0] as Record<string, unknown>;
+    expect(restoredSettings.currencyLabel).toBe('ریال');
+    expect(restoredSettings.reminders.customerFollowUpDays).toBe(9);
+    expect(restoredSettings.advertisingCategoryId).toBe(portableSettings.advertisingCategoryId);
+    expect(restoredSettings.theme).toBe('dark');
+    expect(restoredSettings.digitStyle).toBe('fa');
+    expect(restoredSettings.dateFormat).toBe('short');
+    expect(restoredSettings.density).toBe('compact');
+    expect(restoredSettings.fontScale).toBe('lg');
+    expect(restoredSettings.systemNotifications).toBe(true);
+    expect(restoredSettings.onboardingDismissed).toBe(true);
+    expect(restoredSettings.defaultAccountId).toBe((await db.accounts.toArray()).find((a) => a.name === destinationAccount!.name)?.id ?? null);
+    expect(restoredSettings.defaultIncomeCategoryId).toBe((await db.categories.toArray()).find((c) => c.kind === destinationIncome!.kind && c.name === destinationIncome!.name)?.id ?? null);
+    expect(restoredSettings.defaultExpenseCategoryId).toBe((await db.categories.toArray()).find((c) => c.kind === destinationExpense!.kind && c.name === destinationExpense!.name)?.id ?? null);
     expect(await db.snapshots.count()).toBe(1);
     expect((await db.backup_history.toArray()).filter((entry) => entry.kind === 'import')).toHaveLength(1);
   });
