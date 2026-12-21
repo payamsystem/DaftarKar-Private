@@ -314,6 +314,15 @@ describe('backup restore safety', () => {
     const otherAcc = (await other.accounts.toArray()).find((x) => x.type === 'bank')!;
     const otherCat = (await other.categories.toArray()).find((c) => c.kind === 'expense' && c.name === 'تبلیغات')!;
     await createTransaction({ type: 'expense', amount: 250, date: today, accountId: otherAcc.id, categoryId: otherCat.id });
+    const sourceSettings = (await other.app_settings.get('app'))!;
+    await other.app_settings.put({
+      ...sourceSettings,
+      currencyLabel: 'ریال',
+      reminders: { ...sourceSettings.reminders, leadFollowUpDays: 11 },
+      advertisingCategoryId: otherCat.id,
+      theme: 'light',
+      digitStyle: 'en',
+    });
     const backupB = JSON.parse(JSON.stringify(await exportBackup()));
 
     // "device A"
@@ -321,7 +330,8 @@ describe('backup restore safety', () => {
     const accA = (await db.accounts.toArray()).find((x) => x.type === 'bank')!;
     const catA = (await db.categories.toArray()).find((c) => c.kind === 'expense' && c.name === 'تبلیغات')!;
     await createTransaction({ type: 'income', amount: 1000, date: today, accountId: accA.id });
-    const settingsBefore = await db.app_settings.get('app');
+    const settingsBefore = (await db.app_settings.get('app'))!;
+    await db.app_settings.put({ ...settingsBefore, theme: 'dark', digitStyle: 'fa', currencyLabel: 'تومان' });
     await importBackup(validateBackup(backupB), 'merge');
 
     const accounts = await db.accounts.toArray();
@@ -331,8 +341,14 @@ describe('backup restore safety', () => {
     expect(merged.accountId).toBe(accA.id);
     expect(merged.categoryId).toBe(catA.id);
     expect(totalBalance(accounts, txs)).toBe(1000 - 250);
-    // current preferences are kept on merge
-    expect((await db.app_settings.get('app'))!.defaultAccountId).toBe(settingsBefore!.defaultAccountId);
+    const mergedSettings = (await db.app_settings.get('app'))!;
+    // Workspace settings come from the backup; device-local preferences/defaults stay here.
+    expect(mergedSettings.currencyLabel).toBe('ریال');
+    expect(mergedSettings.reminders.leadFollowUpDays).toBe(11);
+    expect(mergedSettings.advertisingCategoryId).toBe(catA.id);
+    expect(mergedSettings.theme).toBe('dark');
+    expect(mergedSettings.digitStyle).toBe('fa');
+    expect(mergedSettings.defaultAccountId).toBe(settingsBefore.defaultAccountId);
   });
 
   it('rolls back every business table when a restore fails after earlier tables were replaced', async () => {
