@@ -5,7 +5,7 @@
 - شش جدول بدون Zustand read با direct Dexie/زیرساخت تطبیق شدند: snapshots (Backup recovery)، sync_state و sync_conflicts (Notes Sync و AccountSync UI)، sync_outbox (command/Notes Sync)، snapshot_staging (Snapshot resync) و sync_tombstones (فعلاً بدون read/write عملیاتی؛ schema-reserved).
 - دو dynamic access در useAlive(table) و useById(table) به‌واسطه DataTableName محدود به جداول Store هستند؛ consumer پنهان برای جداول داخلی از این دو مورد نتیجه نمی‌شود.
 - اسناد MODULE_UI_CONSUMER_INVENTORY.md و MODULE_READ_WRITE_MATRIX.md با این تطبیق به‌روز شدند. این نتیجه dead-table بودن هیچ‌یک از شش جدول را ادعا نمی‌کند.
-- **گام بزرگ بعدی KAN-16:** یکپارچه‌سازی ماتریس ۳۱ جدول با read/write consumer، FormHost و Service callgraph، FK/transaction، Backup/Reset/Trash/Sync و ثبت موارد فاقد مسیر/مالک روشن؛ سپس ممیزی field-level مرزهای app_settings و روابط category/channel. KAN-16 تا تکمیل معیارهای خروج باز می‌ماند.
+- **وضعیت گام بزرگ KAN-16:** ماتریس یکپارچه ۳۱ جدول و ممیزی FK/category/channel تکمیل شده‌اند؛ سیاست field-level برای `app_settings` با تصمیم D-022 تصویب و در PR #192 پیاده‌سازی شده است. گیت‌های باقی‌مانده، پذیرش Sync staging واقعی (فعلاً مسدود به‌علت نبود API)، تصمیم/شواهد نهایی Service candidateها و پذیرش عملیاتی دستی هستند. KAN-16 تا تکمیل این موارد In Progress می‌ماند.
 - Sync شبکه‌ای همچنان خاموش؛ هیچ API آزمایشی در دسترس نیست. انتشار فروشگاهی متوقف، دانلود عمومی GitHub Releases برقرار؛ بدون Release، deploy، migration یا تغییر runtime در این checkpoint.
 
 ---
