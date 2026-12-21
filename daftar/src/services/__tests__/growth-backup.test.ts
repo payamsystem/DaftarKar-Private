@@ -274,7 +274,7 @@ describe('backup', () => {
 
   it('uses an explicit backup schema version independent of the Dexie database version', async () => {
     const backup = await exportBackup();
-    expect(BACKUP_SCHEMA_VERSION).toBe(2);
+    expect(BACKUP_SCHEMA_VERSION).toBe(3);
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
     expect(db.verno).toBe(4);
     expect(validateBackup(backup).ok).toBe(true);
