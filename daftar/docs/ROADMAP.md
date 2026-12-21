@@ -1173,7 +1173,7 @@
 
 - گزارش [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) سورس Dexie v4 و `trash.ts` را رابطه‌به‌رابطه تطبیق داد؛ parent FKها، روابط ویژه اقساط/رشد، تاریخچه polymorphic، category/channel writerها و رفتار Backup/Reset مستند شدند.
 - در این بازبینی نقص runtime جدیدی که تغییر حدسی کد را توجیه کند پیدا نشد. تست‌های موجود rollback برای ۲۳ جدول Backup و ۲۴ جدول Reset، چرخه ۱۶ نوع Trash، purgeهای ویژه و raceهای category/channel را پوشش می‌دهند.
-- تصمیم مالک درباره اینکه آیا فیلدهای device-local در `app_settings` از Backup قابل‌انتقال حذف شوند هنوز لازم است؛ رفتار فعلی export/Replace کل row و Merge بدون جایگزینی آن است.
+- تصمیم D-022 مالک درباره حذف فیلدهای device-local از Backup تصویب و پیاده‌سازی شد؛ فقط فیلدهای workspace منتقل می‌شوند و Replace/Merge تنظیمات محلی مقصد را حفظ می‌کنند.
 - پذیرش Sync staging همچنان به API واقعی/محیط میزبانی‌شده نیاز دارد؛ شبکه فعال نمی‌شود. KAN-16 همچنان In Progress است.
 
 
