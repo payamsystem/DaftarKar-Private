@@ -6,6 +6,7 @@ import { convertIdeaToProject, convertIdeaToTask, createAiTool, createIdea, crea
 import { createInstallmentPlan, createObligation, payInstallment, updateInstallmentDueDate, updateInstallmentPlan } from '../obligations';
 import { createProject, createTask, updateProject } from '../projects';
 import { createTransaction } from '../finance';
+import { createCustomer, createLead, updateCustomer, updateLead } from '../crm';
 import { createCategory, deleteCategory } from '../settings';
 import { createGrowthActivity, updateGrowthActivity } from '../growth';
 import { createCampaign, createChannel, deleteChannel, updateCampaign } from '../marketing';
@@ -443,4 +444,126 @@ describe('reference validation write transactions', () => {
       expect(await db.advertising_channels.get(channel.id)).toBeUndefined();
     }
   });
+
+  it('serializes Transaction creation against category deletion', async () => {
+    const category = await createCategory('income', 'دسته تراکنش هم‌زمان');
+    const account = (await db.accounts.toArray())[0];
+    const [created, deleted] = await Promise.allSettled([
+      createTransaction({ type: 'income', amount: 100, date: today, accountId: account.id, categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.transactions.get(created.value.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect(await db.transactions.count()).toBe(0);
+      expect(await db.categories.get(category.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Project creation against service-category deletion', async () => {
+    const category = await createCategory('project', 'نوع خدمت هم‌زمان');
+    const [created, deleted] = await Promise.allSettled([
+      createProject({ name: 'پروژه هم‌زمان', serviceTypeId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.projects.get(created.value.id))?.serviceTypeId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect(await db.projects.where('name').equals('پروژه هم‌زمان').count()).toBe(0);
+      expect(await db.categories.get(category.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Customer creation against customer-type deletion', async () => {
+    const category = await createCategory('customerType', 'نوع مشتری هم‌زمان');
+    const [created, deleted] = await Promise.allSettled([
+      createCustomer({ fullName: 'مشتری هم‌زمان', typeId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.customers.get(created.value.id))?.typeId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect(await db.customers.where('fullName').equals('مشتری هم‌زمان').count()).toBe(0);
+      expect(await db.categories.get(category.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Task creation against task-category deletion', async () => {
+    const category = await createCategory('task', 'دسته تسک هم‌زمان');
+    const [created, deleted] = await Promise.allSettled([
+      createTask({ title: 'تسک هم‌زمان', categoryId: category.id }),
+      deleteCategory(category.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'archived' });
+      expect((await db.tasks.get(created.value.id))?.categoryId).toBe(category.id);
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: 'deleted' });
+      expect((await db.tasks.toArray()).filter((task) => task.title === 'تسک هم‌زمان')).toHaveLength(0);
+      expect(await db.categories.get(category.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Customer source-channel updates against channel deletion', async () => {
+    const customer = await createCustomer({ fullName: 'مشتری بدون کانال' });
+    const channel = await createChannel({ name: 'کانال مشتری هم‌زمان' });
+    const [updated, deleted] = await Promise.allSettled([
+      updateCustomer(customer.id, { fullName: customer.fullName, sourceChannelId: channel.id }),
+      deleteChannel(channel.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(deleted.status).toBe('rejected');
+      expect((await db.customers.get(customer.id))?.sourceChannelId).toBe(channel.id);
+      expect(await db.advertising_channels.get(channel.id)).toBeTruthy();
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: undefined });
+      expect((await db.customers.get(customer.id))?.sourceChannelId).toBeNull();
+      expect(await db.advertising_channels.get(channel.id)).toBeUndefined();
+    }
+  });
+
+  it('serializes Lead creation and source-channel updates against channel deletion', async () => {
+    const channel = await createChannel({ name: 'کانال سرنخ هم‌زمان' });
+    const [created, deleted] = await Promise.allSettled([
+      createLead({ name: 'سرنخ هم‌زمان', sourceChannelId: channel.id }),
+      deleteChannel(channel.id),
+    ]);
+
+    if (created.status === 'fulfilled') {
+      expect(deleted.status).toBe('rejected');
+      expect((await db.leads.get(created.value.id))?.sourceChannelId).toBe(channel.id);
+      expect(await db.advertising_channels.get(channel.id)).toBeTruthy();
+    } else {
+      expect(deleted).toEqual({ status: 'fulfilled', value: undefined });
+      expect(await db.leads.where('name').equals('سرنخ هم‌زمان').count()).toBe(0);
+      expect(await db.advertising_channels.get(channel.id)).toBeUndefined();
+    }
+
+    const nextChannel = await createChannel({ name: 'کانال تغییر سرنخ' });
+    const lead = await createLead({ name: 'سرنخ برای تغییر کانال' });
+    const [updated, removed] = await Promise.allSettled([
+      updateLead(lead.id, { name: lead.name, sourceChannelId: nextChannel.id }),
+      deleteChannel(nextChannel.id),
+    ]);
+
+    if (updated.status === 'fulfilled') {
+      expect(removed.status).toBe('rejected');
+      expect((await db.leads.get(lead.id))?.sourceChannelId).toBe(nextChannel.id);
+    } else {
+      expect(removed).toEqual({ status: 'fulfilled', value: undefined });
+      expect((await db.leads.get(lead.id))?.sourceChannelId).toBeNull();
+    }
+  });
+
 });
