@@ -276,6 +276,7 @@ describe('backup restore safety', () => {
     const validation = parseBackupText(decrypted);
     expect(validation.ok).toBe(true);
     expect(validation.errors).toEqual([]);
+    expect(validation.warnings.join(' ')).toContain('ترجیحات ظاهری و پیش‌فرض‌های دستگاه');
 
     await importBackup(validation, 'replace', 'roundtrip-encrypted.json');
 
