@@ -1072,7 +1072,7 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 - Added [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) after reading current Dexie schema, Trash, Settings, Marketing, Backup and regression-test source on main.
 - Direct parent FK map, installment/Growth special cleanup, polymorphic activity-log history semantics, category/channel reference writers, and 23-table Backup / 24-table Reset rollback evidence were reconciled. No additional concrete runtime defect was found in this pass.
-- Remaining owner decision: whether device-local fields/defaults in the single `app_settings` row should be excluded from portable Backup; current code exports and Replace-restores the whole row while Merge skips it.
+- D-022 owner decision implemented: portable Backup carries workspace settings only; Replace/Merge preserve device-local settings and defaults, with semantic remapping during Replace.
 - Real hosted Sync staging and two-device acceptance remain blocked; no network Sync activation. KAN-16 remains In Progress.
 
 
