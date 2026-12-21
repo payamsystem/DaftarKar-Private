@@ -1,3 +1,12 @@
+## checkpoint تعیین تکلیف Service candidates — 2026-12-21
+
+- بررسی repository-wide برای `getEntityReminderOffset` و `reorderCategories` انجام شد؛ جست‌وجوی دقیق فقط declarationها و ارجاع‌های audit/status را یافت و هیچ code consumer یا string-based lookup در مخزن نشان نداد.
+- هر دو تابع بدون تغییر نگه داشته شدند؛ نبود مصرف‌کننده داخل مخزن، اثبات نبود مصرف‌کننده خارجی/reflection نیست و مجوز حذف API محسوب نمی‌شود.
+- گزارش شواهد: [KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md](KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md).
+- گیت بررسی repository-level این دو candidate بسته شد؛ KAN-16 همچنان به پذیرش دستی backup/restore/replay/crash-recovery و Sync staging واقعی با API مجاز نیاز دارد. Sync شبکه‌ای خاموش می‌ماند.
+
+---
+
 ## checkpoint پس از ممیزی مصرف‌کننده‌های UI و جداول داخلی — 2026-12-21
 
 - PR #186 با commit نهایی bfefb92962c04dfe282da137bdc958938a1e5e89 ادغام شد؛ Shared Validation، Dependency Security Audit و SBOM همگی موفق شدند.
