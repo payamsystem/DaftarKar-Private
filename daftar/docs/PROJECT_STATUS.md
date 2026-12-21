@@ -1074,3 +1074,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Direct parent FK map, installment/Growth special cleanup, polymorphic activity-log history semantics, category/channel reference writers, and 23-table Backup / 24-table Reset rollback evidence were reconciled. No additional concrete runtime defect was found in this pass.
 - Remaining owner decision: whether device-local fields/defaults in the single `app_settings` row should be excluded from portable Backup; current code exports and Replace-restores the whole row while Merge skips it.
 - Real hosted Sync staging and two-device acceptance remain blocked; no network Sync activation. KAN-16 remains In Progress.
+
+
+## اجرای تصمیم D-022 — Backup قابل‌انتقال (2026-12-21)
+
+- سیاست گزینه دوم تصویب و روی branch پیاده‌سازی شد: فقط تنظیمات workspace از `app_settings` منتقل می‌شوند؛ ظاهر، اعلان‌ها و defaultهای دستگاه در مقصد باقی می‌مانند.
+- Replace پیش‌فرض‌های محلی را با هویت معنایی (نام حساب؛ نوع+نام دسته) به رکوردهای مقصد نگاشت می‌کند و در نبود معادل، pointer را null می‌کند. Merge تنظیمات workspace را اعمال می‌کند و local defaults/preferences را حفظ می‌کند.
+- schema نسخه Backup به 3 ارتقا یافته؛ schemaهای قدیمی 1 و 2 قابل Restore هستند اما local settings آن‌ها اعمال نمی‌شود و هشدار نمایش داده می‌شود.
+- تست‌های رمزگذاری‌شده round-trip، legacy v2، Merge بین‌دستگاهی و mapping پیش‌فرض‌ها اضافه/به‌روز شدند. هنوز نتیجه CI پس از اجرای PR باید بررسی شود.
