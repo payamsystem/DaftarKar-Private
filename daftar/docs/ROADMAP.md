@@ -1167,3 +1167,11 @@
 ## گام بزرگ ممیزی یکپارچه KAN-16 — 2026-12-21
 
 سند یکپارچه [KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md](KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md) ایجاد شد. این سند شواهد ۳۱ جدول را در یک crosswalk واحد با مالک، مصرف‌کننده/نویسنده، Store، Backup، Reset، Trash، Sync و استثناها کنار هم قرار می‌دهد و گیت خروج KAN-16 را به‌صورت قابل‌بررسی ثبت می‌کند. موارد unresolved از جمله API staging، مرز field-level برای app_settings و محدودیت اثبات مصرف‌کننده خارجی دو Service candidate صریحاً باز نگه داشته شده‌اند. این سند به‌تنهایی مجوز بستن KAN-16 یا شروع KAN-32 نیست.
+
+
+## بازتطبیق نهایی سورس KAN-16 — 2026-12-21
+
+- گزارش [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) سورس Dexie v4 و `trash.ts` را رابطه‌به‌رابطه تطبیق داد؛ parent FKها، روابط ویژه اقساط/رشد، تاریخچه polymorphic، category/channel writerها و رفتار Backup/Reset مستند شدند.
+- در این بازبینی نقص runtime جدیدی که تغییر حدسی کد را توجیه کند پیدا نشد. تست‌های موجود rollback برای ۲۳ جدول Backup و ۲۴ جدول Reset، چرخه ۱۶ نوع Trash، purgeهای ویژه و raceهای category/channel را پوشش می‌دهند.
+- تصمیم مالک درباره اینکه آیا فیلدهای device-local در `app_settings` از Backup قابل‌انتقال حذف شوند هنوز لازم است؛ رفتار فعلی export/Replace کل row و Merge بدون جایگزینی آن است.
+- پذیرش Sync staging همچنان به API واقعی/محیط میزبانی‌شده نیاز دارد؛ شبکه فعال نمی‌شود. KAN-16 همچنان In Progress است.
