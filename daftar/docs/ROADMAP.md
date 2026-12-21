@@ -1,4 +1,10 @@
-## checkpoint تعیین تکلیف Service candidates — 2026-12-21
+## checkpoint آماده‌سازی پذیرش عملیاتی Backup آفلاین — 2026-12-21
+
+- Runbook اجرایی Backup/Restore آفلاین در [BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md](BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md) اضافه شد؛ سناریوهای encrypted export، wrong-passphrase/tamper، Replace/Merge و D-022، Snapshot restore، قطع واقعی حین Restore و legacy fixture را با معیار Pass/Fail/Not Run تعریف می‌کند.
+- این سند فقط پروتکل است؛ هیچ سناریوی دستی یا crash-recovery اجرا نشده و هیچ Pass عملیاتی ادعا نمی‌شود. اجرا فقط روی داده ساختگی و نصب آزمایشی مجاز است.
+- Runbook Sync چنددستگاهی همچنان جداست و تا فراهم‌شدن API staging مجاز blocked می‌ماند؛ Sync شبکه‌ای خاموش است.
+
+---
 
 - بررسی repository-wide برای `getEntityReminderOffset` و `reorderCategories` انجام شد؛ جست‌وجوی دقیق فقط declarationها و ارجاع‌های audit/status را یافت و هیچ code consumer یا string-based lookup در مخزن نشان نداد.
 - هر دو تابع بدون تغییر نگه داشته شدند؛ نبود مصرف‌کننده داخل مخزن، اثبات نبود مصرف‌کننده خارجی/reflection نیست و مجوز حذف API محسوب نمی‌شود.
