@@ -411,9 +411,16 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
         await tbl.clear();
         if (rows.length) await tbl.bulkAdd(rows);
       }
-      if (!(tables.app_settings ?? []).length) await ensureDefaultsInTransaction(d);
+      if (!localSettings.settings || !(tables.app_settings ?? []).length) {
+        await d.app_settings.delete('app');
+        await ensureDefaultsInTransaction(d);
+      }
       await applyPortableSettings(d, tables.app_settings[0] as AppSettings | undefined, localSettings, 'replace');
     } else {
+      if (!localSettings.settings) {
+        await d.app_settings.delete('app');
+        await ensureDefaultsInTransaction(d);
+      }
       const incoming = await prepareMerge(tables as Record<BackupTableName, Row[]>);
       for (const t of BACKUP_TABLES) {
         if (t === 'app_settings') continue;
@@ -488,7 +495,7 @@ async function applyPortableSettings(
   current.systemNotifications = localSettings.systemNotifications;
   current.onboardingDismissed = localSettings.onboardingDismissed;
 
-  if (mode === 'replace') {
+  if (mode === 'replace' && local.settings) {
     // Replace changes account/category rows. Rebind local defaults by stable semantic identity,
     // never by device-specific IDs from the imported file.
     const [accounts, categories] = await Promise.all([d.accounts.toArray(), d.categories.toArray()]);
@@ -501,7 +508,7 @@ async function applyPortableSettings(
     current.defaultExpenseCategoryId = local.expenseCategory
       ? categories.find((category) => category.kind === local.expenseCategory!.kind && category.name === local.expenseCategory!.name)?.id ?? null
       : null;
-  } else {
+  } else if (mode === 'merge' && local.settings) {
     current.defaultAccountId = localSettings.defaultAccountId;
     current.defaultIncomeCategoryId = localSettings.defaultIncomeCategoryId;
     current.defaultExpenseCategoryId = localSettings.defaultExpenseCategoryId;
