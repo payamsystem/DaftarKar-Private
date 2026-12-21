@@ -11,7 +11,7 @@ import { TABLE_SCHEMAS } from './backupSchema';
 export const BACKUP_APP_ID = 'daftar-business-manager';
 export const BACKUP_FORMAT = 1;
 /** Version of the business-data schema serialized in Backup files; independent of Dexie migrations. */
-export const BACKUP_SCHEMA_VERSION = 2;
+export const BACKUP_SCHEMA_VERSION = 3;
 /** Maximum UTF-8 size accepted for an imported backup (matches the UI file picker limit). */
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 
