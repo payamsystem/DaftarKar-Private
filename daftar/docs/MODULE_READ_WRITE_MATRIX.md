@@ -406,3 +406,8 @@
 - `wipeAllData()` rebuilds the default row as part of local reset. Category deletion clears the applicable income/expense/advertising category defaults; account deletion clears `defaultAccountId` when needed.
 - This current whole-row Backup behavior means portable export can carry device-local preference fields. Do not describe the logical Sync ownership split as an implemented field-level Backup filter. A future field-selective export/import change requires an explicit compatibility decision and tests; no schema migration or Sync activation is implied here.
 - No network Sync acceptance was performed because no staging API is available.
+
+
+## مرجع یکپارچه خروج KAN-16 — 2026-12-21
+
+برای جلوگیری از پراکندگی شواهد ۳۱ جدول، سند [KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md](KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md) ماتریس تجمیعی مالکیت، read/write، FormHost، UI، transaction، FK/purge و Backup/Reset/Trash/Sync را ارائه می‌کند. این سند بر پایه شواهد PRهای #168 تا #189 نوشته شده و موارد حل‌نشده را به‌عنوان گیت خروج نگه می‌دارد؛ هیچ جدول یا تابعی بر اساس نبود مصرف‌کننده استاتیک حذف نمی‌شود.
