@@ -1184,3 +1184,5 @@
 - Restore در Replace تنظیمات workspace را اعمال می‌کند و ترجیحات دستگاه مقصد را نگه می‌دارد؛ defaultها با نام حساب و نوع+نام دسته به داده بازیابی‌شده نگاشت می‌شوند. اگر معادل وجود نداشته باشد، pointer تهی می‌شود. Merge نیز تنظیمات workspace را وارد می‌کند ولی local settings/default IDs را نگه می‌دارد.
 - Backup schema به v3 افزایش یافت؛ نسخه‌های قدیمی 1 و 2 همچنان پذیرفته می‌شوند و مقادیر محلی آن‌ها نادیده گرفته می‌شود.
 - تست‌های encrypted round-trip، legacy v2، Merge بین‌دستگاهی و حفظ/نگاشت پیش‌فرض‌ها به مجموعه regression افزوده شدند.
+
+- PR #192 با commit `d16bfde4dad853b0922095d2149d1be0e95cee2e` ادغام شد؛ Shared Validation run #881 (`50740029838`) روی SHA نهایی PR کامل سبز است، شامل Unit/Integration، auditها، Browser E2E، Web/PWA build، CSP Report-Only و enforced-mode. هیچ Release یا store submission انجام نشد.
