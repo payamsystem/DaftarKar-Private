@@ -1,5 +1,9 @@
 # طراحی پشتیبان رمزگذاری‌شده دفترکار / DaftarKar Encrypted Backup Design
 
+## Runbook پذیرش عملیاتی آفلاین
+
+راهنمای اجرای دستی encrypted Backup، Replace/Merge، حفظ تنظیمات محلی D-022، Snapshot restore و crash-recovery در [BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md](BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md) ثبت شده است. این سند هنوز اجرا نشده و جایگزین پذیرش Sync staging یا آزمون Native Credential Store نیست.
+
 تاریخ: 2026-12-18
 وضعیت: **پیاده‌سازی PR #74 در main ادغام شده است؛ benchmark دستگاه‌های حداقل Android/iOS و تثبیت KDF هنوز باز است**
 دامنه: فایل قابل‌انتقال Backup؛ نه رمزگذاری پایگاه داده یا Snapshotهای محلی.

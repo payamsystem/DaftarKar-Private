@@ -1,4 +1,12 @@
-## وضعیت جاری KAN-16 — پس از بررسی Service candidates (2026-12-21)
+## وضعیت جاری KAN-16 — Runbook پذیرش Backup آفلاین آماده شد (2026-12-21)
+
+- Runbook پذیرش عملیاتی Backup/Restore آفلاین اضافه شد: [BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md](BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md). دامنه آن encrypted export، اعتبارسنجی/رد فایل، Replace/Merge و D-022، Snapshot restore، crash-recovery و legacy fixture است.
+- وضعیت اجرا: **Not Run**؛ سند دستورالعمل است و به‌هیچ‌وجه Pass عملیاتی محسوب نمی‌شود. اجرای آن فقط با داده ساختگی و پروفایل/دستگاه آزمایشی انجام شود.
+- Service candidates در PR #194 تعیین تکلیف مستند شدند و هر دو export حفظ شدند.
+- باقی‌مانده KAN-16: اجرای دستی سناریوهای قابل اجرا و ثبت شواهد؛ Sync staging واقعی و Native Credential Store روی OS واقعی تا فراهم‌شدن API/دستگاه مجاز blocked یا Not Run باقی می‌مانند. KAN-16 همچنان In Progress است.
+- Sync شبکه‌ای خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، انتشار فروشگاهی متوقف و دانلود عمومی GitHub Releases برقرار است؛ هیچ Release، deploy، migration یا store submission انجام نشده است.
+
+---
 
 - جست‌وجوی repository-wide برای `getEntityReminderOffset` و `reorderCategories` فقط declaration و ارجاع‌های مستنداتی را نشان داد؛ هیچ code consumer یا string lookup داخل مخزن پیدا نشد.
 - هر دو export عمداً حفظ شدند؛ شواهد منفی static مجوز حذف یا dead-code نامیدن آن‌ها نیست. گزارش: [KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md](KAN16_SERVICE_CANDIDATE_DISPOSITION_2026-12-21.md).
