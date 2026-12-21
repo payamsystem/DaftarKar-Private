@@ -451,8 +451,12 @@ describe('backup restore safety', () => {
     b.tables.app_settings = [];
     const v = validateBackup(b);
     expect(v.ok).toBe(true);
+    await db.app_settings.clear(); // destination may have lost its local settings row
     await importBackup(v, 'replace');
-    expect(await db.app_settings.get('app')).toBeTruthy();
+    const restoredSettings = (await db.app_settings.get('app'))!;
+    expect(restoredSettings).toBeTruthy();
+    expect(restoredSettings.defaultAccountId).toBeTruthy();
+    expect(restoredSettings.defaultIncomeCategoryId).toBeTruthy();
     expect(await db.categories.count()).toBe((b.tables.categories as unknown[]).length);
   });
 
