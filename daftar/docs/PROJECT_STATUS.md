@@ -1066,3 +1066,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - سند [KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md](KAN16_INTEGRATED_31_TABLE_EXIT_REVIEW_2026-12-21.md) شواهد فعلی را برای تمام ۳۱ جدول در یک ماتریس یکپارچه تجمیع می‌کند: ownership، read/write، Store/Backup/Reset/Trash/Sync، FK/purge، transaction، FormHost و UI consumerها.
 - دو Service candidate در جست‌وجوی repository-wide فقط declaration و اسناد را نشان دادند؛ چون مصرف بیرونی/reflection قابل رد قطعی نیست، حذف نمی‌شوند.
 - KAN-16 همچنان In Progress است؛ سند گیت خروج و موارد مسدود/نیازمند تصمیم را مشخص می‌کند و جایگزین پذیرش staging واقعی یا تأیید مالک برای سیاست Backup نیست.
+
+
+## KAN-16 — final source reconciliation (2026-12-21)
+
+- Added [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) after reading current Dexie schema, Trash, Settings, Marketing, Backup and regression-test source on main.
+- Direct parent FK map, installment/Growth special cleanup, polymorphic activity-log history semantics, category/channel reference writers, and 23-table Backup / 24-table Reset rollback evidence were reconciled. No additional concrete runtime defect was found in this pass.
+- Remaining owner decision: whether device-local fields/defaults in the single `app_settings` row should be excluded from portable Backup; current code exports and Replace-restores the whole row while Merge skips it.
+- Real hosted Sync staging and two-device acceptance remain blocked; no network Sync activation. KAN-16 remains In Progress.
