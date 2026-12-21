@@ -423,3 +423,5 @@ See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCI
 - مالکیت منطقی D-016 اکنون در مسیر portable Backup نیز اجرا می‌شود: فقط `currencyLabel`، `reminders` و `advertisingCategoryId` انتقال می‌یابند؛ theme/digit/date/density/font/notifications/onboarding و default account/category روی دستگاه مقصد می‌مانند.
 - Replace local defaults را بر اساس نام حساب و نوع+نام دسته به داده واردشده نگاشت می‌کند؛ Merge شناسه‌های محلی را حفظ می‌کند. نبود معادل در Replace به null منتهی می‌شود.
 - schema v3، پذیرش legacy v1/v2، هشدار عدم اعمال تنظیمات محلی legacy و تست‌های round-trip/merge در PR پیاده‌سازی شده‌اند.
+
+- Implementation evidence: PR #192 merged as `d16bfde4dad853b0922095d2149d1be0e95cee2e`; Shared Validation run #881 (`50740029838`) succeeded on PR head `44818dd606a486f903647ce3d58e8b688976f67c`, including TypeScript, ESLint, Unit/Integration, architecture/database/service/form/UI audits, Browser E2E, production Web/PWA build and CSP Report-Only/enforced verification.
