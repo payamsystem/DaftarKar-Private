@@ -168,6 +168,7 @@ export function validateBackup(raw: unknown): ValidationResult {
   if (typeof f.schemaVersion === 'number' && f.schemaVersion > BACKUP_SCHEMA_VERSION)
     return { ok: false, errors: ['ساختار این فایل پشتیبان جدیدتر از این نسخه برنامه است. ابتدا برنامه را به‌روزرسانی کنید.'], warnings, counts };
   if (f.schemaVersion == null) warnings.push('نسخه ساختار پایگاه داده در فایل مشخص نیست؛ سازگاری آن کامل قابل تضمین نیست.');
+  if (f.schemaVersion == null || f.schemaVersion < BACKUP_SCHEMA_VERSION) warnings.push('ترجیحات ظاهری و پیش‌فرض‌های دستگاه از فایل قدیمی بازیابی نمی‌شوند؛ تنظیمات دستگاه مقصد حفظ می‌شوند.');
   if (!f.tables || typeof f.tables !== 'object') return { ok: false, errors: ['جدول‌های داده در فایل پیدا نشد.'], warnings, counts };
 
   // notification_state was included in older format-1 exports. Ignore it: read state belongs to this device.
