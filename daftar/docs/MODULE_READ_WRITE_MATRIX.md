@@ -416,3 +416,10 @@
 ## Final source reconciliation — 2026-12-21
 
 See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md) for the source-level FK-to-`REFERENCES` crosswalk, specialized installment/Growth cleanup, polymorphic audit-log semantics, category/channel writer transactions, and Backup/Reset rollback evidence. The review found no additional concrete runtime defect. The only owner-level Backup policy still open is whether device-local fields in the whole-row `app_settings` export should be filtered; network Sync staging remains blocked pending a real API environment.
+
+
+## سیاست Backup برای app_settings — D-022
+
+- مالکیت منطقی D-016 اکنون در مسیر portable Backup نیز اجرا می‌شود: فقط `currencyLabel`، `reminders` و `advertisingCategoryId` انتقال می‌یابند؛ theme/digit/date/density/font/notifications/onboarding و default account/category روی دستگاه مقصد می‌مانند.
+- Replace local defaults را بر اساس نام حساب و نوع+نام دسته به داده واردشده نگاشت می‌کند؛ Merge شناسه‌های محلی را حفظ می‌کند. نبود معادل در Replace به null منتهی می‌شود.
+- schema v3، پذیرش legacy v1/v2، هشدار عدم اعمال تنظیمات محلی legacy و تست‌های round-trip/merge در PR پیاده‌سازی شده‌اند.
