@@ -420,7 +420,7 @@ export async function importBackup(result: ValidationResult, mode: 'replace' | '
         const rows = incoming[t];
         if (rows.length) await (d[t] as Table).bulkPut(rows);
       }
-      await applyPortableSettings(d, incoming.app_settings[0] as AppSettings | undefined, localSettings, 'merge');
+      await applyPortableSettings(d, incoming.app_settings[0] as unknown as AppSettings | undefined, localSettings, 'merge');
     }
     await d.backup_history.add({ id: newId(), at: now(), kind: 'import', fileName, size: 0, recordCount: records, note: mode === 'replace' ? 'جایگزینی کامل' : 'ادغام' });
   });
