@@ -1107,3 +1107,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Replace پیش‌فرض‌های محلی را با هویت معنایی (نام حساب؛ نوع+نام دسته) به رکوردهای مقصد نگاشت می‌کند و در نبود معادل، pointer را null می‌کند. Merge تنظیمات workspace را اعمال می‌کند و local defaults/preferences را حفظ می‌کند.
 - schema نسخه Backup به 3 ارتقا یافته؛ schemaهای قدیمی 1 و 2 قابل Restore هستند اما local settings آن‌ها اعمال نمی‌شود و هشدار نمایش داده می‌شود.
 - PR #192 با squash در `d16bfde4dad853b0922095d2149d1be0e95cee2e` ادغام شد. Shared Validation run #881 (`50740029838`) روی SHA نهایی `44818dd606a486f903647ce3d58e8b688976f67c` کامل success شد: TypeScript، ESLint، Unit/Integration، تمام auditهای معماری/DB/Service/Form/UI، Browser E2E، production Web/PWA build، CSP Report-Only، enforced-mode و output inventory/upload.
+
+
+## وضعیت API — بسته آمادگی استقرار Staging (2026-12-22)
+
+- PR #163 در main ادغام شد. اجرای MariaDB + HTTP API acceptance با run `51028157925` و Shared Validation با run `51028158053` هر دو روی commit `cad32afd96bcdbde96ba8e5899e8da84129f6017` موفق شدند.
+- بسته جدید شامل `server/bin/staging-preflight.php` برای بررسی نسخه PHP/PDO، تنظیمات MySQL، طول secret، HTTPS origin، فرستنده ایمیل و grace period حذف حساب است. گزینه `--check-db` فقط اتصال و `SELECT 1` را اجرا می‌کند و هیچ migration یا write ندارد.
+- تست‌های regression برای تنظیمات ناقص، secret کوتاه، origin غیر HTTPS/دارای path و grace period نامعتبر اضافه شدند. CI آن‌ها را اجرا می‌کند.
+- Runbook استقرار دستی و پذیرش چنددستگاهی در `server/docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md` اضافه شد. فهرست migrationهای README نیز تا 009 اصلاح شد.
+- وضعیت استقرار: **Not deployed / Blocked**؛ hostname، دیتابیس/user مستقل، secrets، HTTPS و mail sink آزمایشی هنوز provision نشده‌اند. هیچ استقرار یا migration انجام نشده است.
+- آزمون واقعی دو دستگاه، token rotation/replay/revocation، Sync و Native Credential Store هنوز Not Run هستند؛ CI موقت جایگزین staging میزبانی‌شده نیست.
+- Sync عمومی خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، ارسال فروشگاهی متوقف و دانلود عمومی GitHub Releases برقرار و دست‌نخورده است.

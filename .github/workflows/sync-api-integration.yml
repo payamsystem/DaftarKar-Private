@@ -77,6 +77,7 @@ jobs:
           bash server/tests/sync-schema.sh
           bash server/tests/sync-api-contract.sh
           bash server/tests/auth-api-contract.sh
+          bash server/tests/staging-preflight.sh
           grep -q 'refresh_token_hash CHAR(64)' server/migrations/001_identity_workspace.sql
           ! grep -qi 'refresh_token[^_a-zA-Z].*TEXT\\|refresh_token[^_a-zA-Z].*VARCHAR' server/migrations/001_identity_workspace.sql
           grep -q 'ON DELETE RESTRICT' server/migrations/001_identity_workspace.sql

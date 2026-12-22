@@ -1208,3 +1208,12 @@
 - تست‌های encrypted round-trip، legacy v2، Merge بین‌دستگاهی و حفظ/نگاشت پیش‌فرض‌ها به مجموعه regression افزوده شدند.
 
 - PR #192 با commit `d16bfde4dad853b0922095d2149d1be0e95cee2e` ادغام شد؛ Shared Validation run #881 (`50740029838`) روی SHA نهایی PR کامل سبز است، شامل Unit/Integration، auditها، Browser E2E، Web/PWA build، CSP Report-Only و enforced-mode. هیچ Release یا store submission انجام نشد.
+
+
+## Sync API — staging deployment readiness (2026-12-22)
+
+- PR #163 added disposable MariaDB + HTTP API acceptance in CI; both `Sync API Integration` run `51028157925` and Shared Validation run `51028158053` completed successfully on main commit `cad32afd96bcdbde96ba8e5899e8da84129f6017`.
+- The next implementation package adds `server/bin/staging-preflight.php`, configuration regression tests and [SYNC_STAGING_DEPLOYMENT_RUNBOOK.md](../../server/docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md). Preflight validates PHP/PDO, DB settings, rate-limit secret length, exact HTTPS Web origin, mail sender and explicit account-deletion grace policy; optional `--check-db` executes read-only `SELECT 1`.
+- Deployment remains manual and blocked until a separately owned staging hostname, isolated database/user, HTTPS, runtime secrets and controlled mail destination are provisioned. The runbook explicitly prohibits production DB reuse, production deployment, public diagnostics and committing secrets.
+- This is deployment readiness, not proof of hosted staging or multi-device acceptance. Real login/refresh/replay/revocation, Sync push/pull/snapshot and native OS credential acceptance remain Not Run until an isolated staging environment and test devices are available.
+- Public Sync remains disabled (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`); store submissions remain paused; public GitHub Releases/downloads remain unchanged.
