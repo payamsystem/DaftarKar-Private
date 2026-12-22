@@ -1,0 +1,183 @@
+# DaftarKar permanent API deployment — cPanel runbook
+
+**Target:** `https://api.psqh.ir`  
+**Web origin:** `https://psqh.ir`  
+**Status:** preparation only. This document does not authorize deployment, production migrations, account creation, or public Sync activation.
+
+## 1. Deployment boundary
+
+- Keep the local/offline-first application fully usable without an account or network.
+- Public account/Sync UI remains disabled: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
+- Public GitHub Releases and their download assets remain available and unchanged. App-store submissions remain paused.
+- Do not set a production API origin in a public client build or add Android INTERNET permission until the owner explicitly approves the rollout.
+- Do not run migrations or upload the API to the public hostname until TLS, PHP runtime configuration, mail, backups, privacy/retention and acceptance gates are closed.
+- CI's disposable MariaDB/HTTP server is not the production database or a hosted staging service.
+
+## 2. cPanel application layout
+
+Create a private application directory outside the web document root. Example layout (replace the account home path with the actual cPanel home directory):
+
+```text
+/home/CPANEL_ACCOUNT/daftarkar-api/
+  server/
+    public/          <- document root for api.psqh.ir
+      index.php
+      .htaccess
+    src/             <- never web-accessible
+    migrations/      <- never web-accessible
+    bin/             <- never web-accessible
+    docs/             <- never web-accessible
+  private-config/    <- secrets/configuration, outside public/
+```
+
+The subdomain's Document Root must point to the `server/public` directory only. Do not point it at the repository root or `server/`. Keep `src`, `migrations`, `bin`, Git metadata, backups and private configuration outside the document root.
+
+The existing `server/public/.htaccess` disables directory listings, denies dotfiles and routes non-file requests through `index.php`. Confirm the hosting account permits Apache rewrite rules. Do not expose a diagnostic PHP file to inspect environment variables.
+
+## 3. Database
+
+The owner reports that the dedicated database and database user have been created. Their identifiers are intentionally not copied into this public repository or deployment documentation.
+
+Before connecting PHP:
+
+- Confirm the exact cPanel-prefixed database name and username shown by MySQL Databases.
+- Confirm the host value supplied by cPanel (often `localhost`, but do not assume).
+- Set a unique strong database password privately in cPanel; never send it in chat or commit it.
+- Confirm the database uses InnoDB and supports `utf8mb4`.
+- Ensure the user is assigned to this database only.
+
+The application runtime needs only the DML privileges required by its routes (SELECT, INSERT, UPDATE, DELETE). Apply DDL privileges only when manually installing reviewed migrations, then remove unnecessary DDL privileges if cPanel permits separate migration/runtime users.
+
+## 4. PHP runtime and private configuration
+
+Required runtime:
+
+- PHP 8.2 or newer.
+- `pdo_mysql` enabled.
+- HTTPS enabled for `api.psqh.ir`.
+- PHP-FPM/Apache configured to make application configuration available to the actual web request process, not merely an interactive shell.
+
+Required settings:
+
+| Setting | Value / rule |
+|---|---|
+| `DB_HOST` | Exact database host shown by cPanel |
+| `DB_NAME` | Dedicated database identifier created by the owner |
+| `DB_USER` | Dedicated database username created by the owner |
+| `DB_PASSWORD` | Set privately in the host control panel |
+| `DB_PORT` | Optional; normally 3306 if required by host |
+| `AUTH_RATE_LIMIT_SECRET` | Independently generated random secret, at least 32 bytes |
+| `APP_WEB_ORIGIN` | `https://psqh.ir` (exact origin, no path) |
+| `MAIL_FROM` | Owner-selected valid sender address on a domain with SPF/DKIM/DMARC |
+| `MAIL_FROM_NAME` | Optional ASCII sender display name |
+| `ACCOUNT_DELETION_GRACE_DAYS` | Explicit owner-approved integer from 1 to 3650 |
+
+Use the hosting provider's supported per-application PHP-FPM environment/secret mechanism. If unavailable, agree on a private configuration bootstrap outside the document root and configure it through a supported PHP-FPM/`auto_prepend_file` mechanism. Verify it works for real web requests and does not appear in phpinfo, logs, downloadable files or Git. Do not assume that Apache `SetEnv`, a CLI shell variable, or a `.env` file is automatically visible to PHP-FPM.
+
+The repository preflight can verify values and optionally perform `SELECT 1`, but a CLI pass does not prove that PHP-FPM receives the same settings. If the host has no SSH, use the control panel's supported configuration path and do not create a public preflight endpoint.
+
+## 5. Browser-to-API security boundary
+
+The planned topology is cross-origin but same-site:
+
+- Web app: `https://psqh.ir`
+- API: `https://api.psqh.ir`
+
+The API implementation in the preparation branch adds:
+
+- Credentialed CORS restricted to the exact configured `APP_WEB_ORIGIN`; no wildcard origin.
+- A strict allowlist for GET/POST/OPTIONS and the required Authorization, Content-Type, CSRF and snapshot headers.
+- Same-site Fetch Metadata support for the sibling subdomain while rejecting cross-site requests.
+- A host-only HttpOnly refresh cookie on the API host.
+- `GET /api/v1/auth/csrf` to bootstrap a matching CSRF token into Web memory. The parent Web origin cannot read the API host's `__Host-` cookie directly.
+- Web requests use `credentials: include`; refresh/logout require the CSRF header and exact Origin.
+
+Do not remove these checks to work around browser errors. Verify actual browser preflight, cookie delivery, refresh after reload and logout against both real HTTPS domains before enabling Sync. A same-origin-only build URL or `credentials: same-origin` is not compatible with this two-subdomain topology.
+
+## 6. Email
+
+The current default transport uses PHP `mail()` and the hosting provider's local MTA (normally Exim on cPanel). A successful return means the local MTA accepted the message; it does not prove delivery to an inbox.
+
+Before real accounts are allowed:
+
+1. Select the sender address.
+2. Configure and verify SPF, DKIM and DMARC for the sender domain.
+3. Confirm outbound mail is permitted by the hosting plan.
+4. Verify registration, email verification, resend and password recovery delivery, bounce handling and rate limits.
+5. Keep test messages and recipient data synthetic until the mail path is accepted.
+
+## 7. Migration review and controlled installation
+
+The current ordered schema set is:
+
+1. `001_identity_workspace.sql`
+2. `002_sync_ledger.sql`
+3. `003_sync_api.sql`
+4. `004_auth_refresh_rotation.sql`
+5. `005_account_verification_recovery.sql`
+6. `006_auth_network_limits_audit.sql`
+7. `007_account_deletion_lifecycle.sql`
+8. `008_sync_retained_cursor_floor.sql`
+9. `009_sync_snapshot_sessions.sql`
+
+Important migration behavior:
+
+- Migration 005 updates existing active accounts without `email_verified_at` to `pending_email`. A genuinely empty new database has no existing accounts to update, but verify the database is empty before applying.
+- Migration 008 uses `ALTER TABLE` to add `min_retained_sequence`; it is not a repeatable migration.
+- Migration 009 creates snapshot-session and snapshot-item tables.
+- The repository does not run migrations automatically.
+- The migration set must be checked against the exact deployed revision and the host's MariaDB/MySQL version.
+
+Controlled procedure, only after explicit authorization:
+
+1. Export a backup of the newly created database and confirm it can be read.
+2. Verify there are no existing tables or user records that would be affected.
+3. Review the nine SQL files in order against the deployed source revision.
+4. Apply each file once, in order, through phpMyAdmin or an approved database tool.
+5. Record the exact migration filenames and completion time.
+6. Verify expected tables, indexes and foreign keys.
+7. Do not use `IF NOT EXISTS` as proof that an already partially applied migration is safe to rerun.
+
+No migration has been authorized or applied by this runbook.
+
+## 8. Operations and privacy gates
+
+Before real user data is accepted, the owner must approve and document:
+
+- Audit-event retention and restricted audit access.
+- IP-HMAC/rate-limit metadata retention.
+- Database backup frequency, encryption/access control, retention/expiry and restore procedure.
+- How completed account deletions are replayed after restoring an older backup.
+- Account deletion grace period and eventual purge/anonymization process. The API currently has no purge runner or automatic destructive cron.
+- Shared workspace ownership transfer and shared-record preservation.
+- Published privacy-policy wording for account, email, device, security-audit and Sync data.
+- Operational monitoring, incident response, access control and host support contacts.
+
+Do not invent retention periods or add a destructive cron job without explicit approval.
+
+## 9. Trusted client IP and proxy
+
+The application intentionally trusts only the web server's `REMOTE_ADDR`; it ignores arbitrary `X-Forwarded-For` and `CF-Connecting-IP` headers. If Cloudflare or another reverse proxy is in front of cPanel, configure a host-supported trusted real-IP module (for example Apache `mod_remoteip`) with only the provider's published proxy ranges. Never trust arbitrary client-supplied forwarding headers.
+
+## 10. Acceptance before activation
+
+Run a bounded acceptance pass once the owner authorizes it:
+
+- `GET /api/v1/health` over HTTPS returns generic status only.
+- Requests to `/server/src`, `/server/migrations`, `/server/bin`, Git metadata and private configuration are not web-accessible.
+- Exact-origin CORS preflight succeeds for `https://psqh.ir`; a different origin is rejected.
+- CSRF bootstrap works; refresh cookie is HttpOnly, Secure, host-only and SameSite=Strict.
+- Registration, email verification, login, refresh rotation/replay, logout, device revocation and password recovery work with synthetic accounts.
+- Two-device Sync acceptance, cursor progression, snapshots, conflict behavior and offline/reconnect acceptance pass before any real Sync opt-in.
+- Logs and errors contain no passwords, tokens, verification codes, SQL details or raw exception messages.
+- Backups and restore behavior are demonstrated; no destructive deletion/purge is run.
+
+Record only sanitized result, revision, platform and timestamp. Never record tokens, passwords, verification codes or raw personal data.
+
+## 11. Rollback
+
+- Keep the previous application revision and database backup.
+- If code deployment fails before schema changes, restore the previous application files.
+- If migrations have started, stop writes and preserve the database; do not blindly rerun, drop tables or apply ad hoc rollback SQL.
+- Restore only into a separately verified database after reviewing the data-loss window and deletion tombstone implications.
+- Public GitHub releases are independent of this API deployment and must remain untouched.
