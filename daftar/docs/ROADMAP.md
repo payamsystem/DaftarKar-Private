@@ -1217,3 +1217,12 @@
 - Deployment remains manual and blocked until a separately owned staging hostname, isolated database/user, HTTPS, runtime secrets and controlled mail destination are provisioned. The runbook explicitly prohibits production DB reuse, production deployment, public diagnostics and committing secrets.
 - This is deployment readiness, not proof of hosted staging or multi-device acceptance. Real login/refresh/replay/revocation, Sync push/pull/snapshot and native OS credential acceptance remain Not Run until an isolated staging environment and test devices are available.
 - Public Sync remains disabled (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`); store submissions remain paused; public GitHub Releases/downloads remain unchanged.
+
+
+## Permanent API host preparation — 2026-12-22
+
+- مالک ایجاد زیردامنه `api.psqh.ir` و پایگاه داده/کاربر مستقل را اعلام کرده است؛ نام‌های ارسالی در گفت‌وگو ثبت شده‌اند اما عمداً در مخزن عمومی تکرار نمی‌شوند. رمز عبور هرگز در چت یا GitHub قرار نمی‌گیرد.
+- بازبینی واقعی سورس نشان داد طراحی قبلی نشست Web فقط same-origin بود و برای معماری دو زیردامنه کار نمی‌کرد: `credentials: same-origin`، محدودیت URL در کلاینت، رد `Sec-Fetch-Site: same-site` و نبود CORS.
+- شاخه `feat/api-psqh-cross-origin-session` برای پشتیبانی محدود و دقیق از `https://psqh.ir` به `https://api.psqh.ir` ایجاد شد: CORS credentialed با allowlist دقیق، CSRF bootstrap از API، نگهداری token فقط در حافظه و پذیرش same-site همراه با رد cross-site.
+- راهنمای دائمی cPanel در `server/docs/API_CPANEL_PERMANENT_DEPLOYMENT.md` اضافه شد. ساختار document root، حفاظت secrets، دسترسی دیتابیس، ترتیب Migrationهای 001 تا 009، ایمیل، proxy/IP، backup و گیت‌های عملیاتی را پوشش می‌دهد.
+- این تغییر فقط آمادگی فنی است؛ feature flag عمومی خاموش می‌ماند، هیچ Migration اجرا نشده، API روی هاست آپلود/منتشر نشده و Releaseهای عمومی تغییر نمی‌کنند. پذیرش واقعی مرورگر و cPanel و تصمیم‌های retention/privacy همچنان باز هستند.
