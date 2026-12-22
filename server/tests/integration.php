@@ -793,11 +793,11 @@ echo "PASS: MariaDB email verification and password recovery integration (pendin
 
 putenv('APP_WEB_ORIGIN=https://app.example.test');
 $_SERVER['HTTP_ORIGIN'] = 'https://app.example.test';
-$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
+$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-site';
 $_SERVER['HTTP_X_CSRF_TOKEN'] = str_repeat('a', 64);
 $_COOKIE[WebSessionCookies::CSRF_COOKIE] = str_repeat('a', 64);
 WebSessionCookies::assertCsrf();
-expect(true, 'same-origin request with matching double-submit CSRF token is accepted');
+expect(true, 'same-site subdomain request with matching double-submit CSRF token is accepted');
 
 $_SERVER['HTTP_ORIGIN'] = 'https://attacker.example.test';
 try {
