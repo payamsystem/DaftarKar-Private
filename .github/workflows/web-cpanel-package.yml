@@ -2,6 +2,11 @@ name: DaftarKar Web cPanel Package
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "daftar/**"
+      - ".github/workflows/web-cpanel-package.yml"
   push:
     branches: [main]
     paths:
