@@ -2,6 +2,16 @@ name: DaftarKar API cPanel Package
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "server/public/**"
+      - "server/src/**"
+      - "server/migrations/**"
+      - "server/bin/**"
+      - "server/README.md"
+      - ".github/workflows/api-cpanel-package.yml"
   push:
     branches:
       - main
