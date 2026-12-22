@@ -113,6 +113,9 @@ Apply in order only after backup and compatibility review:
 4. `004_auth_refresh_rotation.sql`
 5. `005_account_verification_recovery.sql`
 6. `006_auth_network_limits_audit.sql`
+7. `007_account_deletion_lifecycle.sql`
+8. `008_sync_retained_cursor_floor.sql`
+9. `009_sync_snapshot_sessions.sql`
 
 Migration 005 moves active legacy accounts with no `email_verified_at` to `pending_email`; plan user communication and verification resend before applying it to any existing database. Migration 006 adds network throttling and audit storage. Review the data backfill and audit-retention implications before production. No migration has been run on cPanel and no local IndexedDB data is imported, changed, or deleted.
 
@@ -133,3 +136,18 @@ bash server/tests/sync-schema.sh
 bash server/tests/sync-api-contract.sh
 bash server/tests/auth-api-contract.sh
 ```
+
+
+## Isolated staging deployment readiness
+
+The staging preflight and manual deployment/acceptance sequence are documented in [docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md](docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md).
+
+Run the configuration-only preflight after loading staging environment variables:
+
+```sh
+php server/bin/staging-preflight.php
+```
+
+Add `--check-db` to test the configured MySQL/MariaDB connection and execute `SELECT 1`. The preflight prints check names only; it never prints environment values, credentials, DSNs, or exception details. It does not apply migrations, deploy files, or modify data. The CLI environment must not be assumed to match PHP-FPM; verify environment injection in the actual hosting runtime separately.
+
+The shell regression suite is `bash server/tests/staging-preflight.sh`. No hosted staging environment is provisioned by this repository change.
