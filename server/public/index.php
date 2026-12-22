@@ -11,6 +11,7 @@ use DaftarKar\Auth\Authenticator;
 use DaftarKar\Auth\WebSessionCookies;
 use DaftarKar\Database\Connection;
 use DaftarKar\Http\Response;
+use DaftarKar\Http\Cors;
 use DaftarKar\Http\Router;
 use DaftarKar\Sync\SyncService;
 
