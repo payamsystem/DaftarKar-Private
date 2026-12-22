@@ -11,6 +11,7 @@ describe('SyncAccountClient', () => {
   it('keeps Web refresh credentials in HttpOnly cookies and clears on logout', async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ csrf_token: 'a'.repeat(64) }))
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', expires_in: 900 }))
       .mockResolvedValueOnce(json({ status: 'signed_out' }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
@@ -23,9 +24,12 @@ describe('SyncAccountClient', () => {
     expect(JSON.stringify(client)).not.toContain('refresh-2');
     await client.logout();
     expect(client.currentSession).toBeNull();
-    expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
-    expect(fetcher.mock.calls[1][1]?.body).toBe('{}');
-    expect(JSON.stringify(fetcher.mock.calls[1][1]?.body)).not.toContain('refresh-1');
+    expect(fetcher.mock.calls[0][1]?.credentials).toBe('include');
+    expect(new URL(String(fetcher.mock.calls[1][0])).pathname).toBe('/api/v1/auth/csrf');
+    expect(fetcher.mock.calls[1][1]?.credentials).toBe('include');
+    expect(fetcher.mock.calls[2][1]?.body).toBe('{}');
+    expect(new Headers(fetcher.mock.calls[2][1]?.headers).get('X-CSRF-Token')).toBe('a'.repeat(64));
+    expect(JSON.stringify(fetcher.mock.calls[2][1]?.body)).not.toContain('refresh-1');
     expect(JSON.stringify(fetcher.mock.calls[0][1]?.body)).not.toContain('access-1');
   });
   it('supports registration, verification, recovery and device lifecycle endpoints', async () => {
@@ -54,14 +58,19 @@ describe('SyncAccountClient', () => {
     ]);
   });
   it('restores a Web session using the browser refresh cookie after reload', async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce(json({
-      user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
-      device_id: 'd1', access_token: 'access-restored', expires_in: 900,
-    }));
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ csrf_token: 'b'.repeat(64) }))
+      .mockResolvedValueOnce(json({
+        user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+        device_id: 'd1', access_token: 'access-restored', expires_in: 900,
+      }));
     const client = new SyncAccountClient('https://app.example.test', device, fetcher);
     expect(await client.restoreSession()).toMatchObject({ accessToken: 'access-restored', refreshToken: null });
-    expect(fetcher.mock.calls[0][1]?.credentials).toBe('same-origin');
-    expect(fetcher.mock.calls[0][1]?.body).toBe('{}');
+    expect(new URL(String(fetcher.mock.calls[0][0])).pathname).toBe('/api/v1/auth/csrf');
+    expect(fetcher.mock.calls[0][1]?.credentials).toBe('include');
+    expect(fetcher.mock.calls[1][1]?.credentials).toBe('include');
+    expect(fetcher.mock.calls[1][1]?.body).toBe('{}');
+    expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('X-CSRF-Token')).toBe('b'.repeat(64));
   });
 
   it('stores native refresh credentials outside the in-memory session and rotates them', async () => {
