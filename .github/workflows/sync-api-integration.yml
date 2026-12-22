@@ -89,6 +89,8 @@ jobs:
           grep -q 'auth_audit_events' server/migrations/006_auth_network_limits_audit.sql
           grep -q 'REMOTE_ADDR' server/public/index.php
           echo "PHP, identity, authentication and Sync schema invariants passed."
+      - name: Verify cPanel deployment package boundary
+        run: bash server/tests/cpanel-package.sh
       - name: Run real MariaDB integration
         run: php server/tests/integration.php
       - name: Run HTTP acceptance against disposable API + MariaDB
