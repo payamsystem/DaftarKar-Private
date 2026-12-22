@@ -1118,3 +1118,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - وضعیت استقرار: **Not deployed / Blocked**؛ hostname، دیتابیس/user مستقل، secrets، HTTPS و mail sink آزمایشی هنوز provision نشده‌اند. هیچ استقرار یا migration انجام نشده است.
 - آزمون واقعی دو دستگاه، token rotation/replay/revocation، Sync و Native Credential Store هنوز Not Run هستند؛ CI موقت جایگزین staging میزبانی‌شده نیست.
 - Sync عمومی خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، ارسال فروشگاهی متوقف و دانلود عمومی GitHub Releases برقرار و دست‌نخورده است.
+
+
+## وضعیت API دائمی — 2026-12-22
+
+- کاربر اعلام کرد زیردامنه `api.psqh.ir` و دیتابیس/کاربر مستقل را ساخته است؛ نام‌های دیتابیس و کاربر یکسان اعلام شده‌اند. نسخه PHP، SSL و Document Root هنوز تأیید نشده‌اند. رمز عبور دریافت یا در مخزن ذخیره نشده است.
+- بررسی کد، ناسازگاری قطعی معماری دو زیردامنه با Web session قبلی را مشخص کرد. در شاخه `feat/api-psqh-cross-origin-session`، CORS محدود به `APP_WEB_ORIGIN`، CSRF bootstrap مخصوص API-host cookie، `credentials: include` و same-site Fetch Metadata پیاده شده است.
+- تست‌های قرارداد و HTTP برای CORS preflight، origin مجاز/غیرمجاز و CSRF bootstrap افزوده شده‌اند؛ نتیجه CI هنوز در انتظار است.
+- راهنمای استقرار دائمی cPanel در `server/docs/API_CPANEL_PERMANENT_DEPLOYMENT.md` ایجاد شده است.
+- وضعیت انتشار: **Not deployed**. هیچ فایل روی هاست منتشر نشده، هیچ Migration اجرا نشده و هیچ حساب واقعی ایجاد نشده است.
+- `VITE_ENABLE_SYNC_ACCOUNT_UI=false` حفظ می‌شود؛ API origin عمومی در build تنظیم نشده، Android INTERNET permission تغییر نکرده، فروشگاه‌ها همچنان متوقف‌اند و دانلودهای GitHub دست‌نخورده‌اند.
+- گیت‌های باز: CI سبز و بازبینی PR، تأیید نسخه PHP/SSL/Document Root و نام کامل cPanel DB/user، روش امن تزریق env به PHP-FPM، sender و تحویل ایمیل، trusted proxy، retention و backup/restore policy، و پذیرش واقعی مرورگر/چنددستگاهی.

@@ -84,9 +84,9 @@ Authenticated JSON data export is implemented at `GET /api/v1/account/export` (f
 
 ## Web refresh-cookie and CSRF boundary
 
-- Web cookies are host-only, `Secure`, `SameSite=Strict`; the refresh cookie is `HttpOnly` and path-scoped to `/api/v1/auth`. The `__Host-` CSRF cookie is readable by the Web app, scoped to `/`, and must match the `X-CSRF-Token` header.
-- Web refresh and logout requests require the exact configured `APP_WEB_ORIGIN`; `Sec-Fetch-Site`, when present, must be `same-origin`. Cross-origin and mismatched-CSRF requests fail closed.
-- The Web client uses `credentials: same-origin`, never stores refresh tokens in localStorage/IndexedDB, and can restore a session by rotating the HttpOnly cookie after reload. Access tokens remain memory-only.
+- Web cookies are host-only, `Secure`, `SameSite=Strict`; the refresh cookie is `HttpOnly` and path-scoped to `/api/v1/auth`. The API-host `__Host-` CSRF cookie is not readable by the parent Web origin; `GET /api/v1/auth/csrf` returns its matching token to the exact allowed origin, and the Web client keeps that token in memory only.
+- Web refresh and logout requests require the exact configured `APP_WEB_ORIGIN`; `Sec-Fetch-Site`, when present, must be `same-origin` or `same-site`; the latter is required when `https://psqh.ir` calls `https://api.psqh.ir`. The API validates the exact `Origin` and rejects cross-site requests.
+- The Web client uses credentialed HTTPS requests to the configured API origin. The API permits CORS only for the exact `APP_WEB_ORIGIN`; a dedicated CSRF bootstrap endpoint exposes a short-lived-in-memory double-submit token to that origin because API-host cookies are not readable by the parent Web origin. Refresh tokens remain HttpOnly and host-only; access tokens and the CSRF header token remain memory-only.
 - Native clients continue to receive a refresh token in JSON at the API boundary, but PRs #114–#117 now store it through the fixed Tauri OS credential commands. Do not enable native Sync until signed-device runtime acceptance, deployment and privacy/deletion gates are complete.
 
 ## Network abuse controls and security audit
@@ -138,11 +138,11 @@ bash server/tests/auth-api-contract.sh
 ```
 
 
-## Isolated staging deployment readiness
+## Permanent API host deployment readiness
 
-The staging preflight and manual deployment/acceptance sequence are documented in [docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md](docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md).
+The permanent cPanel deployment architecture and safety gates for `https://api.psqh.ir` are documented in [docs/API_CPANEL_PERMANENT_DEPLOYMENT.md](docs/API_CPANEL_PERMANENT_DEPLOYMENT.md). The separate [docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md](docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md) remains the procedure for isolated, disposable acceptance only.
 
-Run the configuration-only preflight after loading staging environment variables:
+Run the configuration-only preflight after loading the API runtime environment variables:
 
 ```sh
 php server/bin/staging-preflight.php

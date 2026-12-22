@@ -15,7 +15,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-php -S 127.0.0.1:8080 -t server/public server/public/index.php >"$server_log" 2>&1 &
+APP_WEB_ORIGIN="https://app.example.test" php -S 127.0.0.1:8080 -t server/public server/public/index.php >"$server_log" 2>&1 &
 server_pid="$!"
 
 fail() {
@@ -57,6 +57,27 @@ done
 
 grep -q '"status":"ok"' "$response_body" || fail "health response is not healthy"
 grep -q '"database":"ok"' "$response_body" || fail "health response does not confirm MariaDB"
+
+preflight_headers="$(curl --silent --show-error --dump-header - --output /dev/null \
+  --request OPTIONS "$base_url/api/v1/auth/refresh" \
+  --header 'Origin: https://app.example.test' \
+  --header 'Access-Control-Request-Method: POST' \
+  --header 'Access-Control-Request-Headers: content-type,x-csrf-token')"
+grep -qi '^Access-Control-Allow-Origin: https://app.example.test' <<<"$preflight_headers" || fail "CORS preflight did not allow the configured Web origin"
+grep -qi '^Access-Control-Allow-Credentials: true' <<<"$preflight_headers" || fail "CORS preflight did not allow credentialed cookies"
+grep -qi '^Access-Control-Allow-Methods: .*POST' <<<"$preflight_headers" || fail "CORS preflight did not allow POST"
+echo "PASS: credentialed CORS preflight accepts the exact Web origin"
+
+csrf_status="$(curl --silent --show-error --output "$response_body" --write-out '%{http_code}' \
+  "$base_url/api/v1/auth/csrf" --header 'Origin: https://app.example.test' --header 'Sec-Fetch-Site: same-site')"
+[[ "$csrf_status" == "200" ]] || fail "same-site CSRF bootstrap returned HTTP $csrf_status"
+grep -Eq '"csrf_token":"[a-f0-9]{64}"' "$response_body" || fail "CSRF bootstrap did not return a valid token"
+echo "PASS: same-site Web origin can bootstrap its in-memory CSRF token"
+
+blocked_status="$(curl --silent --show-error --output "$response_body" --write-out '%{http_code}' \
+  "$base_url/api/v1/health" --header 'Origin: https://attacker.example.test')"
+[[ "$blocked_status" == "403" ]] || fail "unapproved Origin returned HTTP $blocked_status; expected 403"
+echo "PASS: unapproved browser Origin is rejected"
 
 request 404 GET /api/v1/not-a-route
 request 400 POST /api/v1/sync/push '{invalid-json'

@@ -20,12 +20,6 @@ function tokens(value: unknown, requireRefresh: boolean): TokenResponse {
   if (!isRecord(value) || typeof value.access_token !== 'string' || typeof value.expires_in !== 'number' || (requireRefresh && typeof value.refresh_token !== 'string')) throw new TypeError('Invalid authentication response.');
   return value as TokenResponse;
 }
-function browserCsrfToken(): string | null {
-  if (typeof document === 'undefined') return null;
-  const entry = document.cookie.split('; ').find((part) => part.startsWith('__Host-daftarkar_csrf='));
-  const value = entry?.slice('__Host-daftarkar_csrf='.length);
-  return value && /^[a-f0-9]{64}$/.test(value) ? value : null;
-}
 /** Device key is an identifier, not an authentication secret. */
 export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): string {
   const key = 'daftarkar.sync.device-key.v1'; const existing = storage.getItem(key);
@@ -34,6 +28,7 @@ export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem
 }
 export class SyncAccountClient {
   #session: SyncSession | null = null;
+  #csrfToken: string | null = null;
   #serverWorkspace: SyncWorkspace | null = null;
   #workspaceOverride: SyncWorkspace | null = null;
   constructor(readonly apiBaseUrl: string, private readonly device: SyncDeviceInfo, private readonly fetcher: typeof fetch = fetch, private readonly nativeCredentials: NativeCredentialStore = createTauriNativeCredentialStore()) {
@@ -46,21 +41,31 @@ export class SyncAccountClient {
   apiUrl(path: string): URL { return new URL(path, this.apiBaseUrl); }
   async fetchWithToken(input: RequestInfo | URL, init: RequestInit, token: string): Promise<Response> {
     const headers = new Headers(init.headers); headers.set('Authorization', 'Bearer ' + token);
-    const csrf = this.device.platform === 'web' ? browserCsrfToken() : null;
-    if (csrf) headers.set('X-CSRF-Token', csrf);
-    return this.fetcher(input, { ...init, headers, cache: 'no-store', credentials: this.device.platform === 'web' ? 'same-origin' : 'omit' });
+    return this.fetcher(input, { ...init, headers, cache: 'no-store', credentials: this.device.platform === 'web' ? 'include' : 'omit' });
   }
   private async request<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
     const headers = new Headers({ 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) });
-    const csrf = this.device.platform === 'web' ? browserCsrfToken() : null;
-    if (csrf) headers.set('X-CSRF-Token', csrf);
+    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout');
+    if (csrfRequired) headers.set('X-CSRF-Token', await this.browserCsrfToken());
     const response = await this.fetcher(this.apiUrl(path), {
       method: 'POST', headers,
-      body: JSON.stringify(body), cache: 'no-store', credentials: this.device.platform === 'web' ? 'same-origin' : 'omit',
+      body: JSON.stringify(body), cache: 'no-store', credentials: this.device.platform === 'web' ? 'include' : 'omit',
     });
     const data: unknown = await response.json().catch(() => ({}));
     if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
     return data as T;
+  }
+  private async browserCsrfToken(): Promise<string> {
+    if (this.#csrfToken) return this.#csrfToken;
+    const response = await this.fetcher(this.apiUrl('/api/v1/auth/csrf'), {
+      method: 'GET', cache: 'no-store', credentials: 'include',
+    });
+    const data: unknown = await response.json().catch(() => ({}));
+    if (!response.ok || !isRecord(data) || typeof data.csrf_token !== 'string' || !/^[a-f0-9]{64}$/.test(data.csrf_token)) {
+      throw new SyncApiError(response.status || 503, 'csrf_unavailable');
+    }
+    this.#csrfToken = data.csrf_token;
+    return this.#csrfToken;
   }
   async register(email: string, password: string): Promise<{ status: string; email?: string }> {
     return this.request('/api/v1/auth/register', {
@@ -202,6 +207,7 @@ export class SyncAccountClient {
       this.#session = null;
       this.#serverWorkspace = null;
       this.#workspaceOverride = null;
+      this.#csrfToken = null;
       if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
     }
   }

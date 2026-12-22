@@ -36,9 +36,28 @@ final class WebSessionCookies
             throw new RuntimeException('web_origin_rejected');
         }
         $fetchSite = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? null;
-        if ($fetchSite !== null && $fetchSite !== 'same-origin') {
+        if ($fetchSite !== null && !in_array($fetchSite, ['same-origin', 'same-site'], true)) {
             throw new RuntimeException('web_origin_rejected');
         }
+    }
+
+    public static function csrfToken(): string
+    {
+        $csrf = $_COOKIE[self::CSRF_COOKIE] ?? null;
+        if (!is_string($csrf) || !preg_match('/^[a-f0-9]{64}$/D', $csrf)) {
+            $csrf = bin2hex(random_bytes(32));
+            if (!setcookie(self::CSRF_COOKIE, $csrf, [
+                'expires' => time() + self::REFRESH_TTL_SECONDS,
+                'path' => '/',
+                'secure' => true,
+                'httponly' => false,
+                'samesite' => 'Strict',
+            ])) {
+                throw new RuntimeException('cookie_write_failed');
+            }
+            $_COOKIE[self::CSRF_COOKIE] = $csrf;
+        }
+        return $csrf;
     }
 
     public static function assertCsrf(): void
@@ -70,16 +89,7 @@ final class WebSessionCookies
             throw new RuntimeException('invalid_refresh_token');
         }
         self::setRefreshCookie($refreshToken);
-        $csrf = bin2hex(random_bytes(32));
-        if (!setcookie(self::CSRF_COOKIE, $csrf, [
-            'expires' => time() + self::REFRESH_TTL_SECONDS,
-            'path' => '/',
-            'secure' => true,
-            'httponly' => false,
-            'samesite' => 'Strict',
-        ])) {
-            throw new RuntimeException('cookie_write_failed');
-        }
+        self::csrfToken();
     }
 
     public static function rotate(string $refreshToken): void
