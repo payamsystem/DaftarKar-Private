@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace DaftarKar\\Http;
+namespace DaftarKar\Http;
 
 final class Cors
 {
