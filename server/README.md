@@ -140,7 +140,7 @@ bash server/tests/auth-api-contract.sh
 
 ## Permanent API host deployment readiness
 
-The staging preflight and manual deployment/acceptance sequence are documented in [docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md](docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md).
+The permanent cPanel deployment architecture and safety gates for `https://api.psqh.ir` are documented in [docs/API_CPANEL_PERMANENT_DEPLOYMENT.md](docs/API_CPANEL_PERMANENT_DEPLOYMENT.md). The separate [docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md](docs/SYNC_STAGING_DEPLOYMENT_RUNBOOK.md) remains the procedure for isolated, disposable acceptance only.
 
 Run the configuration-only preflight after loading staging environment variables:
 
