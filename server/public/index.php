@@ -17,6 +17,7 @@ use DaftarKar\Sync\SyncService;
 require_once __DIR__ . '/../src/Account/AccountExportService.php';
 require_once __DIR__ . '/../src/Account/AccountDeletionService.php';
 require_once __DIR__ . '/../src/Http/Response.php';
+require_once __DIR__ . '/../src/Http/Cors.php';
 require_once __DIR__ . '/../src/Http/Router.php';
 require_once __DIR__ . '/../src/Database/Connection.php';
 require_once __DIR__ . '/../src/Auth/Principal.php';
@@ -29,6 +30,8 @@ require_once __DIR__ . '/../src/Auth/Authenticator.php';
 require_once __DIR__ . '/../src/Auth/WebSessionCookies.php';
 require_once __DIR__ . '/../src/Sync/SyncService.php';
 
+Cors::apply();
+
 $router = new Router();
 
 function requestClientIp(): string
@@ -39,6 +42,15 @@ function requestClientIp(): string
     }
     return $ip;
 }
+
+$router->get('/api/v1/auth/csrf', static function (): Response {
+    try {
+        WebSessionCookies::assertSameOriginRequest();
+        return Response::json(200, ['csrf_token' => WebSessionCookies::csrfToken()]);
+    } catch (RuntimeException) {
+        return Response::json(403, ['error' => 'request_rejected']);
+    }
+});
 
 $router->get('/api/v1/health', static function (): Response {
     try {
