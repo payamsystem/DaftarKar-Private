@@ -7,9 +7,11 @@
 - Server login/refresh responses include account, workspace and server device identity; the client binds Notes Sync consent to the server-issued device ID.
 - Stable browser device identifier (identifier only; not a credential).
 - Web account and Notes Sync settings UI: sign-in, registration, verification, password recovery, connected-device listing/revocation, explicit consent and manual Sync Now.
-- Web UI is gated by both `VITE_ENABLE_SYNC_ACCOUNT_UI=true` and an HTTPS same-origin `VITE_SYNC_API_BASE_URL`. No default API origin is embedded. The current project build does not set this flag or API URL, so the feature remains unavailable by default.
-- Native Tauri builds deliberately show Sync as unavailable until OS secure storage and network policy are implemented and tested.
-- Web access tokens remain memory-only. Web refresh tokens are held only in a host-only `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`; they are not returned in JSON or written to localStorage, IndexedDB, backups or logs. A readable `__Host-` CSRF cookie is paired with an `X-CSRF-Token` header and exact Origin validation. A Web session can be restored after reload by rotating the cookie. Native clients remain on the existing JSON refresh-token contract until OS-backed secure storage is integrated. Signing out disables local Notes Sync consent; pending Outbox records remain local.
+- Web UI is gated by both `VITE_ENABLE_SYNC_ACCOUNT_UI=true` and an explicitly configured HTTPS `VITE_SYNC_API_BASE_URL`. Cross-origin Web API use is supported only through the exact `APP_WEB_ORIGIN` CORS allowlist. The production flag remains false and no API origin is embedded by default.
+- Native Tauri builds deliberately show Sync as unavailable until OS secure storage and network policy are separately approved and tested.
+- Web access tokens remain memory-only. Refresh tokens are held only in a host-only `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`; they are not returned in JSON or written to localStorage, IndexedDB, backups or logs.
+- For the separate `psqh.ir` Web and `api.psqh.ir` API origins, credentialed CORS is restricted to the exact HTTPS `APP_WEB_ORIGIN`. The API-host `__Host-` CSRF cookie is not readable by the parent Web origin; the Web client obtains its matching token from `GET /api/v1/auth/csrf` and retains it in memory only. Refresh/logout require the matching header, exact Origin, and same-site Fetch Metadata.
+- Native clients remain on the JSON refresh-token contract until OS-backed secure storage and signed-device acceptance are complete. Signing out disables local Notes Sync consent; pending Outbox records remain local.
 - Explicit per-workspace Notes Sync opt-in flag; disabled by default.
 - Bounded Notes push/pull service using the existing authenticated Sync API.
 - Pull applies note records and advances the cursor in one Dexie transaction.
@@ -22,27 +24,26 @@
 
 ## Security and isolation boundaries
 
-- Web account UI requires an explicit build-time feature flag and a same-origin HTTPS API URL; cross-origin API calls are rejected because no CORS allowlist is configured in the PHP API.
-- Native account/Sync UI is disabled. Android release manifest intentionally has no INTERNET permission; Tauri CSP connect-src is currently restricted to local app/IPC.
-- Web refresh-cookie + CSRF implementation is included in the current security PR branch; it requires `APP_WEB_ORIGIN` to be configured to the exact HTTPS Web origin and all PHP/TypeScript/browser tests to pass before merge or deployment.
-- No native token persistence until an OS-backed Keychain/Keystore/Credential Manager/Secret Service adapter is integrated and validated. Third-party plugins with insufficient release/provenance confidence must not be added merely to accelerate this step.
-- Web API calls use same-origin credentials only; native API calls continue to omit ambient cookies. All API calls use HTTPS (localhost is allowed for development) and disable caching.
+- The public Sync/account feature flag remains `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; the CORS and cross-origin session implementation does not enable account creation or network Sync by itself.
+- Native account/Sync UI remains disabled. Android release manifest intentionally has no INTERNET permission; Tauri CSP connect-src remains restricted to local app/IPC.
+- The API accepts browser origins only when they exactly match the HTTPS `APP_WEB_ORIGIN`; no wildcard origins are used. Credentialed CORS is limited to GET/POST/OPTIONS and explicit request headers.
+- Web refresh/logout requests use an API-host HttpOnly refresh cookie and a CSRF double-submit token fetched through the origin-checked bootstrap endpoint. The token stays in memory; no browser storage fallback is used.
+- All API calls use HTTPS (localhost is allowed for development) and disable caching.
 - No account creation, import, bootstrap or upload occurs automatically. The user must sign in and explicitly enable Notes Sync for a workspace. A separate manual Sync Now action sends queued operations.
 - Existing local notes are not automatically uploaded when consent is enabled; a reviewed bootstrap/import workflow is required.
 - The current local database is not partitioned by workspace. The Outbox bridge therefore rejects more than one simultaneously opted-in workspace rather than risking cross-workspace data disclosure.
 - Demo mode uses a separate database and does not inherit real-workspace consent.
 - Server refresh rotates tokens and returns account/workspace/device context. Server stores password hashes and token hashes, not raw refresh/access tokens.
-- The backend currently has no self-service account deletion/export workflow for server-held account data. Public account creation/Sync activation remains blocked until retention, deletion, support and operational procedures are approved.
+- The backend has authenticated account export and verified deletion request/confirmation/cancellation APIs, but no final purge runner or approved retention schedule.
 
 ## Remaining rollout gates
 
-- Public production API deployment and same-origin route are not configured or verified.
-- Verify Web HttpOnly refresh cookie + CSRF and persistent session restoration in CI and a staging browser before enabling the feature flag.
-- Native Keychain/Keystore/Credential Manager/Secret Service integration and native network configuration remain outstanding.
-- Account deletion and server-side data retention/deletion procedures remain outstanding.
+- Permanent API deployment at `api.psqh.ir`, PHP runtime configuration, TLS, mail delivery, trusted proxy configuration and real cPanel acceptance remain outstanding.
+- Verify credentialed CORS, HttpOnly refresh-cookie behavior, CSRF bootstrap and persistent session restoration against the actual hosted domains before enabling the feature flag.
+- Native Keychain/Keystore/Credential Manager/Secret Service acceptance and native network configuration remain outstanding.
+- Final account purge/anonymization, audit/IP-HMAC retention, backup expiry/restore replay, privacy-policy wording and workspace ownership handling remain outstanding.
 - Privacy policy URL and content must be published/verified before enabling the build flag.
-- Email MTA delivery, trusted proxy, audit retention/backup and monitoring remain unverified.
 - Conflict snapshots are retained and operations are blocked, but conflict merge/keep-local/keep-remote UI and resolution API workflow are not implemented.
 - Workspace picker and true workspace-partitioned local business data remain outstanding; multiple opted-in workspaces are rejected.
-- Multi-device acceptance, offline/reconnect drills, backup/restore compatibility and staging deployment remain outstanding.
-- Do not deploy the backend or run cPanel migrations as part of this change. `APP_WEB_ORIGIN` must be set only in the server environment, never committed as a secret or guessed from a test host.
+- Multi-device acceptance, offline/reconnect drills, backup/restore compatibility and hosted acceptance remain outstanding.
+- Do not deploy the backend, run cPanel migrations, enable the public feature flag, change Android INTERNET permission or publish an app-store build as part of this preparation.
