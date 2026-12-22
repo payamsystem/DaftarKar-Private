@@ -1,0 +1,47 @@
+name: DaftarKar API cPanel Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "server/public/**"
+      - "server/src/**"
+      - "server/migrations/**"
+      - "server/bin/**"
+      - "server/README.md"
+      - ".github/workflows/api-cpanel-package.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-cpanel-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Build safe cPanel API archive
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@v4
+
+      - name: Build deployment archive
+        run: |
+          bash server/bin/build-cpanel-package.sh "$RUNNER_TEMP/daftarkar-api-cpanel.zip"
+          sha256sum "$RUNNER_TEMP/daftarkar-api-cpanel.zip" > "$RUNNER_TEMP/daftarkar-api-cpanel.zip.sha256"
+          unzip -tq "$RUNNER_TEMP/daftarkar-api-cpanel.zip"
+          unzip -Z1 "$RUNNER_TEMP/daftarkar-api-cpanel.zip" | grep -Fx "daftarkar-api/DEPLOYMENT-MANIFEST.txt"
+          unzip -Z1 "$RUNNER_TEMP/daftarkar-api-cpanel.zip" | grep -Fx "daftarkar-api/SHA256SUMS.txt"
+
+      - name: Upload cPanel package
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftarkar-api-cpanel-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/daftarkar-api-cpanel.zip
+            ${{ runner.temp }}/daftarkar-api-cpanel.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
