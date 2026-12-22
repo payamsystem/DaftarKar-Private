@@ -1,7 +1,7 @@
 # DaftarKar permanent API deployment — cPanel runbook
 
 **Target:** `https://api.psqh.ir`  
-**Web origin:** `https://psqh.ir`  
+**Web origin:** `https://app.psqh.ir`  
 **Status:** preparation only. This document does not authorize deployment, production migrations, account creation, or public Sync activation.
 
 ## 1. Deployment boundary
@@ -94,7 +94,7 @@ Required settings:
 | `DB_PASSWORD` | Set privately in the host control panel |
 | `DB_PORT` | Optional; normally 3306 if required by host |
 | `AUTH_RATE_LIMIT_SECRET` | Independently generated random secret, at least 32 bytes |
-| `APP_WEB_ORIGIN` | `https://psqh.ir` (exact origin, no path) |
+| `APP_WEB_ORIGIN` | `https://app.psqh.ir` (exact origin, no path) |
 | `MAIL_FROM` | Owner-selected valid sender address on a domain with SPF/DKIM/DMARC |
 | `MAIL_FROM_NAME` | Optional ASCII sender display name |
 | `ACCOUNT_DELETION_GRACE_DAYS` | Explicit owner-approved integer from 1 to 3650 |
@@ -107,7 +107,7 @@ The repository preflight can verify values and optionally perform `SELECT 1`, bu
 
 The planned topology is cross-origin but same-site:
 
-- Web app: `https://psqh.ir`
+- Web app: `https://app.psqh.ir`
 - API: `https://api.psqh.ir`
 
 The API implementation merged into `main` adds:
@@ -192,7 +192,7 @@ Run a bounded acceptance pass once the owner authorizes it:
 
 - `GET /api/v1/health` over HTTPS returns generic status only.
 - Requests to `/server/src`, `/server/migrations`, `/server/bin`, Git metadata and private configuration are not web-accessible.
-- Exact-origin CORS preflight succeeds for `https://psqh.ir`; a different origin is rejected.
+- Exact-origin CORS preflight succeeds for `https://app.psqh.ir`; a different origin is rejected.
 - CSRF bootstrap works; refresh cookie is HttpOnly, Secure, host-only and SameSite=Strict.
 - Registration, email verification, login, refresh rotation/replay, logout, device revocation and password recovery work with synthetic accounts.
 - Two-device Sync acceptance, cursor progression, snapshots, conflict behavior and offline/reconnect acceptance pass before any real Sync opt-in.
