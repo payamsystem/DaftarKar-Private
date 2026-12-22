@@ -122,3 +122,10 @@
 - retained floor جلو برده نشود و هیچ ledger pruning/compaction اجرا نشود.
 - هیچ Snapshot session/item با job دستی یا cron حذف نشود.
 - هیچ Release جدیدی صرفاً برای این آزمون ساخته نشود.
+
+## 8. محیط موقت CI (بدون API staging عمومی)
+
+- Workflow با نام `Sync API Integration` در هر اجرای CI یک MariaDB 11.4 موقت و یک PHP HTTP API روی `127.0.0.1` ایجاد می‌کند؛ سرویس فقط در همان runner در دسترس است و پس از پایان job از بین می‌رود.
+- ابتدا migrationها و آزمون‌های integration روی MariaDB اجرا می‌شوند؛ سپس آزمون HTTP از مسیر واقعی `server/public/index.php`، سلامت اتصال DB، پاسخ 404، JSON نامعتبر و رد درخواست‌های بدون احراز هویت برای Push/Pull/Snapshot را بررسی می‌کند.
+- این محیط، «staging عمومی» یا endpoint قابل اتصال از گوشی نیست و هیچ آدرس یا credential دائمی ندارد. این کار پوشش HTTP واقعی را به CI اضافه می‌کند، اما آزمون دو دستگاه فیزیکی، Native Credential Store، TLS/CSP روی دامنه واقعی یا تجربه کاربری Sync را اثبات نمی‌کند.
+- برای آزمون چنددستگاهی همچنان باید یک محیط میزبانی‌شده و ایزوله (مثلاً زیر دامنه staging روی هاست مستقل) فراهم شود؛ Production و `psqh.ir` نباید به‌عنوان محیط آزمایش استفاده شوند.
