@@ -1,7 +1,8 @@
 # DaftarKar permanent API deployment — cPanel runbook
 
-**Target:** `https://api.psqh.ir`  
-**Web origin:** `https://app.psqh.ir`  
+**Target:** `https://api.psqh.ir`
+
+**Web origin:** `https://app.psqh.ir`
 **Status:** preparation only. This document does not authorize deployment, production migrations, account creation, or public Sync activation.
 
 ## 1. Deployment boundary
