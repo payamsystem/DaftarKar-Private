@@ -197,6 +197,7 @@ describe('workspace membership listing', () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفتر اصلی' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
       .mockResolvedValueOnce(json({ workspaces: [{ id: 'w1', name: 'دفتر اصلی', role: 'owner' }, { id: 'w2', name: 'تیم دوم', role: 'editor' }] }))
+      .mockResolvedValueOnce(json({ csrf_token: 'c'.repeat(64) }))
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفتر اصلی' }, device_id: 'd1', access_token: 'access-2', expires_in: 900 }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
     await client.login('a@example.test', 'a sufficiently long password');
