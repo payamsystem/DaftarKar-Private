@@ -1,0 +1,53 @@
+name: DaftarKar Web cPanel Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "daftar/**"
+      - ".github/workflows/web-cpanel-package.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-cpanel-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build production web package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: daftar
+    env:
+      VITE_ENABLE_SYNC_ACCOUNT_UI: "false"
+      VITE_SYNC_API_BASE_URL: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daftar/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build and package for cPanel
+        run: bash scripts/build-cpanel-web-package.sh
+
+      - name: Upload deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: daftarkar-web-app-psqh
+          path: |
+            daftar/artifacts/daftarkar-web-cpanel.zip
+            daftar/artifacts/daftarkar-web-cpanel.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
