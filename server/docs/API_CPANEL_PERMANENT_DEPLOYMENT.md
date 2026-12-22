@@ -34,6 +34,33 @@ The subdomain's Document Root must point to the `server/public` directory only. 
 
 The existing `server/public/.htaccess` disables directory listings, denies dotfiles and routes non-file requests through `index.php`. Confirm the hosting account permits Apache rewrite rules. Do not expose a diagnostic PHP file to inspect environment variables.
 
+
+## 2.1 Build the cPanel upload package
+
+From a clean checkout of the exact reviewed commit, run:
+
+```bash
+bash server/bin/build-cpanel-package.sh
+```
+
+The script creates `dist/daftarkar-api-cpanel.zip`. It refuses a dirty Git worktree, copies only the deployment runtime (`public`, `src`, `migrations`, `bin`, and `README.md`), adds a source-commit manifest and SHA-256 inventory, validates the ZIP, and rejects secret/key/backup file patterns. Tests, development docs, Git metadata and local environment files are excluded.
+
+The archive contains this layout:
+
+```text
+daftarkar-api/
+  DEPLOYMENT-MANIFEST.txt
+  SHA256SUMS.txt
+  server/
+    public/       <- set api.psqh.ir Document Root here
+    src/          <- private; outside Document Root
+    migrations/   <- private; outside Document Root
+    bin/          <- private; outside Document Root
+    README.md
+```
+
+Extract the archive into a private directory under the cPanel account home, then point the subdomain Document Root to the extracted `daftarkar-api/server/public` directory. Do not extract into `public_html` as a whole or expose the archive's parent directory. Verify the SHA-256 inventory after upload. The package builder does not upload files, configure secrets, run migrations or activate Sync.
+
 ## 3. Database
 
 The owner reports that the dedicated database and database user have been created. Their identifiers are intentionally not copied into this public repository or deployment documentation.
@@ -83,7 +110,7 @@ The planned topology is cross-origin but same-site:
 - Web app: `https://psqh.ir`
 - API: `https://api.psqh.ir`
 
-The API implementation in the preparation branch adds:
+The API implementation merged into `main` adds:
 
 - Credentialed CORS restricted to the exact configured `APP_WEB_ORIGIN`; no wildcard origin.
 - A strict allowlist for GET/POST/OPTIONS and the required Authorization, Content-Type, CSRF and snapshot headers.
