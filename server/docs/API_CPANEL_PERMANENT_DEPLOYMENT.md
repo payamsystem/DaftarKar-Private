@@ -62,6 +62,19 @@ daftarkar-api/
 
 Extract the archive into a private directory under the cPanel account home, then point the subdomain Document Root to the extracted `daftarkar-api/server/public` directory. Do not extract into `public_html` as a whole or expose the archive's parent directory. Verify the SHA-256 inventory after upload. The package builder does not upload files, configure secrets, run migrations or activate Sync.
 
+
+### Build and download through GitHub Actions
+
+The repository now provides the **DaftarKar API cPanel Package** workflow:
+
+1. Open the repository's **Actions** tab.
+2. Select **DaftarKar API cPanel Package** and choose **Run workflow** on `main`.
+3. Open the completed run and download the artifact named `daftarkar-api-cpanel-<commit>`.
+4. The artifact contains the ZIP and its adjacent `.sha256` checksum file. Verify the checksum before extracting or uploading.
+5. Keep the artifact tied to its source commit; do not substitute a package built from an unreviewed branch.
+
+The workflow only builds and uploads a 30-day GitHub Actions artifact. It does not connect to cPanel, upload files, configure environment values, create tables, run migrations, or enable Sync. A successful package workflow is not a production deployment approval.
+
 ## 3. Database
 
 The owner reports that the dedicated database and database user have been created. Their identifiers are intentionally not copied into this public repository or deployment documentation.
