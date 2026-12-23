@@ -55,3 +55,16 @@ The independent HTTP probe from the assistant execution environment could not re
 - Do not rerun migrations 001–009; migration 008 is not repeatable.
 - Do not create or enable purge/cron until retention and deletion policy are explicitly approved.
 - App-store submissions remain paused; public GitHub Releases remain available.
+
+
+## Owner-side cPanel and private-path probe result — 2026-12-24
+
+- **Document Root: OWNER-REPORTED PASS.** cPanel Domains displayed exactly `/home/payamsystem/daftarkar-api/server/public` for `api.psqh.ir`.
+- **Private-path response bodies: PRELIMINARY.** The owner opened all five probes below and reported the same JSON body `{"error":"not_found"}`:
+  - `/src/`
+  - `/migrations/`
+  - `/bin/`
+  - `/private-config/bootstrap.php`
+  - `/.git/config`
+- **HTTP status verification remains OPEN.** The response body alone does not establish whether the HTTP status was 403 or 404 (or another status). Do not mark the private-path security gate PASS until the actual status code is confirmed for all five requests using browser Network details. If any response is 200, stop and investigate before proceeding.
+- No host settings or files were changed. No migrations, real accounts, public Sync, deployment, or store submissions were performed.
