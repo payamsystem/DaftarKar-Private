@@ -1,3 +1,14 @@
+## 2026-12-24 — cPanel API and database schema checkpoint
+
+- Owner-confirmed live health check at `https://api.psqh.ir/api/v1/health`: API status and database status both return `ok`.
+- PHP 8.3.38 and `pdo_mysql` are enabled for the web runtime; HTTP database connectivity is confirmed.
+- All nine ordered API migrations (001–009) were imported into the dedicated database; the owner confirmed the expected 18 tables.
+- This is a hosting/schema milestone only. Registration, email delivery, authentication lifecycle, workspace isolation, multi-device Sync and operational backup/restore acceptance are not yet declared complete.
+- No application runtime flag, public client API origin, Android network permission, release or store submission was changed. Public GitHub Releases remain available; store submissions remain paused.
+- Do not re-import these migrations; migration 008 is not repeatable.
+
+---
+
 ## 2026-12-18 — Unified release and encrypted backup
 - Published immutable unified Release all-platforms/v1.1.2 with 16 assets: Android APK/AAB, Windows installer, Linux AppImage/DEB and Web ZIP, plus platform metadata/checksums.
 - Merged PR #74: portable encrypted backup container using Argon2id and AES-256-GCM; legacy JSON import preserved. KDF remains provisional pending minimum-device testing.
