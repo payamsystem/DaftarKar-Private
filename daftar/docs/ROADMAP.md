@@ -1288,3 +1288,11 @@
 - معماری رسمی: `psqh.ir` وب‌سایت Payam System، `app.psqh.ir` برنامه دفترکار و `api.psqh.ir` میزبان API است.
 - گام بعدی: آماده‌سازی امن API دائمی و اصلاح تمام تنظیمات مبدأ وب به `https://app.psqh.ir`. تا بسته‌شدن گیت‌های امنیت، حریم خصوصی، پشتیبان‌گیری و پذیرش میزبانی، Sync و حساب عمومی خاموش می‌مانند؛ هیچ Migration یا انتشار API با این ثبت انجام نشده است.
 - دانلودهای عمومی GitHub برقرار و انتشار فروشگاهی همچنان متوقف است.
+
+
+## API private-path probe checkpoint — 2026-12-24
+
+- مالک تأیید کرد Document Root دامنه `api.psqh.ir` در cPanel دقیقاً `/home/payamsystem/daftarkar-api/server/public` است.
+- هر پنج مسیر `src/`، `migrations/`، `bin/`، `private-config/bootstrap.php` و `.git/config` در مرورگر پاسخ بدنه `{"error":"not_found"}` داده‌اند.
+- چون کد وضعیت HTTP (status line) هنوز جداگانه ثبت نشده، این نتیجه **owner-reported preliminary denial** است، نه PASS قطعی امنیتی. گام بعد: تأیید HTTP 403/404 از Network panel یا ابزار مرورگر؛ سپس CORS/CSRF/cookie.
+- KAN-24 همچنان In Progress؛ هیچ تنظیم هاست، فایل، Migration یا رفتار Sync تغییر نکرد.
