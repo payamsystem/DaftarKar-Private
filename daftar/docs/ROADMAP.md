@@ -1,3 +1,13 @@
+## همگام‌سازی مستندات بین‌سامانه‌ای — 2026-12-24
+
+- مرجع نسخه‌دار این checkpoint: commit `77dff6619d05045599c24144fbc46cc6313f78c4` در `main`.
+- گزارش تطبیق: [DOCUMENTATION_SYNC_2026-12-24.md](DOCUMENTATION_SYNC_2026-12-24.md).
+- هر ۹ صفحه پروژه در Confluence به checkpoint جاری پیوند داده شدند؛ وضعیت‌های Jira برای KAN-16، KAN-24، KAN-29، KAN-30 و KAN-32 نیز با comment ثبت شد.
+- وضعیت‌ها عمداً تغییر نکردند: KAN-16/KAN-24/KAN-29/KAN-30 برابر In Progress و KAN-32 برابر To Do باقی مانده‌اند.
+- این ثبت، کارهای پذیرش باز را Done نمی‌کند و هیچ رفتار اجرایی یا مجوز انتشار/Sync را تغییر نمی‌دهد.
+
+---
+
 ## checkpoint اجرایی 2026-12-24 — راه‌اندازی API و نصب Schema روی cPanel
 
 - طبق تأیید مالک، API روی `https://api.psqh.ir` پاسخ می‌دهد و `GET /api/v1/health` مقدارهای `status: ok` و `database: ok` را برمی‌گرداند.
