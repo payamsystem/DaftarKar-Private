@@ -3,7 +3,17 @@
 **Target:** `https://api.psqh.ir`
 
 **Web origin:** `https://app.psqh.ir`
-**Status:** preparation only. This document does not authorize deployment, production migrations, account creation, or public Sync activation.
+**Status:** partial cPanel host and database bootstrap completed (owner-confirmed 2026-12-24); full account/Sync production acceptance is still pending.
+
+## Current owner-confirmed host checkpoint — 2026-12-24
+
+- `https://api.psqh.ir/api/v1/health` returns `status=ok` and `database=ok`.
+- The web PHP runtime was reported as PHP 8.3.38 with `pdo_mysql` enabled; the HTTP request successfully connects to the configured database.
+- The owner imported all nine ordered migrations (001–009) into the dedicated database and confirmed the expected 18 tables.
+- This confirms API bootstrap, web-runtime database connectivity and schema installation only. It does **not** prove successful email delivery, complete account lifecycle acceptance, Workspace isolation, Sync push/pull, multi-device recovery, backup restoration or production privacy/retention readiness.
+- Never re-import the migration bundle. In particular, migration 008 performs a non-repeatable schema alteration. Record a backup and inspect the existing schema before any future migration.
+- The expected Web origin for the API allowlist is `https://app.psqh.ir`; verify the actual deployed value before browser acceptance. Do not confuse this application origin with the public project website `https://psqh.ir`.
+- Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; do not add a public API origin or Android INTERNET permission, create real accounts, enable public Sync, publish a release or submit to app stores as part of this checkpoint.
 
 ## 1. Deployment boundary
 
@@ -11,7 +21,7 @@
 - Public account/Sync UI remains disabled: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
 - Public GitHub Releases and their download assets remain available and unchanged. App-store submissions remain paused.
 - Do not set a production API origin in a public client build or add Android INTERNET permission until the owner explicitly approves the rollout.
-- Do not run migrations or upload the API to the public hostname until TLS, PHP runtime configuration, mail, backups, privacy/retention and acceptance gates are closed.
+- The owner has installed the API package/configuration and imported migrations 001–009 into the dedicated database. The live health endpoint reports API and database status as ok. Do not re-run migrations or make further schema changes casually; migration 008 is not repeatable. Remaining mail, security, backup, privacy/retention and end-to-end acceptance gates still block public account/Sync rollout.
 - CI's disposable MariaDB/HTTP server is not the production database or a hosted staging service.
 
 ## 2. cPanel application layout
