@@ -1201,3 +1201,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - معماری رسمی: `psqh.ir` وب‌سایت Payam System، `app.psqh.ir` برنامه دفترکار و `api.psqh.ir` میزبان API است.
 - گام بعدی: آماده‌سازی امن API دائمی و اصلاح تمام تنظیمات مبدأ وب به `https://app.psqh.ir`. تا بسته‌شدن گیت‌های امنیت، حریم خصوصی، پشتیبان‌گیری و پذیرش میزبانی، Sync و حساب عمومی خاموش می‌مانند؛ هیچ Migration یا انتشار API با این ثبت انجام نشده است.
 - دانلودهای عمومی GitHub برقرار و انتشار فروشگاهی همچنان متوقف است.
+
+
+## API private-path probe checkpoint — 2026-12-24
+
+- **Document Root:** مالک در cPanel مسیر دقیق `/home/payamsystem/daftarkar-api/server/public` را مشاهده و تأیید کرد.
+- **Private-path probes:** برای هر پنج مسیر `src/`، `migrations/`، `bin/`، `private-config/bootstrap.php` و `.git/config` بدنه پاسخ `{"error":"not_found"}` گزارش شد.
+- **Confidence:** کد HTTP مستقل گزارش نشده است؛ بنابراین این یافته فعلاً preliminary است و نباید به‌عنوان تأیید قطعی 403/404 یا امنیت فایل‌ها تلقی شود. مرحله بعد ثبت status code واقعی از Network panel است.
+- KAN-24 باز می‌ماند؛ CORS/CSRF/cookie، ایمیل، auth/session و workspace isolation هنوز انجام نشده‌اند. Sync عمومی خاموش و store submission متوقف می‌ماند.
