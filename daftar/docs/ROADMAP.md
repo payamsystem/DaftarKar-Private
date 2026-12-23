@@ -1,3 +1,29 @@
+## checkpoint اجرایی 2026-12-24 — راه‌اندازی API و نصب Schema روی cPanel
+
+- طبق تأیید مالک، API روی `https://api.psqh.ir` پاسخ می‌دهد و `GET /api/v1/health` مقدارهای `status: ok` و `database: ok` را برمی‌گرداند.
+- PHP وب‌سایت با نسخه 8.3.38 و `pdo_mysql` فعال گزارش شده است؛ اتصال واقعی درخواست HTTP به دیتابیس تأیید شده است.
+- هر ۹ Migration شماره‌گذاری‌شده `001` تا `009` در دیتابیس اختصاصی وارد شده‌اند؛ مالک وجود ۱۸ جدول مورد انتظار را تأیید کرده است.
+- این checkpoint فقط راه‌اندازی پایه API و Schema را ثابت می‌کند؛ ثبت‌نام/تأیید ایمیل/ورود، چرخش و ابطال نشست، جداسازی Workspace، Sync چنددستگاهی، ایمیل خروجی و بازیابی Backup هنوز پذیرش عملیاتی نشده‌اند.
+- Migrationها را دوباره اجرا نکنید؛ Migration شماره 008 شامل تغییر غیرقابل‌تکرار schema است. پیش از هر تغییر بعدی، backup و وضعیت Schema ثبت شود.
+
+### مسیر اجرایی بعدی
+
+1. **KAN-24 — پذیرش هاست API:** بررسی HTTPS و Document Root، پیکربندی امن و تطبیق Origin دقیق Web با `https://app.psqh.ir`، CORS/CSRF/cookie، و ارسال واقعی ایمیل؛ هیچ secret در چت یا مخزن ثبت نشود.
+2. **KAN-24 — پذیرش هویت:** آزمون ساخت حساب ساختگی، تأیید ایمیل، ورود، refresh rotation/replay protection، خروج و لغو یک دستگاه؛ سپس جداسازی Workspace و کنترل مجوزها.
+3. **محیط آزمون Sync:** پیش از آزمون چنددستگاهی، محیط staging با hostname، دیتابیس و secret مستقل لازم است؛ دیتابیس فعلی را محیط آزمایشی تلقی نکنید.
+4. **پایلوت Notes Sync:** فقط پس از تکمیل پذیرش API و سیاست‌های Privacy/Retention/Backup، با داده ساختگی و دو دستگاه؛ سپس بررسی conflict، cursor، snapshot و قطع/وصل شبکه.
+5. **KAN-16 همچنان در اولویت معماری محصول:** پذیرش عملیاتی Backup/Restore و Native Credential Store روی OS واقعی باقی است. پس از بسته‌شدن معیارهای KAN-16، گام KAN-32 یعنی Static Module Registry طبق تصمیم معماری آغاز شود.
+
+### گیت‌های ثابت پروژه
+
+- برنامه باید بدون حساب و اینترنت، Local-first/Offline-first باقی بماند.
+- `VITE_ENABLE_SYNC_ACCOUNT_UI=false` باقی بماند؛ API موجود به‌تنهایی مجوز فعال‌سازی Sync عمومی نیست.
+- هیچ API origin تولیدی یا Android INTERNET permission به build عمومی اضافه نشود مگر با تأیید صریح مالک.
+- ارسال به فروشگاه‌ها متوقف است؛ دانلودهای عمومی GitHub Releases باید برقرار و دست‌نخورده بمانند.
+- هیچ سیاست حذف نهایی، retention، backup expiry یا purge cron بدون تصمیم صریح مالک اجرا نشود.
+
+---
+
 ## checkpoint ممیزی مرز Native Credential Store — 2026-12-21
 
 - ممیزی ایستا و منبع‌محور مخزن اعتبارنامه بومی انجام شد؛ سه Tauri command ثابت، شناسه‌های ثابت، backendهای پنج سیستم‌عامل، fail-closed، عدم fallback و رفتار چرخه عمر در گزارش [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md) ثبت شدند.
