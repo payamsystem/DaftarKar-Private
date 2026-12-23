@@ -1,3 +1,13 @@
+### API acceptance checkpoint — 2026-12-24
+
+- KAN-24 remains In Progress. Static code review confirms the intended Web Origin is `https://app.psqh.ir`, private config loading is outside the public directory, and email delivery still requires real mailbox acceptance.
+- Owner-reported health/database status and imported schema remain infrastructure evidence only.
+- Actual cPanel Document Root and private-path HTTP denial are the next owner-side checks; live HTTP probes were not independently run from this execution environment due DNS resolution limits.
+- Acceptance matrix: [API_CPANEL_ACCEPTANCE_CHECKPOINT_2026-12-24.md](../../server/docs/API_CPANEL_ACCEPTANCE_CHECKPOINT_2026-12-24.md).
+- No production settings, migrations, real accounts, public Sync, client build flags, store submissions or purge behavior were changed.
+
+---
+
 ## 2026-12-24 — Cross-system documentation reconciliation
 
 - Reconciled all nine DaftarKar Confluence project pages with the verified infrastructure checkpoint, live Jira states, canonical GitHub references and permanent safety gates.
