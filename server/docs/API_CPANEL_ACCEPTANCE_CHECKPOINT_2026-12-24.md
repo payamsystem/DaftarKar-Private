@@ -1,0 +1,57 @@
+# API cPanel Acceptance Checkpoint — 2026-12-24
+
+## Scope
+Continue KAN-24 without enabling public Sync, changing client builds, running migrations, creating real accounts, or changing retention/purge behavior.
+
+## Evidence classification
+### Owner-reported and previously recorded
+- `https://api.psqh.ir/api/v1/health` returned `status=ok` and `database=ok`.
+- PHP 8.3.38 and `pdo_mysql` are enabled.
+- Migrations 001–009 were imported and 18 tables were observed.
+These are owner-confirmed infrastructure facts, not independently re-run in this checkpoint.
+
+### Static source review
+- `server/public/index.php` loads `private-config/bootstrap.php` from a sibling directory outside the public directory.
+- `PrivateConfig::load()` rejects a resolved configuration path inside the public directory and accepts only allowlisted keys.
+- `Cors::apply()` requires an exact match to configured `APP_WEB_ORIGIN`; the deployment runbook's expected value is `https://app.psqh.ir`.
+- Web refresh/logout use the API-host cookie and CSRF header; refresh cookie is Secure, HttpOnly, SameSite=Strict and has no Domain attribute.
+- `AccountMailer` uses PHP `mail()` with `MAIL_FROM`. Local MTA acceptance does not prove inbox delivery.
+- `staging-preflight.php` requires DB settings, a 32-byte rate-limit secret, exact HTTPS origin, valid `MAIL_FROM`, and an explicitly selected `ACCOUNT_DELETION_GRACE_DAYS`.
+
+### Not independently executed
+The independent HTTP probe from the assistant execution environment could not resolve `api.psqh.ir`. This is an execution-environment DNS limitation, not evidence of an API outage. No CORS, cookie, private-path or email delivery result is claimed from that probe.
+
+## Acceptance matrix
+| Check | Current status | Required evidence |
+|---|---|---|
+| Health + DB | Owner-reported PASS | Sanitized health response from owner |
+| PHP 8.3.38 + pdo_mysql | Owner-reported PASS | cPanel PHP selector / prior diagnostic |
+| Migration schema | Owner-reported PASS | 18 tables observed; do not rerun migrations |
+| Actual Document Root | NOT VERIFIED | cPanel Domains page shows exactly `/home/payamsystem/daftarkar-api/server/public` |
+| Private source/config paths | NOT RUN | Browser requests to source/migrations/bin/private-config paths return 403 or 404 |
+| Allowed CORS preflight | NOT RUN | OPTIONS from `https://app.psqh.ir` returns 204 and exact allow-origin + credentials |
+| Rejected foreign Origin | NOT RUN | OPTIONS from an unrelated origin returns 403 and no allow-origin |
+| CSRF + refresh cookie | NOT RUN | Browser devtools confirm Secure/HttpOnly/SameSite=Strict, host-only cookie, CSRF bootstrap and refresh behavior |
+| Email verification/recovery | NOT RUN | Synthetic mailbox receives both messages; verify resend cooldown and recovery flow |
+| Auth/session lifecycle | NOT RUN | Synthetic account register/verify/login/refresh rotation/replay rejection/logout/device revoke |
+| Workspace isolation | NOT RUN | Synthetic users cannot read or mutate another workspace |
+| Sync staging | BLOCKED | Separate staging host, DB and secrets plus policy approval |
+
+## Immediate next action — no terminal required
+1. In cPanel, open **Domains** and inspect the actual Document Root for `api.psqh.ir`. It must be exactly `/home/payamsystem/daftarkar-api/server/public`.
+2. Do not change it yet if it differs; report the displayed path first.
+3. Once confirmed, open these URLs in a browser and record only HTTP status (never paste file contents or credentials):
+   - `https://api.psqh.ir/src/`
+   - `https://api.psqh.ir/migrations/`
+   - `https://api.psqh.ir/bin/`
+   - `https://api.psqh.ir/private-config/bootstrap.php`
+   - `https://api.psqh.ir/.git/config`
+   Expected: 403 or 404 for every path. Any 200 response is a stop condition.
+
+## Permanent gates
+- Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
+- Do not add production API origin or Android INTERNET permission to public builds.
+- Do not create real user accounts or use personal data for tests.
+- Do not rerun migrations 001–009; migration 008 is not repeatable.
+- Do not create or enable purge/cron until retention and deletion policy are explicitly approved.
+- App-store submissions remain paused; public GitHub Releases remain available.
