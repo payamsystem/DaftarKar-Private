@@ -1,3 +1,39 @@
+## وضعیت اجرایی جاری — 2026-12-24
+
+### زیرساخت API و دیتابیس
+
+- <https://api.psqh.ir/api/v1/health> طبق تأیید مالک پاسخ سالم می‌دهد: `status=ok` و `database=ok`.
+- نسخه PHP وب 8.3.38، افزونه `pdo_mysql` و اتصال دیتابیس از درخواست HTTP تأیید شده‌اند.
+- ۹ Migration (`001` تا `009`) وارد شده‌اند و ۱۸ جدول مورد انتظار در دیتابیس دیده می‌شوند.
+- این وضعیت به معنی تکمیل Backend عملیاتی یا فعال بودن Sync نیست. مسیرهای ایمیل، auth/session، CORS/CSRF/cookie، Workspace isolation، Sync push/pull، snapshot، backup/restore و سیاست‌های نگهداری هنوز پذیرش می‌خواهند.
+- هیچ Migration را دوباره اجرا نکنید؛ خصوصاً `008_sync_retained_cursor_floor.sql` تکرارپذیر نیست.
+
+### وضعیت برنامه و اولویت‌ها
+
+- KAN-24 در وضعیت In Progress باقی می‌ماند: زیرساخت و Schema آماده‌اند؛ پذیرش انتها‌به‌انتها و تنظیمات عملیاتی باز هستند.
+- KAN-16 در وضعیت In Progress باقی می‌ماند: پذیرش عملیاتی Backup/Restore و Native Credential Store واقعی هنوز کامل نیست.
+- KAN-32 تا بسته‌شدن معیارهای خروج KAN-16 شروع نمی‌شود.
+- Jira پروژه KAN در آخرین بازبینی ۴۱ آیتم دارد: ۷ Epic و ۳۴ کار/زیرکار؛ ۵ Done، ۱۹ In Progress و ۱۷ To Do.
+- Confluence پروژه‌محور در سایت جدید هنوز مرجع رسمی متصل به Jira KAN نیست؛ مخزن GitHub منبع حقیقت فنی و Jira سایت `hassanmasnavi.atlassian.net` مرجع پیگیری کارهاست.
+
+### گام‌های بعدی
+
+1. تکمیل پذیرش cPanel شامل HTTPS/Document Root، Origin دقیق `https://app.psqh.ir`، CORS، CSRF، refresh cookie و ایمیل واقعی.
+2. آزمون حساب کاملاً ساختگی و چرخه کامل تأیید ایمیل، ورود، refresh rotation، logout و device revocation.
+3. ساخت staging مستقل با دیتابیس و secret جداگانه پیش از آزمون Sync چنددستگاهی.
+4. پذیرش Notes Sync و snapshot با داده ساختگی، پس از تصویب Privacy/Retention/Backup.
+5. ادامه KAN-16 و سپس KAN-32 طبق وابستگی‌های ثبت‌شده.
+
+### محدودیت‌های پابرجا
+
+- Sync عمومی خاموش: `VITE_ENABLE_SYNC_ACCOUNT_UI=false`.
+- بدون API origin تولیدی در build عمومی و بدون تغییر Android INTERNET permission.
+- بدون ساخت حساب واقعی، انتشار جدید یا store submission.
+- GitHub Releases عمومی فعال می‌ماند؛ فقط انتشار فروشگاهی متوقف است.
+- بدون purge cron یا حذف نهایی داده تا تصویب سیاست‌ها.
+
+---
+
 ## وضعیت جاری KAN-16 — ممیزی Native Credential Store (2026-12-21)
 
 - ممیزی ایستای Tauri IPC، capability، CSP، شناسه‌های ثابت، backendهای Windows/macOS/Linux/Android/iOS و lifecycle کلاینت انجام شد: [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md).
