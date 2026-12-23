@@ -1,3 +1,13 @@
+## 2026-12-24 — Cross-system documentation reconciliation
+
+- Reconciled all nine DaftarKar Confluence project pages with the verified infrastructure checkpoint, live Jira states, canonical GitHub references and permanent safety gates.
+- Added dated synchronization comments to Jira KAN-16, KAN-24, KAN-29, KAN-30 and KAN-32 without changing their workflow statuses.
+- Added [DOCUMENTATION_SYNC_2026-12-24.md](DOCUMENTATION_SYNC_2026-12-24.md) as the cross-system reconciliation ledger.
+- Observed main HEAD before this documentation commit: `2f3d67bcbeba3da3d26499fa35f7be56a623855b`.
+- Open acceptance work remains open: KAN-16/KAN-24/KAN-29/KAN-30 In Progress; KAN-32 To Do. No runtime, release, store submission, public Sync, migration or purge behavior was changed.
+
+---
+
 ## 2026-12-24 — cPanel API and database schema checkpoint
 
 - Owner-confirmed live health check at `https://api.psqh.ir/api/v1/health`: API status and database status both return `ok`.
