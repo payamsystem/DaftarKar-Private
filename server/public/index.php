@@ -15,7 +15,10 @@ use DaftarKar\Http\Cors;
 use DaftarKar\Http\Router;
 use DaftarKar\Sync\SyncService;
 
-require_once __DIR__ . '/../src/Config/PrivateConfig.php';\nPrivateConfig::load(dirname(__DIR__, 2) . '/private-config/bootstrap.php', __DIR__);\n\nrequire_once __DIR__ . '/../src/Account/AccountExportService.php';
+require_once __DIR__ . '/../src/Config/PrivateConfig.php';
+\DaftarKar\Config\PrivateConfig::load(dirname(__DIR__, 2) . '/private-config/bootstrap.php', __DIR__);
+
+require_once __DIR__ . '/../src/Account/AccountExportService.php';
 require_once __DIR__ . '/../src/Account/AccountDeletionService.php';
 require_once __DIR__ . '/../src/Http/Response.php';
 require_once __DIR__ . '/../src/Http/Cors.php';
