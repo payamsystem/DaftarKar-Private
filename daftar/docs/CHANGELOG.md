@@ -76,3 +76,9 @@
 - ابزار `scripts/audit-database-access.mjs` با TypeScript Compiler API اضافه شد؛ جدول‌ها را از کلاس `DaftarDB` استخراج می‌کند و فراخوانی‌های read/write، aliasها، transaction scopeها و دسترسی‌های dynamic را inventory می‌کند.
 - فرمان `npm run audit:database` به shared CI اضافه شد.
 - این مرحله فقط تحلیل ایستا است؛ اولین CI باید تشخیص typeها را تأیید کند و خروجی dynamic/unknownها پیش از نتیجه‌گیری معماری دستی بازبینی شود.
+
+
+### 2026-12-24 — ثبت نتیجه اولیه بررسی مسیرهای خصوصی API
+- Document Root دامنه API در cPanel دقیقاً با مسیر هدف مطابقت داشت.
+- پنج مسیر خصوصی در مرورگر بدنه JSON با خطای `not_found` برگرداندند؛ به‌دلیل نامشخص‌بودن status code، این نتیجه مقدماتی است و پذیرش امنیتی قطعی محسوب نمی‌شود.
+- وضعیت و گام بعدی در `PROJECT_STATUS.md`، `ROADMAP.md` و ماتریس پذیرش API ثبت شد.
