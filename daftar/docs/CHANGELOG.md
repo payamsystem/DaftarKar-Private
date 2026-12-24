@@ -100,3 +100,5 @@
 
 - Fixed offline startup regression in the optional API connection work: runtime configuration is now fetched as JSON only when the user opens Account and Sync or explicitly retries; it is not loaded by index.html and is not precached by Workbox.
 - Added graceful handling for offline, missing and malformed runtime configuration while keeping account registration and Sync disabled.
+
+- Made local backup snapshot timestamps monotonic so the latest-three retention rule remains chronological even when multiple snapshots are created within one millisecond.
