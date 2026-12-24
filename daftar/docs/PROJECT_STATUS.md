@@ -1228,3 +1228,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Remaining acceptance: CORS exact origin `https://app.psqh.ir`, CSRF/refresh-cookie, email delivery, synthetic account/session lifecycle, workspace isolation, staging and two-device Sync, conflict/cursor/snapshot/replay, and Privacy/Retention/Backup approval.
 - No production API deployment, migration, real account, purge/cron, public Sync activation, store submission or release asset change occurred. Public GitHub Releases remain available.
 - Architecture and acceptance criteria: [OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md](OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md).
+
+
+## 2026-12-24 — وضعیت اصلاح اتصال runtime
+
+- علت خطای E2E آفلاین در PR #204 مشخص شد: بارگذاری سراسری runtime-config.js از index.html باعث درخواست ناموفق در reload آفلاین می‌شد؛ مشکل از IndexedDB یا persistence نبود.
+- کد اصلاح شد تا runtime-config.json فقط در تب Account and Sync و در retry صریح دریافت شود؛ fetch خطا را catch می‌کند، config قدیمی را پاک می‌کند و local-first را مسدود نمی‌کند.
+- آزمون واحد برای lazy load، offline/missing/malformed config و خاموش‌ماندن Sync اضافه شد. نتیجه CI پس از آخرین commit هنوز باید بررسی شود.
+- وضعیت فعلی: PR #204 باز و merge نشده؛ هیچ deploy انجام نشده؛ enableAccountSync=false باقی است.
