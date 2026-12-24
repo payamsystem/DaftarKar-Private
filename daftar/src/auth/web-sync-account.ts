@@ -2,7 +2,7 @@ import { SyncAccountClient, getOrCreateDeviceKey } from './sync-client';
 
 declare global {
   interface Window {
-    /** Public, non-secret configuration supplied by runtime-config.js outside the app bundle. */
+    /** Public, non-secret configuration loaded only after explicit navigation to Account and Sync. */
     DAFTARKAR_RUNTIME_CONFIG?: { apiBaseUrl?: string; enableAccountSync?: boolean };
   }
 }
@@ -31,6 +31,36 @@ export function getRuntimeApiBaseUrl(): string | null {
   }
 }
 
+/**
+ * Fetch the public runtime config only from the Account and Sync screen.
+ * A missing file, offline browser, malformed JSON, or invalid origin is a
+ * normal "not configured/unavailable" state and never blocks local features.
+ */
+export async function loadRuntimeApiConfig(fetcher: typeof fetch = fetch): Promise<string | null> {
+  try {
+    const response = await fetcher('/runtime-config.json', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+
+    const config = payload as Record<string, unknown>;
+    if (typeof window !== 'undefined') {
+      window.DAFTARKAR_RUNTIME_CONFIG = {
+        apiBaseUrl: typeof config.apiBaseUrl === 'string' ? config.apiBaseUrl : '',
+        enableAccountSync: config.enableAccountSync === true,
+      };
+    }
+    return getRuntimeApiBaseUrl();
+  } catch {
+    return null;
+  }
+}
+
 /** Account and Sync endpoints stay disabled until a separate runtime consent gate is enabled. */
 export function getSyncApiBaseUrl(): string | null {
   const runtimeEnabled = typeof window !== 'undefined'
@@ -38,7 +68,6 @@ export function getSyncApiBaseUrl(): string | null {
   const buildEnabled = import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true';
   return runtimeEnabled || buildEnabled ? getRuntimeApiBaseUrl() : null;
 }
-
 
 /**
  * A deliberately minimal, unauthenticated availability check.
