@@ -68,3 +68,11 @@ The independent HTTP probe from the assistant execution environment could not re
   - `/.git/config`
 - **HTTP status verification remains OPEN.** The response body alone does not establish whether the HTTP status was 403 or 404 (or another status). Do not mark the private-path security gate PASS until the actual status code is confirmed for all five requests using browser Network details. If any response is 200, stop and investigate before proceeding.
 - No host settings or files were changed. No migrations, real accounts, public Sync, deployment, or store submissions were performed.
+
+
+## Owner-verified private-path security result — 2026-12-24
+
+- **PASS:** cPanel Document Root is exactly `/home/payamsystem/daftarkar-api/server/public`.
+- **PASS:** The owner confirmed all five browser probes returned HTTP 403 or 404: `/src/`, `/migrations/`, `/bin/`, `/private-config/bootstrap.php`, and `/.git/config`.
+- This closes only the public private-path exposure gate. CORS, CSRF/refresh-cookie behavior, email delivery, auth/session lifecycle, and workspace isolation remain open. Next: browser-based CORS/CSRF/cookie acceptance using exact Web Origin `https://app.psqh.ir`.
+- KAN-24 remains In Progress. No hosting settings/files, migrations, public Sync, deployment, or store submissions changed.
