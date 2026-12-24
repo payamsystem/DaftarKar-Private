@@ -1303,3 +1303,13 @@
 - Owner confirmed the cPanel Document Root is exactly `/home/payamsystem/daftarkar-api/server/public`.
 - Owner confirmed all five probes (`src/`, `migrations/`, `bin/`, `private-config/bootstrap.php`, `.git/config`) returned HTTP 403 or 404. The private-path exposure gate is **PASS**.
 - Next KAN-24 step: browser acceptance of CORS, CSRF and refresh-cookie behavior using exact Origin `https://app.psqh.ir`. Email, auth/session and workspace isolation remain open; KAN-24 remains In Progress.
+
+
+## اتصال اختیاری به API و همگام‌سازی — تصمیم اجرایی 2026-12-24
+
+- تصمیم محصول: DaftarKar همیشه به‌صورت Local-first/Offline-first و بدون حساب/اینترنت قابل استفاده می‌ماند؛ اتصال شبکه فقط با ورود کاربر به «تنظیمات ← حساب و همگام‌سازی» یا درخواست بررسی مجدد آغاز می‌شود.
+- PR در شاخه `feat/opt-in-runtime-api-connection` مرحله اول Web را اضافه می‌کند: فایل عمومی runtime config خارج از bundle، بررسی credential-free سلامت API، وضعیت اتصال و retry دستی. درخواست health فقط GET و بدون Cookie/Authorization/داده شخصی است؛ timeout برابر ۷ ثانیه و بدون polling پس‌زمینه.
+- `enableAccountSync=false` باقی می‌ماند؛ سلامت API به‌تنهایی ثبت‌نام/ورود یا Sync را فعال نمی‌کند. Native network و Android permission نیز دست‌نخورده‌اند.
+- گام بعد از merge/build: تنظیم `apiBaseUrl` در فایل `runtime-config.js` روی هاست برنامه و آزمون CORS دقیق `https://app.psqh.ir`؛ مقدار `enableAccountSync` باید false بماند.
+- مراحل بعدی: تکمیل پذیرش CORS/CSRF/refresh-cookie و ایمیل؛ سپس auth/session، دستگاه‌ها، Notes pilot، تعارض/cursor/snapshot و پذیرش دو دستگاه. جزئیات و معیارها: [OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md](OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md).
+- هیچ deploy، migration، حساب واقعی، purge/cron، فعال‌سازی Sync عمومی یا store submission انجام نشده؛ GitHub Releases عمومی حفظ می‌شود.
