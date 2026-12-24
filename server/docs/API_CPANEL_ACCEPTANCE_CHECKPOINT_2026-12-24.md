@@ -155,3 +155,14 @@ The owner ran both production preflight probes from Windows PowerShell against `
 - This closes the deployed HTTP negative-CSRF gate for missing and mismatched headers. It does not yet prove the positive valid-session refresh flow, refresh rotation/replay defense, logout/revocation, registration/email verification, or workspace isolation.
 - No code, production configuration, migration, database state, release or Sync flag changed. KAN-24 and KAN-42 remain In Progress; `enableAccountSync=false` and the established web UI gate `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remains unchanged.
 - **Next acceptance package:** verify production email delivery and registration/login using a wholly synthetic account and an explicitly designated test mailbox; only after owner approval. Then test valid-session refresh rotation/replay and logout/device revocation. No real account or mailbox may be used.
+
+
+## 2026-12-25 — Registration and email readiness source review
+
+- Reviewed `server/public/index.php`, `server/src/Auth/AuthService.php`, `server/src/Auth/AccountSecurityService.php`, `server/src/Auth/AccountMailer.php`, `server/src/Config/PrivateConfig.php`, `server/bin/staging-preflight.php`, and the permanent cPanel deployment runbook.
+- Registration requires a valid email, a 12–72 byte password and device metadata. It commits a pending user, default owner Workspace, membership and enrolled device before sending the verification message. No session is issued until email verification and a subsequent login.
+- Verification uses a single-use random 64-hex-character code with a 24-hour lifetime; the database stores only its SHA-256 hash. Resend is rate-limited.
+- Production mail uses PHP `mail()` through the host MTA (normally Exim). `MAIL_FROM` must be a valid sender address; sender-domain SPF/DKIM/DMARC and actual inbox delivery/bounce behavior require independent verification. A successful PHP `mail()` return only means local MTA acceptance.
+- The private bootstrap allowlist supports `MAIL_FROM` and optional `MAIL_FROM_NAME`; actual production values and DNS/mail-delivery status have not been independently inspected or verified. Do not expose or request any secret/config value in chat.
+- **No registration request was sent.** Creating a test account would persist user, workspace, membership, device, verification-token and audit records in the production database, even before email verification. It therefore requires explicit owner approval and a designated test mailbox. Do not use a real personal account or a guessed address.
+- Next package is blocked on two owner inputs: explicit authorization for one synthetic production account and the exact dedicated test mailbox to receive the verification email. After that, verify delivery and complete verification/login/refresh rotation/replay/logout/revocation using only that synthetic identity. No deletion/purge or Sync activation is part of this test.
