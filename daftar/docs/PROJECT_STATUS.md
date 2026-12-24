@@ -1258,3 +1258,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Offline reload test: **Pending owner result**.
 - Manual Account & Sync health check: **Pending owner result**.
 - Keep `enableAccountSync=false`; do not enable registration, login or Sync based only on the site loading.
+
+## Web deployment acceptance — optional API health check — 2026-12-24
+
+- **OWNER-REPORTED PASS:** The deployed app at `https://app.psqh.ir` successfully loaded the public `runtime-config.json` after the owner corrected `apiBaseUrl` to `https://api.psqh.ir`.
+- **OWNER-REPORTED PASS:** From Settings → Account and Sync, the app successfully completed the credential-free `GET /api/v1/health` check and displayed “service available” / “basic connection established”.
+- The UI explicitly confirmed that no personal information was sent; the health request uses no cookies, token or user data.
+- **Safety gates remain closed:** `enableAccountSync=false`; `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; no registration, login, account creation, Sync, native networking, or store submission was enabled.
+- This accepts the deployed Web client’s runtime-config loading and basic API reachability from the exact app origin. It does **not** accept CORS preflight for authenticated routes, CSRF/refresh-cookie, email delivery, auth/session lifecycle, workspace isolation, Sync push/pull, conflict recovery, backup/restore or retention.
+- Next acceptance work: verify CORS and browser security behavior using synthetic test data only, then proceed to optional registration/login only after the security gate is accepted. Keep Jira KAN-42 and KAN-24 In Progress.
