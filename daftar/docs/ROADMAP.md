@@ -1334,3 +1334,9 @@
 - آزمون بعدی مالک: reload آفلاین بدون درخواست شبکه در startup، سپس بازکردن Settings → Account and Sync و اجرای health check دستی؛ نتیجه و CORS از Origin دقیق `https://app.psqh.ir` ثبت شود.
 - جزئیات و معیارهای پذیرش: [OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md](OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md).
 - KAN-42 در In Progress می‌ماند. این گام ثبت‌نام، ورود، Sync، API deployment، migration، native network permission یا store submission را فعال نمی‌کند.
+
+## 2026-12-24 — Web-origin API connection acceptance
+
+- Owner verified the deployed Web client can load its public runtime configuration with `apiBaseUrl=https://api.psqh.ir` and `enableAccountSync=false`.
+- Owner then opened Settings → Account and Sync; the UI reported the service available and basic connection established using the credential-free health endpoint.
+- This closes the basic deployed Web-origin reachability milestone only. CORS/authentication/session/Sync acceptance remains open; both Sync gates remain disabled.
