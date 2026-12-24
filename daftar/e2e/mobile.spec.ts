@@ -178,6 +178,16 @@ test('mobile: a form with typed data asks before it is closed by back / Escape',
 
 test('mobile: records survive a restart, work offline, and double taps save once', async ({ page, context }) => {
   const errors = trackErrors(page);
+  const failedRequests: string[] = [];
+  const offlineConsoleErrors: string[] = [];
+  page.on('requestfailed', (request) => {
+    failedRequests.push(`${request.method()} ${request.url()} (${request.failure()?.errorText ?? 'unknown'})`);
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('ERR_INTERNET_DISCONNECTED')) {
+      offlineConsoleErrors.push(`${message.text()} @ ${JSON.stringify(message.location())}`);
+    }
+  });
   await openApp(page);
   await page.getByRole('button', { name: 'ثبت سریع' }).last().click();
   await page.getByRole('dialog').getByRole('button', { name: /درآمد/ }).click();
@@ -209,7 +219,7 @@ test('mobile: records survive a restart, work offline, and double taps save once
   await page.goto('/tasks');
   await expect(page.getByText('تسک آفلاین').first()).toBeVisible();
   await context.setOffline(false);
-  expect(errors).toEqual([]);
+  expect(errors, JSON.stringify({ failedRequests, offlineConsoleErrors }, null, 2)).toEqual([]);
 });
 
 test('mobile: controls are large enough to tap', async ({ page }) => {
