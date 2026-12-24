@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkSyncApiHealth } from '../web-sync-account';
+import { checkSyncApiHealth, getRuntimeApiBaseUrl, getSyncApiBaseUrl } from '../web-sync-account';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -28,5 +28,28 @@ describe('checkSyncApiHealth', () => {
     await expect(checkSyncApiHealth('https://api.example.test', vi.fn().mockResolvedValueOnce(json({ error: 'not_found' })))).resolves.toBe(false);
     await expect(checkSyncApiHealth('https://api.example.test', vi.fn().mockRejectedValueOnce(new Error('offline')))).resolves.toBe(false);
     await expect(checkSyncApiHealth(null, vi.fn())).resolves.toBe(false);
+  });
+});
+
+describe('runtime API configuration', () => {
+  it('accepts only an HTTPS origin and keeps account Sync separately disabled', () => {
+    window.DAFTARKAR_RUNTIME_CONFIG = {
+      apiBaseUrl: 'https://api.example.test',
+      enableAccountSync: false,
+    };
+    expect(getRuntimeApiBaseUrl()).toBe('https://api.example.test');
+    expect(getSyncApiBaseUrl()).toBeNull();
+
+    window.DAFTARKAR_RUNTIME_CONFIG.enableAccountSync = true;
+    expect(getSyncApiBaseUrl()).toBe('https://api.example.test');
+  });
+
+  it('rejects API paths, credentials, query strings and insecure remote origins', () => {
+    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: 'https://api.example.test/v1' };
+    expect(getRuntimeApiBaseUrl()).toBeNull();
+    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: 'https://user:pass@api.example.test' };
+    expect(getRuntimeApiBaseUrl()).toBeNull();
+    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: 'http://api.example.test' };
+    expect(getRuntimeApiBaseUrl()).toBeNull();
   });
 });
