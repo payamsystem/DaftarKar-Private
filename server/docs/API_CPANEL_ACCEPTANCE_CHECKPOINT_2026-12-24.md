@@ -89,3 +89,8 @@ The DaftarKar Web client now has a user-triggered, credential-free health-check 
 - The runtime file is excluded from Workbox precache and receives no-store cache headers so the API origin can be changed without rebuilding the app.
 - CORS must allow the exact Web Origin `https://app.psqh.ir`; until that is verified, the UI may correctly report that the service cannot be reached from the app origin.
 - This branch is not merged or deployed yet. Do not edit the live file until the new client package is deployed. Keep account/Sync disabled until the separate acceptance checklist is complete.
+
+
+## Runtime configuration correction — 2026-12-24
+
+The client runtime config format is runtime-config.json (not JavaScript). It is fetched from the app origin only after the user opens Settings → Account and Sync or explicitly retries. It is not referenced from index.html, is excluded from Workbox precache, and must be served with Cache-Control: no-cache, no-store, must-revalidate. Keep enableAccountSync: false. Do not deploy the updated client or edit the live runtime config until PR #204 is merged and the Web package is built/deployed through the approved path.
