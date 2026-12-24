@@ -1236,3 +1236,6 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - کد اصلاح شد تا runtime-config.json فقط در تب Account and Sync و در retry صریح دریافت شود؛ fetch خطا را catch می‌کند، config قدیمی را پاک می‌کند و local-first را مسدود نمی‌کند.
 - آزمون واحد برای lazy load، offline/missing/malformed config و خاموش‌ماندن Sync اضافه شد. نتیجه CI پس از آخرین commit هنوز باید بررسی شود.
 - وضعیت فعلی: PR #204 باز و merge نشده؛ هیچ deploy انجام نشده؛ enableAccountSync=false باقی است.
+
+
+- CI follow-up found and corrected a pre-existing snapshot retention ordering edge case: millisecond timestamp collisions could make the latest-three retention test nondeterministic. Snapshot timestamps are now monotonic within the transaction; no retention policy or server purge/cron behavior changed. The new commit requires a fresh complete CI run.
