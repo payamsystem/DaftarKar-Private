@@ -1216,3 +1216,15 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - **PASS (owner-verified):** cPanel Document Root is exactly `/home/payamsystem/daftarkar-api/server/public`; all five private-path probes returned HTTP 403 or 404.
 - This closes only public private-path exposure. CORS/CSRF/refresh-cookie, email delivery, auth/session lifecycle and workspace isolation remain open.
 - Next: browser-based CORS/CSRF/cookie acceptance using exact Web Origin `https://app.psqh.ir`. KAN-24 remains In Progress.
+
+
+## Opt-in API connection — implementation checkpoint 2026-12-24
+
+- Branch `feat/opt-in-runtime-api-connection` contains the first Web milestone: public runtime config, a user-triggered credential-free `GET /api/v1/health`, connection-state UI, explicit retry, PWA precache exclusion and no-store response headers for runtime config.
+- Normal application startup does not initiate API requests. The check is mounted only in Settings → Account and Sync. It sends no cookies, Authorization, CSRF header or personal data and has a 7-second timeout.
+- `enableAccountSync=false` is an independent gate. A healthy API only reports service availability; registration/login and Notes Sync remain unavailable until the operational/security acceptance gates are approved.
+- Native account/network UI remains disabled pending signed-device and OS credential-store acceptance. No Android INTERNET permission was added.
+- Not merged or deployed at this checkpoint. The cPanel application runtime config must be set after the client package is deployed; only `apiBaseUrl` may be populated, while `enableAccountSync` stays false.
+- Remaining acceptance: CORS exact origin `https://app.psqh.ir`, CSRF/refresh-cookie, email delivery, synthetic account/session lifecycle, workspace isolation, staging and two-device Sync, conflict/cursor/snapshot/replay, and Privacy/Retention/Backup approval.
+- No production API deployment, migration, real account, purge/cron, public Sync activation, store submission or release asset change occurred. Public GitHub Releases remain available.
+- Architecture and acceptance criteria: [OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md](OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md).
