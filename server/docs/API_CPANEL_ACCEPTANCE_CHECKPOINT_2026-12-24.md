@@ -126,3 +126,12 @@ The owner ran both production preflight probes from Windows PowerShell against `
 - **Not tested:** No POST request was sent; CSRF rejection/enforcement, login, refresh-cookie issuance/rotation/replay, logout, email verification, and workspace isolation remain open.
 - No account was created, no personal data or authorization token was used, no migration or server setting changed, and Sync remains disabled (`enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`).
 - **Next gate:** Review/prepare the synthetic-only auth test. Do not register or log in until the owner explicitly approves creation/use of a synthetic test account and a test mailbox is available. KAN-24 and KAN-42 remain In Progress.
+
+
+## 2026-12-25 — Browser refresh-without-session rejection
+
+- **PASS — unauthenticated refresh is rejected:** From the deployed Web origin `https://app.psqh.ir`, the owner sent a credentialed POST to `/api/v1/auth/refresh` with JSON body `{}`. The browser sent the existing `__Host-daftarkar_csrf` cookie and the API returned HTTP 401 with `invalid_refresh_token`.
+- CORS response headers accepted the exact Web origin and credentialed request. No refresh cookie/session was present; no account was created and no personal data or authorization token was used.
+- This confirms that refresh without a valid refresh token does not create a session. It does **not** by itself prove successful refresh-cookie issuance/rotation or full CSRF enforcement for valid-session requests.
+- **Still open:** explicit negative CSRF tests (missing/mismatched token), synthetic-account registration/email verification/login, refresh rotation/replay, logout, and device/session lifecycle.
+- Sync remains disabled (`enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`). No server settings or migrations changed. KAN-24 and KAN-42 remain In Progress.
