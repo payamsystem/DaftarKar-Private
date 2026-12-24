@@ -380,7 +380,17 @@ export async function takeSnapshot(reason: string) {
   // Add the new snapshot and prune older ones atomically. A pruning failure must
   // not leave an over-limit history or partially apply the retention policy.
   await d.transaction('rw', d.snapshots, async () => {
-    await d.snapshots.add({ id: newId(), at: now(), reason, data: serialized });
+    // ISO timestamps have millisecond precision. Force monotonic ordering so
+    // snapshots created in the same millisecond are still pruned chronologically.
+    const existing = await d.snapshots.toArray();
+    const latestAt = existing.reduce((latest, snapshot) => {
+      const parsed = Date.parse(snapshot.at);
+      return Number.isFinite(parsed) ? Math.max(latest, parsed) : latest;
+    }, Number.NEGATIVE_INFINITY);
+    const currentAt = Date.parse(now());
+    const at = new Date(Math.max(currentAt, Number.isFinite(latestAt) ? latestAt + 1 : currentAt)).toISOString();
+
+    await d.snapshots.add({ id: newId(), at, reason, data: serialized });
     const all = await d.snapshots.orderBy('at').toArray();
     const expired = all.slice(0, Math.max(0, all.length - 3));
     if (expired.length) await d.snapshots.bulkDelete(expired.map((s) => s.id));
