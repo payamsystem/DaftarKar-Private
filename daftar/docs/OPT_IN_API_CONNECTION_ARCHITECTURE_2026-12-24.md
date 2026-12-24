@@ -13,10 +13,10 @@ DaftarKar remains fully usable as a local, offline-first application without an 
 ## Runtime configuration / پیکربندی زمان اجرا
 
 - The production API origin is not embedded in the compiled application bundle.
-- `public/runtime-config.js` is a public, non-secret configuration file served separately at the application root.
+- `public/runtime-config.json` is a public, non-secret configuration file served separately at the application root.
 - `apiBaseUrl` contains only the HTTPS API origin; no path, query, credentials, token, or secret is allowed.
 - `enableAccountSync` defaults to `false`. A successful health check does not enable registration, login, or Sync.
-- Workbox must not precache `runtime-config.js`; Apache must send `Cache-Control: no-cache, no-store, must-revalidate` for it.
+- Workbox must not precache `runtime-config.json`; Apache must send `Cache-Control: no-cache, no-store, must-revalidate` for it.
 - A hosting operator may set `apiBaseUrl` to the approved API origin after deploying the client package, but must leave `enableAccountSync: false` until the security and operational gates are accepted.
 
 Example public file (no secrets):
@@ -72,3 +72,12 @@ The UI distinguishes not configured, checking, connected, and unavailable. A fai
 - [ ] Privacy, retention, backup/restore and deletion policies are approved before public account/Sync enablement.
 - [ ] Jira, Confluence, GitHub roadmap, project status and changelog reflect the same evidence.
 
+
+
+## Implementation correction — lazy runtime configuration
+
+The first implementation review found that a JavaScript config script in index.html was requested during every page load. That violated the offline-first rule because a browser reload while offline attempted to fetch the script even though no account action had been requested.
+
+The corrected implementation removes that script from index.html and replaces runtime-config.js with public runtime-config.json. The JSON is fetched with cache: no-store and credentials: same-origin only when the Account and Sync tab mounts or the user explicitly retries. The fetch failure is caught and represented as a non-blocking not-configured/unavailable state. Workbox does not precache the JSON, and Apache serves it with no-store headers. The runtime config is cleared before each retry so a failed refresh cannot leave stale origin or Sync-gate values active.
+
+The acceptance requirement is now explicit: ordinary startup, route navigation and offline reload must not request runtime-config.json or the API. Opening Account and Sync may request the JSON and, only when it contains a valid HTTPS origin, one credential-free health GET. enableAccountSync remains false.
