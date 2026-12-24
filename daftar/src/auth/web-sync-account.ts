@@ -1,20 +1,63 @@
 import { SyncAccountClient, getOrCreateDeviceKey } from './sync-client';
 
+declare global {
+  interface Window {
+    /** Public, non-secret configuration supplied by runtime-config.js outside the app bundle. */
+    DAFTARKAR_RUNTIME_CONFIG?: { apiBaseUrl?: string };
+  }
+}
+
 /**
- * The Sync API is intentionally opt-in at build configuration level.
- * No guessed production origin is embedded in the application.
+ * The production API origin is supplied at runtime, not compiled into public
+ * application assets. The build-time option remains available for isolated
+ * development/test deployments, but defaults to disabled.
  */
 export function getSyncApiBaseUrl(): string | null {
-  if (import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI !== 'true') return null;
-  const configured = import.meta.env.VITE_SYNC_API_BASE_URL?.trim();
+  const runtimeConfigured = typeof window !== 'undefined'
+    ? window.DAFTARKAR_RUNTIME_CONFIG?.apiBaseUrl?.trim()
+    : undefined;
+  const buildConfigured = import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true'
+    ? import.meta.env.VITE_SYNC_API_BASE_URL?.trim()
+    : undefined;
+  const configured = runtimeConfigured || buildConfigured;
   if (!configured) return null;
   try {
     const url = new URL(configured);
     if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') return null;
-    if (url.username || url.password || url.search || url.hash) return null;
-    return url.toString();
+    if (url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
+    return url.origin;
   } catch {
     return null;
+  }
+}
+
+/**
+ * A deliberately minimal, unauthenticated availability check.
+ * It sends no cookies, credentials, account identifiers or personal data.
+ */
+export async function checkSyncApiHealth(
+  apiBaseUrl: string | null = getSyncApiBaseUrl(),
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  if (!apiBaseUrl) return false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+  try {
+    const response = await fetcher(new URL('/api/v1/health', apiBaseUrl), {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controller.signal,
+    });
+    if (!response.ok) return false;
+    const payload: unknown = await response.json().catch(() => null);
+    return !!payload && typeof payload === 'object' && !Array.isArray(payload)
+      && (payload as Record<string, unknown>).status === 'ok';
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
