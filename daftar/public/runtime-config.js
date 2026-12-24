@@ -1,9 +1,10 @@
 /**
  * Public runtime configuration for DaftarKar.
- * This file contains no secrets. Set apiBaseUrl to the HTTPS API origin
- * on the hosting account after deployment; leave empty to keep account
- * and Sync features unavailable.
+ * No secrets belong here. The API origin is read only when the user opens
+ * Settings > Account and Sync. Account creation and Sync remain disabled
+ * until the independent security/operational acceptance gate is approved.
  */
 window.DAFTARKAR_RUNTIME_CONFIG = Object.freeze({
   apiBaseUrl: '',
+  enableAccountSync: false,
 });
