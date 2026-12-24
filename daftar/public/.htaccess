@@ -13,6 +13,9 @@ Options -Indexes
 
   # React Router routes (for example /dashboard) must resolve to the SPA entry.
   RewriteRule ^ index.html [L]
+  <Files "runtime-config.js">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </Files>
 </IfModule>
 
 <IfModule mod_headers.c>
