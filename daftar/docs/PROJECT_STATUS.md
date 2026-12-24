@@ -1267,3 +1267,12 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - **Safety gates remain closed:** `enableAccountSync=false`; `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; no registration, login, account creation, Sync, native networking, or store submission was enabled.
 - This accepts the deployed Web client’s runtime-config loading and basic API reachability from the exact app origin. It does **not** accept CORS preflight for authenticated routes, CSRF/refresh-cookie, email delivery, auth/session lifecycle, workspace isolation, Sync push/pull, conflict recovery, backup/restore or retention.
 - Next acceptance work: verify CORS and browser security behavior using synthetic test data only, then proceed to optional registration/login only after the security gate is accepted. Keep Jira KAN-42 and KAN-24 In Progress.
+
+
+## CORS preflight acceptance — 2026-12-25
+
+- Owner-provided production PowerShell captures verify the exact allowed Web Origin `https://app.psqh.ir`: preflight returned HTTP 204 with exact ACAO, credentials true, expected methods/headers, max-age 600 and Vary: Origin.
+- A foreign origin `https://example.com` returned HTTP 403 `origin_rejected` with no ACAO header. The earlier DNS failure was transient; a subsequent request reached the API.
+- **Scope:** preflight policy only. Browser credentialed requests, CSRF bootstrap/enforcement, refresh-cookie behavior, email, auth/session lifecycle and workspace isolation remain open. No account/data/token was sent; no settings changed.
+- KAN-24 and KAN-42 remain In Progress. Sync flags remain false; no real accounts, migrations, purge/cron, deployment or store submissions.
+- Next: browser DevTools acceptance of CSRF and refresh-cookie behavior using synthetic-only data. Detailed evidence: [API cPanel Acceptance Checkpoint](../../server/docs/API_CPANEL_ACCEPTANCE_CHECKPOINT_2026-12-24.md).
