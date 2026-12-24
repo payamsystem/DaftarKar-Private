@@ -1239,3 +1239,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 
 
 - CI follow-up found and corrected a pre-existing snapshot retention ordering edge case: millisecond timestamp collisions could make the latest-three retention test nondeterministic. Snapshot timestamps are now monotonic within the transaction; no retention policy or server purge/cron behavior changed. The new commit requires a fresh complete CI run.
+
+## Post-merge Web API connection acceptance — 2026-12-24
+
+- PR #204 merged to `main`: `a1689bebc12350818724ed0d95f75edb3c193c3b`.
+- Post-merge CI is green: Shared Validation `51567691072`, Sync API Integration `51567690883`, Web cPanel Package `51567690980`.
+- Artifact `daftarkar-web-app-psqh` (ID `17760915379`) was downloaded and inspected. Its inner deployment ZIP contains `runtime-config.json`, `.htaccess`, `sw.js`, manifest and production assets.
+- Package config defaults to empty API origin and `enableAccountSync=false`; runtime config is not precached and receives no-store headers. The API origin is not compiled into the JS bundle.
+- **Live cPanel deployment: Not performed.** Owner must back up and replace the app document-root contents using the inner ZIP, then set `apiBaseUrl=https://api.psqh.ir` while retaining `enableAccountSync=false`.
+- Owner-side offline startup and manual health/CORS checks are Not Run. Do not mark KAN-42 or KAN-24 Done based on CI/artifact inspection.
+- Next evidence required: offline reload with no startup network request; manual health check from Account & Sync; exact-origin CORS result. Account registration/login, Sync, native networking and store submissions remain disabled.
+- Detailed runbook: [OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md](OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md).
