@@ -1276,3 +1276,14 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - **Scope:** preflight policy only. Browser credentialed requests, CSRF bootstrap/enforcement, refresh-cookie behavior, email, auth/session lifecycle and workspace isolation remain open. No account/data/token was sent; no settings changed.
 - KAN-24 and KAN-42 remain In Progress. Sync flags remain false; no real accounts, migrations, purge/cron, deployment or store submissions.
 - Next: browser DevTools acceptance of CSRF and refresh-cookie behavior using synthetic-only data. Detailed evidence: [API cPanel Acceptance Checkpoint](../../server/docs/API_CPANEL_ACCEPTANCE_CHECKPOINT_2026-12-24.md).
+
+
+## 2026-12-25 — Browser CSRF bootstrap and cookie round-trip checkpoint
+
+- **PASS — CSRF bootstrap response:** From the deployed Web origin `https://app.psqh.ir`, the owner ran a credentialed GET to `/api/v1/auth/csrf`; the API returned HTTP 200 and the JSON response contained a CSRF token. The token value is intentionally not recorded.
+- **PASS — browser sends CSRF cookie:** In a subsequent credentialed request to the same API host, Firefox Network details showed the request Cookie header containing the cookie name `__Host-daftarkar_csrf`. The cookie value is intentionally omitted. This confirms the browser attached the cookie to the API request.
+- **Firefox Storage UI limitation:** The owner could not see the cookie row in Storage → Cookies. This does not negate the request-header evidence. The supplied Network capture did not include a visible response `Set-Cookie` header, so the exact wire-level issuance header was not independently captured.
+- **Source review (not wire-level verification):** `WebSessionCookies::csrfToken()` sets the CSRF cookie with `Secure=true`, `HttpOnly=false`, `SameSite=Strict`, `Path=/`, and no Domain attribute. The PHP Manual confirms these are supported `setcookie()` option keys. Do not treat source review as proof of the deployed response attributes.
+- **Not tested:** No POST request was sent; CSRF rejection/enforcement, login, refresh-cookie issuance/rotation/replay, logout, email verification, and workspace isolation remain open.
+- No account was created, no personal data or authorization token was used, no migration or server setting changed, and Sync remains disabled (`enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`).
+- **Next gate:** Review/prepare the synthetic-only auth test. Do not register or log in until the owner explicitly approves creation/use of a synthetic test account and a test mailbox is available. KAN-24 and KAN-42 remain In Progress.
