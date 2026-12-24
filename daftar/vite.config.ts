@@ -31,6 +31,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Runtime API origin is fetched on explicit user action, never precached.
+        globIgnores: ['**/runtime-config.json'],
         navigateFallback: '/index.html',
       },
     }),

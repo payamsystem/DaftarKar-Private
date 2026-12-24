@@ -232,3 +232,21 @@ Record only sanitized result, revision, platform and timestamp. Never record tok
 - If migrations have started, stop writes and preserve the database; do not blindly rerun, drop tables or apply ad hoc rollback SQL.
 - Restore only into a separately verified database after reviewing the data-loss window and deletion tombstone implications.
 - Public GitHub releases are independent of this API deployment and must remain untouched.
+
+
+## Web client runtime API configuration — 2026-12-24
+
+The DaftarKar Web client now has a user-triggered, credential-free health-check milestone on branch `feat/opt-in-runtime-api-connection`. This is a client-side change; it does not deploy or alter this API.
+
+- After the client branch is merged and its Web package is deployed to the app host, the public file `runtime-config.js` in the application document root may be edited through cPanel File Manager.
+- Set only `apiBaseUrl` to the approved HTTPS API origin (for this installation: `https://api.psqh.ir`). This file is public configuration, not a secret store.
+- Keep `enableAccountSync: false`. A successful health check only reports API availability; it does not enable account registration, login, or Sync.
+- The client checks `GET /api/v1/health` only when the user opens Settings → Account and Sync or explicitly retries. It sends no cookies, credentials, Authorization header or personal data.
+- The runtime file is excluded from Workbox precache and receives no-store cache headers so the API origin can be changed without rebuilding the app.
+- CORS must allow the exact Web Origin `https://app.psqh.ir`; until that is verified, the UI may correctly report that the service cannot be reached from the app origin.
+- This branch is not merged or deployed yet. Do not edit the live file until the new client package is deployed. Keep account/Sync disabled until the separate acceptance checklist is complete.
+
+
+## Client runtime configuration format correction — 2026-12-24
+
+Use runtime-config.json in the Web app document root (not runtime-config.js). The client fetches it only after the user opens Settings → Account and Sync or explicitly retries; it is not loaded by index.html and is excluded from Workbox precache. Serve it with Cache-Control: no-cache, no-store, must-revalidate. Its public contents may contain only a non-secret API origin and the boolean feature gate. Keep enableAccountSync: false until the complete security and operational acceptance gates are approved. Do not edit the live app host before PR #204 is merged and the new Web package is deployed.

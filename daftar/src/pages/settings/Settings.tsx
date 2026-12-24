@@ -22,7 +22,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { CategoriesSettings } from './Categories';
 import { BackupSettings } from './Backup';
 import { TrashSettings } from './Trash';
-import { AccountSyncSettings } from './AccountSync';
+import { AccountConnectionPanel } from './AccountConnectionPanel';
 import type { ReminderDefaults } from '@/db/types';
 
 const save = (patch: Parameters<typeof updateSettings>[0], msg = 'تنظیمات ذخیره شد') => updateSettings(patch).then(() => toast.success(msg));
@@ -40,7 +40,7 @@ export default function Settings() {
           { value: 'categories', label: 'دسته‌بندی‌ها', content: <CategoriesSettings /> },
           { value: 'reminders', label: 'یادآوری‌ها', content: <ReminderSettings /> },
           { value: 'backup', label: 'پشتیبان‌گیری', content: <BackupSettings /> },
-          { value: 'account', label: 'حساب و همگام‌سازی', content: <AccountSyncSettings /> },
+          { value: 'account', label: 'حساب و همگام‌سازی', content: <AccountConnectionPanel /> },
           { value: 'trash', label: 'سطل بازیافت', content: <TrashSettings /> },
           { value: 'data', label: 'داده‌ها', content: <DataSettings /> },
         ]}

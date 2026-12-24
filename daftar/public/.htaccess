@@ -25,4 +25,9 @@ Options -Indexes
   <FilesMatch "^(?:index\.html|sw\.js|manifest\.webmanifest|registerSW\.js)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
+
+  # Fetched only after the user opens Account and Sync; never cache this public config.
+  <Files "runtime-config.json">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </Files>
 </IfModule>
