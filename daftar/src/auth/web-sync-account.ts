@@ -3,7 +3,7 @@ import { SyncAccountClient, getOrCreateDeviceKey } from './sync-client';
 declare global {
   interface Window {
     /** Public, non-secret configuration supplied by runtime-config.js outside the app bundle. */
-    DAFTARKAR_RUNTIME_CONFIG?: { apiBaseUrl?: string };
+    DAFTARKAR_RUNTIME_CONFIG?: { apiBaseUrl?: string; enableAccountSync?: boolean };
   }
 }
 
@@ -12,7 +12,7 @@ declare global {
  * application assets. The build-time option remains available for isolated
  * development/test deployments, but defaults to disabled.
  */
-export function getSyncApiBaseUrl(): string | null {
+export function getRuntimeApiBaseUrl(): string | null {
   const runtimeConfigured = typeof window !== 'undefined'
     ? window.DAFTARKAR_RUNTIME_CONFIG?.apiBaseUrl?.trim()
     : undefined;
@@ -30,6 +30,15 @@ export function getSyncApiBaseUrl(): string | null {
     return null;
   }
 }
+
+/** Account and Sync endpoints stay disabled until a separate runtime consent gate is enabled. */
+export function getSyncApiBaseUrl(): string | null {
+  const runtimeEnabled = typeof window !== 'undefined'
+    && window.DAFTARKAR_RUNTIME_CONFIG?.enableAccountSync === true;
+  const buildEnabled = import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true';
+  return runtimeEnabled || buildEnabled ? getRuntimeApiBaseUrl() : null;
+}
+
 
 /**
  * A deliberately minimal, unauthenticated availability check.
