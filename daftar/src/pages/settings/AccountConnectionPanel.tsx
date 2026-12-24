@@ -14,7 +14,6 @@ export function AccountConnectionPanel() {
   const demo = getAppMode() === 'demo';
   const [state, setState] = useState<ConnectionState>('checking');
   const [checking, setChecking] = useState(false);
-  const [apiBaseUrl, setApiBaseUrl] = useState<string | null>(null);
   const [accountSyncEnabled, setAccountSyncEnabled] = useState(false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
 
@@ -26,7 +25,6 @@ export function AccountConnectionPanel() {
       // This is the first network access in this flow and happens only while
       // the user is viewing the Account and Sync tab (or presses Retry).
       const configuredApi = await loadRuntimeApiConfig();
-      setApiBaseUrl(configuredApi);
       const syncEnabled = getSyncApiBaseUrl() !== null;
       setAccountSyncEnabled(syncEnabled);
 
