@@ -94,3 +94,12 @@ The DaftarKar Web client now has a user-triggered, credential-free health-check 
 ## Runtime configuration correction — 2026-12-24
 
 The client runtime config format is runtime-config.json (not JavaScript). It is fetched from the app origin only after the user opens Settings → Account and Sync or explicitly retries. It is not referenced from index.html, is excluded from Workbox precache, and must be served with Cache-Control: no-cache, no-store, must-revalidate. Keep enableAccountSync: false. Do not deploy the updated client or edit the live runtime config until PR #204 is merged and the Web package is built/deployed through the approved path.
+
+## Owner-verified deployed Web-origin health check — 2026-12-24
+
+- **PASS (owner-reported):** cPanel Document Root for `app.psqh.ir` is `/home/payamsystem/app.psqh.ir`, matching the deployed app files. The owner confirmed `runtime-config.json` is present beside `index.html` with permission 0644.
+- The live runtime config was corrected to `apiBaseUrl=https://api.psqh.ir` while retaining `enableAccountSync=false`.
+- **PASS (owner-reported):** Settings → Account and Sync successfully loaded the configuration and completed the manual `GET /api/v1/health` check. The UI reported the service available and basic connection established.
+- The check sent no cookies, token or personal data. This verifies basic API reachability from the deployed app origin only; it does not prove authenticated CORS, CSRF, refresh-cookie, email, auth/session, workspace isolation or Sync behavior.
+- Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` and `enableAccountSync=false`. Do not create real accounts, enable Sync, run migrations, enable purge/cron or submit to app stores.
+- Next: perform browser-based CORS and security acceptance with synthetic data; KAN-24 and KAN-42 remain In Progress.
