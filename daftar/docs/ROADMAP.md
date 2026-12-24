@@ -1313,3 +1313,11 @@
 - گام بعد از merge/build: تنظیم `apiBaseUrl` در فایل `runtime-config.js` روی هاست برنامه و آزمون CORS دقیق `https://app.psqh.ir`؛ مقدار `enableAccountSync` باید false بماند.
 - مراحل بعدی: تکمیل پذیرش CORS/CSRF/refresh-cookie و ایمیل؛ سپس auth/session، دستگاه‌ها، Notes pilot، تعارض/cursor/snapshot و پذیرش دو دستگاه. جزئیات و معیارها: [OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md](OPT_IN_API_CONNECTION_ARCHITECTURE_2026-12-24.md).
 - هیچ deploy، migration، حساب واقعی، purge/cron، فعال‌سازی Sync عمومی یا store submission انجام نشده؛ GitHub Releases عمومی حفظ می‌شود.
+
+
+## 2026-12-24 — اصلاح بارگذاری اتصال اختیاری
+
+- بازبینی PR #204 نشان داد runtime-config.js که در index.html بارگذاری می‌شد، هنگام startup و حتی reload آفلاین درخواست شبکه ایجاد می‌کرد؛ این رفتار با تصمیم Offline-first مغایر بود.
+- اصلاح در همان شاخه انجام شد: حذف script سراسری، جایگزینی با runtime-config.json و دریافت lazy فقط هنگام بازشدن تب «حساب و همگام‌سازی» یا retry دستی. دریافت JSON دارای no-store و خطای شبکه به‌صورت امن و بدون اثر بر داده محلی مدیریت می‌شود.
+- Workbox فایل runtime JSON را precache نمی‌کند و .htaccess هدر no-store دارد. مقدار enableAccountSync=false و محدودیت‌های Native/Store حفظ شده‌اند.
+- PR #204 همچنان نیازمند CI سبز و بازبینی نهایی است؛ هنوز deploy یا merge را فرض نکنید.
