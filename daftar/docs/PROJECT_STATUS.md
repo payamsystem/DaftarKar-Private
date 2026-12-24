@@ -1209,3 +1209,10 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - **Private-path probes:** برای هر پنج مسیر `src/`، `migrations/`، `bin/`، `private-config/bootstrap.php` و `.git/config` بدنه پاسخ `{"error":"not_found"}` گزارش شد.
 - **Confidence:** کد HTTP مستقل گزارش نشده است؛ بنابراین این یافته فعلاً preliminary است و نباید به‌عنوان تأیید قطعی 403/404 یا امنیت فایل‌ها تلقی شود. مرحله بعد ثبت status code واقعی از Network panel است.
 - KAN-24 باز می‌ماند؛ CORS/CSRF/cookie، ایمیل، auth/session و workspace isolation هنوز انجام نشده‌اند. Sync عمومی خاموش و store submission متوقف می‌ماند.
+
+
+## API private-path security gate — 2026-12-24
+
+- **PASS (owner-verified):** cPanel Document Root is exactly `/home/payamsystem/daftarkar-api/server/public`; all five private-path probes returned HTTP 403 or 404.
+- This closes only public private-path exposure. CORS/CSRF/refresh-cookie, email delivery, auth/session lifecycle and workspace isolation remain open.
+- Next: browser-based CORS/CSRF/cookie acceptance using exact Web Origin `https://app.psqh.ir`. KAN-24 remains In Progress.
