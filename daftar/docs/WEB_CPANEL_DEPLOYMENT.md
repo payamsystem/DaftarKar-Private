@@ -41,3 +41,20 @@ Do not place the files in the main site's document root. Do not upload the sourc
 - **SSL warning:** resolve the cPanel AutoSSL certificate for `app.psqh.ir` before using the site.
 
 This workflow builds and publishes a downloadable artifact in GitHub Actions. It does not upload files to cPanel or perform a live deployment.
+
+## Opt-in API health-check build — 2026-12-24
+
+The post-merge artifact for commit `a1689bebc12350818724ed0d95f75edb3c193c3b` is available as `daftarkar-web-app-psqh` (Actions artifact ID `17760915379`). Its inner ZIP contains the site root contents.
+
+For this opt-in connectivity checkpoint, the package ships with `runtime-config.json` set to an empty `apiBaseUrl` and `enableAccountSync: false`. After the owner deploys the package through cPanel File Manager, the public runtime file may be set to:
+
+```json
+{
+  "apiBaseUrl": "https://api.psqh.ir",
+  "enableAccountSync": false
+}
+```
+
+This config is fetched only when the user opens Settings → Account and Sync or explicitly retries. It is not in the service-worker precache and `.htaccess` applies no-store headers. This exposes the public API origin only; it does not enable account registration, login or Sync.
+
+**Deployment is not performed by GitHub Actions.** Back up the current document root, extract the inner `daftarkar-web-cpanel.zip` directly into the verified app document root, and preserve the Sync gate. Follow [the deployment acceptance checkpoint](OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md) for owner-side offline and manual health/CORS tests. Do not deploy API files or run migrations as part of this web package step.
