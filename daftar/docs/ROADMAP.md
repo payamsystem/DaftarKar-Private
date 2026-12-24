@@ -1296,3 +1296,10 @@
 - هر پنج مسیر `src/`، `migrations/`، `bin/`، `private-config/bootstrap.php` و `.git/config` در مرورگر پاسخ بدنه `{"error":"not_found"}` داده‌اند.
 - چون کد وضعیت HTTP (status line) هنوز جداگانه ثبت نشده، این نتیجه **owner-reported preliminary denial** است، نه PASS قطعی امنیتی. گام بعد: تأیید HTTP 403/404 از Network panel یا ابزار مرورگر؛ سپس CORS/CSRF/cookie.
 - KAN-24 همچنان In Progress؛ هیچ تنظیم هاست، فایل، Migration یا رفتار Sync تغییر نکرد.
+
+
+## API private-path security gate — 2026-12-24
+
+- Owner confirmed the cPanel Document Root is exactly `/home/payamsystem/daftarkar-api/server/public`.
+- Owner confirmed all five probes (`src/`, `migrations/`, `bin/`, `private-config/bootstrap.php`, `.git/config`) returned HTTP 403 or 404. The private-path exposure gate is **PASS**.
+- Next KAN-24 step: browser acceptance of CORS, CSRF and refresh-cookie behavior using exact Origin `https://app.psqh.ir`. Email, auth/session and workspace isolation remain open; KAN-24 remains In Progress.
