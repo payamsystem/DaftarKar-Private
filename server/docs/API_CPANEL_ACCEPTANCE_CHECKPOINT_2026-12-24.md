@@ -103,3 +103,15 @@ The client runtime config format is runtime-config.json (not JavaScript). It is 
 - The check sent no cookies, token or personal data. This verifies basic API reachability from the deployed app origin only; it does not prove authenticated CORS, CSRF, refresh-cookie, email, auth/session, workspace isolation or Sync behavior.
 - Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` and `enableAccountSync=false`. Do not create real accounts, enable Sync, run migrations, enable purge/cron or submit to app stores.
 - Next: perform browser-based CORS and security acceptance with synthetic data; KAN-24 and KAN-42 remain In Progress.
+
+
+## Owner-verified CORS preflight result — 2026-12-25
+
+The owner ran both production preflight probes from Windows PowerShell against `https://api.psqh.ir/api/v1/auth/refresh`. The first earlier attempt failed DNS resolution, but a subsequent run resolved the host and reached the API.
+
+- **PASS — allowed origin:** `OPTIONS` with `Origin: https://app.psqh.ir`, requested method `POST`, and requested headers `content-type,x-csrf-token` returned `204 No Content`.
+- Response included exact `Access-Control-Allow-Origin: https://app.psqh.ir`, `Access-Control-Allow-Credentials: true`, methods `GET, POST, OPTIONS`, allowed headers `Authorization, Content-Type, X-CSRF-Token, X-Snapshot-Token`, `Access-Control-Max-Age: 600`, and `Vary: Origin`.
+- **PASS — rejected origin:** the same preflight with `Origin: https://example.com` returned `403 Forbidden` and JSON `{"error":"origin_rejected"}`; no `Access-Control-Allow-Origin` header was present.
+- These are owner-provided production HTTP response captures. They verify the preflight allow/reject policy only; they do **not** yet verify credentialed browser requests, cookie attributes/behavior, CSRF enforcement, auth/session lifecycle, or Sync.
+- No cookies, authorization tokens, request body, account data, or personal data were sent. No account was created and no server/client setting was changed.
+- Next acceptance gate: browser DevTools validation of CSRF bootstrap and refresh-cookie behavior using synthetic-only data. KAN-24 and KAN-42 remain In Progress; public Sync remains disabled.
