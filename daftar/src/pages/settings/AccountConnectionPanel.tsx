@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, CloudOff, RefreshCw } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { getAppMode } from '@/db/db';
-import { checkSyncApiHealth, getSyncApiBaseUrl } from '@/auth/web-sync-account';
+import { checkSyncApiHealth, getRuntimeApiBaseUrl, getSyncApiBaseUrl } from '@/auth/web-sync-account';
 import { AccountSyncSettings } from './AccountSync';
 
 type ConnectionState = 'not-configured' | 'checking' | 'connected' | 'unavailable';
@@ -12,7 +12,8 @@ type ConnectionState = 'not-configured' | 'checking' | 'connected' | 'unavailabl
 export function AccountConnectionPanel() {
   const native = isTauri();
   const demo = getAppMode() === 'demo';
-  const apiBaseUrl = getSyncApiBaseUrl();
+  const apiBaseUrl = getRuntimeApiBaseUrl();
+  const accountSyncEnabled = getSyncApiBaseUrl() !== null;
   const [state, setState] = useState<ConnectionState>(() => apiBaseUrl ? 'checking' : 'not-configured');
   const [checking, setChecking] = useState(false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
@@ -73,7 +74,14 @@ export function AccountConnectionPanel() {
           <p className="text-xs leading-6 text-fg-subtle">این درخواست فقط GET سلامت سرویس است؛ بدون ورود، کوکی، توکن یا ارسال داده‌های شما. نتیجه «متصل» فقط دسترسی سرویس را نشان می‌دهد و به معنی فعال‌شدن همگام‌سازی نیست.</p>
         </CardBody>
       </Card>
-      {state === 'connected' && <AccountSyncSettings />}
+      {state === 'connected' && accountSyncEnabled && <AccountSyncSettings />}
+      {state === 'connected' && !accountSyncEnabled && (
+        <Card>
+          <CardBody>
+            <p className="text-sm leading-7 text-fg-muted">ارتباط پایه برقرار است. ثبت‌نام، ورود و همگام‌سازی تا تکمیل پذیرش امنیتی سرویس و فعال‌سازی جداگانه توسط مالک خاموش می‌مانند.</p>
+          </CardBody>
+        </Card>
+      )}
     </div>
   );
 }
