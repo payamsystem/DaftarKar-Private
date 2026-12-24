@@ -31,8 +31,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Runtime API origin must be fetched fresh and never precached into the offline shell.
-        globIgnores: ['**/runtime-config.js'],
+        // Runtime API origin is fetched on explicit user action, never precached.
+        globIgnores: ['**/runtime-config.json'],
         navigateFallback: '/index.html',
       },
     }),
