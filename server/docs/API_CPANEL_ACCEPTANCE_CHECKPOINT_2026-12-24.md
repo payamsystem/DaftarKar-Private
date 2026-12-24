@@ -135,3 +135,13 @@ The owner ran both production preflight probes from Windows PowerShell against `
 - This confirms that refresh without a valid refresh token does not create a session. It does **not** by itself prove successful refresh-cookie issuance/rotation or full CSRF enforcement for valid-session requests.
 - **Still open:** explicit negative CSRF tests (missing/mismatched token), synthetic-account registration/email verification/login, refresh rotation/replay, logout, and device/session lifecycle.
 - Sync remains disabled (`enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`). No server settings or migrations changed. KAN-24 and KAN-42 remain In Progress.
+
+
+## 2026-12-25 — Refresh route and CSRF enforcement source review
+
+- Reviewed the current default-branch source: `server/public/index.php`, `server/src/Auth/WebSessionCookies.php`, and the corresponding integration checks.
+- The refresh route has two explicit modes. If the refresh-cookie key is present, it calls `assertCsrf()` before reading/validating the refresh token or reaching `AuthService`; a missing or mismatched CSRF cookie/header is rejected as HTTP 403. If no refresh-cookie key is present, the route accepts the explicit `refresh_token` request-body field for native-client compatibility and does not enter the browser-cookie CSRF branch.
+- Therefore the previously observed browser POST with body `{}`, no refresh cookie and response `401 invalid_refresh_token` proves unauthenticated refresh rejection only. It is not a CSRF-negative test and must not be reported as one.
+- Existing integration tests exercise the CSRF helper: matching same-site origin/token is accepted; foreign Origin, mismatched token and cross-site Fetch Metadata are rejected. This is source/test evidence, not proof of the deployed HTTP route behavior.
+- The next safe production probe is a synthetic-cookie negative test: send a fabricated refresh-cookie value plus a fabricated CSRF cookie, omit the CSRF header (then repeat with a deliberately mismatched header). The route should reject both with HTTP 403 before token validation/database authentication. Do not use any real cookie/token values. No valid session, account, DB mutation, migration, configuration change or Sync activation is needed.
+- No code change was made. KAN-24/KAN-42 remain In Progress; `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remain unchanged. Registration/login/email/session lifecycle still require explicit approval for a synthetic account and test mailbox.
