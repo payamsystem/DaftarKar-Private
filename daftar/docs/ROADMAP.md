@@ -1340,3 +1340,11 @@
 - Owner verified the deployed Web client can load its public runtime configuration with `apiBaseUrl=https://api.psqh.ir` and `enableAccountSync=false`.
 - Owner then opened Settings → Account and Sync; the UI reported the service available and basic connection established using the credential-free health endpoint.
 - This closes the basic deployed Web-origin reachability milestone only. CORS/authentication/session/Sync acceptance remains open; both Sync gates remain disabled.
+
+
+## Next acceptance milestone — browser security after CORS preflight (2026-12-25)
+
+- Completed: production CORS preflight allow/reject gate. Exact app origin receives 204 with credentials and expected methods/headers; unrelated origin receives 403 without ACAO.
+- Current milestone: browser-level CSRF bootstrap and refresh-cookie validation, then synthetic-only auth/session lifecycle and workspace isolation.
+- Not accepted by preflight alone: credentialed browser requests, cookie delivery/rotation, CSRF enforcement, registration/login, email verification, or Sync.
+- Safety gates unchanged: no real accounts or personal data, no public Sync activation, no migrations rerun, no purge/cron, no store submissions. GitHub Releases remain available.
