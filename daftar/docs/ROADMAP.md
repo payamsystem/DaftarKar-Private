@@ -1324,3 +1324,13 @@
 
 
 - During the same CI pass, an existing backup-snapshot retention test exposed a real millisecond-timestamp tie: snapshots created within one millisecond were not guaranteed to be pruned chronologically. `takeSnapshot` now assigns monotonic ISO timestamps inside the existing Dexie transaction before pruning. This is a local-data integrity fix; it does not change backup retention policy (still latest three) or any server-side purge behavior.
+
+## گام اتصال اختیاری — بسته وب پس از ادغام PR #204 (2026-12-24)
+
+- PR #204 در commit `a1689bebc12350818724ed0d95f75edb3c193c3b` وارد main شد؛ سه workflow پس از merge موفق شدند: Shared Validation، Sync API Integration و DaftarKar Web cPanel Package.
+- بسته cPanel با artifact `daftarkar-web-app-psqh` (ID: `17760915379`) از همان commit ساخته و preflight شد.
+- در بسته، `runtime-config.json` با `apiBaseUrl` خالی و `enableAccountSync=false` قرار دارد؛ فایل runtime از precache خارج است و `.htaccess` آن را no-store می‌کند. API origin داخل bundle کد نشده است.
+- **استقرار هنوز انجام نشده است.** مالک باید فایل ZIP داخلی را در Document Root برنامه با File Manager cPanel نصب و runtime config عمومی را فقط برای health check به `https://api.psqh.ir` تنظیم کند؛ `enableAccountSync=false` حفظ شود.
+- آزمون بعدی مالک: reload آفلاین بدون درخواست شبکه در startup، سپس بازکردن Settings → Account and Sync و اجرای health check دستی؛ نتیجه و CORS از Origin دقیق `https://app.psqh.ir` ثبت شود.
+- جزئیات و معیارهای پذیرش: [OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md](OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md).
+- KAN-42 در In Progress می‌ماند. این گام ثبت‌نام، ورود، Sync، API deployment، migration، native network permission یا store submission را فعال نمی‌کند.
