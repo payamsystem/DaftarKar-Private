@@ -1250,3 +1250,11 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - Owner-side offline startup and manual health/CORS checks are Not Run. Do not mark KAN-42 or KAN-24 Done based on CI/artifact inspection.
 - Next evidence required: offline reload with no startup network request; manual health check from Account & Sync; exact-origin CORS result. Account registration/login, Sync, native networking and store submissions remain disabled.
 - Detailed runbook: [OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md](OPT_IN_API_WEB_DEPLOYMENT_ACCEPTANCE_2026-12-24.md).
+
+## Owner-reported web deployment — 2026-12-24
+
+- Owner reports that the new cPanel web package has been uploaded and `https://app.psqh.ir/` is loading.
+- This confirms the site is reachable from the owner's browser, but does not yet prove offline startup, local-data continuity, runtime-config loading, API health connectivity, or exact-origin CORS.
+- Offline reload test: **Pending owner result**.
+- Manual Account & Sync health check: **Pending owner result**.
+- Keep `enableAccountSync=false`; do not enable registration, login or Sync based only on the site loading.
