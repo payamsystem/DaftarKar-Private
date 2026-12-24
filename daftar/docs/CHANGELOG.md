@@ -94,3 +94,9 @@
 - بخش «حساب و همگام‌سازی» اکنون پیش از نمایش قابلیت‌های حساب، وضعیت اتصال را با GET سلامت و بدون cookie/token/داده شخصی بررسی می‌کند؛ بررسی فقط با بازکردن همان بخش یا retry دستی انجام می‌شود.
 - پرچم مستقل `enableAccountSync=false` حفظ شد؛ این تغییر ثبت‌نام/ورود یا Sync را فعال نمی‌کند. قابلیت‌های محلی و آفلاین بدون تغییر باقی می‌مانند.
 - تست واحد برای درخواست credential-free و پاسخ سلامت اضافه شد. این تغییر هنوز merge/deploy نشده و پذیرش CORS و سایر گیت‌های عملیاتی باقی است.
+
+
+## 2026-12-24 — Unreleased
+
+- Fixed offline startup regression in the optional API connection work: runtime configuration is now fetched as JSON only when the user opens Account and Sync or explicitly retries; it is not loaded by index.html and is not precached by Workbox.
+- Added graceful handling for offline, missing and malformed runtime configuration while keeping account registration and Sync disabled.
