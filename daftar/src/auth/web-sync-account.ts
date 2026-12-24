@@ -37,6 +37,11 @@ export function getRuntimeApiBaseUrl(): string | null {
  * normal "not configured/unavailable" state and never blocks local features.
  */
 export async function loadRuntimeApiConfig(fetcher: typeof fetch = fetch): Promise<string | null> {
+  if (typeof window !== 'undefined') {
+    // Clear stale runtime values before retrying; a failed refresh must not
+    // leave a previously loaded API origin or Sync gate active.
+    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: '', enableAccountSync: false };
+  }
   try {
     const response = await fetcher('/runtime-config.json', {
       method: 'GET',
