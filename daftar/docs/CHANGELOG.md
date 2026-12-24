@@ -108,3 +108,9 @@
 - The deployed Web client successfully loaded `runtime-config.json` with `apiBaseUrl=https://api.psqh.ir` and `enableAccountSync=false`.
 - The manual Settings → Account and Sync check reached the API health endpoint and displayed that the service was available and the basic connection was established.
 - No cookies, tokens or personal data were sent. Account registration, login and Sync remain disabled; this is not full API or Sync acceptance.
+
+
+## 2026-12-25 — Production CORS preflight acceptance
+
+- Recorded owner-verified HTTP 204 preflight for the exact application origin and HTTP 403 rejection for a foreign origin, with expected CORS headers and no allow-origin reflection.
+- No application code, deployment, runtime configuration, account, Sync setting, or database migration changed. Browser CSRF/cookie and authenticated-session acceptance remain pending.
