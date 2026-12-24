@@ -1321,3 +1321,6 @@
 - اصلاح در همان شاخه انجام شد: حذف script سراسری، جایگزینی با runtime-config.json و دریافت lazy فقط هنگام بازشدن تب «حساب و همگام‌سازی» یا retry دستی. دریافت JSON دارای no-store و خطای شبکه به‌صورت امن و بدون اثر بر داده محلی مدیریت می‌شود.
 - Workbox فایل runtime JSON را precache نمی‌کند و .htaccess هدر no-store دارد. مقدار enableAccountSync=false و محدودیت‌های Native/Store حفظ شده‌اند.
 - PR #204 همچنان نیازمند CI سبز و بازبینی نهایی است؛ هنوز deploy یا merge را فرض نکنید.
+
+
+- During the same CI pass, an existing backup-snapshot retention test exposed a real millisecond-timestamp tie: snapshots created within one millisecond were not guaranteed to be pruned chronologically. `takeSnapshot` now assigns monotonic ISO timestamps inside the existing Dexie transaction before pruning. This is a local-data integrity fix; it does not change backup retention policy (still latest three) or any server-side purge behavior.
