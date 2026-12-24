@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
-import { checkSyncApiHealth, getRuntimeApiBaseUrl, getSyncApiBaseUrl } from '../web-sync-account';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { checkSyncApiHealth, getRuntimeApiBaseUrl, getSyncApiBaseUrl, loadRuntimeApiConfig } from '../web-sync-account';
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 }
+
+afterEach(() => {
+  delete window.DAFTARKAR_RUNTIME_CONFIG;
+  vi.restoreAllMocks();
+});
 
 describe('checkSyncApiHealth', () => {
   it('uses a credential-free GET and accepts only a healthy service response', async () => {
@@ -32,24 +37,34 @@ describe('checkSyncApiHealth', () => {
 });
 
 describe('runtime API configuration', () => {
-  it('accepts only an HTTPS origin and keeps account Sync separately disabled', () => {
-    window.DAFTARKAR_RUNTIME_CONFIG = {
+  it('loads the config only when explicitly requested and keeps account Sync separately disabled', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(json({
       apiBaseUrl: 'https://api.example.test',
       enableAccountSync: false,
-    };
+    }));
+    await expect(loadRuntimeApiConfig(fetcher)).resolves.toBe('https://api.example.test');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).toHaveBeenCalledWith('/runtime-config.json', expect.objectContaining({
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+    }));
     expect(getRuntimeApiBaseUrl()).toBe('https://api.example.test');
     expect(getSyncApiBaseUrl()).toBeNull();
-
-    window.DAFTARKAR_RUNTIME_CONFIG.enableAccountSync = true;
-    expect(getSyncApiBaseUrl()).toBe('https://api.example.test');
   });
 
-  it('rejects API paths, credentials, query strings and insecure remote origins', () => {
-    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: 'https://api.example.test/v1' };
+  it('handles offline, missing, and malformed runtime config without throwing', async () => {
+    await expect(loadRuntimeApiConfig(vi.fn().mockRejectedValueOnce(new Error('offline')))).resolves.toBeNull();
+    await expect(loadRuntimeApiConfig(vi.fn().mockResolvedValueOnce(json({}, 404)))).resolves.toBeNull();
+    await expect(loadRuntimeApiConfig(vi.fn().mockResolvedValueOnce(json('invalid')))).resolves.toBeNull();
+  });
+
+  it('rejects API paths, credentials, query strings and insecure remote origins', async () => {
+    await loadRuntimeApiConfig(vi.fn().mockResolvedValueOnce(json({ apiBaseUrl: 'https://api.example.test/v1' })));
     expect(getRuntimeApiBaseUrl()).toBeNull();
-    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: 'https://user:pass@api.example.test' };
+    await loadRuntimeApiConfig(vi.fn().mockResolvedValueOnce(json({ apiBaseUrl: 'https://user:pass@api.example.test' })));
     expect(getRuntimeApiBaseUrl()).toBeNull();
-    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: 'http://api.example.test' };
+    await loadRuntimeApiConfig(vi.fn().mockResolvedValueOnce(json({ apiBaseUrl: 'http://api.example.test' })));
     expect(getRuntimeApiBaseUrl()).toBeNull();
   });
 });
