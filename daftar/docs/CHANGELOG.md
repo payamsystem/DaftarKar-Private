@@ -102,3 +102,9 @@
 - Added graceful handling for offline, missing and malformed runtime configuration while keeping account registration and Sync disabled.
 
 - Made local backup snapshot timestamps monotonic so the latest-three retention rule remains chronological even when multiple snapshots are created within one millisecond.
+
+### 2026-12-24 — Owner-verified deployed API health check
+
+- The deployed Web client successfully loaded `runtime-config.json` with `apiBaseUrl=https://api.psqh.ir` and `enableAccountSync=false`.
+- The manual Settings → Account and Sync check reached the API health endpoint and displayed that the service was available and the basic connection was established.
+- No cookies, tokens or personal data were sent. Account registration, login and Sync remain disabled; this is not full API or Sync acceptance.
