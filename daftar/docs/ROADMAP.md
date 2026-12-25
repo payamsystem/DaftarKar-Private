@@ -1445,3 +1445,12 @@
 - [ ] Validate SMTP delivery and the complete lifecycle in isolated staging; no production credential tests.
 - [ ] Complete review/CI and update Jira/Confluence evidence.
 - Safety remains unchanged: account optional, local-first default; public Sync stays disabled; no production deployment or migration.
+
+
+## Account module staging acceptance package — 2026-12-25
+
+- Added `server/docs/ACCOUNT_STAGING_END_TO_END_ACCEPTANCE_RUNBOOK.md` covering isolated staging/mail provisioning, synthetic registration, email verification, auth/session/password/device/security/export/deletion scenarios, cross-user isolation, negative tests, and evidence closeout.
+- Existing source and CI evidence for registration, verification, login, password recovery/reset/change, logout, device management, export, deletion request, and security-event listing is retained; this is not a claim of successful production delivery or end-to-end operational acceptance.
+- Feature gaps remain: account profile editing and email change with re-verification are not implemented in the inspected source.
+- Execution blockers: an isolated staging hostname/database/private bootstrap and a verified owner-controlled test mailbox are not available to this run. Production credentials/accounts were not modified; no SQL bypass, production signup/login retry, migration, deployment, or Sync activation was performed.
+- KAN-24 and KAN-42 remain In Progress. `VITE_ENABLE_SYNC_ACCOUNT_UI=false` and runtime `enableAccountSync=false` remain required.
