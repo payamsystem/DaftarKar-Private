@@ -1372,3 +1372,11 @@ Implemented on branch `feat/account-security-controls`:
 - Added client tests, server integration assertions and API contract checks.
 - Not yet merged or deployed. CI and code review are pending. SMTP delivery, staging lifecycle, profile/email-change and real production session acceptance remain open.
 - No production database changes, migrations, deployment, Sync activation or store submissions were performed.
+
+## وضعیت تکمیل پروفایل حساب — 2026-12-25
+
+- پیاده‌سازی در شاخه `feat/account-profile-email-change`: پروفایل نام نمایشی و تغییر ایمیل با تأیید مالکیت نشانی جدید.
+- مسیرهای جدید: `GET/POST /api/v1/account/profile` و `POST /api/v1/account/email/change`؛ مسیر موجود `POST /api/v1/auth/verify-email` کد تغییر ایمیل را نیز به‌صورت purpose-scoped می‌پذیرد.
+- Migration 010 فقط اضافه شده و اجرا نشده است؛ Migrationهای 001 تا 009 دست‌نخورده‌اند.
+- آزمون‌های integration و client افزوده شده‌اند؛ تا اجرای CI سبز و پذیرش staging، وضعیت را source/test-added می‌دانیم نه production-accepted.
+- ایمیل فعلی تا زمان تأیید ایمیل جدید معتبر می‌ماند. هیچ ایمیل یا اطلاعات حساب واقعی در این PR ساخته یا تغییر داده نشده است.
