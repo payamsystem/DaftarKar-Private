@@ -142,14 +142,20 @@ export class DaftarDB extends Dexie {
     // Version 5 adds explicit workspace scope to every business entity.
     // Existing records are intentionally migrated as local-only (null); no
     // account/workspace is inferred and no record becomes syncable implicitly.
+    const syncScopedTables = new Set([
+      'categories', 'accounts', 'transactions', 'obligations', 'installment_plans',
+      'installments', 'customers', 'leads', 'interactions', 'follow_ups', 'projects',
+      'tasks', 'reminders', 'growth_activities', 'growth_occurrences', 'growth_goals',
+      'advertising_channels', 'advertising_campaigns', 'ideas', 'ai_tools', 'notes',
+    ]);
     const scopedBusinessStores = Object.fromEntries(
       Object.entries(businessStores).map(([name, schema]) => [
         name,
-        name === 'app_settings'
+        !syncScopedTables.has(name)
           ? schema
           : name === 'notes'
             ? 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt'
-            : schema.replace(/^id,\s*/, 'id, workspaceId, '),
+            : schema.replace(/^id,\\s*/, 'id, workspaceId, '),
       ]),
     );
     this.version(5).stores({
