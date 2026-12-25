@@ -677,6 +677,8 @@ $profileQuery = $db->prepare('SELECT display_name, email, pending_email FROM use
 $profileQuery->execute([$profilePrincipal->userId]);
 $profileRow = $profileQuery->fetch();
 expect($profileRow['display_name'] === 'DaftarKar Test User' && $profileRow['pending_email'] === null, 'profile display name updates without exposing or changing email ownership');
+$profileExport = (new AccountExportService($db))->export($profilePrincipal);
+expect(($profileExport['account']['display_name'] ?? null) === 'DaftarKar Test User', 'portable account export includes the display name');
 
 $newVerifiedEmail = 'Changed-' . bin2hex(random_bytes(5)) . '@example.test';
 $security->requestEmailChange($profilePrincipal, 'changed correct horse battery', $newVerifiedEmail);
