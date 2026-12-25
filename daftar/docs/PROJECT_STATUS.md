@@ -1559,3 +1559,10 @@ Implemented on branch `feat/account-security-controls`:
 - Project-generated notes inherit their parent project's Workspace. Idea conversion now emits Outbox operations for the resulting Project/Task and the changed Idea atomically.
 - Device-local activity and reminder state are not synchronized as side effects. Existing unscoped rows remain local-only. Sync stays disabled in Production.
 - Per owner instruction, no tests or CI were run. PR #219 remains Draft and no deployment or merge is claimed.
+
+
+### Implementation checkpoint correction — 2026-12-26
+
+- Project/Task create and update validation explicitly receives the record's resolved Workspace ID. This ensures scoped relationship validation works even when an edit form omits Workspace fields, without allowing a scope change.
+- Current PR #219 feature head: `d65d7fb3de329f7895b1da293b51d0207b2a84f2` (Draft, not merged).
+- No tests/CI, deployment, SQL migration, or Production operation performed.
