@@ -297,8 +297,10 @@ export function AccountSyncSettings() {
                 <Input value={emailChangeToken} onChange={(event) => setEmailChangeToken(event.target.value.trim())} dir="ltr" autoComplete="one-time-code" />
               </Field>
               <Button variant="soft" disabled={busy || !emailChangeToken.trim() || !profile?.pending_email} onClick={() => void withBusy(async () => {
+                const verifiedEmail = profile?.pending_email ?? '';
                 await accountClient.confirmEmailChange(emailChangeToken.trim());
                 setEmailChangeToken('');
+                if (verifiedEmail) setEmail(verifiedEmail);
                 setSession(null);
                 setMode('login');
                 setNotice('نشانی ایمیل تغییر کرد و نشست‌های قبلی لغو شدند. اکنون با ایمیل جدید دوباره وارد شوید.');
