@@ -1575,3 +1575,12 @@ Implemented on branch `feat/account-security-controls`:
 - Lead conversion now emits related Lead, Customer, FollowUp and Interaction Outbox operations atomically; follow-up cancellation after terminal Lead statuses is queued too.
 - CRM relationship validation rejects cross-Workspace campaign, channel, category, customer and lead references. Existing unscoped records remain device-local.
 - No test/CI execution, deployment, database migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Finance synchronization implementation checkpoint
+
+- Wired Accounts: create/edit/active toggle. Hard deletion of a Workspace-scoped account is blocked until tombstone handling is implemented; local-only account deletion remains unchanged.
+- Wired Transactions: create/edit, soft-delete and restore, with server revision bases and strict Workspace relationship validation.
+- Wired Obligations and Installment Plans: create/edit/cancel; generated Installments are queued individually in the same transaction, and individual due-date updates are queued.
+- Obligation/Installment payment flows now inherit the parent Workspace and create a synchronized Transaction. Structural schedule changes on scoped plans are blocked until installment tombstones are supported.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
