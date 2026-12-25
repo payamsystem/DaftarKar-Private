@@ -265,3 +265,34 @@ describe('account security controls', () => {
     expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('Authorization')).toBe('Bearer access-1');
   });
 });
+
+
+describe('account profile and email ownership changes', () => {
+  it('loads and updates only the authenticated account profile with CSRF protection', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ id: 'u1', email: 'a@example.test', display_name: null, pending_email: null }))
+      .mockResolvedValueOnce(json({ csrf_token: 'p'.repeat(64) }))
+      .mockResolvedValueOnce(json({ id: 'u1', email: 'a@example.test', display_name: 'Payam', pending_email: null }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await expect(client.getAccountProfile()).resolves.toMatchObject({ email: 'a@example.test' });
+    await expect(client.updateAccountProfile('Payam')).resolves.toMatchObject({ display_name: 'Payam' });
+    expect(new URL(String(fetcher.mock.calls[1][0])).pathname).toBe('/api/v1/account/profile');
+    expect(new URL(String(fetcher.mock.calls[3][0])).pathname).toBe('/api/v1/account/profile');
+    expect(new Headers(fetcher.mock.calls[3][1]?.headers).get('X-CSRF-Token')).toBe('p'.repeat(64));
+  });
+
+  it('requires CSRF and current-password reauthentication to request an email change', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ csrf_token: 'e'.repeat(64) }))
+      .mockResolvedValueOnce(json({ status: 'email_change_verification_sent' }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await client.requestEmailChange('new@example.test', 'current sufficiently long password');
+    expect(new URL(String(fetcher.mock.calls[2][0])).pathname).toBe('/api/v1/account/email/change');
+    expect(new Headers(fetcher.mock.calls[2][1]?.headers).get('X-CSRF-Token')).toBe('e'.repeat(64));
+    expect(fetcher.mock.calls[2][1]?.body).toContain('current_password');
+  });
+});
