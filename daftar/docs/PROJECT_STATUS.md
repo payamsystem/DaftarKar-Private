@@ -1527,3 +1527,9 @@ Implemented on branch `feat/account-security-controls`:
 - Private host configuration and SMTP credentials remain excluded; the existing host private config must be preserved. No migrations are to be executed; Migration 010 is already applied.
 - PR #215 merged as `05b8e2da3b42a577c5ab47bf530c673b443d4364`. No new Actions run/artifact was returned for PR #215, so this package is a controlled repackaging of prior CI artifacts, not a new CI build. Do not claim a fresh full test suite for PR #215.
 - Host deployment and real mailbox/account lifecycle are not claimed. SMTP must be configured privately and real delivery verified in an owner-controlled inbox.
+
+## 2026-12-26 — CI/CD cost reduction
+
+- Web and API cPanel deployment-package workflows are now manual-dispatch only. Deployment archives are release/deployment artifacts, not per-commit validation, so ordinary code changes and PR updates no longer build and upload these packages automatically.
+- Shared Validation remains the primary application-code validation workflow; dependency audit, SBOM, third-party notices, and Sync API integration retain their narrow change-based triggers. No tests were run for this workflow-only change, and no deployment package was built.
+- Sync remains disabled; PR #219 remains a draft implementation branch.
