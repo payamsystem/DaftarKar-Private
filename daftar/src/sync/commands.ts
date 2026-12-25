@@ -1,6 +1,7 @@
 import type { Table, Transaction } from 'dexie';
 import type { DaftarDB } from '@/db/db';
 import type { SyncOutboxOperation } from './types';
+import type { EntityType } from '@/db/types';
 import { newId } from '@/lib/id';
 
 export interface ExecuteLocalCommandInput<T> {
@@ -9,7 +10,7 @@ export interface ExecuteLocalCommandInput<T> {
   tables: Table[];
   workspaceId: string;
   command: string;
-  entityType: string;
+  entityType: EntityType;
   entityId: string;
   payload: Record<string, unknown>;
   /** Build the immutable wire snapshot from the committed local result. */
