@@ -51,7 +51,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql', '009_sync_snapshot_sessions.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql', '009_sync_snapshot_sessions.sql', '010_account_profile_email_change.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
@@ -672,6 +672,25 @@ expect((new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_
 $auditCheck = $db->prepare("SELECT COUNT(*) FROM auth_audit_events WHERE user_id = ? AND event_type = 'auth.password_change' AND outcome = 'success'");
 $auditCheck->execute([$passwordChangePrincipal->userId]);
 expect((int) $auditCheck->fetchColumn() === 1, 'password change is recorded in the security audit trail');
+
+$profilePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']);
+expect($profilePrincipal instanceof Principal, 'account can authenticate before profile update');
+$security->updateProfile($profilePrincipal, 'Payam Test Profile');
+$profile = $security->profile($profilePrincipal);
+expect(($profile['display_name'] ?? null) === 'Payam Test Profile' && ($profile['email'] ?? null) === strtolower($authEmail), 'profile update persists display name without changing email');
+$changedEmail = 'changed-' . bin2hex(random_bytes(5)) . '@example.test';
+$security->requestEmailChange($profilePrincipal, 'changed correct horse battery', $changedEmail);
+$emailChangeMessage = $mailMessages[array_key_last($mailMessages)];
+expect($emailChangeMessage['to'] === $changedEmail, 'email change verification is sent to the new address');
+preg_match('/[a-f0-9]{64}/', $emailChangeMessage['body'], $emailChangeMatch);
+$emailChangeToken = $emailChangeMatch[0] ?? '';
+expect(strlen($emailChangeToken) === 64, 'email change message contains a one-time verification code');
+$pendingProfile = $security->profile($profilePrincipal);
+expect(($pendingProfile['email'] ?? null) === strtolower($authEmail) && ($pendingProfile['pending_email'] ?? null) === $changedEmail, 'old email remains active until new email is verified');
+$security->verifyEmail($emailChangeToken);
+$updatedProfile = $security->profile($profilePrincipal);
+expect(($updatedProfile['email'] ?? null) === $changedEmail && ($updatedProfile['pending_email'] ?? null) === null, 'verified email change atomically replaces the account email');
+$authEmail = $changedEmail;
 
 $deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']);
 expect($deletionPrincipal instanceof Principal, 'active account can authenticate before deletion request');
