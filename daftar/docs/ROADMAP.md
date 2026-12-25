@@ -1594,3 +1594,11 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Kept `app_settings`, activity history, notification state, backups and protocol stores outside the canonical entity scope.
 - This is a local data-model foundation only. It does not yet wire every domain mutation into the Outbox, implement generic server Push/Pull, or enable production Sync. No tests were run for this implementation slice by the owner's explicit preference; no CI run was intentionally triggered.
 - Expanded the API Sync entity allow-list to all 21 canonical business entities while retaining the legacy `contact` type for backward compatibility. Updated the static API contract assertion; no test command was run.
+
+## 2026-12-26 — Outbox integration: Ideas and AI tools
+
+- Connected Idea create, edit and status changes to the transaction-aware local command path. When an explicitly scoped workspace has Sync consent enabled, the business row and immutable Outbox snapshot commit atomically; otherwise the operation remains local-only.
+- Connected AI tool create, edit and favorite changes using the same rules.
+- Added explicit optional `workspaceId` inputs for new Ideas and AI tools. Existing records retain null/local-only scope; edits cannot silently move a record between workspaces.
+- Added per-record `serverRevision` metadata to the shared base entity contract and use it as the optimistic-concurrency base revision for updates.
+- This slice does not yet include Idea-to-Project/Task conversions, Projects, Tasks, CRM, Finance, Growth, Marketing, Reminders, or server-side generic payload validation. No tests or CI were run, as instructed.
