@@ -1484,3 +1484,11 @@ Implemented on branch `feat/account-security-controls`:
 - Production verification/recovery email delivery remains dependent on private SMTP configuration and real inbox acceptance. Health success alone is not email acceptance.
 - Source change is in PR #215. Merge/build/deployment and real account lifecycle acceptance are not claimed until CI, package generation and owner-side deployment/real-inbox checks complete.
 
+## Unified package handoff — 2026-12-25
+
+- Unified archive: `DaftarKar-ONE-PACK-Production-Account-Sync-Enabled-2026-12-25.zip`.
+- SHA-256: `6f367d5685a9aef92fc9970dfb679dfe8e7d23c7cb3bc2cfe163c9f03701f2b0`; 158 files; ZIP integrity and every internal SHA-256 entry verified.
+- The package reuses the already CI-built PR #214 Web/API artifacts (Web artifact `17868314256`, API artifact `17869234127`) and changes only the public runtime config plus package manifest/README/checksum files. Compiled Web assets and API source are unchanged from those CI artifacts; runtime config is now `apiBaseUrl=https://api.psqh.ir`, `enableAccountSync=true`.
+- Private host configuration and SMTP credentials remain excluded; the existing host private config must be preserved. No migrations are to be executed; Migration 010 is already applied.
+- PR #215 merged as `05b8e2da3b42a577c5ab47bf530c673b443d4364`. No new Actions run/artifact was returned for PR #215, so this package is a controlled repackaging of prior CI artifacts, not a new CI build. Do not claim a fresh full test suite for PR #215.
+- Host deployment and real mailbox/account lifecycle are not claimed. SMTP must be configured privately and real delivery verified in an owner-controlled inbox.
