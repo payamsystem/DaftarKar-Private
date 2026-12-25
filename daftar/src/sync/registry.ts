@@ -15,11 +15,11 @@ export interface SyncEntityDefinition {
 export const SYNC_ENTITY_REGISTRY = {
   category: { table: 'categories', dependencies: [], strategy: 'record' },
   account: { table: 'accounts', dependencies: [], strategy: 'record' },
-  customer: { table: 'customers', dependencies: ['channel', 'campaign', 'lead'], strategy: 'record' },
+  customer: { table: 'customers', dependencies: ['channel', 'campaign'], strategy: 'record' },
   lead: { table: 'leads', dependencies: ['channel', 'campaign', 'customer'], strategy: 'record' },
   project: { table: 'projects', dependencies: ['customer', 'category'], strategy: 'record' },
-  idea: { table: 'ideas', dependencies: ['category', 'project', 'task'], strategy: 'record' },
-  task: { table: 'tasks', dependencies: ['project', 'customer', 'category', 'idea'], strategy: 'record' },
+  idea: { table: 'ideas', dependencies: ['category', 'project'], strategy: 'record' },
+  task: { table: 'tasks', dependencies: ['project', 'customer', 'category'], strategy: 'record' },
   note: { table: 'notes', dependencies: ['category', 'customer', 'project', 'idea'], strategy: 'record' },
   interaction: { table: 'interactions', dependencies: ['customer', 'lead'], strategy: 'record' },
   follow_up: { table: 'follow_ups', dependencies: ['customer', 'lead'], strategy: 'record' },
@@ -47,7 +47,7 @@ export function isSyncEntityType(value: unknown): value is EntityType {
 
 /** Convert domain objects to plain JSON without leaking local-only metadata. */
 export function toSyncWirePayload(value: Record<string, unknown>): Record<string, unknown> {
-  const excluded = new Set(['workspaceId', 'serverRevision', 'attachments']);
+  const excluded = new Set(['workspaceId', 'serverRevision']);
   const convertKey = (key: string) => key.replace(/[A-Z]/g, (letter) => '_' + letter.toLowerCase());
   const visit = (item: unknown): unknown => {
     if (item === null || typeof item === 'string' || typeof item === 'boolean') return item;
@@ -62,6 +62,14 @@ export function toSyncWirePayload(value: Record<string, unknown>): Record<string
     const result: Record<string, unknown> = {};
     for (const [key, child] of Object.entries(item as Record<string, unknown>)) {
       if (excluded.has(key)) continue;
+      if (key === 'attachments' && Array.isArray(child)) {
+        result.attachments = child.map((attachment) => {
+          if (!attachment || typeof attachment !== 'object') throw new TypeError('Invalid attachment metadata.');
+          const metadata = attachment as Record<string, unknown>;
+          return { id: metadata.id, name: metadata.name, note: metadata.note };
+        });
+        continue;
+      }
       result[convertKey(key)] = visit(child);
     }
     return result;
