@@ -1352,3 +1352,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - **Scope limitation:** only Notes are in the current client Sync pilot. Tasks/Contacts and other product domains are not accepted for Sync. Native networking/OS credential storage are also outside this Web-only checkpoint.
 - **Safety:** keep `enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; do not run migrations 001–009 again; no retention/purge/cron, ledger pruning, production snapshot cleanup, native network permission, public Sync activation, store submission or release change. Public GitHub Releases remain available.
 - **Next execution package:** provision isolated staging with independent host/DB/secrets and backup; validate a synthetic account path there; then run the operational runbook scenarios A–G on two independent browser/device databases, record evidence, and separately assess native secure storage. KAN-24 and KAN-42 remain In Progress.
+
+
+## تکمیل یکپارچه مدیریت حساب — 2026-12-25
+
+- رابط موجود ثبت‌نام، تأیید ایمیل، ورود، بازیابی/بازنشانی گذرواژه، خروج از حساب و مشاهده/لغو دستگاه‌ها حفظ شد؛ بازنویسی مسیرهای احراز هویت انجام نشد.
+- قابلیت دریافت خروجی JSON حساب به رابط تنظیمات افزوده شد و از endpoint احراز‌شده `GET /api/v1/account/export` استفاده می‌کند.
+- رابط ثبت درخواست حذف حساب افزوده شد؛ گذرواژه فعلی درخواست می‌شود و تأیید نهایی همچنان به ایمیل و سیاست موجود سرور وابسته است. حذف فیزیکی/پاک‌سازی خودکار فعال نشده است.
+- درخواست حذف در وب از CSRF token و credentialed cookie استفاده می‌کند؛ آزمون کلاینت برای export و CSRF-protected deletion request افزوده شد.
+- این تغییرات فقط در شاخه `feat/complete-account-management` هستند؛ هنوز merge، deploy یا پذیرش production محسوب نمی‌شوند. ارسال ایمیل واقعی، تأیید حساب، نشست معتبر، آزمون end-to-end و تأیید سیاست حذف همچنان شرط پذیرش‌اند.
+- حساب اختیاری و حالت local-first حفظ شده‌اند. `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false` بدون تغییر باقی می‌مانند؛ هیچ Sync عمومی، migration، purge/cron یا انتشار فروشگاهی فعال نشده است.

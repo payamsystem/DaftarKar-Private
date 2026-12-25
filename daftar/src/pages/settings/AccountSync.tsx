@@ -51,6 +51,7 @@ export function AccountSyncSettings() {
   const [busy, setBusy] = useState(false);
   const [syncEnabled, setSyncEnabled] = useState(false);
   const [devices, setDevices] = useState<Awaited<ReturnType<SyncAccountClient['listDevices']>>>([]);
+  const [deletePassword, setDeletePassword] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
   const [result, setResult] = useState<{ pushed: number; pulled: number } | null>(null);
   const [notice, setNotice] = useState('');
@@ -211,6 +212,62 @@ export function AccountSyncSettings() {
                 )}
               </div>
             ))}
+            <Button size="sm" variant="soft" disabled={busy || !devices.some((device) => !device.current && !device.revoked)} onClick={() => askConfirm({
+              title: 'خروج از سایر دستگاه‌ها',
+              message: 'دسترسی همه دستگاه‌های دیگر لغو می‌شود. این دستگاه فعلی متصل باقی می‌ماند.',
+              confirmLabel: 'لغو نشست‌های دیگر',
+              tone: 'danger',
+              onConfirm: async () => {
+                await withBusy(async () => {
+                  const activeOthers = devices.filter((device) => !device.current && !device.revoked);
+                  for (const device of activeOthers) await accountClient.revokeDevice(device.id);
+                  setDevices(await accountClient.listDevices());
+                  toast.success('دسترسی سایر دستگاه‌ها لغو شد');
+                });
+              },
+            })}>خروج از سایر دستگاه‌ها</Button>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="مدیریت حساب" icon={<UserRound className="size-4" />} description="دریافت نسخه‌ای از اطلاعات حساب یا ثبت درخواست حذف حساب." />
+          <CardBody className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-sm text-fg-muted">می‌توانید داده‌های قابل‌خروجی حساب را به‌صورت فایل JSON دریافت کنید.</p>
+              <Button variant="soft" disabled={busy} onClick={() => withBusy(async () => {
+                const data = await accountClient.exportAccount();
+                const blob = new Blob([JSON.stringify(data, null, 2) ?? '{}'], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = 'daftarkar-account-export.json';
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                toast.success('خروجی اطلاعات حساب آماده شد');
+              })}>دریافت خروجی اطلاعات حساب</Button>
+            </div>
+            <div className="space-y-2 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-danger">درخواست حذف حساب</p>
+              <p className="text-xs leading-6 text-fg-muted">برای جلوگیری از حذف ناخواسته، گذرواژه فعلی لازم است. درخواست نهایی از طریق ایمیل تأیید می‌شود؛ این عملیات در این مرحله داده‌ها را فوراً پاک نمی‌کند.</p>
+              <Field label="گذرواژه فعلی" required>
+                <Input type="password" autoComplete="current-password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} dir="ltr" />
+              </Field>
+              <Button variant="danger" disabled={busy || !deletePassword} onClick={() => askConfirm({
+                title: 'ثبت درخواست حذف حساب',
+                message: 'درخواست حذف به سرویس ارسال می‌شود و در صورت واجد شرایط بودن، پیوند تأیید به ایمیل حساب فرستاده خواهد شد. حذف نهایی بدون تأیید ایمیلی انجام نمی‌شود.',
+                confirmLabel: 'ارسال درخواست حذف',
+                tone: 'danger',
+                onConfirm: async () => {
+                  await withBusy(async () => {
+                    await accountClient.requestAccountDeletion(deletePassword);
+                    setDeletePassword('');
+                    setNotice('اگر درخواست واجد شرایط باشد، پیام تأیید حذف به ایمیل حساب ارسال می‌شود.');
+                  });
+                },
+              })}>درخواست حذف حساب</Button>
+            </div>
           </CardBody>
         </Card>
 

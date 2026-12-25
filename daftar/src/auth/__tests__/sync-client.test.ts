@@ -57,6 +57,24 @@ describe('SyncAccountClient', () => {
       '/api/v1/auth/devices', '/api/v1/auth/devices/revoke',
     ]);
   });
+  it('exports account data and requests deletion with browser CSRF protection', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ format_version: 1, data: { workspaces: [] } }))
+      .mockResolvedValueOnce(json({ csrf_token: 'd'.repeat(64) }))
+      .mockResolvedValueOnce(json({ status: 'confirmation_email_sent_if_eligible' }, 202));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await expect(client.exportAccount()).resolves.toMatchObject({ format_version: 1 });
+    await client.requestAccountDeletion('a sufficiently long password');
+    expect(new URL(String(fetcher.mock.calls[1][0])).pathname).toBe('/api/v1/account/export');
+    expect(fetcher.mock.calls[1][1]?.method).toBe('GET');
+    expect(new URL(String(fetcher.mock.calls[2][0])).pathname).toBe('/api/v1/auth/csrf');
+    expect(new URL(String(fetcher.mock.calls[3][0])).pathname).toBe('/api/v1/account/deletion/request');
+    expect(new Headers(fetcher.mock.calls[3][1]?.headers).get('Authorization')).toBe('Bearer access-1');
+    expect(new Headers(fetcher.mock.calls[3][1]?.headers).get('X-CSRF-Token')).toBe('d'.repeat(64));
+    expect(fetcher.mock.calls[3][1]?.credentials).toBe('include');
+  });
   it('restores a Web session using the browser refresh cookie after reload', async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({ csrf_token: 'b'.repeat(64) }))

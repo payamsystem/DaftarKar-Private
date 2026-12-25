@@ -177,3 +177,13 @@
 - **Open production gates:** synthetic account registration and email delivery/verification; successful production login; browser cookie issuance/rotation with a valid session; production refresh rotation and replay response; logout; device revocation. These require the designated test mailbox and an explicitly approved synthetic production identity. No credentials or mailbox secrets belong in chat or documentation.
 - **No changes made:** no code, production config, database, migration, release or Sync flag was changed. No registration/login/logout/revoke request was sent. `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remain unchanged; KAN-24 and KAN-42 remain In Progress.
 - **Next action:** provide the exact dedicated test mailbox to unblock the already-authorized synthetic-account test. Until then, retain source/test evidence as distinct from deployed production acceptance; do not create an account using a guessed or personal address.
+
+
+## تکمیل یکپارچه مدیریت حساب — 2026-12-25
+
+- رابط موجود ثبت‌نام، تأیید ایمیل، ورود، بازیابی/بازنشانی گذرواژه، خروج از حساب و مشاهده/لغو دستگاه‌ها حفظ شد؛ بازنویسی مسیرهای احراز هویت انجام نشد.
+- قابلیت دریافت خروجی JSON حساب به رابط تنظیمات افزوده شد و از endpoint احراز‌شده `GET /api/v1/account/export` استفاده می‌کند.
+- رابط ثبت درخواست حذف حساب افزوده شد؛ گذرواژه فعلی درخواست می‌شود و تأیید نهایی همچنان به ایمیل و سیاست موجود سرور وابسته است. حذف فیزیکی/پاک‌سازی خودکار فعال نشده است.
+- درخواست حذف در وب از CSRF token و credentialed cookie استفاده می‌کند؛ آزمون کلاینت برای export و CSRF-protected deletion request افزوده شد.
+- این تغییرات فقط در شاخه `feat/complete-account-management` هستند؛ هنوز merge، deploy یا پذیرش production محسوب نمی‌شوند. ارسال ایمیل واقعی، تأیید حساب، نشست معتبر، آزمون end-to-end و تأیید سیاست حذف همچنان شرط پذیرش‌اند.
+- حساب اختیاری و حالت local-first حفظ شده‌اند. `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false` بدون تغییر باقی می‌مانند؛ هیچ Sync عمومی، migration، purge/cron یا انتشار فروشگاهی فعال نشده است.
