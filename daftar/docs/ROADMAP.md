@@ -1,3 +1,13 @@
+## Full-App Sync implementation contract — 2026-12-26
+
+- Detailed contract: [FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md](FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md).
+- Verified current scope: Notes-specific client adapter; server allow-list currently `note`, `task`, `contact`; local Dexie schema includes the wider business domains.
+- Canonical entity registry, DTO/schema versioning, dependency-ordered bootstrap, tombstones, conflict handling, privacy/security, and server/client/cross-platform acceptance matrix are now specified.
+- This is an architecture/acceptance deliverable, **not** implementation or deployment evidence. Sync remains disabled. No production host, database, migration, account, or user data was changed.
+- Implementation is blocked in this execution by the absence of an executable Codespaces/terminal workspace; GitHub file APIs cannot run PHP/TypeScript suites or validate a real multi-device transfer. Do not broaden the server allow-list or enable Sync until code and acceptance tests run in an executable workspace.
+
+---
+
 ## 2026-12-26 — Full Sync audit and production safety gate
 
 - Audited the current default-branch implementation at `a0f055ac91c717661efc3f7497f493c2cb32547c`.
