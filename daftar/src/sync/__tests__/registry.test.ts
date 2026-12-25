@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EntityType } from '@/db/types';
+import type { EntityType } from '@/db/types';
 import {
   SYNC_ENTITY_REGISTRY,
   SYNC_ENTITY_TYPES,
