@@ -653,7 +653,17 @@ try {
 $newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
 
-$deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
+$passwordChangePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
+expect($passwordChangePrincipal instanceof Principal, 'account can authenticate before password change');
+$security->changePassword($passwordChangePrincipal, 'new correct horse battery', 'changed correct horse battery');
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'password change revokes all existing access sessions');
+$changedLogin = $auth->login(['email' => $authEmail, 'password' => 'changed correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+expect((new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']) instanceof Principal, 'new password authenticates after password change');
+$auditCheck = $db->prepare("SELECT COUNT(*) FROM auth_audit_events WHERE user_id = ? AND event_type = 'auth.password_change' AND outcome = 'success'");
+$auditCheck->execute([$passwordChangePrincipal->userId]);
+expect((int) $auditCheck->fetchColumn() === 1, 'password change is recorded in the security audit trail');
+
+$deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']);
 expect($deletionPrincipal instanceof Principal, 'active account can authenticate before deletion request');
 putenv('ACCOUNT_DELETION_GRACE_DAYS');
 $unconfiguredDeletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
