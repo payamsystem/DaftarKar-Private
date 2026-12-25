@@ -187,3 +187,10 @@
 - درخواست حذف در وب از CSRF token و credentialed cookie استفاده می‌کند؛ آزمون کلاینت برای export و CSRF-protected deletion request افزوده شد.
 - این تغییرات فقط در شاخه `feat/complete-account-management` هستند؛ هنوز merge، deploy یا پذیرش production محسوب نمی‌شوند. ارسال ایمیل واقعی، تأیید حساب، نشست معتبر، آزمون end-to-end و تأیید سیاست حذف همچنان شرط پذیرش‌اند.
 - حساب اختیاری و حالت local-first حفظ شده‌اند. `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false` بدون تغییر باقی می‌مانند؛ هیچ Sync عمومی، migration، purge/cron یا انتشار فروشگاهی فعال نشده است.
+
+ 
+## 2026-12-25
+- Added authenticated account password change with global session revocation.
+- Added current-user-only security event history (latest 50 events) and settings UI.
+- Added client, API contract and integration test coverage.
+- Staging email-delivery and full account acceptance remain pending; no production deployment or Sync activation.

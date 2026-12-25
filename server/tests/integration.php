@@ -653,12 +653,32 @@ try {
 $newLogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'new password authenticates after recovery');
 
-$deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
+$passwordChangePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
+expect($passwordChangePrincipal instanceof Principal, 'account can authenticate before password change');
+try {
+    $security->changePassword($passwordChangePrincipal, 'incorrect current password', 'changed correct horse battery');
+    throw new RuntimeException('FAIL: password change must verify the current password');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_credentials', 'password change rejects an incorrect current password');
+}
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'rejected password change leaves the current session intact');
+$rejectedChangeAudit = $db->prepare("SELECT COUNT(*) FROM auth_audit_events WHERE user_id = ? AND event_type = 'auth.password_change' AND outcome = 'rejected'");
+$rejectedChangeAudit->execute([$passwordChangePrincipal->userId]);
+expect((int) $rejectedChangeAudit->fetchColumn() === 1, 'rejected password change is recorded in the security audit trail');
+$security->changePassword($passwordChangePrincipal, 'new correct horse battery', 'changed correct horse battery');
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'password change revokes all existing access sessions');
+$changedLogin = $auth->login(['email' => $authEmail, 'password' => 'changed correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+expect((new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']) instanceof Principal, 'new password authenticates after password change');
+$auditCheck = $db->prepare("SELECT COUNT(*) FROM auth_audit_events WHERE user_id = ? AND event_type = 'auth.password_change' AND outcome = 'success'");
+$auditCheck->execute([$passwordChangePrincipal->userId]);
+expect((int) $auditCheck->fetchColumn() === 1, 'password change is recorded in the security audit trail');
+
+$deletionPrincipal = (new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']);
 expect($deletionPrincipal instanceof Principal, 'active account can authenticate before deletion request');
 putenv('ACCOUNT_DELETION_GRACE_DAYS');
 $unconfiguredDeletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
 try {
-    $unconfiguredDeletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+    $unconfiguredDeletion->requestDeletion($deletionPrincipal, 'changed correct horse battery');
     throw new RuntimeException('FAIL: deletion lifecycle must fail closed without an approved grace period');
 } catch (RuntimeException $error) {
     expect($error->getMessage() === 'deletion_policy_not_configured', 'deletion grace period has no implicit production default');
@@ -673,7 +693,7 @@ $db->prepare("INSERT INTO workspace_members (id, workspace_id, user_id, role, st
     ->execute([uuid(), $newLogin['workspace']['id'], $sharedMemberId]);
 $deletion = new AccountDeletionService($db, $mailer, '203.0.113.10');
 try {
-    $deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+    $deletion->requestDeletion($deletionPrincipal, 'changed correct horse battery');
     throw new RuntimeException('FAIL: shared workspace owner must not start deletion without ownership transfer');
 } catch (RuntimeException $error) {
     expect($error->getMessage() === 'workspace_ownership_transfer_required', 'deletion blocks owned workspaces with other active members');
@@ -687,14 +707,14 @@ try {
 } catch (RuntimeException $error) {
     expect($error->getMessage() === 'invalid_credentials', 'deletion request requires current password');
 }
-$deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+$deletion->requestDeletion($deletionPrincipal, 'changed correct horse battery');
 $firstConfirmMessage = $mailMessages[array_key_last($mailMessages)];
 preg_match('/[a-f0-9]{64}/', $firstConfirmMessage['body'], $firstDeleteConfirmMatch);
 $firstDeleteConfirmToken = $firstDeleteConfirmMatch[0] ?? '';
 expect(strlen($firstDeleteConfirmToken) === 64, 'deletion request sends a high-entropy confirmation code');
 $db->prepare("UPDATE account_deletion_requests SET requested_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 25 HOUR) WHERE user_id = ? AND active_slot = 1")->execute([$newLogin['user']['id']]);
 $db->prepare("UPDATE account_action_tokens SET expires_at = DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 25 HOUR) WHERE user_id = ? AND purpose = 'account_delete_confirm' AND consumed_at IS NULL")->execute([$newLogin['user']['id']]);
-$deletion->requestDeletion($deletionPrincipal, 'new correct horse battery');
+$deletion->requestDeletion($deletionPrincipal, 'changed correct horse battery');
 $oldTokenState = $db->prepare("SELECT consumed_at IS NOT NULL FROM account_action_tokens WHERE token_hash = ?");
 $oldTokenState->execute([hash('sha256', $firstDeleteConfirmToken)]);
 expect((int) $oldTokenState->fetchColumn() === 1, 'expired confirmation token is consumed before a new request is issued');
@@ -745,7 +765,7 @@ $restored = $db->prepare('SELECT status FROM users WHERE id = ?');
 $restored->execute([$newLogin['user']['id']]);
 expect($restored->fetchColumn() === 'active', 'single-use cancellation restores account status');
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'cancellation never resurrects previously revoked sessions');
-$relogin = $auth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+$relogin = $auth->login(['email' => $authEmail, 'password' => 'changed correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
 expect((new Authenticator($db))->authenticate('Bearer ' . $relogin['access_token']) instanceof Principal, 'account can create a fresh session after deletion cancellation');
 try {
     $deletion->cancelDeletion($deleteCancelToken);
@@ -772,7 +792,7 @@ $networkQuery->execute([$networkHash]);
 expect((int) $networkQuery->fetchColumn() === 1, 'network failures are counted under an HMAC IP key');
 $db->prepare("UPDATE auth_rate_limits SET attempts = 19, blocked_until = DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 15 MINUTE) WHERE scope = 'login_ip' AND subject_hash = ?")->execute([$networkHash]);
 try {
-    $networkAuth->login(['email' => $authEmail, 'password' => 'new correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
+    $networkAuth->login(['email' => $authEmail, 'password' => 'changed correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
     throw new RuntimeException('FAIL: blocked network must be throttled');
 } catch (RuntimeException $error) {
     expect($error->getMessage() === 'rate_limited', 'network-level rate limit blocks before credential processing');

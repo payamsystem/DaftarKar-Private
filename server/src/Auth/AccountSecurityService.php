@@ -97,6 +97,46 @@ final class AccountSecurityService
         }
     }
 
+    public function changePassword(Principal $principal, string $currentPassword, string $newPassword): void
+    {
+        $this->networkLimiter->consume('password_change_ip', 10);
+        if (strlen($currentPassword) > 1024 || strlen($newPassword) < 12 || strlen($newPassword) > 72) {
+            throw new RuntimeException('invalid_password');
+        }
+        $this->db->beginTransaction();
+        try {
+            $query = $this->db->prepare("SELECT password_hash FROM users WHERE id = :user AND status = 'active' AND email_verified_at IS NOT NULL LIMIT 1 FOR UPDATE");
+            $query->execute(['user' => $principal->userId]);
+            $hash = $query->fetchColumn();
+            if (!is_string($hash) || !password_verify($currentPassword, $hash)) {
+                throw new RuntimeException('invalid_credentials');
+            }
+            $update = $this->db->prepare("UPDATE users SET password_hash = :hash, updated_at = UTC_TIMESTAMP(6) WHERE id = :user AND status = 'active'");
+            $update->execute(['hash' => password_hash($newPassword, PASSWORD_DEFAULT), 'user' => $principal->userId]);
+            if ($update->rowCount() !== 1) {
+                throw new RuntimeException('account_unavailable');
+            }
+            $sessions = $this->db->prepare('UPDATE auth_sessions SET revoked_at = UTC_TIMESTAMP(6), updated_at = UTC_TIMESTAMP(6) WHERE user_id = :user AND revoked_at IS NULL');
+            $sessions->execute(['user' => $principal->userId]);
+            $access = $this->db->prepare('UPDATE auth_access_tokens SET revoked_at = UTC_TIMESTAMP(6) WHERE user_id = :user AND revoked_at IS NULL');
+            $access->execute(['user' => $principal->userId]);
+            $resetTokens = $this->db->prepare("UPDATE account_action_tokens SET consumed_at = UTC_TIMESTAMP(6) WHERE user_id = :user AND purpose = 'password_reset' AND consumed_at IS NULL");
+            $resetTokens->execute(['user' => $principal->userId]);
+            $this->audit->record($principal->userId, 'auth.password_change', 'success');
+            $this->db->commit();
+        } catch (Throwable $error) {
+            $this->rollback();
+            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_credentials') {
+                try {
+                    $this->audit->record($principal->userId, 'auth.password_change', 'rejected');
+                } catch (Throwable) {
+                    // Preserve the generic authentication failure if audit storage is unavailable.
+                }
+            }
+            throw $error;
+        }
+    }
+
     public function requestPasswordReset(string $email): void
     {
         $this->networkLimiter->consume('password_reset_ip', 10);

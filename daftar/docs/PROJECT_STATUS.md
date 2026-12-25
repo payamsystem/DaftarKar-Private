@@ -1362,3 +1362,13 @@ DaftarKar یک برنامه React/TypeScript/Vite با Dexie/IndexedDB و Tauri 
 - درخواست حذف در وب از CSRF token و credentialed cookie استفاده می‌کند؛ آزمون کلاینت برای export و CSRF-protected deletion request افزوده شد.
 - این تغییرات فقط در شاخه `feat/complete-account-management` هستند؛ هنوز merge، deploy یا پذیرش production محسوب نمی‌شوند. ارسال ایمیل واقعی، تأیید حساب، نشست معتبر، آزمون end-to-end و تأیید سیاست حذف همچنان شرط پذیرش‌اند.
 - حساب اختیاری و حالت local-first حفظ شده‌اند. `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false` بدون تغییر باقی می‌مانند؛ هیچ Sync عمومی، migration، purge/cron یا انتشار فروشگاهی فعال نشده است.
+
+ 
+## 2026-12-25 — Account security implementation checkpoint
+Implemented on branch `feat/account-security-controls`:
+- Authenticated password change verifies the current password, applies the existing 12–72 byte policy, revokes all sessions/access tokens, and consumes outstanding password-reset tokens.
+- Authenticated security history endpoint returns only the current user's latest 50 audit events; IP hashes and token material are not exposed.
+- Account settings UI now offers password change and on-demand security history.
+- Added client tests, server integration assertions and API contract checks.
+- Not yet merged or deployed. CI and code review are pending. SMTP delivery, staging lifecycle, profile/email-change and real production session acceptance remain open.
+- No production database changes, migrations, deployment, Sync activation or store submissions were performed.
