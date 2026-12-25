@@ -4,6 +4,7 @@ import { addDays, formatJalali, todayISO } from '@/lib/dates';
 import { normalizeUrl } from '@/lib/text';
 import { assert, clampInt, db, logActivity, newId, now, optAmount, optDate, optText, optTime, requireRef, requireText } from './base';
 import { setEntityReminder, syncRelativeReminders } from './reminders';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 export interface ProjectInput {
   name: string;
@@ -22,6 +23,8 @@ export interface ProjectInput {
   attachments?: Attachment[];
   /** When supplied, persist the form's relative reminder in the same transaction. */
   reminderOffsetDays?: number | null;
+  /** Explicit opt-in scope; omitted/null keeps the project local-only. */
+  workspaceId?: string | null;
 }
 
 const PROJECT_TABLES = () => {
@@ -68,25 +71,23 @@ async function validateProject(input: ProjectInput) {
 
 export async function createProject(input: ProjectInput): Promise<Project> {
   const d = db();
-  return d.transaction('rw', PROJECT_TABLES(), async () => {
-    const data = await validateProject(input);
-    const ts = now();
-    const p: Project = {
-      id: newId(),
-      ...data,
-      completedAt: data.status === 'completed' ? ts : null,
-      archivedAt: null,
-      createdAt: ts,
-      updatedAt: ts,
-      deletedAt: null,
-    };
-    await d.projects.add(p);
-    if (input.reminderOffsetDays !== undefined) await setEntityReminder('project', p.id, `موعد تحویل: ${p.name}`.slice(0, 200), p.deadline, input.reminderOffsetDays, p.priority);
-    await logActivity({ entityType: 'project', entityId: p.id, action: 'created', message: 'پروژه ایجاد شد', projectId: p.id, customerId: p.customerId });
-    if (p.status === 'active') {
-      await logActivity({ entityType: 'project', entityId: p.id, action: 'status', message: 'پروژه شروع شد', projectId: p.id, customerId: p.customerId });
-    }
-    return p;
+  const id = newId();
+  const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: PROJECT_TABLES(), workspaceId,
+    command: 'project.create', entityType: 'project', entityId: id,
+    payload: {}, baseRevisions: { project: 0 },
+    payloadFromResult: (project) => ({ project }),
+    mutate: async () => {
+      const data = await validateProject(input);
+      const ts = now();
+      const p: Project = { id, ...data, workspaceId, serverRevision: 0, completedAt: data.status === 'completed' ? ts : null, archivedAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
+      await d.projects.add(p);
+      if (input.reminderOffsetDays !== undefined) await setEntityReminder('project', p.id, `موعد تحویل: ${p.name}`.slice(0, 200), p.deadline, input.reminderOffsetDays, p.priority);
+      await logActivity({ entityType: 'project', entityId: p.id, action: 'created', message: 'پروژه ایجاد شد', projectId: p.id, customerId: p.customerId });
+      if (p.status === 'active') await logActivity({ entityType: 'project', entityId: p.id, action: 'status', message: 'پروژه شروع شد', projectId: p.id, customerId: p.customerId });
+      return p;
+    },
   });
 }
 
@@ -114,55 +115,43 @@ async function logProjectChanges(before: Project, after: ReturnType<typeof valid
 }
 
 export async function updateProject(id: ID, input: ProjectInput): Promise<void> {
-  const d = db();
-  await d.transaction('rw', PROJECT_TABLES(), async () => {
-    const before = await d.projects.get(id);
-    assert(before && !before.deletedAt, 'پروژه پیدا نشد.');
-    const data = await validateProject(input);
-    const completedAt = data.status === 'completed' ? (before.completedAt ?? now()) : null;
-    await d.projects.update(id, { ...data, completedAt, updatedAt: now() });
-    await logProjectChanges(before, data);
-    if (before.deadline !== data.deadline) await syncRelativeReminders('project', id, data.deadline);
+  const d = db(); const before = await d.projects.get(id);
+  assert(before && !before.deletedAt, 'پروژه پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace پروژه مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: PROJECT_TABLES(), workspaceId, command: 'project.update', entityType: 'project', entityId: id, payload: {}, baseRevisions: { project: before.serverRevision ?? 0 }, payloadFromResult: (project) => ({ project }), mutate: async () => {
+    const current = await d.projects.get(id); assert(current && !current.deletedAt, 'پروژه پیدا نشد.');
+    assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace پروژه تغییر کرده است؛ عملیات دوباره انجام شود.');
+    const data = await validateProject(input); const completedAt = data.status === 'completed' ? (current.completedAt ?? now()) : null;
+    const updated: Project = { ...current, ...data, completedAt, updatedAt: now() }; await d.projects.put(updated);
+    await logProjectChanges(current, data);
+    if (current.deadline !== data.deadline) await syncRelativeReminders('project', id, data.deadline);
     if (input.reminderOffsetDays !== undefined) await setEntityReminder('project', id, `موعد تحویل: ${data.name}`.slice(0, 200), data.deadline, input.reminderOffsetDays, data.priority);
-  });
+    return updated;
+  } });
 }
 
 export async function setProjectStatus(id: ID, status: ProjectStatus) {
-  const d = db();
-  await d.transaction('rw', PROJECT_TABLES(), async () => {
-    const p = await d.projects.get(id);
-    assert(p && !p.deletedAt, 'پروژه پیدا نشد.');
-    if (p.status === status) return;
-    const next = { ...p, status };
-    await d.projects.update(id, { status, completedAt: status === 'completed' ? (p.completedAt ?? now()) : null, updatedAt: now() });
-    await logProjectChanges(p, next as never);
-  });
+  const d = db(); const before = await d.projects.get(id); assert(before && !before.deletedAt, 'پروژه پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: PROJECT_TABLES(), workspaceId, command: 'project.update', entityType: 'project', entityId: id, payload: {}, baseRevisions: { project: before.serverRevision ?? 0 }, payloadFromResult: (project) => ({ project }), mutate: async () => {
+    const p = await d.projects.get(id); assert(p && !p.deletedAt, 'پروژه پیدا نشد.'); if (p.status === status) return p;
+    const updated: Project = { ...p, status, completedAt: status === 'completed' ? (p.completedAt ?? now()) : null, updatedAt: now() }; await d.projects.put(updated); await logProjectChanges(p, updated as never); return updated;
+  } });
 }
 
 export async function setProjectProgress(id: ID, progress: number) {
-  const d = db();
-  await d.transaction('rw', d.projects, async () => {
-    const project = await d.projects.get(id);
-    assert(project && !project.deletedAt, 'پروژه پیدا نشد.');
-    await d.projects.update(id, { progress: clampInt(progress, 0, 100, 0), progressMode: 'manual', updatedAt: now() });
-  });
+  const d = db(); const before = await d.projects.get(id); assert(before && !before.deletedAt, 'پروژه پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.projects], workspaceId, command: 'project.update', entityType: 'project', entityId: id, payload: {}, baseRevisions: { project: before.serverRevision ?? 0 }, payloadFromResult: (project) => ({ project }), mutate: async () => {
+    const p = await d.projects.get(id); assert(p && !p.deletedAt, 'پروژه پیدا نشد.'); const updated: Project = { ...p, progress: clampInt(progress, 0, 100, 0), progressMode: 'manual', updatedAt: now() }; await d.projects.put(updated); return updated;
+  } });
 }
 
 export async function setProjectArchived(id: ID, archived: boolean) {
-  const d = db();
-  await d.transaction('rw', [d.projects, d.activity_log], async () => {
-    const p = await d.projects.get(id);
-    assert(p && !p.deletedAt, 'پروژه پیدا نشد.');
-    await d.projects.update(id, { archivedAt: archived ? now() : null, updatedAt: now() });
-    await logActivity({
-      entityType: 'project',
-      entityId: id,
-      action: archived ? 'archived' : 'restored',
-      message: archived ? 'پروژه بایگانی شد' : 'پروژه از بایگانی خارج شد',
-      projectId: id,
-      customerId: p.customerId,
-    });
-  });
+  const d = db(); const before = await d.projects.get(id); assert(before && !before.deletedAt, 'پروژه پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.projects, d.activity_log], workspaceId, command: 'project.update', entityType: 'project', entityId: id, payload: {}, baseRevisions: { project: before.serverRevision ?? 0 }, payloadFromResult: (project) => ({ project }), mutate: async () => {
+    const p = await d.projects.get(id); assert(p && !p.deletedAt, 'پروژه پیدا نشد.'); const updated: Project = { ...p, archivedAt: archived ? now() : null, updatedAt: now() }; await d.projects.put(updated);
+    await logActivity({ entityType: 'project', entityId: id, action: archived ? 'archived' : 'restored', message: archived ? 'پروژه بایگانی شد' : 'پروژه از بایگانی خارج شد', projectId: id, customerId: p.customerId }); return updated;
+  } });
 }
 
 export async function addProjectNote(projectId: ID, text: string) {
@@ -208,6 +197,8 @@ export interface TaskInput {
   notes?: string;
   /** When supplied, persist the form's relative reminder in the same transaction. */
   reminderOffsetDays?: number | null;
+  /** Explicit opt-in scope; omitted/null keeps the task local-only. */
+  workspaceId?: string | null;
 }
 
 const TASK_TABLES = () => {
@@ -255,92 +246,62 @@ async function validateTask(input: TaskInput, existing?: Task) {
 }
 
 export async function createTask(input: TaskInput): Promise<Task> {
-  const d = db();
-  return d.transaction('rw', TASK_TABLES(), async () => {
-    const data = await validateTask(input);
-    const ts = now();
-    const order = (await d.tasks.count()) + 1;
-    const t: Task = {
-      id: newId(),
-      ...data,
-      completedAt: data.status === 'done' ? ts : null,
-      order,
-      createdAt: ts,
-      updatedAt: ts,
-      deletedAt: null,
-    };
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: TASK_TABLES(), workspaceId, command: 'task.create', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
+    const data = await validateTask(input); const ts = now(); const order = (await d.tasks.count()) + 1;
+    const t: Task = { id, ...data, workspaceId, serverRevision: 0, completedAt: data.status === 'done' ? ts : null, order, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.tasks.add(t);
     if (input.reminderOffsetDays !== undefined) await setEntityReminder('task', t.id, `تسک: ${t.title}`.slice(0, 200), t.dueDate, input.reminderOffsetDays, t.priority);
-    if (t.projectId) {
-      await logActivity({ entityType: 'task', entityId: t.id, action: 'created', message: `تسک «${t.title}» اضافه شد`, projectId: t.projectId, customerId: t.customerId });
-    }
+    if (t.projectId) await logActivity({ entityType: 'task', entityId: t.id, action: 'created', message: `تسک «${t.title}» اضافه شد`, projectId: t.projectId, customerId: t.customerId });
     return t;
-  });
+  } });
 }
 
 export async function updateTask(id: ID, input: TaskInput): Promise<void> {
-  const d = db();
-  await d.transaction('rw', TASK_TABLES(), async () => {
-    const before = await d.tasks.get(id);
-    assert(before && !before.deletedAt, 'تسک پیدا نشد.');
-    const data = await validateTask(input, before);
-    const completedAt = data.status === 'done' ? (before.completedAt ?? now()) : null;
-    await d.tasks.update(id, { ...data, completedAt, updatedAt: now() });
-    if (before.status !== 'done' && data.status === 'done' && data.projectId) {
-      await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${data.title}» انجام شد`, projectId: data.projectId, customerId: data.customerId });
-    }
-    if (before.dueDate !== data.dueDate) await syncRelativeReminders('task', id, data.dueDate);
+  const d = db(); const before = await d.tasks.get(id); assert(before && !before.deletedAt, 'تسک پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace تسک مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: TASK_TABLES(), workspaceId, command: 'task.update', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: before.serverRevision ?? 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
+    const current = await d.tasks.get(id); assert(current && !current.deletedAt, 'تسک پیدا نشد.');
+    assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace تسک تغییر کرده است؛ عملیات دوباره انجام شود.');
+    const data = await validateTask(input, current); const completedAt = data.status === 'done' ? (current.completedAt ?? now()) : null;
+    const updated: Task = { ...current, ...data, completedAt, updatedAt: now() }; await d.tasks.put(updated);
+    if (current.status !== 'done' && data.status === 'done' && data.projectId) await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${data.title}» انجام شد`, projectId: data.projectId, customerId: data.customerId });
+    if (current.dueDate !== data.dueDate) await syncRelativeReminders('task', id, data.dueDate);
     if (input.reminderOffsetDays !== undefined) await setEntityReminder('task', id, `تسک: ${data.title}`.slice(0, 200), data.dueDate, input.reminderOffsetDays, data.priority);
-  });
+    return updated;
+  } });
 }
 
 export async function setTaskStatus(id: ID, status: TaskStatus) {
-  const d = db();
-  await d.transaction('rw', [d.tasks, d.activity_log], async () => {
-    const t = await d.tasks.get(id);
-    assert(t && !t.deletedAt, 'تسک پیدا نشد.');
-    if (t.status === status) return;
-    await d.tasks.update(id, { status, completedAt: status === 'done' ? now() : null, updatedAt: now() });
-    if (status === 'done' && t.projectId) {
-      await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${t.title}» انجام شد`, projectId: t.projectId, customerId: t.customerId });
-    }
-  });
+  const d = db(); const before = await d.tasks.get(id); assert(before && !before.deletedAt, 'تسک پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.tasks, d.activity_log], workspaceId, command: 'task.update', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: before.serverRevision ?? 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
+    const t = await d.tasks.get(id); assert(t && !t.deletedAt, 'تسک پیدا نشد.'); if (t.status === status) return t;
+    const updated: Task = { ...t, status, completedAt: status === 'done' ? now() : null, updatedAt: now() }; await d.tasks.put(updated);
+    if (status === 'done' && t.projectId) await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${t.title}» انجام شد`, projectId: t.projectId, customerId: t.customerId }); return updated;
+  } });
 }
 
 export async function setTaskPriority(id: ID, priority: Priority) {
-  const d = db();
-  await d.transaction('rw', d.tasks, async () => {
-    const task = await d.tasks.get(id);
-    assert(task && !task.deletedAt, 'تسک پیدا نشد.');
-    await d.tasks.update(id, { priority, updatedAt: now() });
-  });
+  const d = db(); const before = await d.tasks.get(id); assert(before && !before.deletedAt, 'تسک پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.tasks], workspaceId, command: 'task.update', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: before.serverRevision ?? 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
+    const t = await d.tasks.get(id); assert(t && !t.deletedAt, 'تسک پیدا نشد.'); const updated: Task = { ...t, priority, updatedAt: now() }; await d.tasks.put(updated); return updated;
+  } });
 }
 
 /** Snooze = move the due date forward (default: to tomorrow). */
 export async function snoozeTask(id: ID, days = 1) {
-  const d = db();
-  await d.transaction('rw', [d.tasks, d.reminders], async () => {
-    const t = await d.tasks.get(id);
-    assert(t && !t.deletedAt, 'تسک پیدا نشد.');
-    const today = todayISO();
-    const base = t.dueDate && t.dueDate > today ? t.dueDate : today;
-    const dueDate = addDays(base, days);
-    await d.tasks.update(id, { dueDate, updatedAt: now() });
-    await syncRelativeReminders('task', id, dueDate);
-  });
+  const d = db(); const before = await d.tasks.get(id); assert(before && !before.deletedAt, 'تسک پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.tasks, d.reminders], workspaceId, command: 'task.update', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: before.serverRevision ?? 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
+    const t = await d.tasks.get(id); assert(t && !t.deletedAt, 'تسک پیدا نشد.'); const today = todayISO(); const base = t.dueDate && t.dueDate > today ? t.dueDate : today; const dueDate = addDays(base, days);
+    const updated: Task = { ...t, dueDate, updatedAt: now() }; await d.tasks.put(updated); await syncRelativeReminders('task', id, dueDate); return updated;
+  } });
 }
 
 export async function moveTask(id: ID, status: TaskStatus, order?: number) {
-  const d = db();
-  await d.transaction('rw', [d.tasks, d.activity_log], async () => {
-    const t = await d.tasks.get(id);
-    assert(t && !t.deletedAt, 'تسک پیدا نشد.');
-    const patch: Partial<Task> = { status, updatedAt: now() };
-    if (order != null) patch.order = order;
-    if (status !== t.status) patch.completedAt = status === 'done' ? now() : null;
-    await d.tasks.update(id, patch);
-    if (status === 'done' && t.status !== 'done' && t.projectId) {
-      await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${t.title}» انجام شد`, projectId: t.projectId, customerId: t.customerId });
-    }
-  });
+  const d = db(); const before = await d.tasks.get(id); assert(before && !before.deletedAt, 'تسک پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.tasks, d.activity_log], workspaceId, command: 'task.update', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: before.serverRevision ?? 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
+    const t = await d.tasks.get(id); assert(t && !t.deletedAt, 'تسک پیدا نشد.'); const updated: Task = { ...t, status, updatedAt: now() }; if (order != null) updated.order = order; if (status !== t.status) updated.completedAt = status === 'done' ? now() : null;
+    await d.tasks.put(updated); if (status === 'done' && t.status !== 'done' && t.projectId) await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${t.title}» انجام شد`, projectId: t.projectId, customerId: t.customerId }); return updated;
+  } });
 }
