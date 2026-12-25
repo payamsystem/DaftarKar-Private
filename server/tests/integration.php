@@ -695,6 +695,15 @@ $emailChangeHash = hash('sha256', $emailChangeToken);
 $emailChangeTokenQuery = $db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE user_id = ? AND purpose = 'email_change' AND token_hash = ?");
 $emailChangeTokenQuery->execute([$profilePrincipal->userId, $emailChangeHash]);
 expect((int) $emailChangeTokenQuery->fetchColumn() === 1, 'email change stores only the token hash');
+try {
+    $security->requestEmailChange($profilePrincipal, 'changed correct horse battery', 'second-pending@example.test');
+    throw new RuntimeException('FAIL: rapid email change request must be rate limited');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'rate_limited', 'rapid email change request is rate limited');
+}
+$pendingAfterRateLimit = $db->prepare('SELECT pending_email FROM users WHERE id = ?');
+$pendingAfterRateLimit->execute([$profilePrincipal->userId]);
+expect($pendingAfterRateLimit->fetchColumn() === strtolower($newVerifiedEmail), 'rate-limited request cannot replace the address bound to the existing token');
 expect($security->verifyEmail($emailChangeToken) === true, 'email-change verification is distinguished and revokes existing sessions');
 expect((new Authenticator($db))->authenticate('Bearer ' . $changedLogin['access_token']) === null, 'verified email change revokes all previous sessions');
 $verifiedEmailQuery = $db->prepare('SELECT email, pending_email FROM users WHERE id = ?');
