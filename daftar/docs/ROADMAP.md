@@ -1,3 +1,14 @@
+## 2026-12-25 — Apache SPA deep-link fallback hardening
+
+- Reproduced owner-reported behavior: `/index.html` loads, while a hard reload of the React Router route `/dashboard` returns HTTP 404. This is owner-observed evidence; the production host was not independently probed from this environment.
+- Hardened the Web root `.htaccess` with Apache `FallbackResource /index.html` as a core fallback when `mod_rewrite` is unavailable, while retaining the existing rewrite rules and static-file pass-through.
+- This change does not enable account registration, authentication, or Sync, and does not change `runtime-config.json`. Account Sync remains disabled by production deployment instructions.
+- Deployment acceptance remains pending: confirm the updated `.htaccess` is present beside `index.html`, then hard-reload `/dashboard`; verify static assets and the separate `api.psqh.ir` host still behave normally.
+- If the host returns HTTP 500 after deployment, its Apache `AllowOverride` policy may prohibit `FallbackResource`; hosting configuration must then permit the directive or use the existing `mod_rewrite` route fallback. No cPanel change or live deployment is claimed here.
+- Runbook: [CPANEL_SPA_ROUTING_ACCEPTANCE_2026-12-25.md](CPANEL_SPA_ROUTING_ACCEPTANCE_2026-12-25.md).
+
+---
+
 ## 2026-12-25 — Unified one-archive production package
 
 - Assembled one cPanel Home Directory deployment archive containing the CI-built Web payload and API payload from source commit `c46291464c7783e0e5a8c1b13ff230ea178420d9`.
