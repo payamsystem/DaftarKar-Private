@@ -1586,3 +1586,10 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Web and API cPanel deployment-package workflows are now manual-dispatch only. Deployment archives are release/deployment artifacts, not per-commit validation, so ordinary code changes and PR updates no longer build and upload these packages automatically.
 - Shared Validation remains the primary application-code validation workflow; dependency audit, SBOM, third-party notices, and Sync API integration retain their narrow change-based triggers. No tests were run for this workflow-only change, and no deployment package was built.
 - Sync remains disabled; PR #219 remains a draft implementation branch.
+
+## 2026-12-26 — Full-App Sync workspace ownership foundation
+
+- Added optional `workspaceId` metadata to the shared local `BaseEntity` contract so every business domain record can be explicitly local-only (`null`) or assigned to a workspace.
+- Added Dexie schema version 5 to index workspace ownership across all 21 canonical Sync entity tables. The upgrade preserves existing records and explicitly initializes missing ownership to `null`; it does not infer a workspace or enable Sync.
+- Kept `app_settings`, activity history, notification state, backups and protocol stores outside the canonical entity scope.
+- This is a local data-model foundation only. It does not yet wire every domain mutation into the Outbox, implement generic server Push/Pull, or enable production Sync. No tests were run for this implementation slice by the owner's explicit preference; no CI run was intentionally triggered.
