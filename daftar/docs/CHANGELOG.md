@@ -211,3 +211,9 @@
 - پس از تأیید ایمیل جدید، نشانی اصلی ارتقا می‌یابد و تمام نشست‌ها/access tokenهای قبلی باطل می‌شوند؛ export حساب نیز پروفایل را در بر می‌گیرد.
 - CI روی PR head نهایی: چهار workflow شامل Shared Validation، Sync API Integration، API package و Web package موفق شدند.
 - ارسال واقعی ایمیل، staging مستقل، Migration 010 و پذیرش کامل چرخه حساب همچنان انجام‌نشده‌اند. بدون deploy، production DB mutation یا Sync activation.
+
+
+## 2026-12-25 — Production rollout preparation
+- Added a production-specific account rollout runbook with explicit backup, schema, migration, deployment, acceptance, and rollback gates.
+- Confirmed successful API/Web package, Shared Validation, and Sync API Integration workflows for the account-module merge commit; the Web artifact upload also succeeded.
+- No production host/database changes or real-account tests were performed. Sync remains disabled.
