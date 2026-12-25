@@ -25,6 +25,6 @@ export interface SyncConflict {
   reason: string; createdAt: string; resolvedAt: string | null;
 }
 export interface SyncTombstone {
-  id: string; workspaceId: string; entityType: string; entityId: string; deletedAt: string;
+  id: string; workspaceId: string; entityType: EntityType; entityId: string; deletedAt: string;
   baseRevision: number | null; serverRevision: number | null; acknowledgedAt: string | null;
 }
