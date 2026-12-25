@@ -1443,5 +1443,16 @@
 - [x] Add Account & Sync settings controls for password change and on-demand security history.
 - [x] Extend client, API-contract and integration coverage.
 - [ ] Validate SMTP delivery and the complete lifecycle in isolated staging; no production credential tests.
-- [ ] Complete review/CI and update Jira/Confluence evidence.
+- [x] PR #207 merged after green CI (Shared Validation, Sync API Integration, API cPanel Package and Web cPanel Package).
+- [ ] Validate SMTP delivery and the complete lifecycle in isolated staging; no production credential tests.
 - Safety remains unchanged: account optional, local-first default; public Sync stays disabled; no production deployment or migration.
+
+
+## Account profile and verified email change — 2026-12-25
+- [x] Add minimal profile fields (`display_name`, `pending_email`) through additive migration 010; do not run it in production without backup and explicit deployment approval.
+- [x] Add authenticated profile read/update endpoints and settings UI.
+- [x] Add current-password-protected email-change request, one-time verification to the new address, atomic pending-address/token creation, single-use confirmation and global session revocation.
+- [x] Include profile fields in account export; extend API contract, client and MariaDB integration coverage.
+- [ ] Complete PR review/CI and merge.
+- [ ] Verify real mail delivery, SPF/DKIM/DMARC and complete lifecycle in isolated staging; production email and deployment remain unverified.
+- Account remains optional/local-first. Sync stays disabled; no production migration, deployment or store submission.
