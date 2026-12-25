@@ -443,6 +443,81 @@ $router->post('/api/v1/account/deletion/cancel', static function (): Response {
     }
 });
 
+$router->post('/api/v1/auth/password/change', static function (): Response {
+    try {
+        if (WebSessionCookies::hasRefreshCookie()) {
+            WebSessionCookies::assertCsrf();
+        }
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $current = is_array($input) ? ($input['current_password'] ?? null) : null;
+        $next = is_array($input) ? ($input['new_password'] ?? null) : null;
+        if (!is_string($current) || !is_string($next)) {
+            return Response::json(422, ['error' => 'invalid_password']);
+        }
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        (new AccountSecurityService($db, null, requestClientIp()))->changePassword($principal, $current, $next);
+        WebSessionCookies::clear();
+        return Response::json(200, ['status' => 'password_changed_sessions_revoked']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_password' => 422,
+            'invalid_credentials' => 403,
+            'rate_limited' => 429,
+            'auth_configuration_error', 'client_ip_unavailable' => 503,
+            default => 503,
+        };
+        $code = match ($status) {
+            422 => 'invalid_password',
+            403 => 'invalid_credentials',
+            429 => 'rate_limited',
+            default => 'service_unavailable',
+        };
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->get('/api/v1/account/security-events', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        $query = $db->prepare('SELECT id, event_type, outcome, details_json, created_at FROM auth_audit_events WHERE user_id = :user ORDER BY created_at DESC LIMIT 50');
+        $query->execute(['user' => $principal->userId]);
+        $events = [];
+        foreach ($query->fetchAll() as $row) {
+            $details = json_decode((string) $row['details_json'], true);
+            $events[] = [
+                'id' => (string) $row['id'],
+                'event_type' => (string) $row['event_type'],
+                'outcome' => (string) $row['outcome'],
+                'details' => is_array($details) ? $details : [],
+                'created_at' => (string) $row['created_at'],
+            ];
+        }
+        return Response::json(200, ['events' => $events]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
 $router->get('/api/v1/account/export', static function (): Response {
     try {
         $headers = function_exists('getallheaders') ? getallheaders() : [];
