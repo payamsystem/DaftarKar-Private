@@ -75,6 +75,31 @@ describe('SyncAccountClient', () => {
     expect(new Headers(fetcher.mock.calls[3][1]?.headers).get('X-CSRF-Token')).toBe('d'.repeat(64));
     expect(fetcher.mock.calls[3][1]?.credentials).toBe('include');
   });
+  it('loads and updates the account profile and confirms a verified email change', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'old@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ profile: { id: 'u1', email: 'old@example.test', display_name: '', pending_email: null, email_verified_at: '2026-12-25 00:00:00', created_at: '2026-12-24 00:00:00' } }))
+      .mockResolvedValueOnce(json({ csrf_token: 'e'.repeat(64) }))
+      .mockResolvedValueOnce(json({ status: 'profile_updated' }))
+      .mockResolvedValueOnce(json({ status: 'email_change_verification_sent' }, 202))
+      .mockResolvedValueOnce(json({ status: 'email_verified' }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('old@example.test', 'a sufficiently long password');
+    await expect(client.getProfile()).resolves.toMatchObject({ email: 'old@example.test', display_name: '' });
+    await client.updateProfile('Payam');
+    await client.requestEmailChange('a sufficiently long password', 'new@example.test');
+    await client.confirmEmailChange('email-change-token');
+    expect(client.currentSession).toBeNull();
+    expect(fetcher.mock.calls.map((call) => new URL(String(call[0])).pathname)).toEqual([
+      '/api/v1/auth/login', '/api/v1/account/profile', '/api/v1/auth/csrf',
+      '/api/v1/account/profile/update', '/api/v1/account/email/change', '/api/v1/auth/verify-email',
+    ]);
+    expect(new Headers(fetcher.mock.calls[3][1]?.headers).get('X-CSRF-Token')).toBe('e'.repeat(64));
+    expect(new Headers(fetcher.mock.calls[4][1]?.headers).get('Authorization')).toBe('Bearer access-1');
+    expect(new Headers(fetcher.mock.calls[4][1]?.headers).get('X-CSRF-Token')).toBe('e'.repeat(64));
+    expect(fetcher.mock.calls[4][1]?.body).toContain('new@example.test');
+    expect(fetcher.mock.calls[5][1]?.body).toContain('email-change-token');
+  });
   it('restores a Web session using the browser refresh cookie after reload', async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({ csrf_token: 'b'.repeat(64) }))
