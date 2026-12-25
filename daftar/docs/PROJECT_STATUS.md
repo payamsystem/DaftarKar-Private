@@ -1550,3 +1550,12 @@ Implemented on branch `feat/account-security-controls`:
 - Base entities now have optional `serverRevision`; updates queue the current known revision for conflict detection.
 - Conversions between Ideas and Projects/Tasks and all other service domains remain outside Outbox. The generic server API now allows the canonical entity names but still needs strict per-entity DTO/schema validation and a generic client Push/Pull implementation. Sync remains disabled in Production.
 - No tests or CI were run for this code slice, per owner instruction. PR #219 remains Draft.
+
+
+## 2026-12-26 — Project and task mutation coverage
+
+- Extended the transaction-aware Outbox path to Projects and Tasks: create/edit plus project status, progress and archive controls; task status, priority, snooze and ordering controls.
+- Scoped create operations initialize `serverRevision: 0`; updates carry the last known revision and preserve the original Workspace. Explicit Workspace relationship checks prevent a scoped project/task from referencing records in a different Workspace.
+- Project-generated notes inherit their parent project's Workspace. Idea conversion now emits Outbox operations for the resulting Project/Task and the changed Idea atomically.
+- Device-local activity and reminder state are not synchronized as side effects. Existing unscoped rows remain local-only. Sync stays disabled in Production.
+- Per owner instruction, no tests or CI were run. PR #219 remains Draft and no deployment or merge is claimed.
