@@ -68,7 +68,7 @@ async function assertWorkspaceReference(table: { get: (id: ID) => Promise<{ work
 
 const CUSTOMER_TABLES = () => {
   const d = db();
-  return [d.customers, d.categories, d.advertising_channels, d.advertising_campaigns, d.follow_ups, d.activity_log];
+  return [d.customers, d.leads, d.categories, d.advertising_channels, d.advertising_campaigns, d.follow_ups, d.activity_log];
 };
 
 async function findDuplicateCustomer(mobile: string, exceptId?: ID) {
@@ -385,8 +385,7 @@ async function insertFollowUp(input: FollowUpInput): Promise<FollowUp> {
 }
 
 export async function createFollowUp(input: FollowUpInput): Promise<FollowUp> {
-  const d = db();
-  return d.transaction('rw', [d.follow_ups, d.leads, d.customers], () => insertFollowUp(input));
+  return insertFollowUp(input);
 }
 
 export async function updateFollowUp(id: ID, input: FollowUpInput) {
