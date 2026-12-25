@@ -217,7 +217,10 @@ export class SyncAccountClient {
     });
   }
   async confirmEmailChange(token: string): Promise<void> {
-    await this.request('/api/v1/auth/verify-email', { token });
+    const result = await this.request<{ status: string }>('/api/v1/auth/verify-email', { token });
+    if (result.status !== 'email_changed_sessions_revoked') {
+      throw new SyncApiError(422, 'invalid_or_expired_token');
+    }
     await this.clearLocalSession();
   }
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
