@@ -40,6 +40,9 @@ final class AccountMailer
     private static function sendSmtp(string $host, string $to, string $from, string $fromName, string $subject, string $body): void
     {
         $portValue = getenv('SMTP_PORT');
+        if ($portValue !== false && $portValue !== '' && preg_match('/^\\d{1,5}$/D', $portValue) !== 1) {
+            throw new RuntimeException('mail_configuration_error');
+        }
         $port = $portValue === false || $portValue === '' ? 587 : (int) $portValue;
         $encryption = strtolower((string) (getenv('SMTP_ENCRYPTION') ?: 'tls'));
         $username = getenv('SMTP_USERNAME');
@@ -91,10 +94,11 @@ final class AccountMailer
                 'Subject: ' . self::encodeHeader($subject),
                 'MIME-Version: 1.0',
                 'Content-Type: text/plain; charset=UTF-8',
-                'Content-Transfer-Encoding: 8bit',
+                'Content-Transfer-Encoding: base64',
                 'X-Mailer: DaftarKar',
             ];
-            $payload = implode("\r\n", $headers) . "\r\n\r\n" . self::dotStuff(self::normalizeBody($body)) . "\r\n.";
+            $encodedBody = chunk_split(base64_encode(self::normalizeBody($body)), 76, "\r\n");
+            $payload = implode("\r\n", $headers) . "\r\n\r\n" . $encodedBody . ".";
             self::write($socket, $payload . "\r\n");
             self::expect($socket, [250]);
             self::command($socket, 'QUIT', [221]);
