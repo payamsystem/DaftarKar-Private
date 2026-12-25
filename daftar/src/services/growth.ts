@@ -1,5 +1,6 @@
 import type { GrowthActivity, GrowthGoal, GrowthOccurrence, ID, Priority } from '@/db/types';
 import { resolveOccurrence } from '@/domain/growth';
+import { UserError } from '@/lib/errors';
 import { GOAL_STATUS } from '@/domain/labels';
 import { todayISO } from '@/lib/dates';
 import type { Frequency } from '@/lib/recurrence';
