@@ -158,6 +158,11 @@ final class AccountSecurityService
             if (hash_equals((string) $account['email'], $normalized)) {
                 throw new RuntimeException('email_unchanged');
             }
+            $recent = $this->db->prepare("SELECT COUNT(*) FROM account_action_tokens WHERE user_id = :user AND purpose = 'email_change' AND created_at > DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 60 SECOND)");
+            $recent->execute(['user' => $principal->userId]);
+            if ((int) $recent->fetchColumn() > 0) {
+                throw new RuntimeException('rate_limited');
+            }
             $collision = $this->db->prepare('SELECT id FROM users WHERE id <> :user AND (email = :email OR pending_email = :pending) LIMIT 1');
             $collision->execute(['user' => $principal->userId, 'email' => $normalized, 'pending' => $normalized]);
             if (is_string($collision->fetchColumn())) {
