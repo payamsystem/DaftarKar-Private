@@ -1,5 +1,17 @@
 /** Local persistence contracts for the offline-first sync engine. */
 export type SyncOutboxStatus = 'pending' | 'blocked';
+export interface SyncState {
+  id: string;
+  workspaceId: string | null;
+  deviceId: string;
+  cursor: string | null;
+  protocolVersion: number;
+  lastSuccessfulSyncAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** Explicit user consent gate; absent/false means no network Sync. */
+  syncEnabled?: boolean;
+}
 /** Persisted entity names remain strings for forward/backward protocol compatibility. */
 export interface SyncOutboxOperation {
   id: string; workspaceId: string; command: string; entityType: string; entityId: string;
