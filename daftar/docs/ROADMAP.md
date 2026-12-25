@@ -1602,3 +1602,13 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Added explicit optional `workspaceId` inputs for new Ideas and AI tools. Existing records retain null/local-only scope; edits cannot silently move a record between workspaces.
 - Added per-record `serverRevision` metadata to the shared base entity contract and use it as the optimistic-concurrency base revision for updates.
 - This slice does not yet include Idea-to-Project/Task conversions, Projects, Tasks, CRM, Finance, Growth, Marketing, Reminders, or server-side generic payload validation. No tests or CI were run, as instructed.
+
+
+## 2026-12-26 — Project and task Outbox integration
+
+- Project and Task create/update operations now persist the domain record and its Outbox operation atomically when the record has an explicit Workspace and Sync consent is enabled.
+- Project status/progress/archive changes and Task status/priority/snooze/reorder changes use the same command path and current server revision as the optimistic-concurrency base.
+- Workspace ownership is explicitly supplied on create, preserved on update, and cannot be changed through edit forms. Project/customer/category/idea/task relationships are checked against the same Workspace for scoped records.
+- Project notes are created as scoped Note entities when their parent project belongs to a Workspace. Idea-to-Project and Idea-to-Task conversions queue both the converted entity and the updated Idea in the same local transaction.
+- Existing records without a Workspace remain local-only. Relative reminders and activity history remain device-local side effects; no production Sync flag was enabled.
+- No tests, CI, deployment, SQL migration, or Production operation was performed, per owner instruction. PR #219 remains Draft.
