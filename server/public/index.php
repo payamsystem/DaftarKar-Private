@@ -340,6 +340,67 @@ $router->post('/api/v1/auth/devices/revoke', static function (): Response {
     }
 });
 
+$router->get('/api/v1/account/profile', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) return Response::json(401, ['error' => 'unauthorized']);
+        return Response::json(200, (new AccountSecurityService($db, null, requestClientIp()))->profile($principal));
+    } catch (Throwable) { return Response::json(503, ['error' => 'service_unavailable']); }
+});
+
+$router->post('/api/v1/account/profile', static function (): Response {
+    try {
+        if (WebSessionCookies::hasRefreshCookie()) WebSessionCookies::assertCsrf();
+        $raw = file_get_contents('php://input');
+        $input = is_string($raw) ? json_decode($raw, true, 16, JSON_THROW_ON_ERROR) : null;
+        $name = is_array($input) ? ($input['display_name'] ?? null) : null;
+        if (!is_string($name)) return Response::json(422, ['error' => 'invalid_profile']);
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) return Response::json(401, ['error' => 'unauthorized']);
+        $security = new AccountSecurityService($db, null, requestClientIp());
+        $security->updateProfile($principal, $name);
+        return Response::json(200, $security->profile($principal));
+    } catch (JsonException) { return Response::json(400, ['error' => 'invalid_json']); }
+    catch (RuntimeException $error) {
+        $status = in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected']) ? 403 : 422;
+        return Response::json($status, ['error' => $status === 403 ? 'request_rejected' : 'invalid_profile']);
+    } catch (Throwable) { return Response::json(503, ['error' => 'service_unavailable']); }
+});
+
+$router->post('/api/v1/account/email/change', static function (): Response {
+    try {
+        if (WebSessionCookies::hasRefreshCookie()) WebSessionCookies::assertCsrf();
+        $raw = file_get_contents('php://input');
+        $input = is_string($raw) ? json_decode($raw, true, 16, JSON_THROW_ON_ERROR) : null;
+        $email = is_array($input) ? ($input['email'] ?? null) : null;
+        $password = is_array($input) ? ($input['current_password'] ?? null) : null;
+        if (!is_string($email) || !is_string($password)) return Response::json(422, ['error' => 'invalid_email_change']);
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) return Response::json(401, ['error' => 'unauthorized']);
+        (new AccountSecurityService($db, null, requestClientIp()))->requestEmailChange($principal, $password, $email);
+        return Response::json(202, ['status' => 'email_change_verification_sent']);
+    } catch (JsonException) { return Response::json(400, ['error' => 'invalid_json']); }
+    catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_credentials' => 403, 'rate_limited' => 429,
+            'email_unavailable', 'email_unchanged' => 409,
+            'csrf_rejected', 'web_origin_rejected' => 403,
+            'invalid_email_change' => 422, default => 503,
+        };
+        $code = in_array($error->getMessage(), ['csrf_rejected', 'web_origin_rejected']) ? 'request_rejected' : $error->getMessage();
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable) { return Response::json(503, ['error' => 'service_unavailable']); }
+});
+
 $router->post('/api/v1/account/deletion/request', static function (): Response {
     try {
         if (WebSessionCookies::hasRefreshCookie()) {
