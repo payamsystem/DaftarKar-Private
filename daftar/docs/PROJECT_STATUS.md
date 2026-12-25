@@ -1468,9 +1468,9 @@ Implemented on branch `feat/account-security-controls`:
 
 ## 2026-12-25 — Unified SMTP-enabled production package assembled
 
-- Rebuilt one combined Web + API package from CI artifacts for PR #214 head `3200f87add08af5bf69ed0ddff5b4834abcfc745`.
-- Archive: `DaftarKar-ONE-PACK-Production-SMTP-2026-12-25.zip`; SHA-256: `a1450f6953e744ea96d78ba239d2a969bb56e8d9cc112d54a4f8f816df69ab56`; 158 files; ZIP integrity and required paths verified.
-- Includes Web artifact `17869770615` and API artifact `17869017129`; production runtime origin is `https://api.psqh.ir` and Account Sync remains disabled.
-- Includes authenticated SMTP transport (STARTTLS/implicit TLS with certificate verification), private config allow-list support, and a bundled SMTP setup guide. No SMTP or database credentials are included.
+- Rebuilt one combined Web + API package from successful CI artifacts for merged PR #214; source branch head: `ee6a1cd491d8dcff1e65d82920edeb7b8e72c227`; merge commit: `d927db9d562d88059c46d6e66b6f945501160869`.
+- Archive: `DaftarKar-ONE-PACK-Production-SMTP-2026-12-25.zip`; SHA-256: `8963061387971f1a10fd1356db422ec69025086c9b5b13542b6f49f9e0676286`; 158 files; ZIP integrity and required paths verified.
+- Includes Web artifact `17868314256` (run `51839538534`) and API artifact `17869234127` (run `51839538565`); production runtime origin is `https://api.psqh.ir` and Account Sync remains disabled.
+- Includes authenticated SMTP transport (STARTTLS/implicit TLS with certificate verification), private config allow-list support, and a bundled SMTP setup guide. Local protocol tests passed for both TLS modes and Persian MIME body encoding. No SMTP or database credentials are included.
 - Existing host private config is excluded and must be preserved; no migration is to be executed. Migration 010 remains already applied.
-- Package assembly is complete. Provider SMTP credentials, SPF/DKIM/DMARC and actual real-inbox delivery cannot be certified from CI and remain owner-private provider configuration/acceptance; the code and package are ready for that configuration. No store publishing or public Sync activation.
+- Package assembly is complete. Provider SMTP credentials, SPF/DKIM/DMARC and actual real-inbox delivery cannot be certified from CI/local protocol tests; those require the owner's private provider configuration and inbox acceptance. No store publishing or public Sync activation.
