@@ -32,6 +32,12 @@ const PROJECT_TABLES = () => {
   return [d.projects, d.customers, d.categories, d.activity_log, d.reminders];
 };
 
+async function assertWorkspaceReference(table: { get: (id: ID) => Promise<{ workspaceId?: string | null } | undefined> }, id: ID | null | undefined, workspaceId: string | null, label: string) {
+  if (!workspaceId || !id) return;
+  const row = await table.get(id);
+  assert(row && (row.workspaceId ?? null) === workspaceId, `${label} باید متعلق به همان Workspace باشد.`);
+}
+
 async function validateProject(input: ProjectInput) {
   const d = db();
   const status = input.status ?? 'active';
@@ -45,6 +51,8 @@ async function validateProject(input: ProjectInput) {
     const c = await d.categories.get(input.serviceTypeId);
     assert(c && c.kind === 'project', 'نوع خدمت نامعتبر است.');
   }
+  await assertWorkspaceReference(d.customers, input.customerId, input.workspaceId ?? null, 'مشتری پروژه');
+  await assertWorkspaceReference(d.categories, input.serviceTypeId, input.workspaceId ?? null, 'نوع خدمت پروژه');
   const attachments = (input.attachments ?? []).map((a) => {
     const name = requireText(a.name, 'نام پیوست', 200);
     const link = a.link ? normalizeUrl(a.link) : '';
@@ -222,10 +230,14 @@ async function validateTask(input: TaskInput, existing?: Task) {
     const c = await d.categories.get(input.categoryId);
     assert(c && c.kind === 'task', 'دسته تسک نامعتبر است.');
   }
+  await assertWorkspaceReference(d.projects, projectId, input.workspaceId ?? null, 'پروژه تسک');
+  await assertWorkspaceReference(d.customers, customerId, input.workspaceId ?? null, 'مشتری تسک');
+  await assertWorkspaceReference(d.categories, input.categoryId, input.workspaceId ?? null, 'دسته‌بندی تسک');
   const ideaId = input.ideaId || null;
   if (ideaId) {
     const idea = await d.ideas.get(ideaId);
     assert(idea && (!idea.deletedAt || existing?.ideaId === ideaId), 'ایده انتخاب‌شده وجود ندارد یا حذف شده است.');
+    await assertWorkspaceReference(d.ideas, ideaId, input.workspaceId ?? null, 'ایده تسک');
   }
   const est = input.estimateMinutes;
   assert(est == null || (Number.isInteger(est) && est >= 0 && est <= 100000), 'زمان تخمینی نامعتبر است.');
