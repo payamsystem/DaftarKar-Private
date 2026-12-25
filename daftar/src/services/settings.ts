@@ -2,6 +2,7 @@ import type { AppSettings, Category, CategoryKind, ID } from '@/db/types';
 import { PALETTE } from '@/db/defaults';
 import { UserError } from '@/lib/errors';
 import { assert, db, newId, now, requireText } from './base';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 export async function updateSettings(patch: Partial<Omit<AppSettings, 'id'>>) {
   const d = db();
@@ -12,38 +13,27 @@ export async function updateSettings(patch: Partial<Omit<AppSettings, 'id'>>) {
   });
 }
 
-export async function createCategory(kind: CategoryKind, name: string, color?: string | null): Promise<Category> {
-  const d = db();
-  const n = requireText(name, 'نام دسته', 80);
-  return d.transaction('rw', d.categories, async () => {
-    const existing = await d.categories.where('[kind+name]').equals([kind, n]).first();
-    if (existing) {
-      if (existing.archived) {
-        await d.categories.update(existing.id, { archived: false, updatedAt: now() });
-        return { ...existing, archived: false };
-      }
-      throw new UserError('دسته‌ای با این نام وجود دارد.');
-    }
-    const count = await d.categories.where('kind').equals(kind).count();
-    const ts = now();
-    const c: Category = { id: newId(), kind, name: n, color: color ?? PALETTE[count % PALETTE.length], order: count, archived: false, createdAt: ts, updatedAt: ts };
-    await d.categories.add(c);
-    return c;
-  });
+export async function createCategory(kind: CategoryKind, name: string, color?: string | null, requestedWorkspaceId?: string | null): Promise<Category> {
+  const d = db(); const n = requireText(name, 'نام دسته', 80); const existing = await d.categories.where('[kind+name]').equals([kind, n]).first();
+  const workspaceId = existing?.workspaceId ?? requestedWorkspaceId?.trim() ?? null;
+  const id = existing?.id ?? newId();
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories], workspaceId, command: existing ? 'category.update' : 'category.create', entityType: 'category', entityId: id, payload: {}, baseRevisions: { category: existing?.serverRevision ?? 0 }, payloadFromResult: (category) => ({ category }), mutate: async () => {
+    const current = await d.categories.where('[kind+name]').equals([kind, n]).first();
+    if (current) { if (current.archived) { const updated: Category = { ...current, archived: false, updatedAt: now() }; await d.categories.put(updated); return updated; } throw new UserError('دسته‌ای با این نام وجود دارد.'); }
+    const count = await d.categories.where('kind').equals(kind).count(); const ts = now();
+    const category: Category = { id, kind, name: n, color: color ?? PALETTE[count % PALETTE.length], order: count, archived: false, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts };
+    await d.categories.add(category); return category;
+  } });
 }
 
-export async function updateCategory(id: ID, patch: { name?: string; color?: string | null; archived?: boolean }) {
-  const d = db();
-  await d.transaction('rw', d.categories, async () => {
-    const c = await d.categories.get(id);
-    assert(c, 'دسته پیدا نشد.');
-    const name = patch.name != null ? requireText(patch.name, 'نام دسته', 80) : c.name;
-    if (name !== c.name) {
-      const dup = await d.categories.where('[kind+name]').equals([c.kind, name]).first();
-      assert(!dup, 'دسته‌ای با این نام وجود دارد.');
-    }
-    await d.categories.update(id, { name, color: patch.color !== undefined ? patch.color : c.color, archived: patch.archived ?? c.archived, updatedAt: now() });
-  });
+export async function updateCategory(id: ID, patch: { name?: string; color?: string | null; archived?: boolean; workspaceId?: string | null }) {
+  const d = db(); const before = await d.categories.get(id); assert(before, 'دسته پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  if (patch.workspaceId !== undefined) assert((patch.workspaceId ?? null) === workspaceId, 'تغییر Workspace دسته مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories], workspaceId, command: 'category.update', entityType: 'category', entityId: id, payload: {}, baseRevisions: { category: before.serverRevision ?? 0 }, payloadFromResult: (category) => ({ category }), mutate: async () => {
+    const c = await d.categories.get(id); assert(c, 'دسته پیدا نشد.'); const name = patch.name != null ? requireText(patch.name, 'نام دسته', 80) : c.name;
+    if (name !== c.name) { const dup = await d.categories.where('[kind+name]').equals([c.kind, name]).first(); assert(!dup, 'دسته‌ای با این نام وجود دارد.'); }
+    const updated: Category = { ...c, name, color: patch.color !== undefined ? patch.color : c.color, archived: patch.archived ?? c.archived, updatedAt: now() }; await d.categories.put(updated); return updated;
+  } });
 }
 
 /** Number of records that reference a category (used to protect against destructive deletes). */
@@ -75,9 +65,11 @@ export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
     assert(category, 'دسته پیدا نشد.');
     const used = await categoryUsage(id);
     if (used > 0) {
-      await d.categories.update(id, { archived: true, updatedAt: now() });
+      if (category.workspaceId) await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories], workspaceId: category.workspaceId, command: 'category.update', entityType: 'category', entityId: id, payload: {}, baseRevisions: { category: category.serverRevision ?? 0 }, payloadFromResult: (row) => ({ category: row }), mutate: async () => { const current = await d.categories.get(id); assert(current, 'دسته پیدا نشد.'); const updated: Category = { ...current, archived: true, updatedAt: now() }; await d.categories.put(updated); return updated; } });
+      else await d.categories.update(id, { archived: true, updatedAt: now() });
       return 'archived';
     }
+    assert(!(category.workspaceId ?? null), 'حذف فیزیکی دسته همگام‌شده تا زمان پشتیبانی tombstone غیرفعال است.');
     await d.categories.delete(id);
     const settings = await d.app_settings.get('app');
     if (settings) {
@@ -93,7 +85,8 @@ export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
 
 export async function reorderCategories(ids: ID[]) {
   const d = db();
-  await d.transaction('rw', d.categories, async () => {
-    for (let i = 0; i < ids.length; i++) await d.categories.update(ids[i], { order: i });
-  });
+  for (let i = 0; i < ids.length; i++) {
+    const before = await d.categories.get(ids[i]); assert(before, 'دسته پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+    await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories], workspaceId, command: 'category.update', entityType: 'category', entityId: before.id, payload: {}, baseRevisions: { category: before.serverRevision ?? 0 }, payloadFromResult: (category) => ({ category }), mutate: async () => { const current = await d.categories.get(before.id); assert(current, 'دسته پیدا نشد.'); const updated: Category = { ...current, order: i, updatedAt: now() }; await d.categories.put(updated); return updated; } });
+  }
 }
