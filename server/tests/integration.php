@@ -685,7 +685,7 @@ $security->requestEmailChange($profilePrincipal, 'changed correct horse battery'
 $pendingEmailQuery = $db->prepare('SELECT email, pending_email FROM users WHERE id = ?');
 $pendingEmailQuery->execute([$profilePrincipal->userId]);
 $pendingEmailRow = $pendingEmailQuery->fetch();
-expect($pendingEmailRow['email'] === $authEmail && $pendingEmailRow['pending_email'] === strtolower($newVerifiedEmail), 'email change keeps the original address active until verification');
+expect($pendingEmailRow['email'] === strtolower($authEmail) && $pendingEmailRow['pending_email'] === strtolower($newVerifiedEmail), 'email change keeps the original address active until verification');
 $emailChangeMessage = $mailMessages[array_key_last($mailMessages)];
 expect($emailChangeMessage['to'] === strtolower($newVerifiedEmail), 'email change verification is sent to the proposed new address');
 preg_match('/[a-f0-9]{64}/', $emailChangeMessage['body'], $emailChangeMatch);
