@@ -1456,3 +1456,13 @@
 - [ ] Complete PR review/CI and merge.
 - [ ] Verify real mail delivery, SPF/DKIM/DMARC and complete lifecycle in isolated staging; production email and deployment remain unverified.
 - Account remains optional/local-first. Sync stays disabled; no production migration, deployment or store submission.
+
+
+## 2026-12-25 — تکمیل ماژول پروفایل و تغییر ایمیل (PR #208)
+
+- PR #208 با موفقیت در `main` ادغام شد؛ merge commit: `c46291464c7783e0e5a8c1b13ff230ea178420d9`.
+- پروفایل حساب اکنون قابلیت خواندن/ویرایش نام نمایشی دارد؛ تغییر ایمیل با تأیید گذرواژه فعلی آغاز می‌شود و نشانی قبلی تا اثبات مالکیت نشانی جدید معتبر می‌ماند.
+- کد تأیید یک‌بارمصرف است؛ پس از تأیید ایمیل جدید، نشست‌ها و access tokenهای قبلی باطل می‌شوند و ورود مجدد لازم است. خروجی حساب نیز فیلدهای پروفایل را شامل می‌شود.
+- CI روی head نهایی PR سبز بود: Shared Validation، Sync API Integration، API cPanel Package و Web cPanel Package.
+- اجرای Migration 010، ارسال واقعی ایمیل، آزمون چرخه کامل با حساب‌های واقعی و staging مستقل همچنان باز است؛ هیچ production deploy یا تغییر دیتابیس انجام نشده است.
+- گیت‌ها بدون تغییر: حساب اختیاری و Local-first؛ `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false`؛ بدون purge/cron، انتشار فروشگاهی یا تغییر Release.
