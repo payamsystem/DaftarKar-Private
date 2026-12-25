@@ -1445,3 +1445,11 @@
 - [ ] Validate SMTP delivery and the complete lifecycle in isolated staging; no production credential tests.
 - [ ] Complete review/CI and update Jira/Confluence evidence.
 - Safety remains unchanged: account optional, local-first default; public Sync stays disabled; no production deployment or migration.
+
+## تکمیل پروفایل و تغییر ایمیل حساب — 2026-12-25
+
+- API و رابط تنظیمات برای خواندن/ویرایش نام نمایشی حساب افزوده شد.
+- تغییر ایمیل نیازمند گذرواژه فعلی است؛ نشانی جدید تا زمان تأیید کد یک‌بارمصرف ایمیلی، جایگزین ایمیل فعلی نمی‌شود.
+- Migration افزایشی `010_account_profile_email_change.sql` ستون‌های نام نمایشی و ایمیل در انتظار تأیید را اضافه می‌کند؛ اجرای آن روی هیچ محیطی در این تغییر انجام نشده است.
+- آزمون‌های integration برای پروفایل، درخواست تغییر ایمیل، ارسال کد به مقصد جدید و جایگزینی ایمیل فقط پس از تأیید افزوده شد.
+- پذیرش واقعی تحویل ایمیل، اجرای migration روی staging، آزمون چند حساب واقعی و تأیید عملیاتی همچنان باز است. Sync خاموش باقی می‌ماند.
