@@ -1533,3 +1533,11 @@ Implemented on branch `feat/account-security-controls`:
 - Web and API cPanel deployment-package workflows are now manual-dispatch only. Deployment archives are release/deployment artifacts, not per-commit validation, so ordinary code changes and PR updates no longer build and upload these packages automatically.
 - Shared Validation remains the primary application-code validation workflow; dependency audit, SBOM, third-party notices, and Sync API integration retain their narrow change-based triggers. No tests were run for this workflow-only change, and no deployment package was built.
 - Sync remains disabled; PR #219 remains a draft implementation branch.
+
+## 2026-12-26 — Full-App Sync workspace ownership foundation
+
+- `BaseEntity` now carries optional nullable `workspaceId` metadata for explicit local/workspace ownership.
+- Dexie v5 indexes the ownership field across the 21 canonical business entity stores and migrates existing rows to `workspaceId: null` when absent. Existing records remain local-only; there is no automatic workspace assignment.
+- This does not activate Sync or alter Production runtime flags. `app_settings`, activity history, notification state, backup data and Sync protocol stores remain outside the 21-entity registry.
+- Remaining implementation: scope-aware local CRUD/Outbox integration for every entity, canonical payload validation, generic server Push/Pull and snapshot restore, dependency-safe bootstrap, conflict/tombstone lifecycle, and cross-client acceptance.
+- Per owner instruction, no tests or CI were run for this code slice. PR #219 remains Draft; no merge or deployment is claimed.
