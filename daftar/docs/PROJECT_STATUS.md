@@ -1394,3 +1394,10 @@ Implemented on branch `feat/account-security-controls`:
 - **بازمانده پذیرش عملیاتی:** ایجاد staging مستقل (hostname/DB/private config)، پیکربندی sender و اثبات inbox delivery/SPF/DKIM/DMARC، اجرای Migration 010 فقط در staging پس از backup، و اجرای چرخه کامل با حساب‌ها و mailboxهای واقعی مالک.
 - Migration 010 در Production اجرا نشده؛ API deploy نشده؛ هیچ حساب/ایمیل Production دستکاری یا آزمایش نشده است.
 - Sync عمومی همچنان خاموش است؛ هیچ purge/cron، store submission یا release change انجام نشده است.
+
+
+## 2026-12-25 — Production rollout readiness checkpoint
+- Web package workflow for merge commit `c46291464c7783e0e5a8c1b13ff230ea178420d9` completed successfully, including artifact upload (run `51736865985`). API package, Shared Validation, and Sync API Integration push workflows also completed successfully.
+- Created the guarded production rollout runbook at `server/docs/PRODUCTION_ACCOUNT_ROLLOUT_RUNBOOK_2026-12-25.md` in response to the owner's choice to use the existing production environment rather than create staging.
+- Not performed: production backup, schema inspection, migration 010, API/Web deployment, live email verification, or real-account acceptance. These require hosting/database control access not present in the connected tools.
+- Keep Sync disabled and preserve local/offline use. No destructive cleanup or store submission.
