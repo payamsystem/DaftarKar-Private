@@ -194,3 +194,10 @@
 - Added current-user-only security event history (latest 50 events) and settings UI.
 - Added client, API contract and integration test coverage.
 - Staging email-delivery and full account acceptance remain pending; no production deployment or Sync activation.
+
+
+## 2026-12-25 — Account security and profile lifecycle
+- PR #207 merged: authenticated password change, global session/access-token revocation, current-user-only security event history and settings UI. Shared Validation, Sync API Integration, API cPanel Package and Web cPanel Package passed.
+- Added profile editing and verified email change on branch `feat/account-profile-email-management`: additive migration 010, authenticated profile endpoints, pending email confirmation, single-use token verification, session revocation and export inclusion.
+- Added client and MariaDB integration coverage for the new profile/email lifecycle.
+- Not yet merged/deployed at this checkpoint. SMTP delivery and full lifecycle require isolated staging. No production migration/deployment or Sync activation.

@@ -151,12 +151,28 @@ $router->post('/api/v1/auth/verify-email', static function (): Response {
         if (!is_string($token)) {
             return Response::json(422, ['error' => 'invalid_or_expired_token']);
         }
-        (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->verifyEmail($token);
+        $emailChanged = (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->verifyEmail($token);
+        if ($emailChanged) {
+            WebSessionCookies::clear();
+            return Response::json(200, ['status' => 'email_changed_sessions_revoked']);
+        }
         return Response::json(200, ['status' => 'email_verified']);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        return Response::json($error->getMessage() === 'rate_limited' ? 429 : ($error->getMessage() === 'invalid_or_expired_token' ? 422 : 503), ['error' => $error->getMessage() === 'invalid_or_expired_token' ? 'invalid_or_expired_token' : ($error->getMessage() === 'rate_limited' ? 'rate_limited' : 'service_unavailable')]);
+        $status = match ($error->getMessage()) {
+            'rate_limited' => 429,
+            'invalid_or_expired_token' => 422,
+            'email_unavailable' => 409,
+            default => 503,
+        };
+        $code = match ($status) {
+            429 => 'rate_limited',
+            422 => 'invalid_or_expired_token',
+            409 => 'email_unavailable',
+            default => 'service_unavailable',
+        };
+        return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
@@ -486,6 +502,120 @@ $router->post('/api/v1/auth/password/change', static function (): Response {
         };
         return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->get('/api/v1/account/profile', static function (): Response {
+    try {
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $db = Connection::connect();
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        $query = $db->prepare("SELECT id, email, display_name, pending_email, email_verified_at, created_at FROM users WHERE id = :user AND status = 'active' AND email_verified_at IS NOT NULL LIMIT 1");
+        $query->execute(['user' => $principal->userId]);
+        $profile = $query->fetch();
+        if (!is_array($profile)) {
+            return Response::json(404, ['error' => 'account_unavailable']);
+        }
+        return Response::json(200, ['profile' => [
+            'id' => (string) $profile['id'],
+            'email' => (string) $profile['email'],
+            'display_name' => is_string($profile['display_name']) ? $profile['display_name'] : '',
+            'pending_email' => is_string($profile['pending_email']) ? $profile['pending_email'] : null,
+            'email_verified_at' => (string) $profile['email_verified_at'],
+            'created_at' => (string) $profile['created_at'],
+        ]]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/account/profile/update', static function (): Response {
+    try {
+        if (WebSessionCookies::hasRefreshCookie()) {
+            WebSessionCookies::assertCsrf();
+        }
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $displayName = is_array($input) ? ($input['display_name'] ?? null) : null;
+        if (!is_string($displayName)) {
+            return Response::json(422, ['error' => 'invalid_profile']);
+        }
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        (new AccountSecurityService($db, null, requestClientIp()))->updateProfile($principal, $displayName);
+        return Response::json(200, ['status' => 'profile_updated']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_profile' => 422,
+            'account_unavailable' => 404,
+            default => 503,
+        };
+        return Response::json($status, ['error' => $status === 422 ? 'invalid_profile' : ($status === 404 ? 'account_unavailable' : 'service_unavailable')]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
+$router->post('/api/v1/account/email/change', static function (): Response {
+    try {
+        if (WebSessionCookies::hasRefreshCookie()) {
+            WebSessionCookies::assertCsrf();
+        }
+        $raw = file_get_contents('php://input');
+        if (!is_string($raw) || strlen($raw) > 8192) {
+            return Response::json(413, ['error' => 'payload_too_large']);
+        }
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $current = is_array($input) ? ($input['current_password'] ?? null) : null;
+        $newEmail = is_array($input) ? ($input['new_email'] ?? null) : null;
+        if (!is_string($current) || !is_string($newEmail)) {
+            return Response::json(422, ['error' => 'invalid_email']);
+        }
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        (new AccountSecurityService($db, null, requestClientIp()))->requestEmailChange($principal, $current, $newEmail);
+        return Response::json(202, ['status' => 'email_change_verification_sent']);
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'invalid_email', 'email_unchanged' => 422,
+            'invalid_credentials' => 403,
+            'email_unavailable' => 409,
+            'rate_limited' => 429,
+            'auth_configuration_error', 'client_ip_unavailable' => 503,
+            default => 503,
+        };
+        $code = match ($status) {
+            422 => $error->getMessage(),
+            403 => 'invalid_credentials',
+            409 => 'email_unavailable',
+            429 => 'rate_limited',
+            default => 'service_unavailable',
+        };
+        return Response::json($status, ['error' => $code]);
+    } catch (Throwable $error) {
+        error_log('DaftarKar email change failed: ' . $error->getMessage());
         return Response::json(503, ['error' => 'service_unavailable']);
     }
 });

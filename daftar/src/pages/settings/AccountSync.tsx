@@ -10,7 +10,7 @@ import { Field, Input, Switch } from '@/components/ui/Field';
 import { enableNotesSync, disableNotesSync, previewNotesBootstrap, queueNotesBootstrap, resolveNoteConflict, syncNotesOnce } from '@/sync/notes-client';
 import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
-import type { SyncAccountClient, SyncSession } from '@/auth/sync-client';
+import type { SyncAccountClient, SyncAccountProfile, SyncSession } from '@/auth/sync-client';
 import { useNotesWorkspace } from '@/sync/workspace-scope';
 
 type AuthMode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
@@ -25,6 +25,10 @@ function messageFor(error: unknown): string {
     rate_limited: 'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید.',
     invalid_or_expired_token: 'کد واردشده نامعتبر یا منقضی شده است.',
     invalid_password: 'گذرواژه شرایط امنیتی لازم را ندارد.',
+    invalid_profile: 'نام نمایشی معتبر نیست؛ حداکثر ۱۶۰ نویسه وارد کنید.',
+    invalid_email: 'نشانی ایمیل معتبر نیست.',
+    email_unavailable: 'این نشانی ایمیل قبلاً استفاده شده یا در انتظار تأیید است.',
+    email_unchanged: 'نشانی جدید با نشانی فعلی یکسان است.',
     service_unavailable: 'سرویس حساب در دسترس نیست؛ بعداً دوباره تلاش کنید.',
     sync_not_enabled: 'همگام‌سازی این Workspace فعال نیست.',
     bootstrap_requires_fresh_cursor: 'برای انتقال اولیه امن، ابتدا باید همگام‌سازی از ابتدای سابقه سرور آغاز شود؛ این Workspace قبلاً همگام‌سازی شده و به بررسی تکمیلی نیاز دارد.',
@@ -54,6 +58,11 @@ export function AccountSyncSettings() {
   const [deletePassword, setDeletePassword] = useState('');
   const [currentAccountPassword, setCurrentAccountPassword] = useState('');
   const [newAccountPassword, setNewAccountPassword] = useState('');
+  const [profile, setProfile] = useState<SyncAccountProfile | null>(null);
+  const [displayName, setDisplayName] = useState('');
+  const [newAccountEmail, setNewAccountEmail] = useState('');
+  const [emailChangePassword, setEmailChangePassword] = useState('');
+  const [emailChangeToken, setEmailChangeToken] = useState('');
   const [securityEvents, setSecurityEvents] = useState<Awaited<ReturnType<SyncAccountClient['listSecurityEvents']>>>([]);
   const [syncBusy, setSyncBusy] = useState(false);
   const [result, setResult] = useState<{ pushed: number; pulled: number } | null>(null);
@@ -90,6 +99,23 @@ export function AccountSyncSettings() {
   }, [native, demo, apiBase]);
 
   const sessionUserId = session?.user.id;
+  useEffect(() => {
+    if (!client || !sessionUserId) {
+      setProfile(null);
+      setDisplayName('');
+      return;
+    }
+    let live = true;
+    setProfile(null);
+    client.getProfile()
+      .then((value) => {
+        if (!live) return;
+        setProfile(value);
+        setDisplayName(value.display_name);
+      })
+      .catch((error) => { if (live) toast.error(messageFor(error)); });
+    return () => { live = false; };
+  }, [client, sessionUserId]);
   useEffect(() => {
     if (!client || !sessionUserId) return;
     let live = true;
@@ -236,6 +262,50 @@ export function AccountSyncSettings() {
         <Card>
           <CardHeader title="مدیریت حساب" icon={<UserRound className="size-4" />} description="دریافت نسخه‌ای از اطلاعات حساب یا ثبت درخواست حذف حساب." />
           <CardBody className="space-y-4">
+            <div className="space-y-3 border-b border-line pb-4">
+              <p className="text-sm font-semibold">پروفایل حساب</p>
+              <p className="text-xs text-fg-subtle" dir="ltr">{profile?.email ?? session.user.email}</p>
+              <Field label="نام نمایشی">
+                <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} maxLength={160} />
+              </Field>
+              <Button variant="soft" disabled={busy || !profile || displayName === profile.display_name} onClick={() => void withBusy(async () => {
+                await accountClient.updateProfile(displayName);
+                const updated = await accountClient.getProfile();
+                setProfile(updated);
+                setDisplayName(updated.display_name);
+                setNotice('پروفایل ذخیره شد.');
+              })}>ذخیره پروفایل</Button>
+            </div>
+            <div className="space-y-3 border-b border-line pb-4">
+              <p className="text-sm font-semibold">تغییر نشانی ایمیل</p>
+              <p className="text-xs text-fg-subtle">ایمیل فعلی: <span dir="ltr">{profile?.email ?? session.user.email}</span></p>
+              {profile?.pending_email && <p className="text-xs text-warning">در انتظار تأیید: <span dir="ltr">{profile.pending_email}</span></p>}
+              <Field label="نشانی ایمیل جدید" required>
+                <Input type="email" autoComplete="email" value={newAccountEmail} onChange={(event) => setNewAccountEmail(event.target.value)} dir="ltr" />
+              </Field>
+              <Field label="گذرواژه فعلی برای تأیید درخواست" required>
+                <Input type="password" autoComplete="current-password" value={emailChangePassword} onChange={(event) => setEmailChangePassword(event.target.value)} dir="ltr" />
+              </Field>
+              <Button variant="soft" disabled={busy || !newAccountEmail.trim() || !emailChangePassword} onClick={() => void withBusy(async () => {
+                await accountClient.requestEmailChange(emailChangePassword, newAccountEmail.trim());
+                setEmailChangePassword('');
+                const updated = await accountClient.getProfile();
+                setProfile(updated);
+                setNotice('کد تأیید به نشانی ایمیل جدید ارسال شد. تا زمان تأیید، ایمیل فعلی حساب فعال می‌ماند.');
+              })}>ارسال کد تأیید به ایمیل جدید</Button>
+              <Field label="کد تأیید ایمیل جدید">
+                <Input value={emailChangeToken} onChange={(event) => setEmailChangeToken(event.target.value.trim())} dir="ltr" autoComplete="one-time-code" />
+              </Field>
+              <Button variant="soft" disabled={busy || !emailChangeToken.trim() || !profile?.pending_email} onClick={() => void withBusy(async () => {
+                const verifiedEmail = profile?.pending_email ?? '';
+                await accountClient.confirmEmailChange(emailChangeToken.trim());
+                setEmailChangeToken('');
+                if (verifiedEmail) setEmail(verifiedEmail);
+                setSession(null);
+                setMode('login');
+                setNotice('نشانی ایمیل تغییر کرد و نشست‌های قبلی لغو شدند. اکنون با ایمیل جدید دوباره وارد شوید.');
+              })}>تأیید ایمیل و خروج از همه دستگاه‌ها</Button>
+            </div>
             <div className="space-y-3 border-b border-line pb-4">
               <p className="text-sm font-semibold">تغییر گذرواژه</p>
               <Field label="گذرواژه فعلی" required>
