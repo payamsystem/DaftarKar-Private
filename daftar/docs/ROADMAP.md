@@ -1648,3 +1648,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Category create/reactivation, edit/archive, reorder and safe archival are queued. Physical deletion of an unused Workspace-scoped category is blocked until tombstone support exists. AppSettings remain device-local and excluded from Sync.
 - Existing local-only records remain local-only; no Workspace assignment is inferred. Production Sync remains disabled.
 - No tests/CI, deployment, SQL migration, Production data/configuration change or merge was performed. PR #219 remains Draft.
+
+
+## 2026-12-26 — Reminder Outbox integration
+
+- Reminder create/edit/complete/dismiss/reactivate/snooze/soft-delete now use the transactional Outbox for explicitly scoped records. Reminder Workspace ownership is inherited from its linked task/project/obligation/installment plan/follow-up/customer/lead/growth activity or explicitly supplied for a standalone reminder.
+- Relative reminders created/updated by project, task, obligation and installment-plan flows now queue their own Reminder records. Plan reminder advancement and due-date alignment are also queued.
+- `notifiedAt` is excluded from wire serialization because notification delivery state is device-local. `markReminderNotified` remains a local-only write.
+- Growth, Marketing and Category mutations are also connected: generated GrowthOccurrences are queued; scoped hard-deletes/undo requiring tombstones are blocked; AppSettings remain local-only.
+- No tests/CI, deployment, SQL migration, Production data/configuration change or Sync activation was performed. PR #219 remains Draft.
