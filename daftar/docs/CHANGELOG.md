@@ -1,3 +1,10 @@
+## 2026-12-25 — Production account rollout checkpoint
+
+- Recorded owner-confirmed production backup and one-time Migration 010 application/verification.
+- Recorded owner-reported API package extraction and healthy API/database response without overstating account-route acceptance.
+- Recorded that the account-module Web artifact is built but production Web deployment is not confirmed.
+- Preserved the hard gates: account Sync disabled, no rerun of migrations, no purge/cron, no store submissions.
+
 ### API acceptance checkpoint — 2026-12-24
 
 - KAN-24 remains In Progress. Static code review confirms the intended Web Origin is `https://app.psqh.ir`, private config loading is outside the public directory, and email delivery still requires real mailbox acceptance.
