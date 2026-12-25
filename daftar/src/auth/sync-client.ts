@@ -45,7 +45,7 @@ export class SyncAccountClient {
   }
   private async request<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
     const headers = new Headers({ 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) });
-    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout');
+    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout' || path === '/api/v1/account/deletion/request');
     if (csrfRequired) headers.set('X-CSRF-Token', await this.browserCsrfToken());
     const response = await this.fetcher(this.apiUrl(path), {
       method: 'POST', headers,
@@ -188,6 +188,19 @@ export class SyncAccountClient {
       if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
       if (!isRecord(data) || !Array.isArray(data.devices)) throw new TypeError('Invalid device list response.');
       return data.devices as Array<{ id: string; platform: string; app_version: string | null; label: string | null; last_seen_at: string | null; created_at: string; revoked: boolean; current: boolean }>;
+    });
+  }
+  async exportAccount(): Promise<unknown> {
+    return this.authorized(async (token) => {
+      const response = await this.fetchWithToken(this.apiUrl('/api/v1/account/export'), { method: 'GET' }, token);
+      const data: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+      return data;
+    });
+  }
+  async requestAccountDeletion(password: string): Promise<void> {
+    await this.authorized(async (token) => {
+      await this.request('/api/v1/account/deletion/request', { password }, token);
     });
   }
   async revokeDevice(deviceId: string): Promise<void> {
