@@ -4,6 +4,7 @@ import { UserError } from '@/lib/errors';
 import { paidByInstallment, paidByObligation } from '@/domain/obligations';
 import { assert, db, logActivity, newId, now, optText, requireAmount, requireDate, requireRef, requireText } from './base';
 import { syncPlanReminder } from './reminders';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 export interface TransactionInput {
   type: TransactionType;
@@ -21,6 +22,8 @@ export interface TransactionInput {
   installmentId?: ID | null;
   referenceNumber?: string;
   notes?: string;
+  /** Explicit opt-in; omitted/null keeps the transaction local-only. */
+  workspaceId?: string | null;
 }
 
 const TX_TABLES = () => {
@@ -40,6 +43,12 @@ const TX_TABLES = () => {
   ];
 };
 
+async function assertWorkspaceReference(table: { get: (id: ID) => Promise<{ workspaceId?: string | null } | undefined> }, id: ID | null | undefined, workspaceId: string | null, label: string) {
+  if (!workspaceId || !id) return;
+  const row = await table.get(id);
+  assert(row && (row.workspaceId ?? null) === workspaceId, `${label} باید متعلق به همان Workspace باشد.`);
+}
+
 /** Complete Dexie scope required by createTransaction; aggregate services may include it in a parent transaction. */
 export const getTransactionTableScope = TX_TABLES;
 
@@ -51,6 +60,7 @@ export const getTransactionTableScope = TX_TABLES;
  */
 async function validate(input: TransactionInput, existing?: Transaction): Promise<Omit<Transaction, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>> {
   const d = db();
+  const workspaceId = input.workspaceId ?? existing?.workspaceId ?? null;
   const editingId = existing?.id;
   const keep = <K extends 'customerId' | 'projectId' | 'campaignId'>(k: K, v: ID | null | undefined) => !!existing && !!v && existing[k] === v;
   const ref = async <T extends { deletedAt?: string | null }>(k: 'customerId' | 'projectId' | 'campaignId', table: import('dexie').Table<T, string>, v: ID | null | undefined, label: string) => {
@@ -62,23 +72,29 @@ async function validate(input: TransactionInput, existing?: Transaction): Promis
   const date = requireDate(input.date);
   const account = input.accountId ? await d.accounts.get(input.accountId) : undefined;
   assert(account, input.type === 'transfer' ? 'حساب مبدأ را انتخاب کنید.' : 'حساب را انتخاب کنید.');
+  await assertWorkspaceReference(d.accounts, account?.id, workspaceId, 'حساب تراکنش');
   let toAccountId: ID | null = null;
   if (input.type === 'transfer') {
     const to = input.toAccountId ? await d.accounts.get(input.toAccountId) : undefined;
     assert(to, 'حساب مقصد را انتخاب کنید.');
     assert(to.id !== account.id, 'حساب مبدأ و مقصد نمی‌توانند یکسان باشند.');
+    await assertWorkspaceReference(d.accounts, to.id, workspaceId, 'حساب مقصد');
     toAccountId = to.id;
   }
   let categoryId: ID | null = null;
   if (input.type !== 'transfer' && input.categoryId) {
     const cat = await d.categories.get(input.categoryId);
     assert(cat && cat.kind === input.type, 'دسته‌بندی انتخاب‌شده با نوع تراکنش سازگار نیست.');
+    await assertWorkspaceReference(d.categories, cat.id, workspaceId, 'دسته‌بندی تراکنش');
     categoryId = cat.id;
   }
   const isTransfer = input.type === 'transfer';
   const customerId = isTransfer ? null : await ref('customerId', d.customers, input.customerId, 'مشتری');
   const projectId = isTransfer ? null : await ref('projectId', d.projects, input.projectId, 'پروژه');
   const campaignId = isTransfer ? null : await ref('campaignId', d.advertising_campaigns, input.campaignId, 'کمپین');
+  await assertWorkspaceReference(d.customers, customerId, workspaceId, 'مشتری تراکنش');
+  await assertWorkspaceReference(d.projects, projectId, workspaceId, 'پروژه تراکنش');
+  await assertWorkspaceReference(d.advertising_campaigns, campaignId, workspaceId, 'کمپین تراکنش');
   // an existing payment keeps its link; only an increased amount is re-checked against the balance
   const sameLinkUnchangedOrLess = (k: 'obligationId' | 'installmentId', v: ID) => !!existing && !existing.deletedAt && existing[k] === v && amount <= existing.amount;
 
@@ -97,6 +113,7 @@ async function validate(input: TransactionInput, existing?: Transaction): Promis
       const remaining = ob.amount - paid;
       assert(amount <= remaining, `مبلغ پرداخت بیشتر از مانده (${formatMoney(Math.max(0, remaining))}) است.`);
     }
+    await assertWorkspaceReference(d.obligations, ob.id, workspaceId, 'مطالبه یا بدهی تراکنش');
     obligationId = ob.id;
   }
   let installmentId: ID | null = null;
@@ -115,6 +132,7 @@ async function validate(input: TransactionInput, existing?: Transaction): Promis
       const remaining = inst.amount - paid;
       assert(amount <= remaining, `مبلغ بیشتر از مانده این قسط (${formatMoney(Math.max(0, remaining))}) است.`);
     }
+    await assertWorkspaceReference(d.installments, inst.id, workspaceId, 'قسط تراکنش');
     installmentId = inst.id;
   }
   return {
@@ -133,6 +151,7 @@ async function validate(input: TransactionInput, existing?: Transaction): Promis
     installmentId,
     referenceNumber: optText(input.referenceNumber, 100),
     notes: optText(input.notes),
+    workspaceId,
   };
 }
 
@@ -142,76 +161,43 @@ function describe(t: Pick<Transaction, 'type' | 'amount' | 'description'>): stri
 }
 
 export async function createTransaction(input: TransactionInput): Promise<Transaction> {
-  const d = db();
-  return d.transaction('rw', TX_TABLES(), async () => {
-    const data = await validate(input);
-    const ts = now();
-    const tx: Transaction = { id: newId(), ...data, createdAt: ts, updatedAt: ts, deletedAt: null };
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: TX_TABLES(), workspaceId, command: 'transaction.create', entityType: 'transaction', entityId: id, payload: {}, baseRevisions: { transaction: 0 }, payloadFromResult: (transaction) => ({ transaction }), mutate: async () => {
+    const data = await validate({ ...input, workspaceId }); const ts = now();
+    const tx: Transaction = { id, ...data, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.transactions.add(tx);
-    if (tx.projectId || tx.customerId) {
-      await logActivity({
-        entityType: 'transaction',
-        entityId: tx.id,
-        action: tx.type === 'income' ? 'payment' : 'created',
-        message: tx.type === 'income' ? `پرداخت دریافت شد: ${describe(tx)}` : `هزینه ثبت شد: ${describe(tx)}`,
-        projectId: tx.projectId,
-        customerId: tx.customerId,
-      });
-    }
+    if (tx.projectId || tx.customerId) await logActivity({ entityType: 'transaction', entityId: tx.id, action: tx.type === 'income' ? 'payment' : 'created', message: tx.type === 'income' ? `پرداخت دریافت شد: ${describe(tx)}` : `هزینه ثبت شد: ${describe(tx)}`, projectId: tx.projectId, customerId: tx.customerId });
     return tx;
-  });
+  } });
 }
 
 export async function updateTransaction(id: ID, input: TransactionInput): Promise<void> {
-  const d = db();
-  await d.transaction('rw', TX_TABLES(), async () => {
-    const existing = await d.transactions.get(id);
-    assert(existing && !existing.deletedAt, 'تراکنش پیدا نشد.');
-    const data = await validate(input, existing);
-    await d.transactions.update(id, { ...data, updatedAt: now() });
+  const d = db(); const before = await d.transactions.get(id); assert(before && !before.deletedAt, 'تراکنش پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace تراکنش مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: TX_TABLES(), workspaceId, command: 'transaction.update', entityType: 'transaction', entityId: id, payload: {}, baseRevisions: { transaction: before.serverRevision ?? 0 }, payloadFromResult: (transaction) => ({ transaction }), mutate: async () => {
+    const existing = await d.transactions.get(id); assert(existing && !existing.deletedAt, 'تراکنش پیدا نشد.'); const data = await validate({ ...input, workspaceId }, existing);
+    const updated: Transaction = { ...existing, ...data, updatedAt: now() }; await d.transactions.put(updated);
     await syncInstallmentReminders(existing.installmentId, data.installmentId);
-    if (data.projectId || data.customerId) {
-      await logActivity({
-        entityType: 'transaction',
-        entityId: id,
-        action: 'updated',
-        message: `تراکنش ویرایش شد: ${describe(data)}`,
-        projectId: data.projectId,
-        customerId: data.customerId,
-      });
-    }
-  });
+    if (data.projectId || data.customerId) await logActivity({ entityType: 'transaction', entityId: id, action: 'updated', message: `تراکنش ویرایش شد: ${describe(data)}`, projectId: data.projectId, customerId: data.customerId });
+    return updated;
+  } });
 }
 
 /** Moves a transaction to the recycle bin. All balances & reports exclude it immediately; it can be restored. */
 export async function deleteTransaction(id: ID): Promise<void> {
-  const d = db();
-  await d.transaction('rw', [d.transactions, d.activity_log, d.installments, d.reminders], async () => {
-    const t = await d.transactions.get(id);
-    assert(t && !t.deletedAt, 'تراکنش پیدا نشد.');
-    await d.transactions.update(id, { deletedAt: now(), updatedAt: now() });
-    await syncInstallmentReminders(t.installmentId);
-    await logActivity({
-      entityType: 'transaction',
-      entityId: id,
-      action: 'deleted',
-      message: `تراکنش حذف شد: ${describe(t)}`,
-      projectId: t.projectId,
-      customerId: t.customerId,
-    });
-  });
+  const d = db(); const before = await d.transactions.get(id); assert(before && !before.deletedAt, 'تراکنش پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.transactions, d.activity_log, d.installments, d.reminders], workspaceId, command: 'transaction.update', entityType: 'transaction', entityId: id, payload: {}, baseRevisions: { transaction: before.serverRevision ?? 0 }, payloadFromResult: (transaction) => ({ transaction }), mutate: async () => {
+    const t = await d.transactions.get(id); assert(t && !t.deletedAt, 'تراکنش پیدا نشد.'); const updated: Transaction = { ...t, deletedAt: now(), updatedAt: now() }; await d.transactions.put(updated);
+    await syncInstallmentReminders(t.installmentId); await logActivity({ entityType: 'transaction', entityId: id, action: 'deleted', message: `تراکنش حذف شد: ${describe(t)}`, projectId: t.projectId, customerId: t.customerId }); return updated;
+  } });
 }
 
 export async function restoreTransaction(id: ID): Promise<void> {
-  const d = db();
-  await d.transaction('rw', TX_TABLES(), async () => {
-    const t = await d.transactions.get(id);
-    assert(t && t.deletedAt, 'تراکنش در سطل بازیافت پیدا نشد.');
-    // re-validate as if new (existing is deleted) so restoring cannot over-pay an obligation / installment
-    await validate(t, t);
-    await d.transactions.update(id, { deletedAt: null, updatedAt: now() });
-    await syncInstallmentReminders(t.installmentId);
-  });
+  const d = db(); const before = await d.transactions.get(id); assert(before && before.deletedAt, 'تراکنش در سطل بازیافت پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: TX_TABLES(), workspaceId, command: 'transaction.update', entityType: 'transaction', entityId: id, payload: {}, baseRevisions: { transaction: before.serverRevision ?? 0 }, payloadFromResult: (transaction) => ({ transaction }), mutate: async () => {
+    const t = await d.transactions.get(id); assert(t && t.deletedAt, 'تراکنش در سطل بازیافت پیدا نشد.');
+    await validate({ ...t, workspaceId }, t); const updated: Transaction = { ...t, deletedAt: null, updatedAt: now() }; await d.transactions.put(updated); await syncInstallmentReminders(t.installmentId); return updated;
+  } });
 }
 
 /** Keeps installment-plan reminders on the next unpaid installment after a payment changes. */
@@ -234,6 +220,8 @@ export interface AccountInput {
   openingBalance: number;
   description?: string;
   isActive?: boolean;
+  /** Explicit opt-in; omitted/null keeps this account local-only. */
+  workspaceId?: string | null;
 }
 
 function validateAccount(input: AccountInput) {
@@ -249,41 +237,35 @@ async function assertUniqueAccountName(name: string, exceptId?: ID) {
 }
 
 export async function createAccount(input: AccountInput): Promise<Account> {
-  const d = db();
-  const data = validateAccount(input);
-  return d.transaction('rw', d.accounts, async () => {
-    await assertUniqueAccountName(data.name);
-    const count = await d.accounts.count();
-    const ts = now();
-    const acc: Account = { id: newId(), ...data, order: count, createdAt: ts, updatedAt: ts };
-    await d.accounts.add(acc);
-    return acc;
-  });
+  const d = db(); const data = validateAccount(input); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.accounts], workspaceId, command: 'account.create', entityType: 'account', entityId: id, payload: {}, baseRevisions: { account: 0 }, payloadFromResult: (account) => ({ account }), mutate: async () => {
+    await assertUniqueAccountName(data.name); const count = await d.accounts.count(); const ts = now();
+    const acc: Account = { id, ...data, order: count, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts };
+    await d.accounts.add(acc); return acc;
+  } });
 }
 
 export async function updateAccount(id: ID, input: AccountInput): Promise<void> {
-  const d = db();
-  const data = validateAccount(input);
-  await d.transaction('rw', d.accounts, async () => {
-    assert(await d.accounts.get(id), 'حساب پیدا نشد.');
-    await assertUniqueAccountName(data.name, id);
-    await d.accounts.update(id, { ...data, updatedAt: now() });
-  });
+  const d = db(); const data = validateAccount(input); const before = await d.accounts.get(id); assert(before, 'حساب پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace حساب مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.accounts], workspaceId, command: 'account.update', entityType: 'account', entityId: id, payload: {}, baseRevisions: { account: before.serverRevision ?? 0 }, payloadFromResult: (account) => ({ account }), mutate: async () => {
+    const current = await d.accounts.get(id); assert(current, 'حساب پیدا نشد.'); await assertUniqueAccountName(data.name, id);
+    const updated: Account = { ...current, ...data, updatedAt: now() }; await d.accounts.put(updated); return updated;
+  } });
 }
 
 export async function setAccountActive(id: ID, isActive: boolean) {
-  const d = db();
-  await d.transaction('rw', d.accounts, async () => {
-    assert(await d.accounts.get(id), 'حساب پیدا نشد.');
-    await d.accounts.update(id, { isActive, updatedAt: now() });
-  });
+  const d = db(); const before = await d.accounts.get(id); assert(before, 'حساب پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.accounts], workspaceId, command: 'account.update', entityType: 'account', entityId: id, payload: {}, baseRevisions: { account: before.serverRevision ?? 0 }, payloadFromResult: (account) => ({ account }), mutate: async () => { const current = await d.accounts.get(id); assert(current, 'حساب پیدا نشد.'); const updated: Account = { ...current, isActive, updatedAt: now() }; await d.accounts.put(updated); return updated; } });
 }
 
 /** Accounts with any transaction history cannot be deleted (it would corrupt balances) — deactivate instead. */
 export async function deleteAccount(id: ID): Promise<void> {
   const d = db();
   await d.transaction('rw', [d.accounts, d.transactions, d.app_settings], async () => {
-    assert(await d.accounts.get(id), 'حساب پیدا نشد.');
+    const account = await d.accounts.get(id);
+    assert(account, 'حساب پیدا نشد.');
+    assert(!(account.workspaceId ?? null), 'حذف فیزیکی حساب همگام‌شده تا زمان تکمیل tombstone پشتیبانی نمی‌شود؛ حساب را غیرفعال کنید.');
     const used =
       (await d.transactions.where('accountId').equals(id).count()) + (await d.transactions.where('toAccountId').equals(id).count());
     if (used > 0)
