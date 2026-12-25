@@ -55,7 +55,7 @@ final class AccountSecurityService
         }
     }
 
-    public function verifyEmail(string $token): void
+    public function verifyEmail(string $token): bool
     {
         $this->networkLimiter->consume('email_verify_ip', 10);
         try {
@@ -64,6 +64,7 @@ final class AccountSecurityService
             $this->audit->record(null, 'auth.email_verification', 'rejected');
             throw $error;
         }
+        $emailChanged = false;
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
@@ -91,6 +92,7 @@ final class AccountSecurityService
                 }
                 $this->audit->record((string) $row['user_id'], 'auth.email_verified', 'success');
             } else {
+                $emailChanged = true;
                 $user = $this->db->prepare("UPDATE users SET email = pending_email, pending_email = NULL, updated_at = UTC_TIMESTAMP(6) WHERE id = :id AND status = 'active' AND pending_email IS NOT NULL");
                 $user->execute(['id' => $row['user_id']]);
                 if ($user->rowCount() !== 1) {
@@ -105,6 +107,7 @@ final class AccountSecurityService
                 $this->audit->record((string) $row['user_id'], 'auth.email_changed', 'success');
             }
             $this->db->commit();
+            return $emailChanged;
         } catch (Throwable $error) {
             $this->rollback();
             if ($error instanceof PDOException && (string) $error->getCode() === '23000') {
