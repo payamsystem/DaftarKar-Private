@@ -1,3 +1,4 @@
+import type { EntityType } from '@/db/types';
 /** Local persistence contracts for the offline-first sync engine. */
 export type SyncOutboxStatus = 'pending' | 'blocked';
 export interface SyncState {
@@ -13,13 +14,13 @@ export interface SyncState {
   syncEnabled?: boolean;
 }
 export interface SyncOutboxOperation {
-  id: string; workspaceId: string; command: string; entityType: string; entityId: string;
+  id: string; workspaceId: string; command: string; entityType: EntityType; entityId: string;
   payload: Record<string, unknown>; baseRevisions: Record<string, number>; dependencies: string[];
   status: SyncOutboxStatus; attempts: number; nextAttemptAt: string | null; lastErrorCode: string | null;
   createdAt: string; updatedAt: string;
 }
 export interface SyncConflict {
-  id: string; workspaceId: string; operationId: string; entityType: string; entityId: string;
+  id: string; workspaceId: string; operationId: string; entityType: EntityType; entityId: string;
   baseRevision: number | null; localSnapshot: Record<string, unknown>; remoteSnapshot: Record<string, unknown>;
   reason: string; createdAt: string; resolvedAt: string | null;
 }
