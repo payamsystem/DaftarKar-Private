@@ -1,3 +1,14 @@
+## 2026-12-25 — Unified one-archive production package
+
+- Assembled one cPanel Home Directory deployment archive containing the CI-built Web payload and API payload from source commit `c46291464c7783e0e5a8c1b13ff230ea178420d9`.
+- Archive: `DaftarKar-ONE-PACK-Production-2026-12-25.zip`; SHA-256: `0bfccc1d6741a52ee132d55b203e58212232c1b782aab7c6f779dd651c1d815a`; 158 entries; ZIP integrity verified.
+- One extraction at `/home/payamsystem/` maps Web files into `app.psqh.ir/` and API files into `daftarkar-api/server/`; existing private config at `daftarkar-api/private-config/bootstrap.php` is excluded and must be preserved.
+- Web runtime config is normalized to `https://api.psqh.ir`; account Sync remains disabled.
+- All migrations are source-only in the API payload; do not execute any migration. Migration 010 was already applied and verified once in Production.
+- This is a package-build/verification checkpoint, not a claim that cPanel extraction or post-deployment account/email acceptance has occurred. SMTP inbox delivery and real-account lifecycle remain owner-operated acceptance checks. No Sync activation, purge/cron, or store submission.
+
+---
+
 ## Production account rollout checkpoint — 2026-12-25
 
 ## Confirmed owner-side production state
