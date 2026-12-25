@@ -44,7 +44,7 @@ const TX_TABLES = () => {
 };
 
 async function assertWorkspaceReference(table: { get: (id: ID) => Promise<{ workspaceId?: string | null } | undefined> }, id: ID | null | undefined, workspaceId: string | null, label: string) {
-  if (!workspaceId || !id) return;
+  if (!id) return;
   const row = await table.get(id);
   assert(row && (row.workspaceId ?? null) === workspaceId, `${label} باید متعلق به همان Workspace باشد.`);
 }
