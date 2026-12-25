@@ -1383,3 +1383,14 @@ Implemented on branch `feat/account-security-controls`:
 - Integration coverage exercises profile update/export, email-change request, token hash persistence, primary-address swap, session revocation and token replay rejection.
 - CI/review pending. Migration 010 is not applied to production; no deployment or live email test was performed.
 - Sync remains disabled and no store submission was performed.
+
+
+## 2026-12-25 — وضعیت ماژول حساب پس از ادغام PR #208
+
+- **انجام شد در کد:** پروفایل و نام نمایشی، درخواست تغییر ایمیل با re-authentication، تأیید مالکیت نشانی جدید، ابطال همه نشست‌ها پس از تغییر ایمیل، و درج فیلدهای پروفایل در export.
+- **مرجع:** PR [#208](https://github.com/payamsystem/DaftarKar-Private/pull/208)، merge commit `c46291464c7783e0e5a8c1b13ff230ea178420d9`.
+- **CI head مربوط به PR:** Shared Validation، Sync API Integration، API cPanel Package و Web cPanel Package همگی success.
+- **پس از ادغام:** workflowهای push روی commit ادغام‌شده آغاز شده‌اند؛ نتیجه نهایی آن‌ها باید جداگانه ثبت شود.
+- **بازمانده پذیرش عملیاتی:** ایجاد staging مستقل (hostname/DB/private config)، پیکربندی sender و اثبات inbox delivery/SPF/DKIM/DMARC، اجرای Migration 010 فقط در staging پس از backup، و اجرای چرخه کامل با حساب‌ها و mailboxهای واقعی مالک.
+- Migration 010 در Production اجرا نشده؛ API deploy نشده؛ هیچ حساب/ایمیل Production دستکاری یا آزمایش نشده است.
+- Sync عمومی همچنان خاموش است؛ هیچ purge/cron، store submission یا release change انجام نشده است.
