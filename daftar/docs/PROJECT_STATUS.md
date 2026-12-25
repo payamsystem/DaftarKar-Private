@@ -1,3 +1,16 @@
+## 2026-12-26 — Full Sync audit and production safety gate
+
+- Audited the current default-branch implementation at `a0f055ac91c717661efc3f7497f493c2cb32547c`.
+- Confirmed the production runtime file in Git was set to `enableAccountSync: true`, contradicting the rollout safety rules in this document and the account rollout runbook, which require Sync to remain disabled pending security, client-readiness, and owner acceptance.
+- This branch restores the source runtime default to `enableAccountSync: false`. It does not activate or claim completion of Sync.
+- Current implementation is not full-app Sync: the client adapter is Notes-only; the server currently accepts `note`, `task`, and `contact`; Notes bootstrap excludes records with local references; cross-entity relationships, financial records, app settings, complete deletion/tombstone propagation, and multi-device acceptance remain incomplete.
+- Local-first operation remains the default. No user data is uploaded by this safety correction. No production config, API, database, migration, account, deployment, or release is changed.
+- Next implementation scope: versioned entity adapters and dependency-aware bootstrap for every approved domain table; relationship-safe ordering; tombstone/delete propagation; conflict handling; snapshot/export/restore coverage; cross-platform credential storage; automated multi-entity integration tests; then owner-operated acceptance on two physical devices.
+- Do not execute migrations 001–010 again. In particular, Migration 008 is non-idempotent and Migration 010 is already applied in Production.
+- Public Sync must remain disabled until all security and operational acceptance gates are evidenced.
+  
+---
+
 ## 2026-12-25 — Apache SPA deep-link fallback hardening
 
 - Reproduced owner-reported behavior: `/index.html` loads, while a hard reload of the React Router route `/dashboard` returns HTTP 404. This is owner-observed evidence; the production host was not independently probed from this environment.
