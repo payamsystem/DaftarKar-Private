@@ -57,42 +57,91 @@ final class AccountSecurityService
     public function verifyEmail(string $token): void
     {
         $this->networkLimiter->consume('email_verify_ip', 10);
-        try {
-            $hash = self::tokenHash($token);
-        } catch (RuntimeException $error) {
-            $this->audit->record(null, 'auth.email_verification', 'rejected');
-            throw $error;
-        }
+        try { $hash = self::tokenHash($token); }
+        catch (RuntimeException $error) { $this->audit->record(null, 'auth.email_verification', 'rejected'); throw $error; }
         $this->db->beginTransaction();
         try {
             $query = $this->db->prepare(
-                "SELECT t.id, t.user_id, t.expires_at, t.consumed_at
+                "SELECT t.id, t.user_id, t.purpose, t.expires_at, t.consumed_at
                  FROM account_action_tokens t
-                 WHERE t.purpose = 'email_verification' AND t.token_hash = :hash
+                 WHERE t.purpose IN ('email_verification', 'email_change') AND t.token_hash = :hash
                  LIMIT 1 FOR UPDATE"
             );
-            $query->execute(['hash' => $hash]);
-            $row = $query->fetch();
+            $query->execute(['hash' => $hash]); $row = $query->fetch();
             if (!is_array($row) || $row['consumed_at'] !== null || strtotime((string) $row['expires_at'] . ' UTC') <= time()) {
                 throw new RuntimeException('invalid_or_expired_token');
             }
             $consume = $this->db->prepare('UPDATE account_action_tokens SET consumed_at = UTC_TIMESTAMP(6) WHERE id = :id AND consumed_at IS NULL');
             $consume->execute(['id' => $row['id']]);
-            if ($consume->rowCount() !== 1) {
-                throw new RuntimeException('invalid_or_expired_token');
+            if ($consume->rowCount() !== 1) throw new RuntimeException('invalid_or_expired_token');
+            if ($row['purpose'] === 'email_verification') {
+                $user = $this->db->prepare("UPDATE users SET email_verified_at = UTC_TIMESTAMP(6), status = 'active', updated_at = UTC_TIMESTAMP(6) WHERE id = :id AND status = 'pending_email'");
+                $user->execute(['id' => $row['user_id']]);
+                if ($user->rowCount() !== 1) throw new RuntimeException('invalid_or_expired_token');
+                $event = 'auth.email_verified';
+            } else {
+                $user = $this->db->prepare("UPDATE users SET email = pending_email, pending_email = NULL, updated_at = UTC_TIMESTAMP(6) WHERE id = :id AND status = 'active' AND pending_email IS NOT NULL");
+                $user->execute(['id' => $row['user_id']]);
+                if ($user->rowCount() !== 1) throw new RuntimeException('invalid_or_expired_token');
+                $event = 'auth.email_changed';
             }
-            $user = $this->db->prepare("UPDATE users SET email_verified_at = UTC_TIMESTAMP(6), status = 'active', updated_at = UTC_TIMESTAMP(6) WHERE id = :id AND status = 'pending_email'");
-            $user->execute(['id' => $row['user_id']]);
-            if ($user->rowCount() !== 1) {
-                throw new RuntimeException('invalid_or_expired_token');
-            }
-            $this->audit->record((string) $row['user_id'], 'auth.email_verified', 'success');
+            $this->audit->record((string) $row['user_id'], $event, 'success');
             $this->db->commit();
         } catch (Throwable $error) {
             $this->rollback();
-            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_or_expired_token') {
-                $this->audit->record(null, 'auth.email_verification', 'rejected');
-            }
+            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_or_expired_token') $this->audit->record(null, 'auth.email_verification', 'rejected');
+            throw $error;
+        }
+    }
+
+    /** @return array{id:string,email:string,display_name:?string,pending_email:?string} */
+    public function profile(Principal $principal): array
+    {
+        $query = $this->db->prepare("SELECT id, email, display_name, pending_email FROM users WHERE id = :user AND status = 'active' AND email_verified_at IS NOT NULL LIMIT 1");
+        $query->execute(['user' => $principal->userId]);
+        $row = $query->fetch();
+        if (!is_array($row)) throw new RuntimeException('account_unavailable');
+        return ['id' => (string) $row['id'], 'email' => (string) $row['email'], 'display_name' => is_string($row['display_name']) ? $row['display_name'] : null, 'pending_email' => is_string($row['pending_email']) ? $row['pending_email'] : null];
+    }
+
+    public function updateProfile(Principal $principal, string $displayName): void
+    {
+        $displayName = trim($displayName);
+        if (strlen($displayName) > 240 || mb_strlen($displayName, 'UTF-8') > 80) throw new RuntimeException('invalid_profile');
+        $update = $this->db->prepare("UPDATE users SET display_name = :name, updated_at = UTC_TIMESTAMP(6) WHERE id = :user AND status = 'active' AND email_verified_at IS NOT NULL");
+        $update->execute(['name' => $displayName === '' ? null : $displayName, 'user' => $principal->userId]);
+        if ($update->rowCount() !== 1) throw new RuntimeException('account_unavailable');
+        $this->audit->record($principal->userId, 'account.profile_updated', 'success');
+    }
+
+    public function requestEmailChange(Principal $principal, string $currentPassword, string $newEmail): void
+    {
+        $this->networkLimiter->consume('email_change_ip', 5);
+        $normalized = self::email($newEmail);
+        if ($normalized === null || strlen($currentPassword) > 1024) throw new RuntimeException('invalid_email_change');
+        $this->db->beginTransaction();
+        try {
+            $query = $this->db->prepare("SELECT email, password_hash FROM users WHERE id = :user AND status = 'active' AND email_verified_at IS NOT NULL LIMIT 1 FOR UPDATE");
+            $query->execute(['user' => $principal->userId]); $user = $query->fetch();
+            if (!is_array($user) || !password_verify($currentPassword, (string) $user['password_hash'])) throw new RuntimeException('invalid_credentials');
+            if (hash_equals((string) $user['email'], $normalized)) throw new RuntimeException('email_unchanged');
+            $exists = $this->db->prepare("SELECT id FROM users WHERE (email = :email OR pending_email = :pending) AND id <> :user LIMIT 1");
+            $exists->execute(['email' => $normalized, 'pending' => $normalized, 'user' => $principal->userId]);
+            if ($exists->fetchColumn() !== false) throw new RuntimeException('email_unavailable');
+            $update = $this->db->prepare("UPDATE users SET pending_email = :email, updated_at = UTC_TIMESTAMP(6) WHERE id = :user");
+            $update->execute(['email' => $normalized, 'user' => $principal->userId]);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            $this->rollback();
+            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_credentials') $this->audit->record($principal->userId, 'account.email_change', 'rejected');
+            throw $error;
+        }
+        try {
+            $token = $this->issueToken($principal->userId, 'email_change', self::VERIFY_TTL_HOURS . ' HOUR');
+            $this->send($normalized, 'DaftarKar email change verification', "کد تأیید تغییر ایمیل دفترکار:\n\n{$token}\n\nاین کد تا ۲۴ ساعت معتبر و فقط یک‌بار قابل استفاده است. تا زمان تأیید، ایمیل قبلی حساب شما فعال می‌ماند.");
+            $this->audit->record($principal->userId, 'account.email_change_requested', 'accepted');
+        } catch (Throwable $error) {
+            // Keep the pending address so the user can safely request another verification message.
             throw $error;
         }
     }
