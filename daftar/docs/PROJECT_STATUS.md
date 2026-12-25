@@ -1566,3 +1566,12 @@ Implemented on branch `feat/account-security-controls`:
 - Project/Task create and update validation explicitly receives the record's resolved Workspace ID. This ensures scoped relationship validation works even when an edit form omits Workspace fields, without allowing a scope change.
 - Current PR #219 feature head: `d65d7fb3de329f7895b1da293b51d0207b2a84f2` (Draft, not merged).
 - No tests/CI, deployment, SQL migration, or Production operation performed.
+
+
+## 2026-12-26 — CRM synchronization implementation checkpoint
+
+- Wired Customers and Leads create/edit, customer archive/restore, and lead status transitions to Outbox with optimistic base revisions and explicit Workspace scope.
+- Wired Interaction create/delete and FollowUp create/edit/complete/snooze/cancel. Interaction and completion side effects that change customer/lead contact metadata are also queued.
+- Lead conversion now emits related Lead, Customer, FollowUp and Interaction Outbox operations atomically; follow-up cancellation after terminal Lead statuses is queued too.
+- CRM relationship validation rejects cross-Workspace campaign, channel, category, customer and lead references. Existing unscoped records remain device-local.
+- No test/CI execution, deployment, database migration, Production mutation or Sync activation. PR #219 remains Draft.
