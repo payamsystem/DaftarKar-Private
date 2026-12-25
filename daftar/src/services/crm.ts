@@ -120,47 +120,44 @@ export async function logInteraction(input: {
   summary: string;
 }): Promise<Interaction> {
   const d = db();
-  return d.transaction('rw', [d.interactions, d.customers, d.leads, d.activity_log], async () => {
-    const customerId = await requireRef(d.customers, input.customerId, 'مشتری');
-    const leadId = await requireRef(d.leads, input.leadId, 'سرنخ');
-    assert(customerId || leadId, 'مشتری یا سرنخ مشخص نشده است.');
-    const date = requireDate(input.date);
-    const summary = requireText(input.summary, 'خلاصه ارتباط', 2000);
-    const ts = now();
-    const it: Interaction = {
-      id: newId(),
-      customerId,
-      leadId,
-      date,
-      channel: input.channel,
-      summary,
-      createdAt: ts,
-      updatedAt: ts,
-      deletedAt: null,
-    };
-    await d.interactions.add(it);
-    if (it.customerId) {
-      const c = await d.customers.get(it.customerId);
-      if (c && (!c.lastContactDate || c.lastContactDate < date)) await d.customers.update(c.id, { lastContactDate: date });
-    }
-    if (it.leadId) {
-      const l = await d.leads.get(it.leadId);
-      if (l) {
-        const patch: Partial<Lead> = {};
-        if (!l.lastContactDate || l.lastContactDate < date) patch.lastContactDate = date;
-        if (l.status === 'new') patch.status = 'contacted';
-        if (Object.keys(patch).length) await d.leads.update(l.id, { ...patch, updatedAt: now() });
+  const customer = input.customerId ? await d.customers.get(input.customerId) : undefined;
+  const lead = input.leadId ? await d.leads.get(input.leadId) : undefined;
+  const workspaceId = customer?.workspaceId ?? lead?.workspaceId ?? null;
+  if (customer && (customer.workspaceId ?? null) !== workspaceId) throw new UserError('مشتری ارتباط در Workspace دیگری قرار دارد.');
+  if (lead && (lead.workspaceId ?? null) !== workspaceId) throw new UserError('سرنخ ارتباط در Workspace دیگری قرار دارد.');
+  const id = newId();
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.interactions, d.customers, d.leads, d.activity_log],
+    workspaceId, command: 'interaction.create', entityType: 'interaction', entityId: id,
+    payload: {}, baseRevisions: { interaction: 0 },
+    payloadFromResult: (interaction) => ({ interaction }),
+    mutate: async () => {
+      const customerId = await requireRef(d.customers, input.customerId, 'مشتری');
+      const leadId = await requireRef(d.leads, input.leadId, 'سرنخ');
+      assert(customerId || leadId, 'مشتری یا سرنخ مشخص نشده است.');
+      const date = requireDate(input.date);
+      const summary = requireText(input.summary, 'خلاصه ارتباط', 2000);
+      const ts = now();
+      const it: Interaction = { id, customerId, leadId, date, channel: input.channel, summary, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
+      await d.interactions.add(it);
+      if (it.customerId) {
+        const c = await d.customers.get(it.customerId);
+        if (c && (!c.lastContactDate || c.lastContactDate < date)) {
+          await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.customers], workspaceId: c.workspaceId ?? null, command: 'customer.update', entityType: 'customer', entityId: c.id, payload: {}, baseRevisions: { customer: c.serverRevision ?? 0 }, payloadFromResult: (customerRow) => ({ customer: customerRow }), mutate: async () => { const current = await d.customers.get(c.id); assert(current, 'مشتری پیدا نشد.'); const updated: Customer = { ...current, lastContactDate: date, updatedAt: now() }; await d.customers.put(updated); return updated; } });
+        }
       }
-    }
-    await logActivity({
-      entityType: 'interaction',
-      entityId: it.id,
-      action: 'contact',
-      message: `ارتباط ثبت شد: ${summary.slice(0, 80)}`,
-      customerId: it.customerId,
-      leadId: it.leadId,
-    });
-    return it;
+      if (it.leadId) {
+        const l = await d.leads.get(it.leadId);
+        if (l) {
+          const patch: Partial<Lead> = {};
+          if (!l.lastContactDate || l.lastContactDate < date) patch.lastContactDate = date;
+          if (l.status === 'new') patch.status = 'contacted';
+          if (Object.keys(patch).length) await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.leads], workspaceId: l.workspaceId ?? null, command: 'lead.update', entityType: 'lead', entityId: l.id, payload: {}, baseRevisions: { lead: l.serverRevision ?? 0 }, payloadFromResult: (leadRow) => ({ lead: leadRow }), mutate: async () => { const current = await d.leads.get(l.id); assert(current, 'سرنخ پیدا نشد.'); const updated: Lead = { ...current, ...patch, updatedAt: now() }; await d.leads.put(updated); return updated; } });
+        }
+      }
+      await logActivity({ entityType: 'interaction', entityId: it.id, action: 'contact', message: `ارتباط ثبت شد: ${summary.slice(0, 80)}`, customerId: it.customerId, leadId: it.leadId });
+      return it;
+    },
   });
 }
 
@@ -216,10 +213,24 @@ const CLOSED_FOR_FOLLOWUP: LeadStatus[] = ['won', 'lost', 'no_followup'];
 
 async function cancelLeadFollowUps(leadId: ID) {
   const d = db();
+  const lead = await d.leads.get(leadId);
+  const workspaceId = lead?.workspaceId ?? null;
   const list = await d.follow_ups.where('leadId').equals(leadId).toArray();
   for (const f of list) {
     if (f.deletedAt || !(f.status === 'pending' || f.status === 'snoozed')) continue;
-    await d.follow_ups.update(f.id, { status: 'cancelled', updatedAt: now() });
+    await executeLocalCommandForEnabledWorkspace({
+      database: d, tables: [d.follow_ups], workspaceId: f.workspaceId ?? workspaceId,
+      command: 'follow_up.update', entityType: 'follow_up', entityId: f.id,
+      payload: {}, baseRevisions: { follow_up: f.serverRevision ?? 0 },
+      payloadFromResult: (followUp) => ({ follow_up: followUp }),
+      mutate: async () => {
+        const current = await d.follow_ups.get(f.id);
+        assert(current && !current.deletedAt, 'پیگیری پیدا نشد.');
+        const updated: FollowUp = { ...current, status: 'cancelled', updatedAt: now() };
+        await d.follow_ups.put(updated);
+        return updated;
+      },
+    });
   }
 }
 
