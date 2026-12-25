@@ -1612,3 +1612,10 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Project notes are created as scoped Note entities when their parent project belongs to a Workspace. Idea-to-Project and Idea-to-Task conversions queue both the converted entity and the updated Idea in the same local transaction.
 - Existing records without a Workspace remain local-only. Relative reminders and activity history remain device-local side effects; no production Sync flag was enabled.
 - No tests, CI, deployment, SQL migration, or Production operation was performed, per owner instruction. PR #219 remains Draft.
+
+
+### Follow-up implementation detail — 2026-12-26
+
+- Project and Task validators now receive the persisted Workspace scope during both create and edit, so relationship checks are evaluated against the actual scope rather than an omitted form field. This closes the form-payload gap while retaining the no-cross-workspace-reference rule.
+- GitHub PR #219 remains Draft; current feature head after this correction: `d65d7fb3de329f7895b1da293b51d0207b2a84f2`.
+- No test/CI execution, deployment, merge, or Production data/configuration change was performed.
