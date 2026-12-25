@@ -1466,3 +1466,11 @@
 - CI روی head نهایی PR سبز بود: Shared Validation، Sync API Integration، API cPanel Package و Web cPanel Package.
 - اجرای Migration 010، ارسال واقعی ایمیل، آزمون چرخه کامل با حساب‌های واقعی و staging مستقل همچنان باز است؛ هیچ production deploy یا تغییر دیتابیس انجام نشده است.
 - گیت‌ها بدون تغییر: حساب اختیاری و Local-first؛ `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false`؛ بدون purge/cron، انتشار فروشگاهی یا تغییر Release.
+
+
+## 2026-12-25 — Production account rollout plan
+- The owner chose rollout on the existing Production environment instead of provisioning a separate staging environment. This changes the intended operational path; it does not waive backup, schema inspection, migration review, or explicit stop conditions.
+- Added `server/docs/PRODUCTION_ACCOUNT_ROLLOUT_RUNBOOK_2026-12-25.md` covering read-only inventory, verified backup, one-time migration 010, API/Web deployment, real-inbox acceptance, rollback, and safety gates.
+- For merge commit `c46291464c7783e0e5a8c1b13ff230ea178420d9`, Shared Validation, Sync API Integration, API cPanel Package, and Web cPanel Package push workflows all completed successfully. Web package job and artifact upload succeeded (run `51736865985`). This is build/package evidence, not proof of Production deployment.
+- Production backup/schema review, migration 010, API/Web deployment, live email delivery, and owner-operated real-account acceptance remain pending. Current connected tools do not expose cPanel or the production database console.
+- Preserve `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; no Sync activation, purge/cron, store submission, or release change is authorized.
