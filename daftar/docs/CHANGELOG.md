@@ -194,3 +194,10 @@
 - Added current-user-only security event history (latest 50 events) and settings UI.
 - Added client, API contract and integration test coverage.
 - Staging email-delivery and full account acceptance remain pending; no production deployment or Sync activation.
+
+## پروفایل و تغییر ایمیل حساب — 2026-12-25
+
+- افزودن ویرایش نام نمایشی حساب.
+- افزودن درخواست تغییر ایمیل با احراز مجدد گذرواژه و تأیید یک‌بارمصرف در نشانی جدید؛ ایمیل قبلی تا تأیید نهایی حفظ می‌شود.
+- افزودن migration افزایشی 010 و آزمون‌های سمت سرور و کلاینت.
+- هیچ migration روی Production اجرا نشده، هیچ deploy انجام نشده و Sync همچنان خاموش است.
