@@ -1,3 +1,12 @@
+## 2026-12-25 — Unified production deployment archive
+
+- Combined the CI Web and API deployment payloads into one cPanel Home Directory ZIP for a single extraction.
+- Verified 158 archive entries, ZIP integrity, expected Web runtime API origin, Sync-disabled flag, API entrypoint presence, and exclusion of private configuration.
+- SHA-256: `0bfccc1d6741a52ee132d55b203e58212232c1b782aab7c6f779dd651c1d815a`.
+- Host extraction, SMTP delivery, and real-account acceptance are not claimed. Migration 010 must not be rerun; public Sync remains disabled.
+
+---
+
 ## 2026-12-25 — Production account rollout checkpoint
 
 - Recorded owner-confirmed production backup and one-time Migration 010 application/verification.
