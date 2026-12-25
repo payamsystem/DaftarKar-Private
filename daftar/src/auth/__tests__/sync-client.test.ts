@@ -82,7 +82,7 @@ describe('SyncAccountClient', () => {
       .mockResolvedValueOnce(json({ csrf_token: 'e'.repeat(64) }))
       .mockResolvedValueOnce(json({ status: 'profile_updated' }))
       .mockResolvedValueOnce(json({ status: 'email_change_verification_sent' }, 202))
-      .mockResolvedValueOnce(json({ status: 'email_verified' }));
+      .mockResolvedValueOnce(json({ status: 'email_changed_sessions_revoked' }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
     await client.login('old@example.test', 'a sufficiently long password');
     await expect(client.getProfile()).resolves.toMatchObject({ email: 'old@example.test', display_name: '' });
