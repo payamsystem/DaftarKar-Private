@@ -41,6 +41,8 @@ async function validateCustomer(input: CustomerInput) {
   if (sourceChannelId) assert(await d.advertising_channels.get(sourceChannelId), 'منبع انتخاب‌شده وجود ندارد.');
   await assertWorkspaceReference(d.categories, typeId, input.workspaceId ?? null, 'نوع مشتری');
   await assertWorkspaceReference(d.advertising_channels, sourceChannelId, input.workspaceId ?? null, 'کانال مشتری');
+  const campaignId = await requireRef(d.advertising_campaigns, input.campaignId, 'کمپین');
+  await assertWorkspaceReference(d.advertising_campaigns, campaignId, input.workspaceId ?? null, 'کمپین مشتری');
   return {
     fullName: requireText(input.fullName, 'نام مشتری', 200),
     mobile: optText(input.mobile, 50),
@@ -52,7 +54,7 @@ async function validateCustomer(input: CustomerInput) {
     email,
     typeId,
     sourceChannelId,
-    campaignId: await requireRef(d.advertising_campaigns, input.campaignId, 'کمپین'),
+    campaignId,
     notes: optText(input.notes),
     lastContactDate: optDate(input.lastContactDate, 'تاریخ آخرین تماس'),
   };
@@ -195,6 +197,8 @@ async function validateLead(input: LeadInput) {
   assert(status in LEAD_STATUS, 'وضعیت سرنخ نامعتبر است.');
   if (input.sourceChannelId) assert(await d.advertising_channels.get(input.sourceChannelId), 'منبع انتخاب‌شده وجود ندارد.');
   await assertWorkspaceReference(d.advertising_channels, input.sourceChannelId, input.workspaceId ?? null, 'کانال سرنخ');
+  const campaignId = await requireRef(d.advertising_campaigns, input.campaignId, 'کمپین');
+  await assertWorkspaceReference(d.advertising_campaigns, campaignId, input.workspaceId ?? null, 'کمپین سرنخ');
   return {
     name: requireText(input.name, 'نام', 200),
     phone: optText(input.phone, 50),
@@ -202,7 +206,7 @@ async function validateLead(input: LeadInput) {
     requestedService: optText(input.requestedService, 300),
     estimatedValue: optAmount(input.estimatedValue, 'ارزش تخمینی'),
     sourceChannelId: input.sourceChannelId || null,
-    campaignId: await requireRef(d.advertising_campaigns, input.campaignId, 'کمپین'),
+    campaignId,
     initialContactDate: input.initialContactDate ? requireDate(input.initialContactDate, 'تاریخ اولین تماس') : todayISO(),
     status,
     notes: optText(input.notes),
