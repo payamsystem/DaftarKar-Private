@@ -16,7 +16,7 @@ import {
   requireRef,
   requireText,
 } from './base';
-import { createTransaction, getTransactionTableScope } from './finance';
+import { createTransaction } from './finance';
 import { setEntityReminder, setPlanReminder, syncPlanReminder, syncRelativeReminders } from './reminders';
 import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
@@ -46,9 +46,6 @@ async function validateObligation(input: ObligationInput) {
   const d = db();
   assert(input.direction === 'receivable' || input.direction === 'payable', 'نوع نامعتبر است.');
   const customerId = await requireRef(d.customers, input.customerId, 'مشتری');
-  const projectId = await requireRef(d.projects, input.projectId, 'پروژه');
-  await assertWorkspaceReference(d.customers, customerId, input.workspaceId ?? null, 'مشتری طرح اقساط');
-  await assertWorkspaceReference(d.projects, projectId, input.workspaceId ?? null, 'پروژه طرح اقساط');
   const projectId = await requireRef(d.projects, input.projectId, 'پروژه');
   await assertWorkspaceReference(d.customers, customerId, input.workspaceId ?? null, 'مشتری مطالبه/بدهی');
   await assertWorkspaceReference(d.projects, projectId, input.workspaceId ?? null, 'پروژه مطالبه/بدهی');
@@ -139,6 +136,9 @@ export interface InstallmentPlanInput {
 async function validatePlan(input: InstallmentPlanInput) {
   const d = db();
   const customerId = await requireRef(d.customers, input.customerId, 'مشتری');
+  const projectId = await requireRef(d.projects, input.projectId, 'پروژه');
+  await assertWorkspaceReference(d.customers, customerId, input.workspaceId ?? null, 'مشتری طرح اقساط');
+  await assertWorkspaceReference(d.projects, projectId, input.workspaceId ?? null, 'پروژه طرح اقساط');
   let counterpartyName = (input.counterpartyName ?? '').trim();
   if (!counterpartyName && customerId) counterpartyName = (await d.customers.get(customerId))!.fullName;
   const count = input.count;
