@@ -4,6 +4,7 @@ import { todayISO } from '@/lib/dates';
 import { UserError } from '@/lib/errors';
 import { isValidEmail } from '@/lib/text';
 import { assert, db, logActivity, newId, now, optAmount, optDate, optText, optTime, requireDate, requireRef, requireText } from './base';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 // ------------------------------------------------------------------ customers
 
@@ -23,6 +24,8 @@ export interface CustomerInput {
   lastContactDate?: string | null;
   /** convenience: schedules a follow-up on this date */
   nextFollowUpDate?: string | null;
+  /** Explicit opt-in; omitted/null keeps this customer local-only. */
+  workspaceId?: string | null;
 }
 
 async function validateCustomer(input: CustomerInput) {
@@ -36,6 +39,8 @@ async function validateCustomer(input: CustomerInput) {
   }
   const sourceChannelId = input.sourceChannelId ? input.sourceChannelId : null;
   if (sourceChannelId) assert(await d.advertising_channels.get(sourceChannelId), 'منبع انتخاب‌شده وجود ندارد.');
+  await assertWorkspaceReference(d.categories, typeId, input.workspaceId ?? null, 'نوع مشتری');
+  await assertWorkspaceReference(d.advertising_channels, sourceChannelId, input.workspaceId ?? null, 'کانال مشتری');
   return {
     fullName: requireText(input.fullName, 'نام مشتری', 200),
     mobile: optText(input.mobile, 50),
@@ -53,6 +58,12 @@ async function validateCustomer(input: CustomerInput) {
   };
 }
 
+async function assertWorkspaceReference(table: { get: (id: ID) => Promise<{ workspaceId?: string | null } | undefined> }, id: ID | null | undefined, workspaceId: string | null, label: string) {
+  if (!workspaceId || !id) return;
+  const row = await table.get(id);
+  assert(row && (row.workspaceId ?? null) === workspaceId, `${label} باید متعلق به همان Workspace باشد.`);
+}
+
 const CUSTOMER_TABLES = () => {
   const d = db();
   return [d.customers, d.categories, d.advertising_channels, d.advertising_campaigns, d.follow_ups, d.activity_log];
@@ -65,57 +76,38 @@ async function findDuplicateCustomer(mobile: string, exceptId?: ID) {
 }
 
 export async function createCustomer(input: CustomerInput, opts: { allowDuplicate?: boolean } = {}): Promise<Customer> {
-  const d = db();
-  return d.transaction('rw', CUSTOMER_TABLES(), async () => {
-    const data = await validateCustomer(input);
-    if (!opts.allowDuplicate) {
-      const dup = await findDuplicateCustomer(data.mobile);
-      if (dup) throw new UserError(`مشتری دیگری با همین شماره موبایل ثبت شده است: ${dup.fullName}`);
-    }
-    const ts = now();
-    const c: Customer = { id: newId(), ...data, leadId: null, archivedAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: CUSTOMER_TABLES(), workspaceId, command: 'customer.create', entityType: 'customer', entityId: id, payload: {}, baseRevisions: { customer: 0 }, payloadFromResult: (customer) => ({ customer }), mutate: async () => {
+    const data = await validateCustomer({ ...input, workspaceId });
+    if (!opts.allowDuplicate) { const dup = await findDuplicateCustomer(data.mobile); if (dup) throw new UserError(`مشتری دیگری با همین شماره موبایل ثبت شده است: ${dup.fullName}`); }
+    const ts = now(); const c: Customer = { id, ...data, leadId: null, workspaceId, serverRevision: 0, archivedAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.customers.add(c);
     await logActivity({ entityType: 'customer', entityId: c.id, action: 'created', message: 'مشتری ثبت شد', customerId: c.id });
-    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری');
-    if (next) await insertFollowUp({ customerId: c.id, dueDate: next, reason: 'پیگیری مشتری' });
+    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری'); if (next) await insertFollowUp({ customerId: c.id, dueDate: next, reason: 'پیگیری مشتری' });
     return c;
-  });
+  } });
 }
 
 export async function updateCustomer(id: ID, input: CustomerInput): Promise<void> {
-  const d = db();
-  await d.transaction('rw', CUSTOMER_TABLES(), async () => {
-    const existing = await d.customers.get(id);
-    assert(existing && !existing.deletedAt, 'مشتری پیدا نشد.');
-    const data = await validateCustomer(input);
-    const dup = await findDuplicateCustomer(data.mobile, id);
-    if (dup) throw new UserError(`مشتری دیگری با همین شماره موبایل ثبت شده است: ${dup.fullName}`);
-    await d.customers.update(id, { ...data, updatedAt: now() });
+  const d = db(); const before = await d.customers.get(id); assert(before && !before.deletedAt, 'مشتری پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null; if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace مشتری مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: CUSTOMER_TABLES(), workspaceId, command: 'customer.update', entityType: 'customer', entityId: id, payload: {}, baseRevisions: { customer: before.serverRevision ?? 0 }, payloadFromResult: (customer) => ({ customer }), mutate: async () => {
+    const existing = await d.customers.get(id); assert(existing && !existing.deletedAt, 'مشتری پیدا نشد.');
+    const data = await validateCustomer({ ...input, workspaceId }); const dup = await findDuplicateCustomer(data.mobile, id); if (dup) throw new UserError(`مشتری دیگری با همین شماره موبایل ثبت شده است: ${dup.fullName}`);
+    const updated: Customer = { ...existing, ...data, updatedAt: now() }; await d.customers.put(updated);
     await logActivity({ entityType: 'customer', entityId: id, action: 'updated', message: 'اطلاعات مشتری ویرایش شد', customerId: id });
-    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری');
-    if (next) {
-      const active = (await d.follow_ups.where('customerId').equals(id).toArray()).filter(
-        (f) => !f.deletedAt && (f.status === 'pending' || f.status === 'snoozed'),
-      );
-      if (!active.some((f) => f.dueDate === next)) await insertFollowUp({ customerId: id, dueDate: next, reason: 'پیگیری مشتری' });
-    }
-  });
+    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری'); if (next) { const active = (await d.follow_ups.where('customerId').equals(id).toArray()).filter((f) => !f.deletedAt && (f.status === 'pending' || f.status === 'snoozed')); if (!active.some((f) => f.dueDate === next)) await insertFollowUp({ customerId: id, dueDate: next, reason: 'پیگیری مشتری' }); }
+    return updated;
+  } });
 }
 
 export async function setCustomerArchived(id: ID, archived: boolean) {
-  const d = db();
-  await d.transaction('rw', [d.customers, d.activity_log], async () => {
-    const customer = await d.customers.get(id);
-    assert(customer && !customer.deletedAt, 'مشتری پیدا نشد.');
-    await d.customers.update(id, { archivedAt: archived ? now() : null, updatedAt: now() });
-    await logActivity({
-      entityType: 'customer',
-      entityId: id,
-      action: archived ? 'archived' : 'restored',
-      message: archived ? 'مشتری بایگانی شد' : 'مشتری از بایگانی خارج شد',
-      customerId: id,
-    });
-  });
+  const d = db(); const before = await d.customers.get(id); assert(before && !before.deletedAt, 'مشتری پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.customers, d.activity_log], workspaceId, command: 'customer.update', entityType: 'customer', entityId: id, payload: {}, baseRevisions: { customer: before.serverRevision ?? 0 }, payloadFromResult: (customer) => ({ customer }), mutate: async () => {
+    const customer = await d.customers.get(id); assert(customer && !customer.deletedAt, 'مشتری پیدا نشد.');
+    const updated: Customer = { ...customer, archivedAt: archived ? now() : null, updatedAt: now() }; await d.customers.put(updated);
+    await logActivity({ entityType: 'customer', entityId: id, action: archived ? 'archived' : 'restored', message: archived ? 'مشتری بایگانی شد' : 'مشتری از بایگانی خارج شد', customerId: id }); return updated;
+  } });
 }
 
 // ------------------------------------------------------------------ interactions
@@ -195,6 +187,8 @@ export interface LeadInput {
   status?: LeadStatus;
   notes?: string;
   nextFollowUpDate?: string | null;
+  /** Explicit opt-in; omitted/null keeps this lead local-only. */
+  workspaceId?: string | null;
 }
 
 const LEAD_TABLES = () => {
@@ -207,6 +201,7 @@ async function validateLead(input: LeadInput) {
   const status = input.status ?? 'new';
   assert(status in LEAD_STATUS, 'وضعیت سرنخ نامعتبر است.');
   if (input.sourceChannelId) assert(await d.advertising_channels.get(input.sourceChannelId), 'منبع انتخاب‌شده وجود ندارد.');
+  await assertWorkspaceReference(d.advertising_channels, input.sourceChannelId, input.workspaceId ?? null, 'کانال سرنخ');
   return {
     name: requireText(input.name, 'نام', 200),
     phone: optText(input.phone, 50),
@@ -233,44 +228,23 @@ async function cancelLeadFollowUps(leadId: ID) {
 }
 
 export async function createLead(input: LeadInput): Promise<Lead> {
-  const d = db();
-  return d.transaction('rw', LEAD_TABLES(), async () => {
-    const data = await validateLead(input);
-    const ts = now();
-    const lead: Lead = {
-      id: newId(),
-      ...data,
-      convertedCustomerId: null,
-      convertedAt: null,
-      lastContactDate: data.initialContactDate,
-      createdAt: ts,
-      updatedAt: ts,
-      deletedAt: null,
-    };
-    await d.leads.add(lead);
-    await logActivity({ entityType: 'lead', entityId: lead.id, action: 'created', message: 'سرنخ جدید ثبت شد', leadId: lead.id });
-    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری');
-    if (next && !CLOSED_FOR_FOLLOWUP.includes(lead.status)) await insertFollowUp({ leadId: lead.id, dueDate: next, reason: 'پیگیری سرنخ' });
-    return lead;
-  });
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: LEAD_TABLES(), workspaceId, command: 'lead.create', entityType: 'lead', entityId: id, payload: {}, baseRevisions: { lead: 0 }, payloadFromResult: (lead) => ({ lead }), mutate: async () => {
+    const data = await validateLead({ ...input, workspaceId }); const ts = now();
+    const lead: Lead = { id, ...data, convertedCustomerId: null, convertedAt: null, lastContactDate: data.initialContactDate, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
+    await d.leads.add(lead); await logActivity({ entityType: 'lead', entityId: lead.id, action: 'created', message: 'سرنخ جدید ثبت شد', leadId: lead.id });
+    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری'); if (next && !CLOSED_FOR_FOLLOWUP.includes(lead.status)) await insertFollowUp({ leadId: lead.id, dueDate: next, reason: 'پیگیری سرنخ' }); return lead;
+  } });
 }
 
 export async function updateLead(id: ID, input: LeadInput): Promise<void> {
-  const d = db();
-  await d.transaction('rw', LEAD_TABLES(), async () => {
-    const existing = await d.leads.get(id);
-    assert(existing && !existing.deletedAt, 'سرنخ پیدا نشد.');
-    const data = await validateLead(input);
-    await d.leads.update(id, { ...data, updatedAt: now() });
-    if (existing.status !== data.status) await afterLeadStatusChange(id, existing.status, data.status);
-    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری');
-    if (next && !CLOSED_FOR_FOLLOWUP.includes(data.status)) {
-      const active = (await d.follow_ups.where('leadId').equals(id).toArray()).filter(
-        (f) => !f.deletedAt && (f.status === 'pending' || f.status === 'snoozed'),
-      );
-      if (!active.some((f) => f.dueDate === next)) await insertFollowUp({ leadId: id, dueDate: next, reason: 'پیگیری سرنخ' });
-    }
-  });
+  const d = db(); const before = await d.leads.get(id); assert(before && !before.deletedAt, 'سرنخ پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace سرنخ مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: LEAD_TABLES(), workspaceId, command: 'lead.update', entityType: 'lead', entityId: id, payload: {}, baseRevisions: { lead: before.serverRevision ?? 0 }, payloadFromResult: (lead) => ({ lead }), mutate: async () => {
+    const existing = await d.leads.get(id); assert(existing && !existing.deletedAt, 'سرنخ پیدا نشد.'); const data = await validateLead({ ...input, workspaceId });
+    const updated: Lead = { ...existing, ...data, updatedAt: now() }; await d.leads.put(updated); if (existing.status !== data.status) await afterLeadStatusChange(id, existing.status, data.status);
+    const next = optDate(input.nextFollowUpDate, 'تاریخ پیگیری'); if (next && !CLOSED_FOR_FOLLOWUP.includes(data.status)) { const active = (await d.follow_ups.where('leadId').equals(id).toArray()).filter((f) => !f.deletedAt && (f.status === 'pending' || f.status === 'snoozed')); if (!active.some((f) => f.dueDate === next)) await insertFollowUp({ leadId: id, dueDate: next, reason: 'پیگیری سرنخ' }); } return updated;
+  } });
 }
 
 async function afterLeadStatusChange(id: ID, from: LeadStatus, to: LeadStatus) {
@@ -286,15 +260,12 @@ async function afterLeadStatusChange(id: ID, from: LeadStatus, to: LeadStatus) {
 }
 
 export async function setLeadStatus(id: ID, status: LeadStatus) {
-  const d = db();
-  await d.transaction('rw', LEAD_TABLES(), async () => {
-    const l = await d.leads.get(id);
-    assert(l && !l.deletedAt, 'سرنخ پیدا نشد.');
-    if (l.status === status) return;
+  const d = db(); const before = await d.leads.get(id); assert(before && !before.deletedAt, 'سرنخ پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: LEAD_TABLES(), workspaceId, command: 'lead.update', entityType: 'lead', entityId: id, payload: {}, baseRevisions: { lead: before.serverRevision ?? 0 }, payloadFromResult: (lead) => ({ lead }), mutate: async () => {
+    const l = await d.leads.get(id); assert(l && !l.deletedAt, 'سرنخ پیدا نشد.'); if (l.status === status) return l;
     assert(!(l.convertedCustomerId && status !== 'won'), 'این سرنخ به مشتری تبدیل شده است؛ وضعیت آن قابل تغییر نیست.');
-    await d.leads.update(id, { status, updatedAt: now() });
-    await afterLeadStatusChange(id, l.status, status);
-  });
+    const updated: Lead = { ...l, status, updatedAt: now() }; await d.leads.put(updated); await afterLeadStatusChange(id, l.status, status); return updated;
+  } });
 }
 
 /**
@@ -359,6 +330,7 @@ export interface FollowUpInput {
   dueTime?: string | null;
   reason?: string;
   notes?: string;
+  workspaceId?: string | null;
 }
 
 async function insertFollowUp(input: FollowUpInput): Promise<FollowUp> {
@@ -376,9 +348,15 @@ async function insertFollowUp(input: FollowUpInput): Promise<FollowUp> {
     const c = await d.customers.get(input.customerId);
     assert(c && !c.deletedAt, 'مشتری پیدا نشد.');
   }
+  const customer = input.customerId ? await d.customers.get(input.customerId) : undefined;
+  const lead = input.leadId ? await d.leads.get(input.leadId) : undefined;
+  const workspaceId = input.workspaceId ?? customer?.workspaceId ?? lead?.workspaceId ?? null;
+  if (customer && (customer.workspaceId ?? null) !== workspaceId) throw new UserError('مشتری پیگیری در Workspace دیگری قرار دارد.');
+  if (lead && (lead.workspaceId ?? null) !== workspaceId) throw new UserError('سرنخ پیگیری در Workspace دیگری قرار دارد.');
+  const id = newId();
   const ts = now();
   const f: FollowUp = {
-    id: newId(),
+    id,
     customerId: input.customerId ?? null,
     leadId: input.leadId ?? null,
     dueDate: requireDate(input.dueDate, 'تاریخ پیگیری'),
@@ -387,13 +365,10 @@ async function insertFollowUp(input: FollowUpInput): Promise<FollowUp> {
     notes: optText(input.notes, 2000),
     status: 'pending',
     completedAt: null,
-    result: '',
-    createdAt: ts,
-    updatedAt: ts,
-    deletedAt: null,
+    result: '', workspaceId, serverRevision: 0,
+    createdAt: ts, updatedAt: ts, deletedAt: null,
   };
-  await d.follow_ups.add(f);
-  return f;
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.follow_ups, d.leads, d.customers], workspaceId, command: 'follow_up.create', entityType: 'follow_up', entityId: id, payload: {}, baseRevisions: { follow_up: 0 }, payloadFromResult: (followUp) => ({ follow_up: followUp }), mutate: async () => { await d.follow_ups.add(f); return f; } });
 }
 
 export async function createFollowUp(input: FollowUpInput): Promise<FollowUp> {
