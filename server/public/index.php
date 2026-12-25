@@ -157,7 +157,19 @@ $router->post('/api/v1/auth/verify-email', static function (): Response {
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
     } catch (RuntimeException $error) {
-        return Response::json($error->getMessage() === 'rate_limited' ? 429 : ($error->getMessage() === 'invalid_or_expired_token' ? 422 : 503), ['error' => $error->getMessage() === 'invalid_or_expired_token' ? 'invalid_or_expired_token' : ($error->getMessage() === 'rate_limited' ? 'rate_limited' : 'service_unavailable')]);
+        $status = match ($error->getMessage()) {
+            'rate_limited' => 429,
+            'invalid_or_expired_token' => 422,
+            'email_unavailable' => 409,
+            default => 503,
+        };
+        $code = match ($status) {
+            429 => 'rate_limited',
+            422 => 'invalid_or_expired_token',
+            409 => 'email_unavailable',
+            default => 'service_unavailable',
+        };
+        return Response::json($status, ['error' => $code]);
     } catch (Throwable) {
         return Response::json(503, ['error' => 'service_unavailable']);
     }
