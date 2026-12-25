@@ -655,6 +655,16 @@ expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_toke
 
 $passwordChangePrincipal = (new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']);
 expect($passwordChangePrincipal instanceof Principal, 'account can authenticate before password change');
+try {
+    $security->changePassword($passwordChangePrincipal, 'incorrect current password', 'changed correct horse battery');
+    throw new RuntimeException('FAIL: password change must verify the current password');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'invalid_credentials', 'password change rejects an incorrect current password');
+}
+expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) instanceof Principal, 'rejected password change leaves the current session intact');
+$rejectedChangeAudit = $db->prepare("SELECT COUNT(*) FROM auth_audit_events WHERE user_id = ? AND event_type = 'auth.password_change' AND outcome = 'rejected'");
+$rejectedChangeAudit->execute([$passwordChangePrincipal->userId]);
+expect((int) $rejectedChangeAudit->fetchColumn() === 1, 'rejected password change is recorded in the security audit trail');
 $security->changePassword($passwordChangePrincipal, 'new correct horse battery', 'changed correct horse battery');
 expect((new Authenticator($db))->authenticate('Bearer ' . $newLogin['access_token']) === null, 'password change revokes all existing access sessions');
 $changedLogin = $auth->login(['email' => $authEmail, 'password' => 'changed correct horse battery', 'device_key' => $authDeviceKey, 'platform' => 'web']);
