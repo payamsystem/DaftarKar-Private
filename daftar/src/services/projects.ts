@@ -87,7 +87,7 @@ export async function createProject(input: ProjectInput): Promise<Project> {
     payload: {}, baseRevisions: { project: 0 },
     payloadFromResult: (project) => ({ project }),
     mutate: async () => {
-      const data = await validateProject(input);
+      const data = await validateProject({ ...input, workspaceId });
       const ts = now();
       const p: Project = { id, ...data, workspaceId, serverRevision: 0, completedAt: data.status === 'completed' ? ts : null, archivedAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
       await d.projects.add(p);
@@ -264,7 +264,7 @@ async function validateTask(input: TaskInput, existing?: Task) {
 export async function createTask(input: TaskInput): Promise<Task> {
   const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: TASK_TABLES(), workspaceId, command: 'task.create', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
-    const data = await validateTask(input); const ts = now(); const order = (await d.tasks.count()) + 1;
+    const data = await validateTask({ ...input, workspaceId }); const ts = now(); const order = (await d.tasks.count()) + 1;
     const t: Task = { id, ...data, workspaceId, serverRevision: 0, completedAt: data.status === 'done' ? ts : null, order, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.tasks.add(t);
     if (input.reminderOffsetDays !== undefined) await setEntityReminder('task', t.id, `تسک: ${t.title}`.slice(0, 200), t.dueDate, input.reminderOffsetDays, t.priority);
