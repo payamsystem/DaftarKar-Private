@@ -1,5 +1,9 @@
 Options -Indexes
 
+# Core Apache fallback for client-side routes. Existing files are served normally.
+# This also covers hosts where mod_rewrite is unavailable.
+FallbackResource /index.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
