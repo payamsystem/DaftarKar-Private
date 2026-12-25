@@ -245,6 +245,7 @@ export class SyncAccountClient {
     this.#session = null;
     this.#serverWorkspace = null;
     this.#workspaceOverride = null;
+    this.#csrfToken = null;
     if (this.device.platform !== 'web') await this.nativeCredentials.deleteRefreshToken();
   }
 }
