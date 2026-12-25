@@ -286,50 +286,52 @@ export async function setLeadStatus(id: ID, status: LeadStatus) {
  */
 export async function convertLeadToCustomer(leadId: ID, overrides: Partial<CustomerInput> = {}): Promise<Customer> {
   const d = db();
-  return d.transaction('rw', LEAD_TABLES(), async () => {
-    const lead = await d.leads.get(leadId);
-    assert(lead && !lead.deletedAt, 'سرنخ پیدا نشد.');
-    assert(!lead.convertedCustomerId, 'این سرنخ قبلاً به مشتری تبدیل شده است.');
-    const data = await validateCustomer({
-      fullName: lead.name,
-      mobile: lead.phone,
-      whatsapp: lead.phone,
-      businessName: lead.business,
-      sourceChannelId: lead.sourceChannelId,
-      campaignId: lead.campaignId,
-      notes: [lead.requestedService && `خدمت درخواستی: ${lead.requestedService}`, lead.notes].filter(Boolean).join('\n'),
-      lastContactDate: lead.lastContactDate,
-      ...overrides,
-    });
-    const ts = now();
-    const customer: Customer = { id: newId(), ...data, leadId: lead.id, archivedAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
-    await d.customers.add(customer);
-    await d.leads.update(leadId, { status: 'won', convertedCustomerId: customer.id, convertedAt: ts, updatedAt: ts });
-    // carry over active follow-ups & history
-    for (const f of await d.follow_ups.where('leadId').equals(leadId).toArray()) {
-      await d.follow_ups.update(f.id, { customerId: customer.id, updatedAt: ts });
-    }
-    for (const i of await d.interactions.where('leadId').equals(leadId).toArray()) {
-      await d.interactions.update(i.id, { customerId: customer.id });
-    }
-    await logActivity({
-      entityType: 'lead',
-      entityId: leadId,
-      action: 'converted',
-      message: `سرنخ به مشتری تبدیل شد`,
-      leadId,
-      customerId: customer.id,
-    });
-    await logActivity({
-      entityType: 'customer',
-      entityId: customer.id,
-      action: 'created',
-      message: `مشتری از سرنخ «${lead.name}» ایجاد شد`,
-      customerId: customer.id,
-      leadId,
-    });
-    return customer;
+  const before = await d.leads.get(leadId);
+  assert(before && !before.deletedAt, 'سرنخ پیدا نشد.');
+  assert(!before.convertedCustomerId, 'این سرنخ قبلاً به مشتری تبدیل شده است.');
+  const workspaceId = before.workspaceId ?? null;
+  let converted: Customer | undefined;
+  await executeLocalCommandForEnabledWorkspace({
+    database: d, tables: LEAD_TABLES(), workspaceId,
+    command: 'lead.update', entityType: 'lead', entityId: leadId,
+    payload: {}, baseRevisions: { lead: before.serverRevision ?? 0 },
+    payloadFromResult: (lead) => ({ lead }),
+    mutate: async () => {
+      const lead = await d.leads.get(leadId);
+      assert(lead && !lead.deletedAt && !lead.convertedCustomerId, 'سرنخ دیگر قابل تبدیل نیست.');
+      assert((lead.workspaceId ?? null) === workspaceId, 'دامنه Workspace سرنخ تغییر کرده است.');
+      const data = await validateCustomer({
+        fullName: lead.name, mobile: lead.phone, whatsapp: lead.phone,
+        businessName: lead.business, sourceChannelId: lead.sourceChannelId,
+        campaignId: lead.campaignId,
+        notes: [lead.requestedService && `خدمت درخواستی: ${lead.requestedService}`, lead.notes].filter(Boolean).join('\n'),
+        lastContactDate: lead.lastContactDate, ...overrides, workspaceId,
+      });
+      const ts = now(); const customerId = newId();
+      converted = await executeLocalCommandForEnabledWorkspace({
+        database: d, tables: [d.customers, d.categories, d.advertising_channels, d.advertising_campaigns],
+        workspaceId, command: 'customer.create', entityType: 'customer', entityId: customerId,
+        payload: {}, baseRevisions: { customer: 0 },
+        payloadFromResult: (customer) => ({ customer }),
+        mutate: async () => {
+          const customer: Customer = { id: customerId, ...data, leadId: lead.id, workspaceId, serverRevision: 0, archivedAt: null, createdAt: ts, updatedAt: ts, deletedAt: null };
+          await d.customers.add(customer); return customer;
+        },
+      });
+      const updatedLead: Lead = { ...lead, status: 'won', convertedCustomerId: customerId, convertedAt: ts, updatedAt: ts };
+      await d.leads.put(updatedLead);
+      for (const f of await d.follow_ups.where('leadId').equals(leadId).toArray()) {
+        await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.follow_ups], workspaceId: f.workspaceId ?? workspaceId, command: 'follow_up.update', entityType: 'follow_up', entityId: f.id, payload: {}, baseRevisions: { follow_up: f.serverRevision ?? 0 }, payloadFromResult: (followUp) => ({ follow_up: followUp }), mutate: async () => { const current = await d.follow_ups.get(f.id); assert(current, 'پیگیری پیدا نشد.'); const updated: FollowUp = { ...current, customerId: customerId, updatedAt: now() }; await d.follow_ups.put(updated); return updated; } });
+      }
+      for (const interaction of await d.interactions.where('leadId').equals(leadId).toArray()) {
+        await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.interactions], workspaceId: interaction.workspaceId ?? workspaceId, command: 'interaction.update', entityType: 'interaction', entityId: interaction.id, payload: {}, baseRevisions: { interaction: interaction.serverRevision ?? 0 }, payloadFromResult: (row) => ({ interaction: row }), mutate: async () => { const current = await d.interactions.get(interaction.id); assert(current, 'سابقه ارتباط پیدا نشد.'); const updated: Interaction = { ...current, customerId: customerId, updatedAt: now() }; await d.interactions.put(updated); return updated; } });
+      }
+      await logActivity({ entityType: 'lead', entityId: leadId, action: 'converted', message: 'سرنخ به مشتری تبدیل شد', leadId, customerId });
+      await logActivity({ entityType: 'customer', entityId: customerId, action: 'created', message: `مشتری از سرنخ «${lead.name}» ایجاد شد`, customerId, leadId });
+      return updatedLead;
+    },
   });
+  return converted!;
 }
 
 // ------------------------------------------------------------------ follow-ups
