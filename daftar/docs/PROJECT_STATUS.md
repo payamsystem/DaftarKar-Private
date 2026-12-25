@@ -1455,3 +1455,22 @@ Implemented on branch `feat/account-security-controls`:
 - Created the guarded production rollout runbook at `server/docs/PRODUCTION_ACCOUNT_ROLLOUT_RUNBOOK_2026-12-25.md` in response to the owner's choice to use the existing production environment rather than create staging.
 - Not performed: production backup, schema inspection, migration 010, API/Web deployment, live email verification, or real-account acceptance. These require hosting/database control access not present in the connected tools.
 - Keep Sync disabled and preserve local/offline use. No destructive cleanup or store submission.
+
+
+## 2026-12-25 — Authenticated SMTP transport implementation
+
+- Added authenticated SMTP delivery for account verification, resend verification, email-change verification and password recovery. Supports STARTTLS (587) and implicit TLS (465), verifies peer/hostname certificates, and rejects cleartext SMTP authentication.
+- Added private configuration allow-list entries for SMTP host, port, encryption mode, username and password. No credentials or working provider values are stored in Git.
+- Legacy PHP `mail()` remains as a compatibility fallback only when SMTP_HOST is absent; successful local handoff is not inbox-delivery acceptance.
+- Configuration and real-inbox acceptance instructions: [ACCOUNT_SMTP_CONFIGURATION.md](../../server/docs/ACCOUNT_SMTP_CONFIGURATION.md).
+- Automated API/MariaDB tests already cover token lifecycle and account routes; this change adds the production transport implementation. Real provider delivery, sender authentication (SPF/DKIM/DMARC), and owner-operated account lifecycle remain operational acceptance items requiring the owner's provider configuration and real inbox. No credentials requested or stored. Sync remains disabled; no migrations or store submissions.
+
+
+## 2026-12-25 — Unified SMTP-enabled production package assembled
+
+- Rebuilt one combined Web + API package from CI artifacts for PR #214 head `3200f87add08af5bf69ed0ddff5b4834abcfc745`.
+- Archive: `DaftarKar-ONE-PACK-Production-SMTP-2026-12-25.zip`; SHA-256: `a1450f6953e744ea96d78ba239d2a969bb56e8d9cc112d54a4f8f816df69ab56`; 158 files; ZIP integrity and required paths verified.
+- Includes Web artifact `17869770615` and API artifact `17869017129`; production runtime origin is `https://api.psqh.ir` and Account Sync remains disabled.
+- Includes authenticated SMTP transport (STARTTLS/implicit TLS with certificate verification), private config allow-list support, and a bundled SMTP setup guide. No SMTP or database credentials are included.
+- Existing host private config is excluded and must be preserved; no migration is to be executed. Migration 010 remains already applied.
+- Package assembly is complete. Provider SMTP credentials, SPF/DKIM/DMARC and actual real-inbox delivery cannot be certified from CI and remain owner-private provider configuration/acceptance; the code and package are ready for that configuration. No store publishing or public Sync activation.

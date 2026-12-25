@@ -83,6 +83,10 @@ It adds nullable `users.display_name` and `users.pending_email` columns and a un
 
 **Gate D:** If API health, Web loading, or offline behavior regresses, stop account acceptance and restore the previous application package. Do not reverse database DDL casually; use a reviewed forward-fix or restore plan.
 
+## SMTP transport implementation and configuration
+
+The API now supports authenticated SMTP with mandatory TLS certificate verification. See [ACCOUNT_SMTP_CONFIGURATION.md](ACCOUNT_SMTP_CONFIGURATION.md) for private configuration keys, provider setup, and real-inbox acceptance. SMTP settings belong only in the existing private configuration file; do not commit them or put them in public runtime JSON. Legacy PHP `mail()` remains a compatibility fallback when no SMTP host is configured, but it does not prove inbox delivery.
+
 ## Phase E — owner-operated real-account acceptance
 
 The owner creates multiple accounts with real inboxes directly in the production application and privately enters all credentials and verification codes. No credentials or codes are shared in chat.
@@ -116,6 +120,9 @@ Record only pass/fail, timestamps, app version, and non-sensitive diagnostic ide
 - Security issue: disable the affected optional account entry point through an approved feature flag, preserve local/offline functionality, and investigate without enabling Sync.
 
 ## Acceptance status at authoring time
+
+- [x] Authenticated SMTP transport implemented (STARTTLS/implicit TLS, verified certificates); configuration guide included in source and unified package.
+- [ ] Production private SMTP provider settings configured and real inbox delivery accepted.
 
 - [x] Account module merged (PR #206, #207, #208).
 - [x] API package workflow successful for merge commit.

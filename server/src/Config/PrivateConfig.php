@@ -19,6 +19,11 @@ final class PrivateConfig
         'APP_WEB_ORIGIN',
         'MAIL_FROM',
         'MAIL_FROM_NAME',
+        'SMTP_HOST',
+        'SMTP_PORT',
+        'SMTP_ENCRYPTION',
+        'SMTP_USERNAME',
+        'SMTP_PASSWORD',
         'ACCOUNT_DELETION_GRACE_DAYS',
     ];
 
