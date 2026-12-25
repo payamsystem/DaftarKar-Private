@@ -52,7 +52,7 @@ final class AccountExportService
     private function buildExport(Principal $principal): array
     {
         $accountQuery = $this->db->prepare(
-            'SELECT id, email, status, email_verified_at, created_at
+            'SELECT id, email, display_name, pending_email, status, email_verified_at, created_at
              FROM users
              WHERE id = :user_id AND status = \'active\' AND email_verified_at IS NOT NULL
              LIMIT 1'
@@ -193,6 +193,8 @@ final class AccountExportService
             'account' => [
                 'id' => (string) $account['id'],
                 'email' => (string) $account['email'],
+                'display_name' => is_string($account['display_name']) ? $account['display_name'] : null,
+                'pending_email' => is_string($account['pending_email']) ? $account['pending_email'] : null,
                 'status' => (string) $account['status'],
                 'email_verified_at' => $account['email_verified_at'],
                 'created_at' => (string) $account['created_at'],
