@@ -1619,3 +1619,13 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Project and Task validators now receive the persisted Workspace scope during both create and edit, so relationship checks are evaluated against the actual scope rather than an omitted form field. This closes the form-payload gap while retaining the no-cross-workspace-reference rule.
 - GitHub PR #219 remains Draft; current feature head after this correction: `d65d7fb3de329f7895b1da293b51d0207b2a84f2`.
 - No test/CI execution, deployment, merge, or Production data/configuration change was performed.
+
+
+## 2026-12-26 — CRM Outbox integration
+
+- Customer and Lead create/edit operations now use the transactional Outbox when an explicit Workspace has Sync consent enabled. Customer archive/restore and Lead status changes are also queued with their current server revision.
+- Interaction create/delete is wired; creating an interaction also queues any derived customer last-contact and lead last-contact/status updates.
+- Follow-up create/edit/complete/snooze/cancel is wired. Completing a follow-up queues related customer/lead contact-date changes and can create a separately queued next follow-up. Closing a Lead queues cancellation of its active follow-ups.
+- Lead-to-Customer conversion queues the Lead, new Customer, and each moved FollowUp/Interaction as related operations inside the same local transaction. Workspace scope is inherited and cross-workspace references are rejected for CRM campaign/channel/category and follow-up relationships.
+- Legacy/local-only records remain local-only; no Workspace is assigned automatically. Reminder/Activity local state remains outside the Sync entity set.
+- Implementation is on PR #219 Draft. No tests, CI, deployment, SQL migration, Production data/configuration change, or Sync activation was performed.
