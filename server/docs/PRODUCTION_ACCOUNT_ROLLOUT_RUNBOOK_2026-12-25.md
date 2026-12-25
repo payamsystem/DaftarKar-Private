@@ -121,6 +121,9 @@ Record only pass/fail, timestamps, app version, and non-sensitive diagnostic ide
 
 ## Acceptance status at authoring time
 
+- [x] Authenticated SMTP transport implemented (STARTTLS/implicit TLS, verified certificates); configuration guide included in source and unified package.
+- [ ] Production private SMTP provider settings configured and real inbox delivery accepted.
+
 - [x] Account module merged (PR #206, #207, #208).
 - [x] API package workflow successful for merge commit.
 - [x] Web package workflow successful for merge commit; artifact upload completed.
