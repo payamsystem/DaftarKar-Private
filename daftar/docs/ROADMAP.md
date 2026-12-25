@@ -1528,3 +1528,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - For merge commit `c46291464c7783e0e5a8c1b13ff230ea178420d9`, Shared Validation, Sync API Integration, API cPanel Package, and Web cPanel Package push workflows all completed successfully. Web package job and artifact upload succeeded (run `51736865985`). This is build/package evidence, not proof of Production deployment.
 - Production backup/schema review, migration 010, API/Web deployment, live email delivery, and owner-operated real-account acceptance remain pending. Current connected tools do not expose cPanel or the production database console.
 - Preserve `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false`; no Sync activation, purge/cron, store submission, or release change is authorized.
+
+## 2026-12-25 — Web account and Notes Sync activation
+
+- Owner explicitly requested activation of the Web account and Notes Sync entry points.
+- PR #215 changes the public runtime config to `apiBaseUrl=https://api.psqh.ir` and `enableAccountSync=true`, with a unit test for the explicit runtime gate.
+- The Account and Sync screen remains the only point that fetches runtime config. The app remains local/offline-first; no startup API call or automatic personal-data transfer is introduced.
+- Notes transfer still requires account authentication, workspace selection and explicit consent/action. Native clients remain disabled.
+- This activation does not bypass email verification or configure SMTP. Real mailbox delivery and production account lifecycle still need owner-controlled acceptance. No migrations, purge/cron or store submissions.
+
