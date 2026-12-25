@@ -1542,3 +1542,11 @@ Implemented on branch `feat/account-security-controls`:
 - Remaining implementation: scope-aware local CRUD/Outbox integration for every entity, canonical payload validation, generic server Push/Pull and snapshot restore, dependency-safe bootstrap, conflict/tombstone lifecycle, and cross-client acceptance.
 - Per owner instruction, no tests or CI were run for this code slice. PR #219 remains Draft; no merge or deployment is claimed.
 - API `SyncService` now accepts all 21 canonical entity types and retains legacy `contact` for backward compatibility. The static contract assertion was updated but not executed. Server payload/domain validation and end-to-end entity handling remain unfinished.
+
+## 2026-12-26 — Outbox integration: Ideas and AI tools
+
+- Idea create/update/status and AI tool create/update/favorite mutations now use `executeLocalCommandForEnabledWorkspace` with the local mutation and Outbox insert in one Dexie transaction.
+- Workspace assignment is explicit on create; existing records remain local-only unless already scoped. Updates preserve the existing scope and reject attempted scope changes.
+- Base entities now have optional `serverRevision`; updates queue the current known revision for conflict detection.
+- Conversions between Ideas and Projects/Tasks and all other service domains remain outside Outbox. The generic server API now allows the canonical entity names but still needs strict per-entity DTO/schema validation and a generic client Push/Pull implementation. Sync remains disabled in Production.
+- No tests or CI were run for this code slice, per owner instruction. PR #219 remains Draft.
