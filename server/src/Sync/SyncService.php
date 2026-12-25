@@ -12,7 +12,14 @@ use Throwable;
 
 final class SyncService
 {
-    private const ENTITY_TYPES = ['note', 'task', 'contact'];
+    private const ENTITY_TYPES = [
+        'category', 'account', 'customer', 'lead', 'project', 'idea', 'task', 'note',
+        'interaction', 'follow_up', 'reminder', 'obligation', 'installment_plan',
+        'installment', 'transaction', 'channel', 'campaign', 'growth_activity',
+        'growth_occurrence', 'growth_goal', 'ai_tool',
+        // Retained as a compatibility type for already deployed older clients.
+        'contact',
+    ];
     private const MAX_PAYLOAD_BYTES = 262144;
 
     public function __construct(private readonly PDO $db)
