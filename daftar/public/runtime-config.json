@@ -1,4 +1,4 @@
 {
-  "apiBaseUrl": "",
-  "enableAccountSync": false
+  "apiBaseUrl": "https://api.psqh.ir",
+  "enableAccountSync": true
 }

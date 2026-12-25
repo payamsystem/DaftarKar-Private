@@ -1474,3 +1474,13 @@ Implemented on branch `feat/account-security-controls`:
 - Includes authenticated SMTP transport (STARTTLS/implicit TLS with certificate verification), private config allow-list support, and a bundled SMTP setup guide. Local protocol tests passed for both TLS modes and Persian MIME body encoding. No SMTP or database credentials are included.
 - Existing host private config is excluded and must be preserved; no migration is to be executed. Migration 010 remains already applied.
 - Package assembly is complete. Provider SMTP credentials, SPF/DKIM/DMARC and actual real-inbox delivery cannot be certified from CI/local protocol tests; those require the owner's private provider configuration and inbox acceptance. No store publishing or public Sync activation.
+
+## 2026-12-25 — Owner-requested Web account and Notes Sync activation
+
+- The Web runtime config in source now points to `https://api.psqh.ir` and sets `enableAccountSync=true`; this supersedes earlier checkpoints that recorded the flag as false.
+- The account and Notes Sync interface becomes available only after the user opens Settings → Account and Sync and the app loads the runtime config. Account registration/login remain user-initiated; Notes transfer still requires authentication, workspace selection and explicit Notes Sync consent/action.
+- Local/offline use remains available without an account. No API origin is embedded in the compiled bundle; native Tauri clients remain disabled.
+- No migration, SMTP secret, purge/cron, retention deletion or store submission is included. Migrations 001–010 must not be rerun.
+- Production verification/recovery email delivery remains dependent on private SMTP configuration and real inbox acceptance. Health success alone is not email acceptance.
+- Source change is in PR #215. Merge/build/deployment and real account lifecycle acceptance are not claimed until CI, package generation and owner-side deployment/real-inbox checks complete.
+

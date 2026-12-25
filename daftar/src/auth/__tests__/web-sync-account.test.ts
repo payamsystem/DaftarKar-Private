@@ -53,6 +53,15 @@ describe('runtime API configuration', () => {
     expect(getSyncApiBaseUrl()).toBeNull();
   });
 
+  it('enables the Web account and Notes Sync client only when the runtime flag is explicitly true', async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(json({
+      apiBaseUrl: 'https://api.psqh.ir',
+      enableAccountSync: true,
+    }));
+    await expect(loadRuntimeApiConfig(fetcher)).resolves.toBe('https://api.psqh.ir');
+    expect(getSyncApiBaseUrl()).toBe('https://api.psqh.ir');
+  });
+
   it('handles offline, missing, and malformed runtime config without throwing', async () => {
     await expect(loadRuntimeApiConfig(vi.fn().mockRejectedValueOnce(new Error('offline')))).resolves.toBeNull();
     await expect(loadRuntimeApiConfig(vi.fn().mockResolvedValueOnce(json({}, 404)))).resolves.toBeNull();
