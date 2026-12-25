@@ -212,6 +212,20 @@ export function AccountSyncSettings() {
                 )}
               </div>
             ))}
+            <Button size="sm" variant="soft" disabled={busy || !devices.some((device) => !device.current && !device.revoked)} onClick={() => askConfirm({
+              title: 'خروج از سایر دستگاه‌ها',
+              message: 'دسترسی همه دستگاه‌های دیگر لغو می‌شود. این دستگاه فعلی متصل باقی می‌ماند.',
+              confirmLabel: 'لغو نشست‌های دیگر',
+              tone: 'danger',
+              onConfirm: async () => {
+                await withBusy(async () => {
+                  const activeOthers = devices.filter((device) => !device.current && !device.revoked);
+                  for (const device of activeOthers) await accountClient.revokeDevice(device.id);
+                  setDevices(await accountClient.listDevices());
+                  toast.success('دسترسی سایر دستگاه‌ها لغو شد');
+                });
+              },
+            })}>خروج از سایر دستگاه‌ها</Button>
           </CardBody>
         </Card>
 
@@ -222,7 +236,7 @@ export function AccountSyncSettings() {
               <p className="text-sm text-fg-muted">می‌توانید داده‌های قابل‌خروجی حساب را به‌صورت فایل JSON دریافت کنید.</p>
               <Button variant="soft" disabled={busy} onClick={() => withBusy(async () => {
                 const data = await accountClient.exportAccount();
-                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+                const blob = new Blob([JSON.stringify(data, null, 2) ?? '{}'], { type: 'application/json;charset=utf-8' });
                 const url = URL.createObjectURL(blob);
                 const anchor = document.createElement('a');
                 anchor.href = url;
@@ -230,7 +244,7 @@ export function AccountSyncSettings() {
                 document.body.appendChild(anchor);
                 anchor.click();
                 anchor.remove();
-                URL.revokeObjectURL(url);
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                 toast.success('خروجی اطلاعات حساب آماده شد');
               })}>دریافت خروجی اطلاعات حساب</Button>
             </div>
