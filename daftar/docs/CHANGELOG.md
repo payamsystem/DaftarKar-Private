@@ -177,3 +177,13 @@
 - **Open production gates:** synthetic account registration and email delivery/verification; successful production login; browser cookie issuance/rotation with a valid session; production refresh rotation and replay response; logout; device revocation. These require the designated test mailbox and an explicitly approved synthetic production identity. No credentials or mailbox secrets belong in chat or documentation.
 - **No changes made:** no code, production config, database, migration, release or Sync flag was changed. No registration/login/logout/revoke request was sent. `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remain unchanged; KAN-24 and KAN-42 remain In Progress.
 - **Next action:** provide the exact dedicated test mailbox to unblock the already-authorized synthetic-account test. Until then, retain source/test evidence as distinct from deployed production acceptance; do not create an account using a guessed or personal address.
+
+
+## 2026-12-25 — گذار به فاز پذیرش Sync چنددستگاهی (بدون فعال‌سازی تولید)
+
+- آزمون ورود حساب آزمایشی با پاسخ HTTP 401 و `invalid_credentials` متوقف شد. وضعیت دقیق رمز/حساب از این پاسخ قابل استنتاج نیست؛ این آزمون به‌عنوان **Not Accepted / Blocked** ثبت می‌شود. هیچ رمز، توکن یا مقدار CSRF در مستندات ثبت نشده است.
+- بررسی سورس نشان می‌دهد مسیر Notes Sync و Full Snapshot Resync در کلاینت و API پیاده‌سازی شده‌اند؛ Snapshot شامل staging محلی Dexie، بررسی metadata و SHA-256، تعویض اتمیک فقط در Workspace انتخاب‌شده، حفظ Outbox/conflict و replay از مرز Snapshot است. آزمون‌های CI/MariaDB/Vitest شواهد خودکارند، نه پذیرش staging یا دو دستگاه واقعی.
+- محدودیت فعلی پایلوت: Sync عملیاتی فقط برای Notes است. `sync_tombstones` هنوز مسیر عمومی تولید/مصرف برای hard-deleteها ندارد؛ سایر دامنه‌ها (Tasks/Projects/CRM/Finance/Reminders و غیره) به پایلوت متصل نشده‌اند. گسترش موجودیت‌ها قبل از پذیرش پایلوت Notes انجام نمی‌شود.
+- **گام بعدی فاز:** ایجاد staging مستقل با hostname، دیتابیس و secret جدا؛ استفاده از دو هویت و دو دستگاه کاملاً ساختگی؛ اجرای Runbook سناریوهای workspace isolation، دو دستگاه، Push/Pull و conflict، Snapshot boundary/replay، offline/reconnect، membership revoke و backup/restore. پذیرش OS credential store واقعی نیز جداگانه لازم است.
+- مانع: تا زمان فراهم‌شدن staging و مسیر ورود آزمایشی قابل‌اعتماد، آزمون end-to-end تولیدی/چنددستگاهی قابل انجام نیست. حساب یا رمز تولیدی دستکاری نمی‌شود.
+- گیت‌ها بدون تغییر: `enableAccountSync=false`، `VITE_ENABLE_SYNC_ACCOUNT_UI=false`؛ هیچ production migration، purge/cron، native network permission، store submission یا Sync activation انجام نشد. KAN-24 و KAN-42 در In Progress باقی می‌مانند.
