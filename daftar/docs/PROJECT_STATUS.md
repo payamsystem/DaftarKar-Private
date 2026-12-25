@@ -1584,3 +1584,11 @@ Implemented on branch `feat/account-security-controls`:
 - Wired Obligations and Installment Plans: create/edit/cancel; generated Installments are queued individually in the same transaction, and individual due-date updates are queued.
 - Obligation/Installment payment flows now inherit the parent Workspace and create a synchronized Transaction. Structural schedule changes on scoped plans are blocked until installment tombstones are supported.
 - No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Growth, Marketing and Category implementation checkpoint
+
+- Growth: activity/goal create/edit/activation/increment and occurrence resolution are connected to Outbox; generated occurrences are individually queued. Undo of a scoped occurrence is blocked pending tombstones.
+- Marketing: Channel and Campaign create/edit are queued; Workspace-scoped channel deletion is blocked pending tombstones; Campaign-to-Channel scope is validated.
+- Categories: create/reactivate/edit/archive/reorder use Outbox; hard deletion of unused scoped categories is blocked. AppSettings remain local-only.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
