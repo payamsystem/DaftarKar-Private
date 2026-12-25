@@ -233,3 +233,12 @@
 - Added a production-specific account rollout runbook with explicit backup, schema, migration, deployment, acceptance, and rollback gates.
 - Confirmed successful API/Web package, Shared Validation, and Sync API Integration workflows for the account-module merge commit; the Web artifact upload also succeeded.
 - No production host/database changes or real-account tests were performed. Sync remains disabled.
+
+## 2026-12-25 — Owner-requested Web account and Notes Sync activation
+
+- PR #215 configures the Web runtime for `https://api.psqh.ir` and sets `enableAccountSync=true`, exposing the existing account registration/login and Notes Sync UI.
+- Added a unit test for the explicit runtime enable gate while retaining the negative/disabled test.
+- The runtime API origin remains out of the compiled bundle; config is fetched only in the Account and Sync section. Offline/local use remains independent.
+- Actual Notes transfer still requires authenticated user consent and a selected Workspace. Native clients remain disabled.
+- SMTP credentials remain private and are not included. Real verification/recovery email delivery is not yet proven; no production deployment or real-account acceptance is claimed by this source change.
+
