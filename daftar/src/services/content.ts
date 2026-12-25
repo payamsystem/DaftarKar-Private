@@ -18,6 +18,8 @@ export interface IdeaInput {
   plannedDate?: string | null;
   notes?: string;
   links?: string[];
+  /** Explicit opt-in scope; omitted/null keeps the idea local-only. */
+  workspaceId?: string | null;
 }
 
 function validateLinks(links: string[] | undefined): string[] {
@@ -54,30 +56,66 @@ async function validateIdea(input: IdeaInput) {
 
 export async function createIdea(input: IdeaInput): Promise<Idea> {
   const d = db();
-  return d.transaction('rw', [d.categories, d.ideas], async () => {
-    const ts = now();
-    const idea: Idea = { id: newId(), ...(await validateIdea(input)), projectId: null, taskId: null, createdAt: ts, updatedAt: ts, deletedAt: null };
-    await d.ideas.add(idea);
-    return idea;
+  const id = newId();
+  const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.categories, d.ideas], workspaceId,
+    command: 'idea.create', entityType: 'idea', entityId: id,
+    payload: {}, baseRevisions: { idea: 0 },
+    payloadFromResult: (idea) => ({ idea }),
+    mutate: async () => {
+      const ts = now();
+      const idea: Idea = {
+        id, ...(await validateIdea(input)), projectId: null, taskId: null,
+        workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null,
+      };
+      await d.ideas.add(idea);
+      return idea;
+    },
   });
 }
 
 export async function updateIdea(id: ID, input: IdeaInput) {
   const d = db();
-  await d.transaction('rw', [d.categories, d.ideas], async () => {
-    const current = await d.ideas.get(id);
-    assert(current && !current.deletedAt, 'ایده پیدا نشد.');
-    await d.ideas.update(id, { ...(await validateIdea(input)), updatedAt: now() });
+  const before = await d.ideas.get(id);
+  assert(before && !before.deletedAt, 'ایده پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace ایده مجاز نیست.');
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.categories, d.ideas], workspaceId,
+    command: 'idea.update', entityType: 'idea', entityId: id,
+    payload: {}, baseRevisions: { idea: before.serverRevision ?? 0 },
+    payloadFromResult: (idea) => ({ idea }),
+    mutate: async () => {
+      const current = await d.ideas.get(id);
+      assert(current && !current.deletedAt, 'ایده پیدا نشد.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace ایده تغییر کرده است؛ عملیات دوباره انجام شود.');
+      const updated: Idea = { ...current, ...(await validateIdea(input)), updatedAt: now() };
+      await d.ideas.put(updated);
+      return updated;
+    },
   });
 }
 
 export async function setIdeaStatus(id: ID, status: IdeaStatus) {
   assert(Object.prototype.hasOwnProperty.call(IDEA_STATUS, status), 'وضعیت ایده نامعتبر است.');
   const d = db();
-  await d.transaction('rw', d.ideas, async () => {
-    const current = await d.ideas.get(id);
-    assert(current && !current.deletedAt, 'ایده پیدا نشد.');
-    await d.ideas.update(id, { status, updatedAt: now() });
+  const before = await d.ideas.get(id);
+  assert(before && !before.deletedAt, 'ایده پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.ideas], workspaceId,
+    command: 'idea.update', entityType: 'idea', entityId: id,
+    payload: {}, baseRevisions: { idea: before.serverRevision ?? 0 },
+    payloadFromResult: (idea) => ({ idea }),
+    mutate: async () => {
+      const current = await d.ideas.get(id);
+      assert(current && !current.deletedAt, 'ایده پیدا نشد.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace ایده تغییر کرده است؛ عملیات دوباره انجام شود.');
+      const updated: Idea = { ...current, status, updatedAt: now() };
+      await d.ideas.put(updated);
+      return updated;
+    },
   });
 }
 
@@ -129,6 +167,8 @@ export async function convertIdeaToTask(id: ID) {
 // ------------------------------------------------------------------ AI tools
 
 export interface AiToolInput {
+  /** Explicit opt-in scope; omitted/null keeps the tool local-only. */
+  workspaceId?: string | null;
   name: string;
   url: string;
   categoryId?: ID | null;
@@ -174,29 +214,65 @@ async function validateTool(input: AiToolInput, exceptId?: ID) {
 
 export async function createAiTool(input: AiToolInput): Promise<AiTool> {
   const d = db();
-  return d.transaction('rw', [d.categories, d.ai_tools], async () => {
-    const ts = now();
-    const t: AiTool = { id: newId(), ...(await validateTool(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
-    await d.ai_tools.add(t);
-    return t;
+  const id = newId();
+  const workspaceId = input.workspaceId?.trim() || null;
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.categories, d.ai_tools], workspaceId,
+    command: 'ai_tool.create', entityType: 'ai_tool', entityId: id,
+    payload: {}, baseRevisions: { ai_tool: 0 },
+    payloadFromResult: (tool) => ({ ai_tool: tool }),
+    mutate: async () => {
+      const ts = now();
+      const tool: AiTool = {
+        id, ...(await validateTool(input)), workspaceId, serverRevision: 0,
+        createdAt: ts, updatedAt: ts, deletedAt: null,
+      };
+      await d.ai_tools.add(tool);
+      return tool;
+    },
   });
 }
 
 export async function updateAiTool(id: ID, input: AiToolInput) {
   const d = db();
-  await d.transaction('rw', [d.categories, d.ai_tools], async () => {
-    const current = await d.ai_tools.get(id);
-    assert(current && !current.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
-    await d.ai_tools.update(id, { ...(await validateTool(input, id)), updatedAt: now() });
+  const before = await d.ai_tools.get(id);
+  assert(before && !before.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace ابزار مجاز نیست.');
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.categories, d.ai_tools], workspaceId,
+    command: 'ai_tool.update', entityType: 'ai_tool', entityId: id,
+    payload: {}, baseRevisions: { ai_tool: before.serverRevision ?? 0 },
+    payloadFromResult: (tool) => ({ ai_tool: tool }),
+    mutate: async () => {
+      const current = await d.ai_tools.get(id);
+      assert(current && !current.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace ابزار تغییر کرده است؛ عملیات دوباره انجام شود.');
+      const updated: AiTool = { ...current, ...(await validateTool(input, id)), updatedAt: now() };
+      await d.ai_tools.put(updated);
+      return updated;
+    },
   });
 }
 
 export async function toggleAiToolFavorite(id: ID) {
   const d = db();
-  await d.transaction('rw', d.ai_tools, async () => {
-    const t = await d.ai_tools.get(id);
-    assert(t && !t.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
-    await d.ai_tools.update(id, { favorite: !t.favorite, updatedAt: now() });
+  const before = await d.ai_tools.get(id);
+  assert(before && !before.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
+  const workspaceId = before.workspaceId ?? null;
+  return executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.ai_tools], workspaceId,
+    command: 'ai_tool.update', entityType: 'ai_tool', entityId: id,
+    payload: {}, baseRevisions: { ai_tool: before.serverRevision ?? 0 },
+    payloadFromResult: (tool) => ({ ai_tool: tool }),
+    mutate: async () => {
+      const current = await d.ai_tools.get(id);
+      assert(current && !current.deletedAt, 'ابزار هوش مصنوعی پیدا نشد.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace ابزار تغییر کرده است؛ عملیات دوباره انجام شود.');
+      const updated: AiTool = { ...current, favorite: !current.favorite, updatedAt: now() };
+      await d.ai_tools.put(updated);
+      return updated;
+    },
   });
 }
 
