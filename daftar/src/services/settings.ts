@@ -55,21 +55,32 @@ export async function categoryUsage(id: ID): Promise<number> {
 /** Deletes an unused category; used categories are archived instead so historical records keep their label. */
 export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
   const d = db();
-  // Usage checks, archive/delete, and settings cleanup must share one read-write
-  // transaction to prevent a concurrent reference from appearing between them.
+  const category = await d.categories.get(id);
+  assert(category, 'دسته پیدا نشد.');
+  const workspaceId = category.workspaceId ?? null;
+  if (workspaceId) {
+    return executeLocalCommandForEnabledWorkspace({
+      database: d,
+      tables: [d.categories, d.app_settings, d.transactions, d.projects, d.customers, d.growth_activities, d.ai_tools, d.ideas, d.notes, d.tasks],
+      workspaceId, command: 'category.update', entityType: 'category', entityId: id,
+      payload: {}, baseRevisions: { category: category.serverRevision ?? 0 },
+      payloadFromResult: (row) => ({ category: row }),
+      mutate: async () => {
+        const current = await d.categories.get(id); assert(current, 'دسته پیدا نشد.');
+        const used = await categoryUsage(id);
+        if (!used) throw new UserError('حذف فیزیکی دسته همگام‌شده تا زمان پشتیبانی tombstone غیرفعال است.');
+        const updated: Category = { ...current, archived: true, updatedAt: now() };
+        await d.categories.put(updated); return 'archived' as const;
+      },
+    });
+  }
   return d.transaction('rw', [
     d.categories, d.app_settings, d.transactions, d.projects, d.customers,
     d.growth_activities, d.ai_tools, d.ideas, d.notes, d.tasks,
   ], async () => {
-    const category = await d.categories.get(id);
-    assert(category, 'دسته پیدا نشد.');
+    const current = await d.categories.get(id); assert(current, 'دسته پیدا نشد.');
     const used = await categoryUsage(id);
-    if (used > 0) {
-      if (category.workspaceId) await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories], workspaceId: category.workspaceId, command: 'category.update', entityType: 'category', entityId: id, payload: {}, baseRevisions: { category: category.serverRevision ?? 0 }, payloadFromResult: (row) => ({ category: row }), mutate: async () => { const current = await d.categories.get(id); assert(current, 'دسته پیدا نشد.'); const updated: Category = { ...current, archived: true, updatedAt: now() }; await d.categories.put(updated); return updated; } });
-      else await d.categories.update(id, { archived: true, updatedAt: now() });
-      return 'archived';
-    }
-    assert(!(category.workspaceId ?? null), 'حذف فیزیکی دسته همگام‌شده تا زمان پشتیبانی tombstone غیرفعال است.');
+    if (used > 0) { await d.categories.update(id, { archived: true, updatedAt: now() }); return 'archived'; }
     await d.categories.delete(id);
     const settings = await d.app_settings.get('app');
     if (settings) {
@@ -82,7 +93,6 @@ export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
     return 'deleted';
   });
 }
-
 export async function reorderCategories(ids: ID[]) {
   const d = db();
   for (let i = 0; i < ids.length; i++) {
