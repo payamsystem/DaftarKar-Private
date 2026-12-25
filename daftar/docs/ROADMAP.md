@@ -1629,3 +1629,13 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Lead-to-Customer conversion queues the Lead, new Customer, and each moved FollowUp/Interaction as related operations inside the same local transaction. Workspace scope is inherited and cross-workspace references are rejected for CRM campaign/channel/category and follow-up relationships.
 - Legacy/local-only records remain local-only; no Workspace is assigned automatically. Reminder/Activity local state remains outside the Sync entity set.
 - Implementation is on PR #219 Draft. No tests, CI, deployment, SQL migration, Production data/configuration change, or Sync activation was performed.
+
+
+## 2026-12-26 — Finance Outbox integration
+
+- Account create/edit/activation and Transaction create/edit/soft-delete/restore now use the transactional Outbox for explicitly scoped records. Account hard-delete is blocked for Workspace-scoped accounts until server tombstone support is complete; local-only account deletion retains its existing safety checks.
+- Obligation create/edit/cancel and InstallmentPlan create/edit/cancel are wired. Generated installments are emitted as separate dependent-domain records in the same local transaction; individual installment due-date changes are queued.
+- Obligation and installment payments inherit the owning Workspace and create a queued Transaction. Payment validation checks account/category/customer/project/campaign/obligation/installment references against the same Workspace.
+- Structural changes to a scoped InstallmentPlan are intentionally blocked while generated installment tombstones are not yet supported; users can still edit an individual installment due date.
+- Local-only records remain local-only; no Workspace is auto-assigned. Reminder and activity metadata remain local-only. Production Sync remains disabled.
+- No tests/CI, deployment, SQL migration, Production data/configuration change, or merge was performed. PR #219 remains Draft.
