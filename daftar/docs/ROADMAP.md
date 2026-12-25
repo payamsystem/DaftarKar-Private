@@ -1593,3 +1593,4 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Added Dexie schema version 5 to index workspace ownership across all 21 canonical Sync entity tables. The upgrade preserves existing records and explicitly initializes missing ownership to `null`; it does not infer a workspace or enable Sync.
 - Kept `app_settings`, activity history, notification state, backups and protocol stores outside the canonical entity scope.
 - This is a local data-model foundation only. It does not yet wire every domain mutation into the Outbox, implement generic server Push/Pull, or enable production Sync. No tests were run for this implementation slice by the owner's explicit preference; no CI run was intentionally triggered.
+- Expanded the API Sync entity allow-list to all 21 canonical business entities while retaining the legacy `contact` type for backward compatibility. Updated the static API contract assertion; no test command was run.
