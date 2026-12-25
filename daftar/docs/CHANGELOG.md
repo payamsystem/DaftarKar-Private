@@ -201,3 +201,13 @@
 - Added profile editing and verified email change on branch `feat/account-profile-email-management`: additive migration 010, authenticated profile endpoints, pending email confirmation, single-use token verification, session revocation and export inclusion.
 - Added client and MariaDB integration coverage for the new profile/email lifecycle.
 - Not yet merged/deployed at this checkpoint. SMTP delivery and full lifecycle require isolated staging. No production migration/deployment or Sync activation.
+
+
+## 2026-12-25 — تکمیل پروفایل و مالکیت ایمیل حساب (PR #208)
+
+- ادغام PR #208 در `main` با commit `c46291464c7783e0e5a8c1b13ff230ea178420d9`.
+- افزودن فیلد نام نمایشی و نشانی ایمیل در انتظار تأیید با Migration 010؛ migration فقط به مخزن اضافه شده و در Production اجرا نشده است.
+- افزودن API و UI برای مشاهده/ویرایش پروفایل و تغییر ایمیل با تأیید گذرواژه فعلی و کد یک‌بارمصرف به نشانی جدید.
+- پس از تأیید ایمیل جدید، نشانی اصلی ارتقا می‌یابد و تمام نشست‌ها/access tokenهای قبلی باطل می‌شوند؛ export حساب نیز پروفایل را در بر می‌گیرد.
+- CI روی PR head نهایی: چهار workflow شامل Shared Validation، Sync API Integration، API package و Web package موفق شدند.
+- ارسال واقعی ایمیل، staging مستقل، Migration 010 و پذیرش کامل چرخه حساب همچنان انجام‌نشده‌اند. بدون deploy، production DB mutation یا Sync activation.
