@@ -1,6 +1,7 @@
 /** Web tokens use HttpOnly cookies; native refresh tokens belong only in the OS credential store. */
 import { createTauriNativeCredentialStore, type NativeCredentialStore } from './native-credential-store';
 export interface SyncAccount { id: string; email: string }
+export interface SyncAccountProfile { id: string; email: string; display_name: string; pending_email: string | null; email_verified_at: string; created_at: string }
 export interface SyncWorkspace { id: string; name: string }
 export interface SyncWorkspaceMembership extends SyncWorkspace { role: string }
 export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string | null; expiresIn: number }
@@ -45,7 +46,7 @@ export class SyncAccountClient {
   }
   private async request<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
     const headers = new Headers({ 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) });
-    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout' || path === '/api/v1/account/deletion/request' || path === '/api/v1/auth/password/change');
+    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout' || path === '/api/v1/account/deletion/request' || path === '/api/v1/auth/password/change' || path === '/api/v1/account/profile/update' || path === '/api/v1/account/email/change');
     if (csrfRequired) headers.set('X-CSRF-Token', await this.browserCsrfToken());
     const response = await this.fetcher(this.apiUrl(path), {
       method: 'POST', headers,
@@ -189,6 +190,35 @@ export class SyncAccountClient {
       if (!isRecord(data) || !Array.isArray(data.devices)) throw new TypeError('Invalid device list response.');
       return data.devices as Array<{ id: string; platform: string; app_version: string | null; label: string | null; last_seen_at: string | null; created_at: string; revoked: boolean; current: boolean }>;
     });
+  }
+  async getProfile(): Promise<SyncAccountProfile> {
+    return this.authorized(async (token) => {
+      const response = await this.fetchWithToken(this.apiUrl('/api/v1/account/profile'), { method: 'GET' }, token);
+      const data: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+      if (!isRecord(data) || !isRecord(data.profile)
+        || typeof data.profile.id !== 'string' || typeof data.profile.email !== 'string'
+        || typeof data.profile.display_name !== 'string'
+        || !(typeof data.profile.pending_email === 'string' || data.profile.pending_email === null)
+        || typeof data.profile.email_verified_at !== 'string' || typeof data.profile.created_at !== 'string') {
+        throw new TypeError('Invalid account profile response.');
+      }
+      return data.profile as unknown as SyncAccountProfile;
+    });
+  }
+  async updateProfile(displayName: string): Promise<void> {
+    await this.authorized(async (token) => {
+      await this.request('/api/v1/account/profile/update', { display_name: displayName }, token);
+    });
+  }
+  async requestEmailChange(currentPassword: string, newEmail: string): Promise<void> {
+    await this.authorized(async (token) => {
+      await this.request('/api/v1/account/email/change', { current_password: currentPassword, new_email: newEmail }, token);
+    });
+  }
+  async confirmEmailChange(token: string): Promise<void> {
+    await this.request('/api/v1/auth/verify-email', { token });
+    await this.clearLocalSession();
   }
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     await this.authorized(async (token) => {
