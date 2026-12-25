@@ -1592,3 +1592,11 @@ Implemented on branch `feat/account-security-controls`:
 - Marketing: Channel and Campaign create/edit are queued; Workspace-scoped channel deletion is blocked pending tombstones; Campaign-to-Channel scope is validated.
 - Categories: create/reactivate/edit/archive/reorder use Outbox; hard deletion of unused scoped categories is blocked. AppSettings remain local-only.
 - No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Reminder and remaining business-domain implementation
+
+- Reminder create/edit/complete/dismiss/reactivate/snooze/soft-delete now uses Outbox when scoped. Linked reminders inherit and validate the parent entity Workspace; standalone reminders may opt in explicitly.
+- Relative reminder creation, date shifts and installment-plan reminder advancement are queued. Device-local `notifiedAt` is excluded from Sync; notification delivery marks remain local-only.
+- Growth activities/goals/occurrences, Marketing channels/campaigns and Categories are wired for their implemented mutations. Scoped destructive operations without tombstone support are conservatively blocked.
+- No tests/CI, deployment, SQL migration, Production mutation or Sync activation. PR #219 remains Draft.
