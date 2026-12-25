@@ -1370,5 +1370,16 @@ Implemented on branch `feat/account-security-controls`:
 - Authenticated security history endpoint returns only the current user's latest 50 audit events; IP hashes and token material are not exposed.
 - Account settings UI now offers password change and on-demand security history.
 - Added client tests, server integration assertions and API contract checks.
-- Not yet merged or deployed. CI and code review are pending. SMTP delivery, staging lifecycle, profile/email-change and real production session acceptance remain open.
+- PR #207 merged into main (merge commit 92305282b9b55ee4ab9e51ab885fed7785cfa355) after green Shared Validation, Sync API Integration, API cPanel Package and Web cPanel Package runs. Not deployed. SMTP delivery, isolated staging lifecycle and real production session acceptance remain open.
 - No production database changes, migrations, deployment, Sync activation or store submissions were performed.
+
+
+## 2026-12-25 — Profile and email ownership implementation
+- Branch: `feat/account-profile-email-management`; PR pending.
+- Added additive migration 010 for optional display name and pending email with unique pending-email constraint.
+- Added authenticated profile read/update, current-password-protected email change request, one-time email-change verification and session/access-token revocation after confirmation.
+- Email address remains unchanged until the new address is verified. Pending email and token are created atomically; verification tokens are single-use and only hashes are persisted.
+- Settings UI supports profile editing, requesting email change, entering the code and re-login with the new address. Account export includes profile fields.
+- Integration coverage exercises profile update/export, email-change request, token hash persistence, primary-address swap, session revocation and token replay rejection.
+- CI/review pending. Migration 010 is not applied to production; no deployment or live email test was performed.
+- Sync remains disabled and no store submission was performed.
