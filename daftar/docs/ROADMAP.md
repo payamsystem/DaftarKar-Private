@@ -1639,3 +1639,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Structural changes to a scoped InstallmentPlan are intentionally blocked while generated installment tombstones are not yet supported; users can still edit an individual installment due date.
 - Local-only records remain local-only; no Workspace is auto-assigned. Reminder and activity metadata remain local-only. Production Sync remains disabled.
 - No tests/CI, deployment, SQL migration, Production data/configuration change, or merge was performed. PR #219 remains Draft.
+
+
+## 2026-12-26 — Growth, Marketing and Category Outbox integration
+
+- GrowthActivity and GrowthGoal create/edit/activation/progress mutations are queued with revision bases. Resolving a GrowthActivity queues the updated schedule and each generated GrowthOccurrence in the same local transaction. Undoing a scoped occurrence is blocked until tombstone support exists.
+- Marketing Channel and Campaign create/edit operations are queued. Channel hard-delete is blocked for Workspace-scoped channels until tombstone support exists; deactivation remains available. Campaign channel references must share the same Workspace.
+- Category create/reactivation, edit/archive, reorder and safe archival are queued. Physical deletion of an unused Workspace-scoped category is blocked until tombstone support exists. AppSettings remain device-local and excluded from Sync.
+- Existing local-only records remain local-only; no Workspace assignment is inferred. Production Sync remains disabled.
+- No tests/CI, deployment, SQL migration, Production data/configuration change or merge was performed. PR #219 remains Draft.
