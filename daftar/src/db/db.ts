@@ -149,7 +149,7 @@ export class DaftarDB extends Dexie {
           ? schema
           : name === 'notes'
             ? 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt'
-            : schema.replace(/^id,?/, 'id, workspaceId'),
+            : schema.replace(/^id,\s*/, 'id, workspaceId, '),
       ]),
     );
     this.version(5).stores({
