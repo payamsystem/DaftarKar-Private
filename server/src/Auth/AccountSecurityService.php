@@ -170,6 +170,7 @@ final class AccountSecurityService
             }
             $update = $this->db->prepare("UPDATE users SET pending_email = :email, updated_at = UTC_TIMESTAMP(6) WHERE id = :user AND status = 'active'");
             $update->execute(['email' => $normalized, 'user' => $principal->userId]);
+            $token = $this->issueToken($principal->userId, 'email_change', self::VERIFY_TTL_HOURS . ' HOUR');
             $this->audit->record($principal->userId, 'auth.email_change_requested', 'accepted');
             $this->db->commit();
         } catch (Throwable $error) {
@@ -183,7 +184,6 @@ final class AccountSecurityService
             throw $error;
         }
 
-        $token = $this->issueToken($principal->userId, 'email_change', self::VERIFY_TTL_HOURS . ' HOUR');
         $this->send($normalized, 'DaftarKar email change verification', "کد تأیید نشانی ایمیل جدید دفترکار:\n\n{$token}\n\nاین کد تا ۲۴ ساعت معتبر و فقط یک‌بار قابل استفاده است. پس از تأیید، برای امنیت حساب از همه دستگاه‌ها خارج خواهید شد. اگر این درخواست را شما انجام نداده‌اید، آن را نادیده بگیرید.");
     }
 
@@ -301,7 +301,10 @@ final class AccountSecurityService
     private function issueToken(string $userId, string $purpose, string $ttl): string
     {
         $token = bin2hex(random_bytes(32));
-        $this->db->beginTransaction();
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
         try {
             $lock = $this->db->prepare('SELECT status, email_verified_at FROM users WHERE id = :user FOR UPDATE');
             $lock->execute(['user' => $userId]);
@@ -325,10 +328,14 @@ final class AccountSecurityService
                  VALUES (:id, :user, :purpose, :hash, DATE_ADD(UTC_TIMESTAMP(6), INTERVAL ' . $ttl . '), UTC_TIMESTAMP(6))'
             );
             $insert->execute(['id' => self::uuid(), 'user' => $userId, 'purpose' => $purpose, 'hash' => hash('sha256', $token)]);
-            $this->db->commit();
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
             return $token;
         } catch (Throwable $error) {
-            $this->rollback();
+            if ($ownsTransaction) {
+                $this->rollback();
+            }
             throw $error;
         }
     }
