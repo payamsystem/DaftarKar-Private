@@ -121,47 +121,63 @@ export async function setIdeaStatus(id: ID, status: IdeaStatus) {
 
 export async function convertIdeaToProject(id: ID) {
   const d = db();
-  // Include every table touched by createProject so its nested transaction joins
-  // this transaction and the project, idea link, and conversion log commit together.
-  return d.transaction('rw', [d.ideas, d.projects, d.customers, d.categories, d.activity_log, d.reminders], async () => {
-    const idea = await d.ideas.get(id);
-    assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
-    assert(!idea.projectId, 'این ایده قبلاً به پروژه تبدیل شده است.');
-    const project = await createProject({
-      name: idea.title,
-      description: idea.description,
-      status: 'idea',
-      priority: idea.priority,
-      budget: idea.potentialCost,
-      startDate: idea.plannedDate,
-      notes: [idea.notes, ...idea.links].filter(Boolean).join('\n'),
-      progressMode: 'tasks',
-    });
-    await d.ideas.update(id, { projectId: project.id, status: idea.status === 'idea' || idea.status === 'researching' ? 'planned' : idea.status, updatedAt: now() });
-    await logActivity({ entityType: 'project', entityId: project.id, action: 'converted', message: `پروژه از ایده «${idea.title}» ایجاد شد`, projectId: project.id });
-    return project;
+  const idea = await d.ideas.get(id);
+  assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
+  assert(!idea.projectId, 'این ایده قبلاً به پروژه تبدیل شده است.');
+  const workspaceId = idea.workspaceId ?? null;
+  let created: Awaited<ReturnType<typeof createProject>> | undefined;
+  await executeLocalCommandForEnabledWorkspace({
+    database: d,
+    tables: [d.ideas, d.projects, d.customers, d.categories, d.activity_log, d.reminders],
+    workspaceId, command: 'idea.update', entityType: 'idea', entityId: id,
+    payload: {}, baseRevisions: { idea: idea.serverRevision ?? 0 },
+    payloadFromResult: (updatedIdea) => ({ idea: updatedIdea }),
+    mutate: async () => {
+      const current = await d.ideas.get(id);
+      assert(current && !current.deletedAt && !current.projectId, 'ایده دیگر قابل تبدیل نیست.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace ایده تغییر کرده است.');
+      created = await createProject({
+        name: current.title, description: current.description, status: 'idea',
+        priority: current.priority, budget: current.potentialCost, startDate: current.plannedDate,
+        notes: [current.notes, ...current.links].filter(Boolean).join('\n'),
+        progressMode: 'tasks', workspaceId,
+      });
+      const updatedIdea: Idea = { ...current, projectId: created.id, status: current.status === 'idea' || current.status === 'researching' ? 'planned' : current.status, updatedAt: now() };
+      await d.ideas.put(updatedIdea);
+      await logActivity({ entityType: 'project', entityId: created.id, action: 'converted', message: `پروژه از ایده «${current.title}» ایجاد شد`, projectId: created.id });
+      return updatedIdea;
+    },
   });
+  return created!;
 }
 
 export async function convertIdeaToTask(id: ID) {
   const d = db();
-  // createTask uses a nested transaction; include its full table scope so the
-  // task and the back-reference on the idea are one atomic operation.
-  return d.transaction('rw', [d.ideas, d.tasks, d.projects, d.customers, d.categories, d.activity_log, d.reminders], async () => {
-    const idea = await d.ideas.get(id);
-    assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
-    assert(!idea.taskId, 'این ایده قبلاً به تسک تبدیل شده است.');
-    const task = await createTask({
-      title: idea.title,
-      description: idea.description,
-      priority: idea.priority,
-      dueDate: idea.plannedDate,
-      ideaId: idea.id,
-      notes: idea.notes,
-    });
-    await d.ideas.update(id, { taskId: task.id, status: idea.status === 'idea' ? 'planned' : idea.status, updatedAt: now() });
-    return task;
+  const idea = await d.ideas.get(id);
+  assert(idea && !idea.deletedAt, 'ایده پیدا نشد.');
+  assert(!idea.taskId, 'این ایده قبلاً به تسک تبدیل شده است.');
+  const workspaceId = idea.workspaceId ?? null;
+  let created: Awaited<ReturnType<typeof createTask>> | undefined;
+  await executeLocalCommandForEnabledWorkspace({
+    database: d,
+    tables: [d.ideas, d.tasks, d.projects, d.customers, d.categories, d.activity_log, d.reminders],
+    workspaceId, command: 'idea.update', entityType: 'idea', entityId: id,
+    payload: {}, baseRevisions: { idea: idea.serverRevision ?? 0 },
+    payloadFromResult: (updatedIdea) => ({ idea: updatedIdea }),
+    mutate: async () => {
+      const current = await d.ideas.get(id);
+      assert(current && !current.deletedAt && !current.taskId, 'ایده دیگر قابل تبدیل نیست.');
+      assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace ایده تغییر کرده است.');
+      created = await createTask({
+        title: current.title, description: current.description, priority: current.priority,
+        dueDate: current.plannedDate, ideaId: current.id, notes: current.notes, workspaceId,
+      });
+      const updatedIdea: Idea = { ...current, taskId: created.id, status: current.status === 'idea' ? 'planned' : current.status, updatedAt: now() };
+      await d.ideas.put(updatedIdea);
+      return updatedIdea;
+    },
   });
+  return created!;
 }
 
 // ------------------------------------------------------------------ AI tools
