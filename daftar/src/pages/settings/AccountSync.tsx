@@ -112,6 +112,7 @@ export function AccountSyncSettings() {
 
   useEffect(() => {
     let live = true;
+    setSecurityEvents([]);
     if (!session) {
       setSyncEnabled(false);
       setConflicts([]);
