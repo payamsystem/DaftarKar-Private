@@ -64,7 +64,8 @@ export async function createReminder(input: ReminderInput): Promise<Reminder> {
 export async function updateReminder(id: ID, input: ReminderInput) {
   const d = db(); const before = await d.reminders.get(id); assert(before && !before.deletedAt, 'یادآوری پیدا نشد.'); const workspaceId = before.workspaceId ?? null;
   if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace یادآوری مجاز نیست.');
-  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.reminders], workspaceId, command: 'reminder.update', entityType: 'reminder', entityId: id, payload: {}, baseRevisions: { reminder: before.serverRevision ?? 0 }, payloadFromResult: (reminder) => ({ reminder }), mutate: async () => { const r = await d.reminders.get(id); assert(r && !r.deletedAt, 'یادآوری پیدا نشد.'); const linkedWorkspace = await resolveWorkspace({ ...input, workspaceId }); assert(linkedWorkspace === workspaceId, 'موجودیت مرتبط با یادآوری در Workspace دیگری قرار دارد.'); const updated: Reminder = { ...r, ...validate(input), snoozedUntil: null, notifiedAt: null, updatedAt: now() }; await d.reminders.put(updated); return updated; } });
+  const mergedInput: ReminderInput = { ...input, entityType: input.entityType ?? before.entityType, entityId: input.entityId ?? before.entityId, workspaceId };
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.reminders], workspaceId, command: 'reminder.update', entityType: 'reminder', entityId: id, payload: {}, baseRevisions: { reminder: before.serverRevision ?? 0 }, payloadFromResult: (reminder) => ({ reminder }), mutate: async () => { const r = await d.reminders.get(id); assert(r && !r.deletedAt, 'یادآوری پیدا نشد.'); const linkedWorkspace = await resolveWorkspace(mergedInput); assert(linkedWorkspace === workspaceId, 'موجودیت مرتبط با یادآوری در Workspace دیگری قرار دارد.'); const updated: Reminder = { ...r, ...validate(mergedInput), snoozedUntil: null, notifiedAt: null, updatedAt: now() }; await d.reminders.put(updated); return updated; } });
 }
 
 /** Completes a reminder. Repeating reminders roll forward to their next date instead. */
@@ -129,8 +130,9 @@ export async function setEntityReminder(
   priority: Priority = 'medium',
 ) {
   const d = db(); const existing = (await d.reminders.where('[entityType+entityId]').equals([entityType, entityId]).toArray()).find((r) => r.offsetDays != null && !r.deletedAt && r.status === 'active');
-  const workspaceId = (await entityWorkspace(entityType, entityId)) ?? existing?.workspaceId ?? null;
+  const workspaceId = await entityWorkspace(entityType, entityId);
   if (existing && (existing.workspaceId ?? null) !== workspaceId) throw new Error('Reminder Workspace scope mismatch.');
+  if (!existing && (offsetDays == null || !dueDate)) return;
   const id = existing?.id ?? newId(); const creating = !existing;
   await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.reminders], workspaceId, command: creating ? 'reminder.create' : 'reminder.update', entityType: 'reminder', entityId: id, payload: {}, baseRevisions: { reminder: existing?.serverRevision ?? 0 }, payloadFromResult: (reminder) => ({ reminder }), mutate: async () => {
     const current = await d.reminders.get(id);
