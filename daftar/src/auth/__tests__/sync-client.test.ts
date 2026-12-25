@@ -237,3 +237,31 @@ describe('workspace membership listing', () => {
     await expect(client.listWorkspaces()).rejects.toThrow('Invalid workspace membership response.');
   });
 });
+
+describe('account security controls', () => {
+  it('changes the password with CSRF protection and clears the local session', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ csrf_token: 'f'.repeat(64) }))
+      .mockResolvedValueOnce(json({ status: 'password_changed_sessions_revoked' }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await client.changePassword('old sufficiently long password', 'new sufficiently long password');
+    expect(client.currentSession).toBeNull();
+    expect(new URL(String(fetcher.mock.calls[2][0])).pathname).toBe('/api/v1/auth/password/change');
+    expect(new Headers(fetcher.mock.calls[2][1]?.headers).get('X-CSRF-Token')).toBe('f'.repeat(64));
+    expect(fetcher.mock.calls[2][1]?.body).toContain('current_password');
+  });
+
+  it('loads only the authenticated account security event feed', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ events: [{ id: 'e1', event_type: 'auth.login', outcome: 'success', details: {}, created_at: '2026-12-25 10:00:00' }] }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    const events = await client.listSecurityEvents();
+    expect(events).toHaveLength(1);
+    expect(new URL(String(fetcher.mock.calls[1][0])).pathname).toBe('/api/v1/account/security-events');
+    expect(new Headers(fetcher.mock.calls[1][1]?.headers).get('Authorization')).toBe('Bearer access-1');
+  });
+});
