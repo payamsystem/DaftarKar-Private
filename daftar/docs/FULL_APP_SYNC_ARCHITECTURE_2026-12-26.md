@@ -1,7 +1,7 @@
 # Full-app Sync architecture and implementation contract
 
-Date: 2026-12-26  
-Repository: `payamsystem/DaftarKar-Private`  
+Date: 2026-12-26
+Repository: `payamsystem/DaftarKar-Private`
 Baseline: `ae7b430ee3f34c2d71ebb8eed6d9808a8b962746` (PR #217)
 
 ## Status and non-claims
