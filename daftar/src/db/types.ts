@@ -14,6 +14,8 @@ export interface BaseEntity {
   id: ID;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
+  /** Explicit sync ownership; null keeps legacy/local records on this device only. */
+  workspaceId?: string | null;
 }
 
 /** Soft-deleted rows are moved to the recycle bin (سطل بازیافت) and can be restored. */
