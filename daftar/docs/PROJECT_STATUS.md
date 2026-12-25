@@ -1541,3 +1541,4 @@ Implemented on branch `feat/account-security-controls`:
 - This does not activate Sync or alter Production runtime flags. `app_settings`, activity history, notification state, backup data and Sync protocol stores remain outside the 21-entity registry.
 - Remaining implementation: scope-aware local CRUD/Outbox integration for every entity, canonical payload validation, generic server Push/Pull and snapshot restore, dependency-safe bootstrap, conflict/tombstone lifecycle, and cross-client acceptance.
 - Per owner instruction, no tests or CI were run for this code slice. PR #219 remains Draft; no merge or deployment is claimed.
+- API `SyncService` now accepts all 21 canonical entity types and retains legacy `contact` for backward compatibility. The static contract assertion was updated but not executed. Server payload/domain validation and end-to-end entity handling remain unfinished.
