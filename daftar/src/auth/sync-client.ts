@@ -45,7 +45,7 @@ export class SyncAccountClient {
   }
   private async request<T>(path: string, body: unknown, accessToken?: string): Promise<T> {
     const headers = new Headers({ 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) });
-    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout' || path === '/api/v1/account/deletion/request' || path === '/api/v1/auth/password/change');
+    const csrfRequired = this.device.platform === 'web' && (path === '/api/v1/auth/refresh' || path === '/api/v1/auth/logout' || path === '/api/v1/account/deletion/request' || path === '/api/v1/auth/password/change' || path === '/api/v1/account/profile' || path === '/api/v1/account/email/change');
     if (csrfRequired) headers.set('X-CSRF-Token', await this.browserCsrfToken());
     const response = await this.fetcher(this.apiUrl(path), {
       method: 'POST', headers,
@@ -205,6 +205,23 @@ export class SyncAccountClient {
       if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
       if (!isRecord(data) || !Array.isArray(data.events)) throw new TypeError('Invalid security event response.');
       return data.events as Array<{ id: string; event_type: string; outcome: string; details: Record<string, unknown>; created_at: string }>;
+    });
+  }
+  async getAccountProfile(): Promise<{ id: string; email: string; display_name: string | null; pending_email: string | null }> {
+    return this.authorized(async (token) => {
+      const response = await this.fetchWithToken(this.apiUrl('/api/v1/account/profile'), { method: 'GET' }, token);
+      const data: unknown = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, isRecord(data) && typeof data.error === 'string' ? data.error : 'service_unavailable');
+      if (!isRecord(data) || typeof data.id !== 'string' || typeof data.email !== 'string') throw new TypeError('Invalid account profile response.');
+      return { id: data.id, email: data.email, display_name: typeof data.display_name === 'string' ? data.display_name : null, pending_email: typeof data.pending_email === 'string' ? data.pending_email : null };
+    });
+  }
+  async updateAccountProfile(displayName: string): Promise<{ id: string; email: string; display_name: string | null; pending_email: string | null }> {
+    return this.authorized(async (token) => this.request('/api/v1/account/profile', { display_name: displayName }, token));
+  }
+  async requestEmailChange(email: string, currentPassword: string): Promise<void> {
+    await this.authorized(async (token) => {
+      await this.request('/api/v1/account/email/change', { email, current_password: currentPassword }, token);
     });
   }
   async exportAccount(): Promise<unknown> {
