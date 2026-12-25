@@ -16,6 +16,8 @@ export interface BaseEntity {
   updatedAt: ISODateTime;
   /** Explicit sync ownership; null keeps legacy/local records on this device only. */
   workspaceId?: string | null;
+  /** Last server revision accepted for this record; zero/absent means never synced. */
+  serverRevision?: number;
 }
 
 /** Soft-deleted rows are moved to the recycle bin (سطل بازیافت) and can be restored. */
