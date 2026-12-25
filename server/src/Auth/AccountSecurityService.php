@@ -109,7 +109,6 @@ final class AccountSecurityService
             $query->execute(['user' => $principal->userId]);
             $hash = $query->fetchColumn();
             if (!is_string($hash) || !password_verify($currentPassword, $hash)) {
-                $this->audit->record($principal->userId, 'auth.password_change', 'rejected');
                 throw new RuntimeException('invalid_credentials');
             }
             $update = $this->db->prepare("UPDATE users SET password_hash = :hash, updated_at = UTC_TIMESTAMP(6) WHERE id = :user AND status = 'active'");
@@ -127,6 +126,13 @@ final class AccountSecurityService
             $this->db->commit();
         } catch (Throwable $error) {
             $this->rollback();
+            if ($error instanceof RuntimeException && $error->getMessage() === 'invalid_credentials') {
+                try {
+                    $this->audit->record($principal->userId, 'auth.password_change', 'rejected');
+                } catch (Throwable) {
+                    // Preserve the generic authentication failure if audit storage is unavailable.
+                }
+            }
             throw $error;
         }
     }
