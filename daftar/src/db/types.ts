@@ -424,6 +424,7 @@ export type EntityType =
   | 'task'
   | 'reminder'
   | 'growth_activity'
+  | 'growth_occurrence'
   | 'growth_goal'
   | 'channel'
   | 'campaign'
