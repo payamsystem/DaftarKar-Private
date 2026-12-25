@@ -151,8 +151,11 @@ $router->post('/api/v1/auth/verify-email', static function (): Response {
         if (!is_string($token)) {
             return Response::json(422, ['error' => 'invalid_or_expired_token']);
         }
-        (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->verifyEmail($token);
-        WebSessionCookies::clear();
+        $emailChanged = (new AccountSecurityService(Connection::connect(), null, requestClientIp()))->verifyEmail($token);
+        if ($emailChanged) {
+            WebSessionCookies::clear();
+            return Response::json(200, ['status' => 'email_changed_sessions_revoked']);
+        }
         return Response::json(200, ['status' => 'email_verified']);
     } catch (JsonException) {
         return Response::json(400, ['error' => 'invalid_json']);
