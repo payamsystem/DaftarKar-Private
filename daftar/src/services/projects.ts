@@ -130,7 +130,7 @@ export async function updateProject(id: ID, input: ProjectInput): Promise<void> 
   await executeLocalCommandForEnabledWorkspace({ database: d, tables: PROJECT_TABLES(), workspaceId, command: 'project.update', entityType: 'project', entityId: id, payload: {}, baseRevisions: { project: before.serverRevision ?? 0 }, payloadFromResult: (project) => ({ project }), mutate: async () => {
     const current = await d.projects.get(id); assert(current && !current.deletedAt, 'پروژه پیدا نشد.');
     assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace پروژه تغییر کرده است؛ عملیات دوباره انجام شود.');
-    const data = await validateProject(input); const completedAt = data.status === 'completed' ? (current.completedAt ?? now()) : null;
+    const data = await validateProject({ ...input, workspaceId }); const completedAt = data.status === 'completed' ? (current.completedAt ?? now()) : null;
     const updated: Project = { ...current, ...data, completedAt, updatedAt: now() }; await d.projects.put(updated);
     await logProjectChanges(current, data);
     if (current.deadline !== data.deadline) await syncRelativeReminders('project', id, data.deadline);
@@ -164,27 +164,31 @@ export async function setProjectArchived(id: ID, archived: boolean) {
 
 export async function addProjectNote(projectId: ID, text: string) {
   const d = db();
-  await d.transaction('rw', [d.notes, d.projects, d.activity_log], async () => {
-    const p = await d.projects.get(projectId);
-    assert(p && !p.deletedAt, 'پروژه پیدا نشد.');
-    const content = requireText(text, 'متن یادداشت', 20000);
-    const ts = now();
-    await d.notes.add({
-      id: newId(),
-      title: content.split('\n')[0].slice(0, 60),
-      content,
-      categoryId: null,
-      tags: [],
-      customerId: p.customerId,
-      projectId,
-      ideaId: null,
-      pinned: false,
-      workspaceId: null,
-      createdAt: ts,
-      updatedAt: ts,
-      deletedAt: null,
-    });
-    await logActivity({ entityType: 'project', entityId: projectId, action: 'note', message: 'یادداشت اضافه شد', projectId, customerId: p.customerId });
+  const project = await d.projects.get(projectId);
+  assert(project && !project.deletedAt, 'پروژه پیدا نشد.');
+  const workspaceId = project.workspaceId ?? null;
+  const noteId = newId();
+  await executeLocalCommandForEnabledWorkspace({
+    database: d, tables: [d.notes, d.projects, d.activity_log], workspaceId,
+    command: 'note.create', entityType: 'note', entityId: noteId,
+    payload: {}, baseRevisions: { note: 0 },
+    payloadFromResult: (note) => ({ note }),
+    mutate: async () => {
+      const p = await d.projects.get(projectId);
+      assert(p && !p.deletedAt, 'پروژه پیدا نشد.');
+      assert((p.workspaceId ?? null) === workspaceId, 'دامنه Workspace پروژه تغییر کرده است.');
+      const content = requireText(text, 'متن یادداشت', 20000);
+      const ts = now();
+      const note = {
+        id: noteId, title: content.split('\n')[0].slice(0, 60), content,
+        categoryId: null, tags: [], customerId: p.customerId, projectId,
+        ideaId: null, pinned: false, workspaceId, serverRevision: 0,
+        createdAt: ts, updatedAt: ts, deletedAt: null,
+      };
+      await d.notes.add(note);
+      await logActivity({ entityType: 'project', entityId: projectId, action: 'note', message: 'یادداشت اضافه شد', projectId, customerId: p.customerId });
+      return note;
+    },
   });
 }
 
@@ -276,7 +280,7 @@ export async function updateTask(id: ID, input: TaskInput): Promise<void> {
   await executeLocalCommandForEnabledWorkspace({ database: d, tables: TASK_TABLES(), workspaceId, command: 'task.update', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: before.serverRevision ?? 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
     const current = await d.tasks.get(id); assert(current && !current.deletedAt, 'تسک پیدا نشد.');
     assert((current.workspaceId ?? null) === workspaceId, 'دامنه Workspace تسک تغییر کرده است؛ عملیات دوباره انجام شود.');
-    const data = await validateTask(input, current); const completedAt = data.status === 'done' ? (current.completedAt ?? now()) : null;
+    const data = await validateTask({ ...input, workspaceId }, current); const completedAt = data.status === 'done' ? (current.completedAt ?? now()) : null;
     const updated: Task = { ...current, ...data, completedAt, updatedAt: now() }; await d.tasks.put(updated);
     if (current.status !== 'done' && data.status === 'done' && data.projectId) await logActivity({ entityType: 'task', entityId: id, action: 'completed', message: `تسک «${data.title}» انجام شد`, projectId: data.projectId, customerId: data.customerId });
     if (current.dueDate !== data.dueDate) await syncRelativeReminders('task', id, data.dueDate);
