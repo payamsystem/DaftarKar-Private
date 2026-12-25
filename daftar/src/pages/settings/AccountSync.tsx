@@ -52,6 +52,9 @@ export function AccountSyncSettings() {
   const [syncEnabled, setSyncEnabled] = useState(false);
   const [devices, setDevices] = useState<Awaited<ReturnType<SyncAccountClient['listDevices']>>>([]);
   const [deletePassword, setDeletePassword] = useState('');
+  const [currentAccountPassword, setCurrentAccountPassword] = useState('');
+  const [newAccountPassword, setNewAccountPassword] = useState('');
+  const [securityEvents, setSecurityEvents] = useState<Awaited<ReturnType<SyncAccountClient['listSecurityEvents']>>>([]);
   const [syncBusy, setSyncBusy] = useState(false);
   const [result, setResult] = useState<{ pushed: number; pulled: number } | null>(null);
   const [notice, setNotice] = useState('');
@@ -232,6 +235,46 @@ export function AccountSyncSettings() {
         <Card>
           <CardHeader title="مدیریت حساب" icon={<UserRound className="size-4" />} description="دریافت نسخه‌ای از اطلاعات حساب یا ثبت درخواست حذف حساب." />
           <CardBody className="space-y-4">
+            <div className="space-y-3 border-b border-line pb-4">
+              <p className="text-sm font-semibold">تغییر گذرواژه</p>
+              <Field label="گذرواژه فعلی" required>
+                <Input type="password" autoComplete="current-password" value={currentAccountPassword} onChange={(event) => setCurrentAccountPassword(event.target.value)} dir="ltr" />
+              </Field>
+              <Field label="گذرواژه جدید (حداقل ۱۲ نویسه)" required>
+                <Input type="password" autoComplete="new-password" value={newAccountPassword} onChange={(event) => setNewAccountPassword(event.target.value)} dir="ltr" />
+              </Field>
+              <Button variant="soft" disabled={busy || currentAccountPassword.length === 0 || newAccountPassword.length < 12} onClick={() => askConfirm({
+                title: 'تغییر گذرواژه حساب',
+                message: 'پس از تغییر گذرواژه، نشست‌های همه دستگاه‌ها لغو می‌شوند و باید دوباره وارد حساب شوید.',
+                confirmLabel: 'تغییر گذرواژه و خروج از همه دستگاه‌ها',
+                tone: 'danger',
+                onConfirm: async () => {
+                  await withBusy(async () => {
+                    await accountClient.changePassword(currentAccountPassword, newAccountPassword);
+                    setCurrentAccountPassword('');
+                    setNewAccountPassword('');
+                    setSession(null);
+                    setNotice('گذرواژه تغییر کرد و همه نشست‌ها لغو شدند. برای ادامه دوباره وارد شوید.');
+                  });
+                },
+              })}>تغییر گذرواژه</Button>
+            </div>
+            <div className="space-y-2 border-b border-line pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold">تاریخچه امنیتی حساب</p>
+                <Button size="sm" variant="soft" disabled={busy} onClick={() => withBusy(async () => setSecurityEvents(await accountClient.listSecurityEvents()))}>بارگذاری رویدادها</Button>
+              </div>
+              {securityEvents.length === 0 ? <p className="text-xs text-fg-subtle">برای مشاهده رویدادهای اخیر، «بارگذاری رویدادها» را بزنید.</p> : (
+                <ul className="space-y-2">
+                  {securityEvents.map((event) => (
+                    <li key={event.id} className="rounded-lg border border-line p-2">
+                      <p className="text-xs font-medium" dir="ltr">{event.event_type} · {event.outcome}</p>
+                      <p className="mt-1 text-xs text-fg-subtle" dir="ltr">{event.created_at}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="space-y-2">
               <p className="text-sm text-fg-muted">می‌توانید داده‌های قابل‌خروجی حساب را به‌صورت فایل JSON دریافت کنید.</p>
               <Button variant="soft" disabled={busy} onClick={() => withBusy(async () => {
