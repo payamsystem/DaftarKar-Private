@@ -107,10 +107,10 @@ final class AccountSecurityService
     public function updateProfile(Principal $principal, string $displayName): void
     {
         $displayName = trim($displayName);
-        if (strlen($displayName) > 240 || mb_strlen($displayName, 'UTF-8') > 80) throw new RuntimeException('invalid_profile');
+        $characters = preg_match_all('/./us', $displayName);
+        if (strlen($displayName) > 240 || $characters === false || $characters > 80) throw new RuntimeException('invalid_profile');
         $update = $this->db->prepare("UPDATE users SET display_name = :name, updated_at = UTC_TIMESTAMP(6) WHERE id = :user AND status = 'active' AND email_verified_at IS NOT NULL");
         $update->execute(['name' => $displayName === '' ? null : $displayName, 'user' => $principal->userId]);
-        if ($update->rowCount() !== 1) throw new RuntimeException('account_unavailable');
         $this->audit->record($principal->userId, 'account.profile_updated', 'success');
     }
 
