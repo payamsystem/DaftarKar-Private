@@ -1434,3 +1434,14 @@
 - درخواست حذف در وب از CSRF token و credentialed cookie استفاده می‌کند؛ آزمون کلاینت برای export و CSRF-protected deletion request افزوده شد.
 - این تغییرات فقط در شاخه `feat/complete-account-management` هستند؛ هنوز merge، deploy یا پذیرش production محسوب نمی‌شوند. ارسال ایمیل واقعی، تأیید حساب، نشست معتبر، آزمون end-to-end و تأیید سیاست حذف همچنان شرط پذیرش‌اند.
 - حساب اختیاری و حالت local-first حفظ شده‌اند. `enableAccountSync=false` و `VITE_ENABLE_SYNC_ACCOUNT_UI=false` بدون تغییر باقی می‌مانند؛ هیچ Sync عمومی، migration، purge/cron یا انتشار فروشگاهی فعال نشده است.
+
+ 
+## Account security completion package — 2026-12-25
+- [x] Add authenticated change-password API; verify the current password and enforce the existing 12–72 byte policy.
+- [x] Revoke all active sessions and access tokens after a password change; consume outstanding password-reset tokens.
+- [x] Expose the authenticated account security-event feed, scoped to the current user and limited to the latest 50 events.
+- [x] Add Account & Sync settings controls for password change and on-demand security history.
+- [x] Extend client, API-contract and integration coverage.
+- [ ] Validate SMTP delivery and the complete lifecycle in isolated staging; no production credential tests.
+- [ ] Complete review/CI and update Jira/Confluence evidence.
+- Safety remains unchanged: account optional, local-first default; public Sync stays disabled; no production deployment or migration.
