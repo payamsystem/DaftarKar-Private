@@ -1,0 +1,166 @@
+# Full-app Sync architecture and implementation contract
+
+Date: 2026-12-26  
+Repository: `payamsystem/DaftarKar-Private`  
+Baseline: `ae7b430ee3f34c2d71ebb8eed6d9808a8b962746` (PR #217)
+
+## Status and non-claims
+
+This document defines the implementation contract for full-app, offline-first, multi-device Sync. It is an architecture and sequencing checkpoint, **not evidence that full Sync is implemented, tested, deployed, or enabled**. The public/runtime Sync gate remains disabled. No production database, host configuration, account, migration, or user data was changed to author this document.
+
+Current verified source gap:
+- Server `SyncService::ENTITY_TYPES` accepts only `note`, `task`, and `contact`.
+- The implemented client adapter is Notes-specific (`daftar/src/sync/notes-client.ts`).
+- The local Dexie schema contains substantially more business domains and relationships than the current Sync adapter covers.
+- The current Notes bootstrap deliberately excludes notes with local references; this is not a full relational bootstrap.
+
+## Product invariants
+
+1. Local-first remains the default. The app must remain fully usable without an account, network, or workspace.
+2. No network request carrying personal/business records occurs until the user explicitly opts in, selects the account/workspace, reviews the bootstrap scope, and confirms the initial transfer.
+3. Disabling Sync stops future network transfer but does not delete local or remote data.
+4. A workspace is the isolation boundary. Never infer workspace membership from a client-supplied entity ID; enforce authenticated membership on every operation.
+5. Never merge records across accounts/workspaces automatically.
+6. No server-side SQL mirror of business tables is introduced in this protocol phase. The server stores versioned opaque entity snapshots in the existing sync record/change model; client adapters validate and materialize them into local domain tables.
+7. No silent last-write-wins. Revision mismatch creates a durable conflict requiring explicit resolution.
+8. Deletions are tombstones. No physical purge/retention job is introduced by Sync.
+9. Every operation is idempotent, bounded, schema-versioned, and replay-safe.
+10. Sync remains disabled in public runtime/build flags until the exit criteria below are demonstrated on real supported clients and authorized accounts.
+
+## Canonical entity registry
+
+The client protocol must use stable snake_case entity names. The registry is the single source of truth shared by client validators, server allow-list, tests, and documentation.
+
+| Entity type | Local table | Dependencies / references | Bootstrap order |
+|---|---|---|---:|
+| category | categories | none | 10 |
+| account | accounts | none | 10 |
+| customer | customers | category/type lookup; campaign; lead conversion | 20 |
+| lead | leads | campaign/channel; converted customer | 20 |
+| project | projects | customer; service category | 30 |
+| idea | ideas | category; project; task | 30 |
+| task | tasks | project; customer; category; idea | 40 |
+| note | notes | category; customer; project; idea | 40 |
+| interaction | interactions | customer or lead (exactly one where required) | 50 |
+| follow_up | follow_ups | customer or lead | 50 |
+| reminder | reminders | polymorphic entity reference | 60 |
+| obligation | obligations | customer; project | 60 |
+| installment_plan | installment_plans | customer; project | 60 |
+| installment | installments | installment_plan | 70 |
+| transaction | transactions | account; to_account; category; customer; project; campaign; obligation; installment | 80 |
+| channel | advertising_channels | none | 10 |
+| campaign | advertising_campaigns | channel | 20 |
+| growth_activity | growth_activities | category | 30 |
+| growth_occurrence | growth_occurrences | growth_activity | 40 |
+| growth_goal | growth_goals | none | 30 |
+| ai_tool | ai_tools | category | 30 |
+
+The local type union currently omits `interaction`, `follow_up`, `growth_occurrence`, and `channel` in some sync-oriented declarations or uses different table/entity labels. Reconcile these deliberately; do not silently rename persisted data. The current server value `contact` is not canonical: use `customer` and provide a versioned compatibility/migration strategy for any already-synced `contact` records before removing legacy acceptance.
+
+### Explicitly excluded from cross-device business Sync
+
+- `activity_log`: derived/audit timeline; only include if a separate product decision establishes it as user-authored canonical data.
+- `notification_state`: device-local read state.
+- `backup_history`, `snapshots`, `snapshot_staging`: local recovery/backup implementation state.
+- `sync_state`, `sync_outbox`, `sync_conflicts`, `sync_tombstones`: protocol bookkeeping, never recursively synced.
+- Browser/native credentials, sessions, tokens, push tokens, device identifiers, OS settings, cache, transient UI state and notification delivery state.
+- `app_settings`: split into an explicit allow-listed portable preference subset (locale-independent display preferences only if approved) and device-local settings. Never sync secrets, notification permissions, device-specific theme/system values, or account/session state.
+
+Attachments currently represented by project metadata links are not file synchronization. Preserve metadata only and clearly state that linked files themselves are not uploaded or downloaded until a separate encrypted attachment protocol is designed and accepted.
+
+## Record envelope (protocol v2)
+
+Every push/pull/snapshot item must validate this envelope before touching local domain tables:
+
+- `protocol_version`: integer; v2 for this registry.
+- `entity_type`: exact allow-listed canonical type.
+- `entity_id`: stable UUID.
+- `revision`: positive server revision on server-originated records.
+- `base_revision`: non-negative revision on client push.
+- `deleted`: boolean tombstone marker.
+- `payload`: validated entity DTO; no unknown keys for security-sensitive fields.
+- `updated_at`: normalized UTC timestamp.
+- `operation_id`: stable idempotency UUID; reused on retry with byte-identical canonical request.
+
+Do not send raw Dexie objects. Each entity requires explicit `toSyncDto` / `fromSyncDto` validators, field allow-lists, size limits, and tests. Strip computed fields and never include local paths, credentials, tokens, or browser/device internals.
+
+## Initial bootstrap and relationship integrity
+
+1. Require explicit workspace selection and a read-only inventory grouped by entity type, including total, eligible, excluded, deleted, and unresolved-reference counts. Do not transmit content during preview.
+2. Require a second explicit confirmation showing the exact scope and the fact that selected records will be copied to the selected workspace.
+3. Take a consistent remote snapshot at a server high-water mark. Download in bounded pages into staging tables, validate every envelope and relationship, and do not expose partial imports to normal app queries.
+4. Upload local records in dependency order. References to excluded or missing parents must block the child and appear in a reviewable report; never silently null a relationship.
+5. Resolve deterministic unique-key collisions (for example category/account names) through an explicit policy. Do not overwrite a remote record merely because a local label matches.
+6. Commit the staged initial import atomically at the client database transaction boundary. If validation or quota fails, discard staging and preserve the pre-bootstrap local dataset.
+7. Persist cursor and per-entity revisions only after the corresponding page/transaction commits.
+8. Replay changes after the snapshot high-water mark through ordinary Pull. A cursor reset must use a fresh immutable snapshot, not an ad hoc full-table fetch.
+
+## Incremental operation semantics
+
+- Push and Pull are bidirectional for every registered entity.
+- Push is bounded by record count and canonical encoded bytes; enforce both per-record and per-batch limits.
+- Pull pages are bounded and stable by monotonically increasing workspace sequence.
+- Idempotency key reuse with a different request hash is rejected.
+- Revision mismatch creates a conflict with base/local/remote snapshots and does not advance local revision.
+- Soft delete and restore are represented as versioned tombstone transitions; a later restore is a new revision.
+- A parent deletion with live children is surfaced as a relationship conflict; no cascading destructive deletion is inferred.
+- Network failures retain outbox entries with bounded exponential backoff and jitter; authorization/schema/validation failures are blocked and surfaced, not retried indefinitely.
+- A local edit made while a push is in flight must not be overwritten when the acknowledgement arrives. Acknowledge only the exact operation/revision that was sent.
+- Conflict resolution choices are per entity and transactionally update the local row, outbox, and conflict record. Keep-local rebases against the latest server revision; keep-remote replaces the local DTO only after validation. A manual field merge is optional later, never implicit.
+
+## Security and privacy requirements
+
+- Authenticate every request; verify active user, active device/session, workspace membership and revocation inside the same transaction as data access.
+- Rate-limit bootstrap, push, pull, snapshot, conflict and export endpoints independently.
+- Enforce UUID format, canonical entity allow-list, DTO schema, maximum nesting depth, payload byte limits, page limits and total snapshot limits.
+- Prevent cross-workspace entity ID probing and return non-enumerating errors where appropriate.
+- Keep TLS certificate validation mandatory. Never put tokens or personal payloads in logs, analytics, URLs, exception messages or telemetry.
+- Encrypt sensitive local credential material with each platform's native credential store. Browser/local database encryption is a separate threat-model decision; do not imply IndexedDB is encrypted at rest.
+- Document data categories, purpose, workspace sharing, export/deletion behavior and retention before asking for consent.
+- No purge/retention cleanup or account-wide destructive behavior without a separately approved policy.
+
+## Required test matrix
+
+### Server
+- Every canonical entity accepted; unknown/legacy entity behavior explicitly tested.
+- Auth/session/device/workspace isolation for every operation.
+- Idempotent replay, mismatched idempotency key, concurrent push, revision conflict.
+- Tombstone, restore, parent-child deletion conflict.
+- Cursor bounds, retained-floor resync, snapshot consistency under concurrent push.
+- Payload, batch, page, nesting and snapshot size limits.
+- Rate limits and revoked membership during in-flight requests.
+
+### Client
+- DTO round-trip for every entity and schema version.
+- Dependency-ordered bootstrap with cycles/missing parents/unique collisions.
+- Atomic staging rollback on invalid payload, quota failure and interrupted import.
+- Outbox retry, duplicate acknowledgement, edit-during-flight, offline/online transitions.
+- Conflict keep-local, keep-remote and unresolved conflict persistence.
+- Tombstone propagation and restore across devices.
+- No network call before consent; disable Sync blocks future transfer but preserves data.
+- Backup/export and restore retain stable IDs and do not accidentally enroll records in a different workspace.
+
+### Cross-platform acceptance
+- Web/PWA, Windows, Linux, macOS, Android and iOS separately.
+- Two independently authenticated devices in the same workspace; verify create/update/delete/restore in both directions for every entity family.
+- A third account/workspace cannot see any record or infer record existence.
+- Offline edits on both devices produce explicit conflicts and never silently lose data.
+- Native credential storage and network permission are verified on real devices, not inferred from mocks or compile checks.
+
+## Delivery sequence and hard gates
+
+| Phase | Deliverable | Exit evidence |
+|---|---|---|
+| 0 | Registry, DTOs, schema versioning, threat/privacy review | reviewed registry + DTO contract + automated schema tests |
+| 1 | Generic server protocol v2 and compatibility handling | server integration suite green; legacy data behavior documented |
+| 2 | Client engine (outbox, pull, conflict, tombstones) | deterministic unit/integration tests; no Notes-only branches |
+| 3 | Entity adapters and dependency graph | round-trip and relational tests for all registry entries |
+| 4 | Atomic full bootstrap and snapshot recovery | interruption/quota/corruption tests; no partial visible imports |
+| 5 | Real account/device acceptance | two-device matrix passed for all platforms in scope |
+| 6 | Owner security/privacy acceptance and rollout | explicit owner approval, deployment evidence, rollback plan |
+
+No phase automatically authorizes the next. The public Sync gate remains false until all required evidence is recorded. Do not execute any existing database migration (001–010) as part of this work; protocol evolution must be additive and separately reviewed, and should prefer existing generic sync storage where possible.
+
+## Current implementation boundary in this execution
+
+The connected repository interface can inspect and commit text files, but this execution has no Codespaces/terminal runtime to run PHP/TypeScript tests, inspect generated artifacts, or execute the real two-device matrix. Therefore code changes that broaden the accepted entity allow-list or activate Sync would be unsafe and are intentionally not represented as completed. The next implementation PR must be made in an executable repository workspace and include the automated tests above; this document is the acceptance contract for that work.
