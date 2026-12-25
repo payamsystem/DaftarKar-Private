@@ -7,7 +7,7 @@ Status: prepared; execution is blocked until an isolated staging environment and
 This runbook covers the account lifecycle only: registration, email verification, login, refresh rotation, logout, password recovery/reset/change, device listing/revocation, account export/deletion request, and security-event visibility.
 
 - Use a dedicated staging hostname, database, private bootstrap file, and credentials. Never point this runbook at the production database.
-- Use one synthetic mailbox controlled by the project owner. Do not use a personal mailbox or guess an address.
+- Use real email addresses and inboxes controlled by the owner and participating users. The owner creates each real account directly in the DaftarKar staging app; do not fabricate identities or use reserved example.test addresses for manual acceptance.
 - Do not paste passwords, API tokens, CSRF values, SMTP credentials, or database credentials into chat, GitHub, Jira, or Confluence.
 - Do not manually mark a user verified or modify account rows with SQL to make a test pass.
 - Do not enable public Sync. Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false` and runtime `enableAccountSync=false`.
@@ -30,22 +30,21 @@ An operator with cPanel access must provision:
 
 Keep all secret values in the hosting control panel/private config only. Record only pass/fail, timestamps, hostname names, and non-secret diagnostic identifiers in project documentation.
 
-## Stage 2 — Create one synthetic account
+## Stage 2 — Create real accounts in the application
 
 After Stage 1 passes:
 
-1. Open the staging web app and register using the owner-controlled synthetic mailbox and a newly generated test-only password.
-2. Confirm the API returns the generic verification-required response.
-3. Confirm exactly one verification message arrives in the mailbox.
-4. Enter the one-time verification code in the staging app.
-5. Confirm the account can now log in.
-6. Do not reuse the synthetic password outside staging; do not record it in any artifact.
+1. Open the same DaftarKar application build configured for the isolated staging API.
+2. The owner and participating users create their own accounts in the app, using real email addresses whose inboxes they can access.
+3. Each participant completes email verification themselves in the app; do not share verification codes with the assistant or record them in project artifacts.
+4. Confirm each verified account can log in independently and receives its own default workspace and device enrollment.
+5. Use passwords chosen and entered privately by each participant; never share or record them.
 
-Expected result: a single verified staging user, its default workspace, and one enrolled staging device. No production records are involved.
+Expected result: multiple independently owned, real accounts and inboxes in the same DaftarKar application, backed by the isolated staging database. No fabricated user identity or production record is required.
 
 ## Stage 3 — Run lifecycle tests
 
-Run with the synthetic account and record each result as PASS/FAIL/NOT RUN:
+Run with the real accounts created by the participants and record each result as PASS/FAIL/NOT RUN:
 
 | Scenario | Expected result |
 |---|---|
@@ -70,7 +69,7 @@ For browser sessions, verify cookies are Secure, HttpOnly where applicable, Same
 
 ## Stage 4 — Repeatability and negative checks
 
-- Repeat the lifecycle using a second independent browser profile/device identity, not a copied browser database.
+- Repeat the lifecycle with a second real account on an independent browser profile/device, not a copied browser database.
 - Verify user A cannot read user B's devices, workspaces, export, or security events.
 - Verify invalid credentials, expired tokens, replayed tokens, rate limits, and revoked devices fail closed.
 - Verify offline/local app use remains available without signing in.
@@ -94,4 +93,4 @@ Update GitHub ROADMAP, PROJECT_STATUS, CHANGELOG, Jira KAN-24/KAN-42, and the li
 - No isolated staging hostname/database/private bootstrap has been confirmed available to this execution.
 - Production sender configuration and SPF/DKIM/DMARC have not been independently inspected.
 - Previous production test registration did not produce a verifiable delivery record in cPanel Track Delivery; no further production signup/login attempts are authorized by this runbook.
-- Account profile editing and email-change-with-reverification are separate product implementation gaps and must be completed before declaring the account module feature-complete.
+- Profile editing and email change with re-verification are implemented in PR #208 and remain subject to CI and staging acceptance before being declared operationally accepted.
