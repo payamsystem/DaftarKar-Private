@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+// Keep the v1 key so existing Notes workspace selection remains compatible.
 const STORAGE_KEY = 'daftarkar.notes.active-workspace.v1';
 
 function readWorkspaceId(): string | null {
@@ -12,7 +13,7 @@ function readWorkspaceId(): string | null {
 }
 
 interface NotesWorkspaceState {
-  /** null is the device-local Notes collection; a string is one exact workspace. */
+  /** null is device-local scope; a string is the selected account Workspace for all business modules. */
   activeWorkspaceId: string | null;
   setActiveWorkspaceId: (workspaceId: string | null) => void;
 }
@@ -30,7 +31,7 @@ export const useNotesWorkspace = create<NotesWorkspaceState>((set) => ({
   },
 }));
 
-// Keep independently opened tabs on the same active Notes scope.
+// Keep independently opened tabs on the same active Workspace scope.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
     if (event.key !== STORAGE_KEY && event.key !== null) return;
