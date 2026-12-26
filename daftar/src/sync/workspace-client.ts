@@ -2,7 +2,7 @@ import type { DaftarDB } from '@/db/db';
 import type { EntityType } from '@/db/types';
 import { newId } from '@/lib/id';
 import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
-import { SYNC_ENTITY_REGISTRY, isSyncEntityType, SYNC_ENTITY_TYPES, toSyncWirePayload, fromSyncWirePayload } from './registry';
+import { SYNC_ENTITY_REGISTRY, isSyncEntityType, normalizeIncomingSyncEntity, SYNC_ENTITY_TYPES, toSyncWirePayload, fromSyncWirePayload } from './registry';
 import { restoreWorkspaceSnapshot } from './workspace-snapshot-client';
 import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
 import { acknowledgeWorkspaceTombstone, stageWorkspaceTombstone } from './tombstones';
@@ -373,11 +373,12 @@ export async function syncWorkspaceOnce(
     await db.transaction('rw', [...domainTables, db.sync_state, db.sync_outbox, db.sync_conflicts, db.sync_tombstones], async () => {
       for (const item of result.changes) {
         const change = item.change;
-        if (!change || !isSyncEntityType(change.entity_type) || typeof change.entity_id !== 'string'
+        if (!change || typeof change.entity_type !== 'string' || typeof change.entity_id !== 'string'
             || !Number.isSafeInteger(change.revision) || change.revision < 1 || !change.payload || typeof change.payload !== 'object') {
           throw new TypeError('Invalid Sync change payload.');
         }
-        const entityType = change.entity_type;
+        const normalized = normalizeIncomingSyncEntity(change.entity_type, change.payload);
+        const entityType = normalized.type;
         const table = tableFor(db, entityType);
         const existing = await table.get(change.entity_id) as Record<string, unknown> | undefined;
         const relatedOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId)
@@ -386,7 +387,7 @@ export async function syncWorkspaceOnce(
           ?? relatedOperations.find((operation) => operation.status === 'pending');
 
         const remote = {
-          ...fromSyncWirePayload(change.payload),
+          ...normalized.payload,
           id: change.entity_id,
           workspaceId,
           serverRevision: change.revision,
@@ -411,7 +412,8 @@ export async function syncWorkspaceOnce(
         }
 
         const uniqueCollision = await findUniqueCollision(db, entityType, remote);
-        if ((existing && (existing.workspaceId ?? null) !== workspaceId) || uniqueCollision) {
+        const legacyContactCollision = normalized.legacyContact && !!existing;
+        if ((existing && (existing.workspaceId ?? null) !== workspaceId) || uniqueCollision || legacyContactCollision) {
           const localCollision = existing && (existing.workspaceId ?? null) !== workspaceId ? existing : uniqueCollision!;
           const operationId = newId();
           const timestamp = nowIso();
@@ -425,7 +427,7 @@ export async function syncWorkspaceOnce(
           const conflict: SyncConflict = {
             id: newId(), workspaceId, operationId, entityType, entityId: change.entity_id,
             baseRevision: Number(localCollision.serverRevision ?? 0), localSnapshot: localCollision, remoteSnapshot: remote,
-            reason: uniqueCollision ? 'snapshot_unique_index_collision' : 'workspace_scope_collision',
+            reason: legacyContactCollision ? 'legacy_contact_customer_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : 'workspace_scope_collision',
             createdAt: timestamp, resolvedAt: null,
           };
           await db.sync_outbox.add(collision);
@@ -473,7 +475,7 @@ export async function resolveWorkspaceConflict(
   const conflict = await db.sync_conflicts.get(conflictId);
   if (!conflict || conflict.resolvedAt !== null) throw new SyncApiError(404, 'conflict_not_found');
   if (!isSyncEntityType(conflict.entityType)) throw new SyncApiError(422, 'unsupported_conflict_entity');
-  if (['snapshot_workspace_collision', 'workspace_scope_collision', 'snapshot_unique_index_collision'].includes(conflict.reason)) {
+  if (['snapshot_workspace_collision', 'workspace_scope_collision', 'snapshot_unique_index_collision', 'legacy_contact_customer_collision'].includes(conflict.reason)) {
     throw new SyncApiError(409, 'workspace_collision_requires_manual_remap');
   }
   const state = await db.sync_state.get(conflict.workspaceId);
