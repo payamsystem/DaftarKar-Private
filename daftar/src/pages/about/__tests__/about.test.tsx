@@ -98,10 +98,9 @@ describe('privacy policy page', () => {
 
 /** Each test pins one statement of the policy to the code or configuration that makes it true. */
 describe('the policy matches the implementation', () => {
-  it('«no INTERNET permission», «only the notification permission»', () => {
+  it('«only the explicit Android INTERNET permission», no extra permissions', () => {
     const requested = [...manifest.matchAll(/<uses-permission\s+android:name="([^"]+)"(?![^>]*tools:node="remove")/g)].map((m) => m[1]);
-    expect(requested).toEqual([]); // the only one, POST_NOTIFICATIONS, comes from the notification plugin
-    expect(manifest).not.toMatch(/android\.permission\.INTERNET/);
+    expect(requested).toEqual(['android.permission.INTERNET']); // explicit Account API requests only; POST_NOTIFICATIONS comes from the notification plugin
     expect(gradle).not.toMatch(/firebase|play-services|gms|analytics|crashlytics|sentry|ads/i);
   });
 
@@ -120,7 +119,7 @@ describe('the policy matches the implementation', () => {
     expect(deps.filter((d) => /analytic|firebase|sentry|bugsnag|datadog|mixpanel|amplitude|segment|posthog|gtag|ads|track|axios|socket/i.test(d))).toEqual([]);
     expect(cargo).not.toMatch(/reqwest|ureq|hyper|tauri-plugin-(http|upload|websocket|opener|shell)/);
     const csp = (JSON.parse(tauriConf) as { app: { security: { csp: string } } }).app.security.csp;
-    expect(/connect-src ([^;]*)/.exec(csp)?.[1]).toBe("'self' ipc: http://ipc.localhost");
+    expect(/connect-src ([^;]*)/.exec(csp)?.[1]).toBe("'self' ipc: http://ipc.localhost https://api.psqh.ir");
   });
 
   it('«notifications are off until you turn them on» and «up to 90 days ahead»', async () => {
