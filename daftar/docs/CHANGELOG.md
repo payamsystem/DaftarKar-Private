@@ -281,3 +281,5 @@
 - Added exact Tauri CORS origins without cookie credentials, official API CSP allowance, Android INTERNET permission for explicit HTTPS account actions, and matching contract/HTTP acceptance assertions.
 - Updated Persian in-app and public privacy disclosures to distinguish account authentication from disabled Workspace data Sync.
 - No tests/CI/build, physical-device acceptance, Production configuration/database/migration/deployment, Sync activation or release was performed.
+
+- Opened replacement Draft PR #238 from a clean mainline branch (17 ahead / 0 behind; mergeable metadata true). No test or CI result is implied.
