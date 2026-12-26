@@ -1831,3 +1831,6 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - [ ] Run focused tests/CI only when requested, then perform Windows/Linux/macOS/Android/iOS packaged and physical-device credential-store acceptance.
 - [ ] Keep Production Workspace Sync disabled until two-device acceptance, independent security review and explicit owner authorization.
 - [ ] After replacement PR acceptance, close PR #223 as superseded and retire its branch with the guarded cleanup workflow.
+
+- [x] Open replacement Draft PR #238 from a clean branch based on main (17 ahead / 0 behind; GitHub mergeable=true at last read).
+- [ ] Review and accept PR #238; keep physical-device and secure-store acceptance open.
