@@ -1608,3 +1608,11 @@ Implemented on branch `feat/account-security-controls`:
 - Added recursive JSON complexity/size limits, primitive field typing, numeric finite checks and UUID validation for record IDs and relation-shaped IDs. Push validation failures now return client error status codes.
 - This does not yet mean generic client Push/Pull is implemented; cross-record server-side foreign-key existence validation, bootstrap/restore, tombstones, conflict resolution and retry remain open.
 - No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Generic client transport checkpoint
+
+- Added a protocol-v2 Workspace Sync client for all 21 registry entities. Explicit opt-in is stored per Workspace/device; the transport performs bounded Push/Pull only when account Workspace, device identity and local consent match.
+- Push uses canonical serialization, base revisions, idempotency IDs, retry backoff and rebases queued operations sharing the accepted base revision. Pull applies remote rows in one page transaction, preserves pending/blocked local writes as conflicts and quarantines cross-Workspace local ID collisions.
+- This transport is not yet connected to AccountSync UI. Generic snapshot/bootstrap/restore, complete conflict resolution UI and server-side foreign-record existence checks remain open. Notes-only Sync remains the currently wired UI path.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
