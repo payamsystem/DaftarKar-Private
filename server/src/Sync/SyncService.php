@@ -780,10 +780,10 @@ final class SyncService
     private static function assertReferencesExist(PDO $db, string $workspaceId, string $entityType, array $payload): void
     {
         $relations = [
-            'customer' => ['type_id' => 'category', 'source_channel_id' => 'channel', 'campaign_id' => 'campaign', 'lead_id' => 'lead'],
+            'customer' => ['type_id' => 'category', 'source_channel_id' => 'channel', 'campaign_id' => 'campaign'],
             'lead' => ['source_channel_id' => 'channel', 'campaign_id' => 'campaign', 'converted_customer_id' => 'customer'],
             'project' => ['customer_id' => 'customer', 'service_type_id' => 'category'],
-            'idea' => ['category_id' => 'category', 'project_id' => 'project', 'task_id' => 'task'],
+            'idea' => ['category_id' => 'category', 'project_id' => 'project'],
             'task' => ['project_id' => 'project', 'customer_id' => 'customer', 'category_id' => 'category', 'idea_id' => 'idea'],
             'note' => ['category_id' => 'category', 'customer_id' => 'customer', 'project_id' => 'project', 'idea_id' => 'idea'],
             'interaction' => ['customer_id' => 'customer', 'lead_id' => 'lead'],
