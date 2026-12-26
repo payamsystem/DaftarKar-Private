@@ -6,7 +6,7 @@ import { SYNC_ENTITY_REGISTRY, isSyncEntityType, SYNC_ENTITY_TYPES, toSyncWirePa
 import { restoreWorkspaceSnapshot } from './workspace-snapshot-client';
 import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
 
-interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
+interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number; server_snapshot?: Record<string, unknown> }
 interface PullChange {
   sequence: number;
   operation_id: string;
@@ -137,10 +137,16 @@ export async function syncWorkspaceOnce(
           pushed += 1;
         });
       } else if (result.status === 'conflict') {
+        const remotePayload = result.server_snapshot && typeof result.server_snapshot === 'object'
+          ? fromSyncWirePayload(result.server_snapshot) : {};
+        const remoteSnapshot = {
+          ...remotePayload, id: operation.entityId, workspaceId,
+          serverRevision: Number.isSafeInteger(result.server_revision) ? result.server_revision : 0,
+        };
         const conflict: SyncConflict = {
           id: result.conflict_id ?? newId(), workspaceId, operationId: operation.id,
           entityType: operation.entityType, entityId: operation.entityId,
-          baseRevision: baseRevision(operation), localSnapshot: raw, remoteSnapshot: {},
+          baseRevision: baseRevision(operation), localSnapshot: raw, remoteSnapshot,
           reason: 'server_revision_conflict', createdAt: nowIso(), resolvedAt: null,
         };
         await db.transaction('rw', [db.sync_outbox, db.sync_conflicts], async () => {
