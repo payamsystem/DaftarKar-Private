@@ -45,7 +45,7 @@ async function validate(input: GrowthActivityInput) {
 }
 
 export async function createGrowthActivity(input: GrowthActivityInput): Promise<GrowthActivity> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories, d.growth_activities], workspaceId, command: 'growth_activity.create', entityType: 'growth_activity', entityId: id, payload: {}, baseRevisions: { growth_activity: 0 }, payloadFromResult: (activity) => ({ growth_activity: activity }), mutate: async () => {
     const data = await validate({ ...input, workspaceId }); const ts = now();
     const a: GrowthActivity = { id, ...data, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null }; await d.growth_activities.add(a); return a;
@@ -131,7 +131,7 @@ function validateGoal(input: GrowthGoalInput) {
 }
 
 export async function createGrowthGoal(input: GrowthGoalInput): Promise<GrowthGoal> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.growth_goals], workspaceId, command: 'growth_goal.create', entityType: 'growth_goal', entityId: id, payload: {}, baseRevisions: { growth_goal: 0 }, payloadFromResult: (goal) => ({ growth_goal: goal }), mutate: async () => { const ts = now(); const g: GrowthGoal = { id, ...validateGoal(input), workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null }; await d.growth_goals.add(g); return g; } });
 }
 
