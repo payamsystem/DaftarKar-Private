@@ -1657,3 +1657,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - `notifiedAt` is excluded from wire serialization because notification delivery state is device-local. `markReminderNotified` remains a local-only write.
 - Growth, Marketing and Category mutations are also connected: generated GrowthOccurrences are queued; scoped hard-deletes/undo requiring tombstones are blocked; AppSettings remain local-only.
 - No tests/CI, deployment, SQL migration, Production data/configuration change or Sync activation was performed. PR #219 remains Draft.
+
+
+## 2026-12-26 — Server Sync DTO validation
+
+- `SyncService::push` now accepts schema versions 1 and 2. Version 1 remains backward-compatible with the existing Notes client; version 2 requires entity-specific minimum fields and stable record identity/timestamps.
+- Added per-entity top-level field allowlists for all 21 canonical entities, recursive JSON depth/node/string limits, primitive field type checks, finite numeric validation, UUID validation for record identity and foreign-key-shaped fields, and bounded payload bytes.
+- The Push endpoint maps DTO validation failures to 4xx responses instead of reporting them as generic server outages. The API entity allow-list retains legacy `contact` compatibility.
+- Scope boundary: this is server-side DTO validation only. It does not yet implement generic client Push/Pull, server-side foreign-record existence checks, multi-entity bootstrap/restore, or tombstone/conflict lifecycle completion.
+- No tests/CI, deployment, SQL migration, Production data/configuration change or Sync activation was performed. PR #219 remains Draft.
