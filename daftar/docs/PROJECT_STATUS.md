@@ -1634,11 +1634,11 @@ Implemented on branch `feat/account-security-controls`:
 - Added server-side foreign-record checks against `sync_records` in the same Workspace. Missing parents are retryable 409 responses; CRM/Idea optional back-reference cycles are not enforced as prerequisites.
 - Added all-entity bootstrap queueing after explicit consent. Selected Workspace is the default scope for new records; explicit null remains local-only. Changes made while consent is disabled are marked locally with `syncDirty` and queued only after consent is restored.
 - AccountSync now uses the generic protocol and displays conflicts for all entity types. Manual Snapshot restore is available. The old Notes-only UI flow is no longer the active AccountSync workflow.
-- Outstanding: legacy `contact` record migration/compatibility, full tombstone acknowledgement and lifecycle, and cross-platform/multi-device acceptance. No tests/CI, deployment, SQL migration, Production DB/configuration change or Sync activation.
+- Outstanding: server-side per-device tombstone acknowledgement/retention and cross-platform/multi-device acceptance. Legacy `contact` now has a strict client-side read projection to Customer; unknown or ambiguous records fail closed. No tests/CI, deployment, SQL migration, Production DB/configuration change or Sync activation.
 - PR #219 remains Draft and must not be merged/deployed yet.
 
 - Backup schemas preserve `workspaceId`, `serverRevision` and `syncDirty` for all entity rows; older backups remain compatible with optional fields and are not auto-assigned to a Workspace.
-- Legacy `contact` remains an explicit compatibility blocker for both generic Pull and Snapshot restore until a reviewed Customer mapping is added.
+- Legacy `contact` is accepted by generic Pull and Snapshot only through `normalizeIncomingSyncEntity`: explicit aliases map to Customer; unknown fields, conflicting aliases, invalid types, missing name/timestamps or incompatible IDs fail closed. Existing local Customer ID collisions are preserved as manual-remap conflicts.
 
 
 ## 2026-12-26 — اتصال دفتر Tombstone محلی به چرخه Full-App Sync
@@ -1650,3 +1650,11 @@ Implemented on branch `feat/account-security-controls`:
 - هیچ retention، purge، cron، حذف تاریخچه یا پاک‌سازی tombstone قدیمی اضافه نشده است.
 - مرز باقی‌مانده: acknowledgement مستقل به‌ازای هر دستگاه و سیاست نگهداری سروری هنوز پیاده‌سازی نشده؛ بنابراین حذف tombstone از سرور/دستگاه‌ها و hard-deleteهای Workspace همچنان ممنوع/مسدود است.
 - تغییرات روی PR #219 Draft؛ بدون تست، CI، migration، deploy، Production DB/configuration یا فعال‌سازی Sync.
+
+## 2026-12-26 — سازگاری کنترل‌شده contact قدیمی با Customer
+
+- تابع `normalizeIncomingSyncEntity` در registry اضافه شد؛ رکورد قدیمی `contact` فقط در مسیر خواندن Pull/Snapshot به مدل canonical `customer` projection می‌شود و هیچ داده‌ای در سرور یا دیتابیس به‌صورت خودکار rewrite نمی‌شود.
+- نگاشت محدود و صریح شامل نام، تلفن، کسب‌وکار، شهر، راه‌های ارتباطی، شناسه‌های دسته/کانال/کمپین/Lead، یادداشت، تاریخ تماس، آرشیو و timestamps است.
+- نام مبهم/متعارض، فیلد ناشناخته، نوع داده ناسازگار، شناسه مرجع نامعتبر یا فقدان نام/تاریخ ثبت باعث fail-closed می‌شود؛ cursor جلو نمی‌رود و داده خام سرور باقی می‌ماند.
+- برخورد ID با Customer محلی به conflict با دلیل `legacy_contact_customer_collision` تبدیل می‌شود و حل خودکار آن ممنوع است.
+- هیچ migration، rewrite سرور، حذف داده، تست/CI، deploy یا فعال‌سازی Sync انجام نشد. PR #219 همچنان Draft است.
