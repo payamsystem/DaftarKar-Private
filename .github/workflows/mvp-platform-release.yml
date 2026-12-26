@@ -11,6 +11,7 @@ on:
           - web
           - windows
           - linux
+          - macos
         default: web
       version:
         description: Must match package.json and Tauri desktop version
@@ -33,7 +34,16 @@ concurrency:
 jobs:
   build:
     name: Build ${{ inputs.platform }} v${{ inputs.version }}
-    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-22.04' }}
+    runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || inputs.platform == 'macos' && 'macos-15' || 'ubuntu-22.04' }}
+    environment:
+      name: ${{ inputs.publish_release && inputs.platform == 'macos' && 'desktop-production-signing' || 'desktop-build' }}
+    env:
+      APPLE_CERTIFICATE: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.DAFTARKAR_APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.DAFTARKAR_APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.DAFTARKAR_APPLE_TEAM_ID }}
     timeout-minutes: 90
     defaults:
       run:
@@ -61,11 +71,15 @@ jobs:
           cache-dependency-path: daftar/package-lock.json
 
       - name: Set up Rust
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
 
+      - name: Set up macOS universal Rust targets
+        if: inputs.platform == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
       - name: Rust cache
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: './daftar/src-tauri -> target'
@@ -110,6 +124,32 @@ jobs:
         if: inputs.platform == 'windows'
         run: npm run tauri -- build
 
+      - name: Build universal macOS DMG
+        if: inputs.platform == 'macos'
+        run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
+
+      - name: Require Apple signing credentials for a draft macOS release
+        if: inputs.publish_release && inputs.platform == 'macos'
+        run: |
+          set -euo pipefail
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::Missing Apple Developer ID/notarization credential: ${name}."; exit 1; }
+          done
+
+      - name: Sign and notarize macOS DMG
+        if: inputs.publish_release && inputs.platform == 'macos'
+        run: |
+          set -euo pipefail
+          app="$(find src-tauri/target/universal-apple-darwin/release/bundle -type d -name '*.app' -print -quit)"
+          dmg="$(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print -quit)"
+          test -n "$app" && test -n "$dmg"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          mkdir -p src-tauri/target/universal-apple-darwin/release/bundle/macos
+          printf 'codesign=verified\\nnotarization=accepted-and-stapled\\n' > src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt
+
       - name: Prepare Web/PWA release assets
         if: inputs.platform == 'web'
         env:
@@ -129,7 +169,7 @@ jobs:
           unzip -Z1 "release-assets/DaftarKar-${RELEASE_VERSION}-web.zip" | grep -Fxq ".htaccess"
 
       - name: Prepare desktop release assets
-        if: inputs.platform == 'windows' || inputs.platform == 'linux'
+        if: inputs.platform == 'windows' || inputs.platform == 'linux' || inputs.platform == 'macos'
         env:
           PLATFORM: ${{ inputs.platform }}
         run: |
@@ -137,8 +177,10 @@ jobs:
           mkdir -p release-assets
           if [[ "$PLATFORM" == "windows" ]]; then
             mapfile -t bundles < <(find src-tauri/target/release/bundle -type f -name '*.exe' -print)
-          else
+          elif [[ "$PLATFORM" == "linux" ]]; then
             mapfile -t bundles < <(find src-tauri/target/release/bundle -type f \( -name '*.AppImage' -o -name '*.deb' \) -print)
+          else
+            mapfile -t bundles < <(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print)
           fi
           if [[ "${#bundles[@]}" -eq 0 ]]; then
             echo "::error::No installer bundle was produced for $PLATFORM."
@@ -147,7 +189,9 @@ jobs:
           for bundle in "${bundles[@]}"; do
             cp "$bundle" release-assets/
           done
-
+          if [[ "$PLATFORM" == "macos" && -f src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt ]]; then
+            cp src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt release-assets/
+          fi
       - name: Generate checksums and release metadata
         env:
           PLATFORM: ${{ inputs.platform }}
@@ -167,9 +211,11 @@ jobs:
           fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), checksums.join('\n') + '\n');
           const signing = process.env.PLATFORM === 'windows'
             ? 'unsigned; no Authenticode certificate configured'
-            : process.env.PLATFORM === 'linux'
-              ? 'unsigned Linux bundles; SHA-256 checksums provided'
-              : 'not applicable';
+            : process.env.PLATFORM === 'macos'
+              ? (fs.existsSync(path.join(dir, 'MACOS-SIGNING-STATUS.txt')) ? 'Developer-ID-signed-and-notarized' : 'unsigned; Developer ID signing/notarization not configured')
+              : process.env.PLATFORM === 'linux'
+                ? 'unsigned Linux bundles; SHA-256 checksums provided'
+                : 'not applicable';
           const metadata = [
             `platform=${process.env.PLATFORM}`,
             `version=${process.env.RELEASE_VERSION}`,
@@ -235,6 +281,8 @@ jobs:
           notes="Draft release for ${PLATFORM} v${RELEASE_VERSION}. Source commit: ${GITHUB_SHA}. Verify SHA256SUMS.txt and RELEASE-METADATA.txt before publishing."
           if [[ "${PLATFORM}" == "windows" ]]; then
             notes+=" Windows NSIS installer is not Authenticode-signed; review signing requirements before public distribution."
+          elif [[ "${PLATFORM}" == "macos" ]]; then
+            grep -Fxq 'signing=Developer-ID-signed-and-notarized' release-assets/RELEASE-METADATA.txt || { echo '::error::Unnotarized macOS DMG cannot be published.'; exit 1; }
           fi
           gh release create "$tag" "${assets[@]}" \
             --target "$GITHUB_SHA" \
