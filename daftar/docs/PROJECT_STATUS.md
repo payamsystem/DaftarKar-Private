@@ -1728,3 +1728,11 @@ Implemented on branch `feat/account-security-controls`:
 - Required owner-side checks remain: provider SMTP configuration in private host config, SPF/DKIM/DMARC validation, real inbox acceptance, verified restorable Production backup, deployed schema review (Migration 011 is not approved for Production), final security review, and explicit activation authorization.
 - No SMTP credentials, verification codes, tokens, private config, or mailbox content are to be copied into GitHub/Jira/Confluence.
 - Production Sync remains disabled until all gates are evidenced and authorized.
+
+## 2026-12-26 — Android network permission and privacy-policy correction
+
+- Native API connectivity requires Android's normal `android.permission.INTERNET`; added it to the generated Android manifest. It does not trigger a runtime permission prompt.
+- The permission is used only for the official API origin after the user opens Account and Sync and the runtime feature gate is enabled. Account actions remain user-initiated; business-data transfer additionally requires explicit per-Workspace/device consent.
+- Updated both the in-app and public privacy policies to disclose the Android permission, Native OS credential storage, the current disabled Production gate, and the actual 21-entity Full-App Sync scope if/when explicitly enabled.
+- Updated the policy-to-implementation test to assert the narrow permission set and exact official API CSP origin. CI rerun is pending; do not claim these assertions passed until completed.
+- No Production runtime flag, server deployment, database, SMTP configuration or user data was changed.
