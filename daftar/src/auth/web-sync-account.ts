@@ -3,7 +3,7 @@ import { SyncAccountClient, getOrCreateDeviceKey } from './sync-client';
 declare global {
   interface Window {
     /** Public, non-secret configuration loaded only after explicit navigation to Account and Sync. */
-    DAFTARKAR_RUNTIME_CONFIG?: { apiBaseUrl?: string; enableAccountSync?: boolean };
+    DAFTARKAR_RUNTIME_CONFIG?: { apiBaseUrl?: string; enableAccountLogin?: boolean; enableAccountSync?: boolean };
   }
 }
 
@@ -16,7 +16,8 @@ export function getRuntimeApiBaseUrl(): string | null {
   const runtimeConfigured = typeof window !== 'undefined'
     ? window.DAFTARKAR_RUNTIME_CONFIG?.apiBaseUrl?.trim()
     : undefined;
-  const buildConfigured = import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true'
+  const buildConfigured = import.meta.env.VITE_ENABLE_ACCOUNT_LOGIN_UI === 'true'
+    || import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true'
     ? import.meta.env.VITE_SYNC_API_BASE_URL?.trim()
     : undefined;
   const configured = runtimeConfigured || buildConfigured;
@@ -40,7 +41,7 @@ export async function loadRuntimeApiConfig(fetcher: typeof fetch = fetch): Promi
   if (typeof window !== 'undefined') {
     // Clear stale runtime values before retrying; a failed refresh must not
     // leave a previously loaded API origin or Sync gate active.
-    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: '', enableAccountSync: false };
+    window.DAFTARKAR_RUNTIME_CONFIG = { apiBaseUrl: '', enableAccountLogin: false, enableAccountSync: false };
   }
   try {
     const response = await fetcher('/runtime-config.json', {
@@ -57,6 +58,7 @@ export async function loadRuntimeApiConfig(fetcher: typeof fetch = fetch): Promi
     if (typeof window !== 'undefined') {
       window.DAFTARKAR_RUNTIME_CONFIG = {
         apiBaseUrl: typeof config.apiBaseUrl === 'string' ? config.apiBaseUrl : '',
+        enableAccountLogin: config.enableAccountLogin === true,
         enableAccountSync: config.enableAccountSync === true,
       };
     }
@@ -66,7 +68,16 @@ export async function loadRuntimeApiConfig(fetcher: typeof fetch = fetch): Promi
   }
 }
 
-/** Account and Sync endpoints stay disabled until a separate runtime consent gate is enabled. */
+/** Account sign-in can be enabled independently from cloud data synchronization. */
+export function getAccountApiBaseUrl(): string | null {
+  const runtime = typeof window !== 'undefined' ? window.DAFTARKAR_RUNTIME_CONFIG : undefined;
+  const runtimeEnabled = runtime?.enableAccountLogin === true || runtime?.enableAccountSync === true;
+  const buildEnabled = import.meta.env.VITE_ENABLE_ACCOUNT_LOGIN_UI === 'true'
+    || import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true';
+  return runtimeEnabled || buildEnabled ? getRuntimeApiBaseUrl() : null;
+}
+
+/** Workspace data synchronization remains behind its own explicit gate. */
 export function getSyncApiBaseUrl(): string | null {
   const runtimeEnabled = typeof window !== 'undefined'
     && window.DAFTARKAR_RUNTIME_CONFIG?.enableAccountSync === true;
@@ -110,7 +121,7 @@ let client: SyncAccountClient | null = null;
 export function getWebSyncAccountClient(): SyncAccountClient {
   if (typeof window === 'undefined') throw new Error('sync_browser_required');
   if (client) return client;
-  const apiBaseUrl = getSyncApiBaseUrl();
+  const apiBaseUrl = getAccountApiBaseUrl();
   if (!apiBaseUrl) throw new Error('sync_api_not_configured');
   const deviceKey = getOrCreateDeviceKey(window.localStorage);
   client = new SyncAccountClient(apiBaseUrl, {
