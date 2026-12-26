@@ -10,7 +10,7 @@ import { Field, Input, Switch } from '@/components/ui/Field';
 import { enableWorkspaceSync, disableWorkspaceSync, queueWorkspaceBootstrap, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
 import { restoreWorkspaceSnapshot } from '@/sync/workspace-snapshot-client';
 import type { SyncConflict } from '@/sync/types';
-import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
+import { getSyncApiBaseUrl, getWebSyncAccountClient, getNativeSyncAccountClient, loadRuntimeApiConfig } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncAccountProfile, SyncSession } from '@/auth/sync-client';
 import { useNotesWorkspace } from '@/sync/workspace-scope';
 
@@ -89,20 +89,27 @@ export function AccountSyncSettings() {
   }, []);
 
   useEffect(() => {
-    if (native || demo || !apiBase) return;
-    try {
-      const account = getWebSyncAccountClient();
-      setClient(account);
-      setSession(account.currentSession);
-      let live = true;
-      account.restoreSession()
-        .then((restored) => { if (live) setSession(restored); })
-        .catch((error) => { if (live) toast.error(messageFor(error)); });
-      return () => { live = false; };
-    } catch (error) {
-      toast.error(messageFor(error));
-    }
-  }, [native, demo, apiBase]);
+    if (demo) return;
+    let live = true;
+    const initialize = async () => {
+      try {
+        // Runtime configuration is loaded only after the user opens Account and Sync.
+        // Native clients use the same explicit feature gate as Web and never fall back
+        // to an embedded or guessed API endpoint.
+        await loadRuntimeApiConfig();
+        if (!live || !getSyncApiBaseUrl()) return;
+        const account = native ? getNativeSyncAccountClient() : getWebSyncAccountClient();
+        setClient(account);
+        setSession(account.currentSession);
+        const restored = await account.restoreSession();
+        if (live) setSession(restored);
+      } catch (error) {
+        if (live) toast.error(messageFor(error));
+      }
+    };
+    void initialize();
+    return () => { live = false; };
+  }, [native, demo]);
 
   const sessionUserId = session?.user.id;
   useEffect(() => {
@@ -168,18 +175,6 @@ export function AccountSyncSettings() {
 
   const accountClient = client;
 
-  if (native) {
-    return (
-      <Card>
-        <CardHeader title="حساب و همگام‌سازی" icon={<Cloud className="size-4" />} />
-        <CardBody className="space-y-3">
-          <p className="text-sm leading-7 text-fg-muted">اتصال شبکه‌ای در نسخه‌های دسکتاپ و موبایل تا زمان تکمیل و آزمون ذخیره‌سازی امن توکن در Keychain/Keystore و تنظیم مجوزهای شبکه غیرفعال است.</p>
-          <p className="text-xs text-fg-subtle">اطلاعات شما همچنان محلی است و هیچ توکنی در ذخیره‌سازی ساده دستگاه نوشته نمی‌شود.</p>
-        </CardBody>
-      </Card>
-    );
-  }
-
   if (demo) {
     return (
       <Card>
@@ -205,13 +200,13 @@ export function AccountSyncSettings() {
     return (
       <div className="space-y-5">
         <Card>
-          <CardHeader title="حساب متصل" icon={<UserRound className="size-4" />} description="Access Token در حافظه و Refresh Token در Cookie امن مرورگر نگهداری می‌شود." />
+          <CardHeader title="حساب متصل" icon={<UserRound className="size-4" />} description={native ? 'Access Token فقط در حافظه و Refresh Token فقط در مخزن امن سیستم‌عامل نگهداری می‌شود.' : 'Access Token در حافظه و Refresh Token در Cookie امن مرورگر نگهداری می‌شود.'} />
           <CardBody className="space-y-3">
             <div className="rounded-xl bg-surface-2 p-3 text-sm">
               <p className="font-semibold text-fg" dir="ltr">{session.user.email}</p>
               <p className="mt-1 text-xs text-fg-subtle">Workspace: {session.workspace.name}</p>
             </div>
-            <p className="text-xs leading-6 text-fg-subtle">در نسخه وب، Refresh Token فقط در Cookie با HttpOnly، Secure و SameSite=Strict نگهداری می‌شود. تمدید نشست با کنترل Origin و CSRF انجام می‌شود؛ توکن در localStorage یا IndexedDB ذخیره نمی‌شود.</p>
+            <p className="text-xs leading-6 text-fg-subtle">{native ? 'در نسخه Native، Refresh Token فقط در Keychain/Keystore یا مخزن امن سیستم‌عامل نگهداری می‌شود؛ هیچ نسخه‌ای در localStorage یا فایل نوشته نمی‌شود.' : 'در نسخه وب، Refresh Token فقط در Cookie با HttpOnly، Secure و SameSite=Strict نگهداری می‌شود. تمدید نشست با کنترل Origin و CSRF انجام می‌شود؛ توکن در localStorage یا IndexedDB ذخیره نمی‌شود.'}</p>
             <Button variant="soft" onClick={() => withBusy(async () => { try { await accountClient.logout(); } finally { await disableWorkspaceSync(getDb(), session.workspace.id).catch(() => undefined); setSyncEnabled(false); setActiveWorkspaceId(null); accountClient.clearWorkspaceSelection(); setSession(null); setResult(null); } toast.success('از حساب خارج شدید؛ رضایت Sync این دستگاه غیرفعال شد'); })} disabled={busy}>خروج از حساب</Button>
           </CardBody>
         </Card>
