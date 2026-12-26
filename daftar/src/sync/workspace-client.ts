@@ -255,7 +255,7 @@ export async function syncWorkspaceOnce(
             await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: nowIso() });
             return;
           }
-          if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision });
+          if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision, syncDirty: false });
           const laterOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
           for (const later of laterOperations) {
             if (later.id === operation.id || later.entityType !== operation.entityType || later.entityId !== operation.entityId || later.status !== 'pending' || (later.baseRevisions[operation.entityType] ?? 0) !== baseRevision(operation)) continue;
@@ -353,6 +353,7 @@ export async function syncWorkspaceOnce(
           id: change.entity_id,
           workspaceId,
           serverRevision: change.revision,
+          syncDirty: false,
         } as Record<string, unknown>;
 
         if (protectedOperation) {
@@ -465,14 +466,14 @@ export async function resolveWorkspaceConflict(
           || (snapshot.workspaceId ?? null) !== conflict.workspaceId) {
         throw new SyncApiError(409, 'conflict_local_snapshot_incomplete');
       }
-      await table.put({ ...snapshot, serverRevision: Number(remoteRevision), workspaceId: conflict.workspaceId });
+      await table.put({ ...snapshot, serverRevision: Number(remoteRevision), workspaceId: conflict.workspaceId, syncDirty: true });
       await db.sync_outbox.put({
         ...operation, status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null,
         baseRevisions: { ...operation.baseRevisions, [conflict.entityType]: Number(remoteRevision) },
         payload: { ...operation.payload, [conflict.entityType]: snapshot }, updatedAt: now,
       });
     } else if (choice === 'use_remote') {
-      await table.put(remote);
+      await table.put({ ...remote, syncDirty: false });
       await db.sync_outbox.delete(operation.id);
     } else {
       throw new TypeError('Unsupported conflict resolution.');
