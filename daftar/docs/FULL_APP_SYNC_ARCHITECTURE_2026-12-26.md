@@ -173,3 +173,11 @@ The connected repository interface can inspect and commit text files, but this e
 - The HTTP Push route maps validation failures to 4xx responses. Legacy `contact` remains accepted as a compatibility type.
 - This validator protects the generic JSON record store; it does not yet verify that every referenced foreign record exists in the same Workspace, and it does not implement the generic client adapter or full multi-entity snapshot restore.
 - No tests, CI, deployment, SQL migration, Production DB/configuration change or Sync activation was performed.
+
+
+## Generic Workspace client transport — 2026-12-26
+
+- Added a separate protocol-v2 generic Workspace Push/Pull client for all 21 canonical entities. It requires local opt-in, a matching authenticated Workspace and device, and a protocol-v2 Sync state.
+- Push sends canonical wire snapshots with base revisions and idempotency IDs, handles conflicts/rejections, rebases later pending writes sharing an accepted base, and uses bounded retry backoff. Pull applies each page transactionally, protects local pending/blocked changes, and records Workspace collision conflicts.
+- The transport is intentionally not wired to AccountSync UI yet. Notes-only UI flow remains active; generic bootstrap/snapshot restore, generic conflict resolution UI, foreign-record existence checks and end-to-end acceptance remain incomplete.
+- No tests, CI, deployment, migration, Production DB/configuration change or Sync activation was performed.
