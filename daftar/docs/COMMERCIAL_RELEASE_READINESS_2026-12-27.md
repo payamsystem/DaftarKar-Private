@@ -77,3 +77,10 @@ Keep platform release versions independent and build from a traceable main commi
 - A macOS draft release is rejected unless the metadata proves Developer ID signing, notarization acceptance, stapling and validation. A draft is not a published release.
 - No workflow was dispatched, no macOS artifact was built, no signing secret was inspected, and no release/tag was created by this change.
 - App Store submissions/publication remain paused. GitHub public downloads remain allowed under the existing owner decision.
+
+
+### Signing implementation detail
+- Tauri v2 consumes the Apple signing/notarization environment variables during `tauri build`; the workflow passes Apple secrets only for the explicit macOS `publish_release=true` path.
+- The build's verification step checks the resulting `.app` signature, Developer Team ID, Gatekeeper assessment and stapled DMG ticket. Artifact-only mode receives empty Apple credential variables and remains unsigned.
+- Windows Authenticode is not implemented by this extraction; the current Windows installer must continue to be described as unsigned.
+- Official references: https://v2.tauri.app/reference/environment-variables/ and https://v2.tauri.app/distribute/sign/macos/.
