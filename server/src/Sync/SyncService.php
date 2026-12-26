@@ -12,8 +12,38 @@ use Throwable;
 
 final class SyncService
 {
-    private const ENTITY_TYPES = ['note', 'task', 'contact'];
+    private const ENTITY_TYPES = [
+        'category', 'account', 'customer', 'lead', 'project', 'idea', 'task', 'note',
+        'interaction', 'follow_up', 'reminder', 'obligation', 'installment_plan',
+        'installment', 'transaction', 'channel', 'campaign', 'growth_activity',
+        'growth_occurrence', 'growth_goal', 'ai_tool',
+        // Retained as a compatibility type for already deployed older clients.
+        'contact',
+    ];
     private const MAX_PAYLOAD_BYTES = 262144;
+    private const PAYLOAD_FIELDS = [
+        'category' => ['id', 'kind', 'name', 'color', 'order', 'archived', 'created_at', 'updated_at'],
+        'account' => ['id', 'name', 'type', 'opening_balance', 'description', 'is_active', 'order', 'created_at', 'updated_at'],
+        'customer' => ['id', 'full_name', 'mobile', 'phone2', 'business_name', 'city', 'instagram', 'whatsapp', 'email', 'type_id', 'source_channel_id', 'campaign_id', 'lead_id', 'notes', 'last_contact_date', 'archived_at', 'created_at', 'updated_at', 'deleted_at'],
+        'lead' => ['id', 'name', 'phone', 'business', 'requested_service', 'estimated_value', 'source_channel_id', 'campaign_id', 'initial_contact_date', 'status', 'notes', 'converted_customer_id', 'converted_at', 'last_contact_date', 'created_at', 'updated_at', 'deleted_at'],
+        'project' => ['id', 'name', 'customer_id', 'service_type_id', 'description', 'start_date', 'deadline', 'budget', 'contract_value', 'status', 'priority', 'progress', 'progress_mode', 'notes', 'attachments', 'completed_at', 'archived_at', 'created_at', 'updated_at', 'deleted_at'],
+        'idea' => ['id', 'title', 'description', 'category_id', 'priority', 'status', 'potential_cost', 'potential_revenue', 'planned_date', 'notes', 'links', 'project_id', 'task_id', 'created_at', 'updated_at', 'deleted_at'],
+        'task' => ['id', 'title', 'description', 'project_id', 'customer_id', 'category_id', 'idea_id', 'due_date', 'due_time', 'priority', 'status', 'estimate_minutes', 'notes', 'completed_at', 'order', 'created_at', 'updated_at', 'deleted_at'],
+        'note' => ['id', 'title', 'content', 'body', 'category_id', 'tags', 'customer_id', 'project_id', 'idea_id', 'pinned', 'created_at', 'updated_at', 'deleted_at'],
+        'interaction' => ['id', 'customer_id', 'lead_id', 'date', 'channel', 'summary', 'created_at', 'updated_at', 'deleted_at'],
+        'follow_up' => ['id', 'customer_id', 'lead_id', 'due_date', 'due_time', 'reason', 'notes', 'status', 'completed_at', 'result', 'created_at', 'updated_at', 'deleted_at'],
+        'reminder' => ['id', 'title', 'notes', 'entity_type', 'entity_id', 'date', 'time', 'offset_days', 'priority', 'repeat', 'status', 'snoozed_until', 'completed_at', 'created_at', 'updated_at', 'deleted_at'],
+        'obligation' => ['id', 'direction', 'title', 'counterparty_name', 'customer_id', 'project_id', 'amount', 'due_date', 'notes', 'cancelled_at', 'created_at', 'updated_at', 'deleted_at'],
+        'installment_plan' => ['id', 'direction', 'title', 'counterparty_name', 'customer_id', 'project_id', 'total_amount', 'count', 'first_due_date', 'recurrence', 'interval_days', 'notes', 'cancelled_at', 'created_at', 'updated_at', 'deleted_at'],
+        'installment' => ['id', 'plan_id', 'seq', 'amount', 'due_date', 'created_at', 'updated_at'],
+        'transaction' => ['id', 'type', 'amount', 'date', 'account_id', 'to_account_id', 'category_id', 'description', 'counterparty', 'customer_id', 'project_id', 'campaign_id', 'obligation_id', 'installment_id', 'reference_number', 'notes', 'created_at', 'updated_at', 'deleted_at'],
+        'channel' => ['id', 'name', 'color', 'is_active', 'notes', 'order', 'created_at', 'updated_at'],
+        'campaign' => ['id', 'name', 'channel_id', 'start_date', 'end_date', 'budget', 'goal', 'notes', 'result_notes', 'status', 'created_at', 'updated_at', 'deleted_at'],
+        'growth_activity' => ['id', 'title', 'description', 'category_id', 'frequency', 'interval_days', 'next_due_date', 'priority', 'is_active', 'notes', 'created_at', 'updated_at', 'deleted_at'],
+        'growth_occurrence' => ['id', 'activity_id', 'due_date', 'status', 'completed_at', 'resolved_on', 'note', 'created_at', 'updated_at'],
+        'growth_goal' => ['id', 'title', 'description', 'target_value', 'current_value', 'unit', 'due_date', 'status', 'created_at', 'updated_at', 'deleted_at'],
+        'ai_tool' => ['id', 'name', 'url', 'category_id', 'description', 'what_it_does', 'pricing_type', 'price_notes', 'favorite', 'rating', 'tags', 'notes', 'is_active', 'created_at', 'updated_at', 'deleted_at'],
+    ];
 
     public function __construct(private readonly PDO $db)
     {
@@ -35,11 +65,16 @@ final class SyncService
 
         if ($workspaceId === null || $operationId === null || $entityId === null
             || !is_string($entityType) || !in_array($entityType, self::ENTITY_TYPES, true)
-            || $schemaVersion !== 1 || !is_int($baseRevision) || $baseRevision < 0
-            || !is_array($payload) || !is_bool($deleted)) {
+            || !in_array($schemaVersion, [1, 2], true) || !is_int($baseRevision) || $baseRevision < 0
+            || !is_array($payload) || array_is_list($payload) || !is_bool($deleted)) {
             throw new RuntimeException('invalid_command');
         }
 
+        self::validatePayload($entityType, $entityId, $schemaVersion, $payload);
+        $payloadDeleted = isset($payload['deleted_at']) && is_string($payload['deleted_at']) && $payload['deleted_at'] !== '';
+        if ($deleted !== $payloadDeleted) {
+            throw new RuntimeException('invalid_payload_value');
+        }
         $encodedPayload = self::encodeCanonical($payload);
         if (strlen($encodedPayload) > self::MAX_PAYLOAD_BYTES) {
             throw new RuntimeException('payload_too_large');
@@ -50,6 +85,7 @@ final class SyncService
         try {
             $this->assertPrincipalActive($principal);
             $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
             $existing = $this->db->prepare(
                 'SELECT request_hash, status, result_payload FROM sync_operations
                  WHERE workspace_id = :workspace_id AND operation_id = :operation_id FOR UPDATE'
@@ -71,16 +107,19 @@ final class SyncService
                 throw new RuntimeException('operation_in_progress');
             }
 
+            self::assertReferencesExist($this->db, $workspaceId, $entityType, $payload);
+
             $insertOperation = $this->db->prepare(
                 'INSERT INTO sync_operations
                  (id, workspace_id, operation_id, device_id, operation_type, schema_version, status, request_hash, created_at)
-                 VALUES (:id, :workspace_id, :operation_id, :device_id, \'record.upsert\', 1, \'processing\', :request_hash, UTC_TIMESTAMP(6))'
+                 VALUES (:id, :workspace_id, :operation_id, :device_id, \'record.upsert\', :schema_version, \'processing\', :request_hash, UTC_TIMESTAMP(6))'
             );
             $insertOperation->execute([
                 'id' => self::newUuid(),
                 'workspace_id' => $workspaceId,
                 'operation_id' => $operationId,
                 'device_id' => $principal->deviceId,
+                'schema_version' => $schemaVersion,
                 'request_hash' => $requestHash,
             ]);
 
@@ -130,7 +169,14 @@ final class SyncService
                     'local_payload' => $encodedPayload,
                     'server_snapshot' => $snapshot,
                 ]);
-                $result = ['status' => 'conflict', 'conflict_id' => $conflictId, 'server_revision' => $currentRevision];
+                $remoteSnapshot = is_array($record) && is_string($record['payload_json'])
+                    ? json_decode((string) $record['payload_json'], true, 512, JSON_THROW_ON_ERROR) : [];
+                $result = [
+                    'status' => 'conflict',
+                    'conflict_id' => $conflictId,
+                    'server_revision' => $currentRevision,
+                    'server_snapshot' => is_array($remoteSnapshot) ? $remoteSnapshot : [],
+                ];
                 $this->completeOperation($workspaceId, $operationId, $result);
                 $this->db->commit();
                 return $result;
@@ -193,6 +239,90 @@ final class SyncService
             }
             throw $error;
         }
+    }
+
+    /**
+     * Acknowledge only a cursor that the authenticated device has durably applied.
+     * The client calls this after its local Dexie transaction commits. The minimum
+     * watermark is informational/safety metadata only; no history is compacted.
+     *
+     * @return array<string, int>
+     */
+    public function acknowledgeCursor(Principal $principal, string $workspaceId, int $sequence): array
+    {
+        if (self::uuid($workspaceId) === null || $sequence < 0) {
+            throw new RuntimeException('invalid_acknowledgement');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
+
+            $state = $this->db->prepare(
+                'SELECT last_sequence FROM workspace_sync_state
+                 WHERE workspace_id = :workspace_id FOR UPDATE'
+            );
+            $state->execute(['workspace_id' => $workspaceId]);
+            $highWaterMark = (int) $state->fetchColumn();
+            if ($sequence > $highWaterMark) {
+                throw new RuntimeException('acknowledgement_ahead');
+            }
+
+            $current = $this->db->prepare(
+                'SELECT acknowledged_sequence FROM sync_device_acknowledgements
+                 WHERE workspace_id = :workspace_id AND device_id = :device_id FOR UPDATE'
+            );
+            $current->execute(['workspace_id' => $workspaceId, 'device_id' => $principal->deviceId]);
+            $currentSequence = (int) $current->fetchColumn();
+            if ($sequence < $currentSequence) {
+                throw new RuntimeException('acknowledgement_regression');
+            }
+
+            $update = $this->db->prepare(
+                'UPDATE sync_device_acknowledgements
+                 SET acknowledged_sequence = :sequence, updated_at = UTC_TIMESTAMP(6)
+                 WHERE workspace_id = :workspace_id AND device_id = :device_id'
+            );
+            $update->execute([
+                'sequence' => $sequence,
+                'workspace_id' => $workspaceId,
+                'device_id' => $principal->deviceId,
+            ]);
+
+            $summary = $this->db->prepare(
+                'SELECT MIN(acknowledged_sequence) AS safe_floor, COUNT(*) AS device_count,
+                        SUM(CASE WHEN acknowledged_sequence < :high_water THEN 1 ELSE 0 END) AS pending_devices
+                 FROM sync_device_acknowledgements WHERE workspace_id = :workspace_id'
+            );
+            $summary->execute(['high_water' => $highWaterMark, 'workspace_id' => $workspaceId]);
+            $row = $summary->fetch();
+            $this->db->commit();
+
+            return [
+                'acknowledged_sequence' => $sequence,
+                'safe_acknowledgement_floor' => is_array($row) ? (int) ($row['safe_floor'] ?? 0) : 0,
+                'registered_devices' => is_array($row) ? (int) ($row['device_count'] ?? 0) : 0,
+                'pending_devices' => is_array($row) ? (int) ($row['pending_devices'] ?? 0) : 0,
+                'high_water_mark' => $highWaterMark,
+            ];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function registerDeviceAcknowledgement(string $workspaceId, string $deviceId): void
+    {
+        $insert = $this->db->prepare(
+            'INSERT IGNORE INTO sync_device_acknowledgements
+             (workspace_id, device_id, acknowledged_sequence, created_at, updated_at)
+             VALUES (:workspace_id, :device_id, 0, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))'
+        );
+        $insert->execute(['workspace_id' => $workspaceId, 'device_id' => $deviceId]);
     }
 
     /**
@@ -268,6 +398,7 @@ final class SyncService
         try {
             $this->assertPrincipalActive($principal);
             $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
 
             $state = $this->db->prepare(
                 'SELECT last_sequence, min_retained_sequence FROM workspace_sync_state
@@ -335,6 +466,7 @@ final class SyncService
         try {
             $this->assertPrincipalActive($principal);
             $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
             $this->db->prepare(
                 'INSERT IGNORE INTO workspace_sync_state (workspace_id, last_sequence, updated_at)
                  VALUES (:workspace_id, 0, UTC_TIMESTAMP(6))'
@@ -579,6 +711,223 @@ final class SyncService
                 $this->db->rollBack();
             }
             throw $error;
+        }
+    }
+
+    /**
+     * Validate the versioned flat wire DTO before it can enter the shared record store.
+     * Version 1 remains permissive for the legacy Notes client; version 2 requires
+     * the stable identity/timestamp envelope and the entity's minimum required fields.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function validatePayload(string $entityType, string $entityId, int $schemaVersion, array $payload): void
+    {
+        if ($entityType !== 'contact') {
+            $allowed = self::PAYLOAD_FIELDS[$entityType] ?? null;
+            if (!is_array($allowed)) {
+                throw new RuntimeException('unsupported_entity_payload');
+            }
+            foreach (array_keys($payload) as $key) {
+                if (!is_string($key) || !in_array($key, $allowed, true)) {
+                    throw new RuntimeException('unknown_payload_field');
+                }
+            }
+        }
+
+        $nodes = 0;
+        $walk = static function (mixed $value, int $depth = 0) use (&$walk, &$nodes): void {
+            $nodes++;
+            if ($nodes > 10000 || $depth > 16) {
+                throw new RuntimeException('payload_complexity_exceeded');
+            }
+            if (is_string($value)) {
+                if (strlen($value) > 131072) {
+                    throw new RuntimeException('payload_field_too_large');
+                }
+                return;
+            }
+            if (is_int($value) || is_bool($value) || $value === null) {
+                return;
+            }
+            if (is_float($value)) {
+                if (!is_finite($value)) {
+                    throw new RuntimeException('invalid_payload_value');
+                }
+                return;
+            }
+            if (!is_array($value)) {
+                throw new RuntimeException('invalid_payload_value');
+            }
+            foreach ($value as $key => $child) {
+                if (!is_int($key) && (!is_string($key) || $key === '' || strlen($key) > 80)) {
+                    throw new RuntimeException('invalid_payload_key');
+                }
+                $walk($child, $depth + 1);
+            }
+        };
+        $walk($payload);
+
+        if (isset($payload['id']) && self::uuid($payload['id']) !== $entityId) {
+            throw new RuntimeException('payload_identity_mismatch');
+        }
+        foreach ($payload as $key => $value) {
+            if (is_string($key) && str_ends_with($key, '_id') && $value !== null
+                && self::uuid($value) === null) {
+                throw new RuntimeException('invalid_payload_reference');
+            }
+        }
+
+        $stringFields = [
+            'kind', 'name', 'full_name', 'title', 'content', 'body', 'description', 'mobile', 'phone',
+            'phone2', 'business', 'business_name', 'city', 'instagram', 'whatsapp', 'email', 'notes',
+            'requested_service', 'status', 'priority', 'progress_mode', 'direction', 'type', 'date',
+            'due_date', 'due_time', 'start_date', 'end_date', 'deadline', 'first_due_date', 'next_due_date',
+            'initial_contact_date', 'last_contact_date', 'completed_at', 'archived_at', 'cancelled_at',
+            'converted_at', 'resolved_on', 'created_at', 'updated_at', 'deleted_at', 'channel', 'summary',
+            'reason', 'result', 'counterparty', 'counterparty_name', 'reference_number', 'frequency',
+            'recurrence', 'unit', 'url', 'what_it_does', 'pricing_type', 'price_notes', 'color', 'goal',
+            'result_notes', 'entity_type', 'time', 'snoozed_until', 'repeat',
+        ];
+        foreach ($stringFields as $field) {
+            if (array_key_exists($field, $payload) && $payload[$field] !== null && !is_string($payload[$field])) {
+                throw new RuntimeException('invalid_payload_field_type');
+            }
+        }
+        $booleanFields = ['archived', 'is_active', 'pinned', 'favorite'];
+        foreach ($booleanFields as $field) {
+            if (array_key_exists($field, $payload) && !is_bool($payload[$field])) {
+                throw new RuntimeException('invalid_payload_field_type');
+            }
+        }
+        $arrayFields = ['tags', 'links', 'attachments'];
+        foreach ($arrayFields as $field) {
+            if (array_key_exists($field, $payload) && !is_array($payload[$field])) {
+                throw new RuntimeException('invalid_payload_field_type');
+            }
+        }
+        $numericFields = [
+            'amount', 'opening_balance', 'budget', 'contract_value', 'estimated_value',
+            'potential_cost', 'potential_revenue', 'total_amount', 'target_value', 'current_value',
+            'rating', 'progress', 'order', 'count', 'interval_days', 'estimate_minutes',
+            'offset_days', 'seq',
+        ];
+        foreach ($numericFields as $field) {
+            if (array_key_exists($field, $payload) && $payload[$field] !== null
+                && (!is_int($payload[$field]) && !is_float($payload[$field]) || !is_finite((float) $payload[$field]))) {
+                throw new RuntimeException('invalid_payload_field_type');
+            }
+        }
+
+        if ($schemaVersion === 2) {
+            $required = [
+                'category' => ['id', 'kind', 'name', 'created_at', 'updated_at'],
+                'account' => ['id', 'name', 'type', 'opening_balance', 'is_active', 'created_at', 'updated_at'],
+                'customer' => ['id', 'full_name', 'created_at', 'updated_at'],
+                'lead' => ['id', 'name', 'status', 'created_at', 'updated_at'],
+                'project' => ['id', 'name', 'status', 'created_at', 'updated_at'],
+                'idea' => ['id', 'title', 'status', 'created_at', 'updated_at'],
+                'task' => ['id', 'title', 'status', 'created_at', 'updated_at'],
+                'note' => ['id', 'title', 'content', 'tags', 'pinned', 'created_at', 'updated_at'],
+                'interaction' => ['id', 'date', 'channel', 'summary', 'created_at', 'updated_at'],
+                'follow_up' => ['id', 'due_date', 'status', 'created_at', 'updated_at'],
+                'reminder' => ['id', 'title', 'date', 'status', 'created_at', 'updated_at'],
+                'obligation' => ['id', 'direction', 'counterparty_name', 'amount', 'created_at', 'updated_at'],
+                'installment_plan' => ['id', 'direction', 'title', 'total_amount', 'count', 'first_due_date', 'created_at', 'updated_at'],
+                'installment' => ['id', 'plan_id', 'seq', 'amount', 'due_date', 'created_at', 'updated_at'],
+                'transaction' => ['id', 'type', 'amount', 'date', 'account_id', 'created_at', 'updated_at'],
+                'channel' => ['id', 'name', 'is_active', 'created_at', 'updated_at'],
+                'campaign' => ['id', 'name', 'status', 'created_at', 'updated_at'],
+                'growth_activity' => ['id', 'title', 'frequency', 'next_due_date', 'created_at', 'updated_at'],
+                'growth_occurrence' => ['id', 'activity_id', 'due_date', 'status', 'resolved_on', 'created_at', 'updated_at'],
+                'growth_goal' => ['id', 'title', 'target_value', 'current_value', 'status', 'created_at', 'updated_at'],
+                'ai_tool' => ['id', 'name', 'url', 'pricing_type', 'created_at', 'updated_at'],
+            ];
+            foreach ($required[$entityType] ?? [] as $field) {
+                if (!array_key_exists($field, $payload)) {
+                    throw new RuntimeException('missing_payload_field');
+                }
+            }
+            if (!isset($payload['id']) || self::uuid($payload['id']) !== $entityId) {
+                throw new RuntimeException('payload_identity_mismatch');
+            }
+            if ($entityType === 'interaction' && empty($payload['customer_id']) && empty($payload['lead_id'])) {
+                throw new RuntimeException('missing_payload_relationship');
+            }
+            if ($entityType === 'follow_up' && empty($payload['customer_id']) && empty($payload['lead_id'])) {
+                throw new RuntimeException('missing_payload_relationship');
+            }
+        }
+    }
+
+
+    /**
+     * Reject cross-Workspace or dangling foreign references before accepting a
+     * canonical record. Missing parents are retryable because their Outbox
+     * operations may still be in flight on another device.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function assertReferencesExist(PDO $db, string $workspaceId, string $entityType, array $payload): void
+    {
+        $relations = [
+            'customer' => ['type_id' => 'category', 'source_channel_id' => 'channel', 'campaign_id' => 'campaign'],
+            'lead' => ['source_channel_id' => 'channel', 'campaign_id' => 'campaign', 'converted_customer_id' => 'customer'],
+            'project' => ['customer_id' => 'customer', 'service_type_id' => 'category'],
+            'idea' => ['category_id' => 'category', 'project_id' => 'project'],
+            'task' => ['project_id' => 'project', 'customer_id' => 'customer', 'category_id' => 'category', 'idea_id' => 'idea'],
+            'note' => ['category_id' => 'category', 'customer_id' => 'customer', 'project_id' => 'project', 'idea_id' => 'idea'],
+            'interaction' => ['customer_id' => 'customer', 'lead_id' => 'lead'],
+            'follow_up' => ['customer_id' => 'customer', 'lead_id' => 'lead'],
+            'obligation' => ['customer_id' => 'customer', 'project_id' => 'project'],
+            'installment_plan' => ['customer_id' => 'customer', 'project_id' => 'project'],
+            'installment' => ['plan_id' => 'installment_plan'],
+            'transaction' => [
+                'account_id' => 'account', 'to_account_id' => 'account', 'category_id' => 'category',
+                'customer_id' => 'customer', 'project_id' => 'project', 'campaign_id' => 'campaign',
+                'obligation_id' => 'obligation', 'installment_id' => 'installment',
+            ],
+            'campaign' => ['channel_id' => 'channel'],
+            'growth_activity' => ['category_id' => 'category'],
+            'growth_occurrence' => ['activity_id' => 'growth_activity'],
+            'ai_tool' => ['category_id' => 'category'],
+        ];
+        $references = $relations[$entityType] ?? [];
+        if ($entityType === 'reminder' && !empty($payload['entity_id'])) {
+            $reminderTypes = [
+                'task' => 'task', 'project' => 'project', 'obligation' => 'obligation',
+                'installment_plan' => 'installment_plan', 'follow_up' => 'follow_up',
+                'customer' => 'customer', 'lead' => 'lead', 'growth' => 'growth_activity',
+            ];
+            $targetType = is_string($payload['entity_type'] ?? null)
+                ? ($reminderTypes[$payload['entity_type']] ?? null) : null;
+            if ($targetType === null) {
+                throw new RuntimeException('invalid_payload_reference');
+            }
+            $references['entity_id'] = $targetType;
+        }
+
+        $query = $db->prepare(
+            'SELECT 1 FROM sync_records
+             WHERE workspace_id = :workspace_id AND entity_type = :entity_type
+               AND entity_id = :entity_id LIMIT 1'
+        );
+        foreach ($references as $field => $targetType) {
+            $id = $payload[$field] ?? null;
+            if ($id === null || $id === '') {
+                continue;
+            }
+            if (!is_string($id) || self::uuid($id) === null) {
+                throw new RuntimeException('invalid_payload_reference');
+            }
+            $query->execute([
+                'workspace_id' => $workspaceId,
+                'entity_type' => $targetType,
+                'entity_id' => $id,
+            ]);
+            if ($query->fetchColumn() === false) {
+                throw new RuntimeException('sync_reference_unavailable');
+            }
         }
     }
 

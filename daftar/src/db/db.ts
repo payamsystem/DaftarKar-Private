@@ -139,6 +139,47 @@ export class DaftarDB extends Dexie {
       sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
       snapshot_staging: 'id, sessionId, workspaceId, ordinal, createdAt, [sessionId+ordinal], [workspaceId+sessionId], [workspaceId+createdAt]',
     });
+    // Version 5 adds explicit workspace scope to every business entity.
+    // Existing records are intentionally migrated as local-only (null); no
+    // account/workspace is inferred and no record becomes syncable implicitly.
+    const syncScopedTables = new Set([
+      'categories', 'accounts', 'transactions', 'obligations', 'installment_plans',
+      'installments', 'customers', 'leads', 'interactions', 'follow_ups', 'projects',
+      'tasks', 'reminders', 'growth_activities', 'growth_occurrences', 'growth_goals',
+      'advertising_channels', 'advertising_campaigns', 'ideas', 'ai_tools', 'notes',
+    ]);
+    const scopedBusinessStores = Object.fromEntries(
+      Object.entries(businessStores).map(([name, schema]) => [
+        name,
+        !syncScopedTables.has(name)
+          ? schema
+          : name === 'notes'
+            ? 'id, workspaceId, categoryId, customerId, projectId, ideaId, pinned, updatedAt, deletedAt'
+            : schema.replace(/^id,\s*/, 'id, workspaceId, '),
+      ]),
+    );
+    this.version(5).stores({
+      ...scopedBusinessStores,
+      sync_state: 'id, workspaceId, deviceId',
+      sync_outbox: 'id, workspaceId, status, createdAt, nextAttemptAt, [workspaceId+status+createdAt]',
+      sync_conflicts: 'id, workspaceId, operationId, entityType, entityId, createdAt, resolvedAt',
+      sync_tombstones: 'id, workspaceId, entityType, entityId, acknowledgedAt, &[workspaceId+entityType+entityId]',
+      snapshot_staging: 'id, sessionId, workspaceId, ordinal, createdAt, [sessionId+ordinal], [workspaceId+sessionId], [workspaceId+createdAt]',
+    }).upgrade(async (tx) => {
+      const scopedTables = [
+        'categories', 'accounts', 'transactions', 'obligations', 'installment_plans',
+        'installments', 'customers', 'leads', 'interactions', 'follow_ups', 'projects',
+        'tasks', 'reminders', 'growth_activities', 'growth_occurrences', 'growth_goals',
+        'advertising_channels', 'advertising_campaigns', 'ideas', 'ai_tools', 'notes',
+      ];
+      for (const tableName of scopedTables) {
+        await tx.table(tableName).toCollection().modify((record: Record<string, unknown>) => {
+          if (!Object.prototype.hasOwnProperty.call(record, 'workspaceId')) {
+            record.workspaceId = null;
+          }
+        });
+      }
+    });
   }
 }
 

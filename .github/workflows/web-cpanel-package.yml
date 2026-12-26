@@ -1,17 +1,9 @@
 name: DaftarKar Web cPanel Package
 
+# Deployment archives are release artifacts, not per-commit validation.
+# Run manually when a web deployment package is actually needed.
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "daftar/**"
-      - ".github/workflows/web-cpanel-package.yml"
-  push:
-    branches: [main]
-    paths:
-      - "daftar/**"
-      - ".github/workflows/web-cpanel-package.yml"
 
 permissions:
   contents: read

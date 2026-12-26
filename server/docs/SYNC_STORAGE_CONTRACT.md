@@ -86,3 +86,12 @@ The authentication pilot now issues and rotates opaque tokens and supports devic
 This is still not production-ready. Email verification and recovery are implemented, but actual MTA delivery and sender-domain DNS are not verified. IP throttling uses only the validated web-server `REMOTE_ADDR`; do not trust forwarding headers in PHP. Behind Cloudflare/reverse proxy, configure Apache `mod_remoteip` or the host's trusted real-IP module before applying IP limits. Audit events are written, but retention, backup coverage, restricted read access and operational alerting still need a production policy. Self-service account deletion and data export are not implemented; workspace ownership, shared-ledger continuity and backup expiry need explicit rules. Keep public deployment and client Sync activation disabled until those gates, deployment hardening, backups/recovery and end-to-end client Outbox/apply tests are complete. No migration has been run on cPanel.
 
 MariaDB integration tests cover migrations, authentication, idempotency, revision updates, conflict capture, pull pagination, workspace isolation and token revocation. They run only against an ephemeral CI database.
+
+
+## Per-device applied-cursor acknowledgement — 2026-12-26
+
+Migration `011_sync_device_acknowledgements.sql` adds `sync_device_acknowledgements`, keyed by Workspace and authenticated device. The device is registered at sequence zero when it first Pushes, Pulls, creates a Snapshot, or acknowledges. `POST /api/v1/sync/acknowledge` accepts a Workspace UUID and a monotonic `acknowledged_sequence`; it derives the device from the authenticated Principal, checks active session and Workspace membership, rejects values beyond the Workspace high-water mark and cursor regressions, and returns the minimum registered-device watermark as a conservative safe floor.
+
+Clients acknowledge Pull pages only after local transaction commit and Snapshot high-water marks only after atomic local restore. A failed acknowledgement is retried from the persisted local cursor on the next Sync pass. Push acknowledgement does not advance the global cursor because that could skip changes from other devices.
+
+The safe floor is informational only. Tombstones, `sync_changes`, and acknowledgement rows are retained; no compaction, purge, TTL, cron, or pruning is implemented. Migration 011 is source-only and has not been applied to Production. Require a verified backup and owner-operated schema review before deployment. Production Sync remains disabled.

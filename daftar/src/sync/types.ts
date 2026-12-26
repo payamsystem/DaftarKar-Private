@@ -12,6 +12,7 @@ export interface SyncState {
   /** Explicit user consent gate; absent/false means no network Sync. */
   syncEnabled?: boolean;
 }
+/** Persisted entity names remain strings for forward/backward protocol compatibility. */
 export interface SyncOutboxOperation {
   id: string; workspaceId: string; command: string; entityType: string; entityId: string;
   payload: Record<string, unknown>; baseRevisions: Record<string, number>; dependencies: string[];

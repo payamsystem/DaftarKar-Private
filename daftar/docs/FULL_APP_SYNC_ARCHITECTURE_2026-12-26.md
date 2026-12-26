@@ -1,18 +1,34 @@
+## Authoritative Full-App Sync status reconciliation — 2026-12-26
+
+This section supersedes older historical paragraphs below wherever they describe the current PR #219 implementation. Historical entries are retained as a record of what was incomplete at their original checkpoint; they are not the current status.
+
+- Current source on this branch includes the canonical 21-entity registry, scoped Outbox integration, generic Push/Pull, all-entity Snapshot restore, conflict handling, local tombstones, strict legacy `contact` to `customer` projection, and authenticated per-device acknowledgement watermarks.
+- Migration `server/migrations/011_sync_device_acknowledgements.sql` creates the per-Workspace/per-device monotonic acknowledgement table. The authenticated endpoint is `POST /api/v1/sync/acknowledge`. The client acknowledges a Pull cursor only after its local page transaction commits, acknowledges a Snapshot only after atomic restore, and re-sends its persisted cursor at the start of the next Sync pass to repair a previously failed acknowledgement.
+- The minimum acknowledgement watermark is informational only. No tombstone/change-log compaction, purge, TTL, cron, hard-delete, or acknowledgement-row cleanup is implemented or authorized.
+- Migration 011 is source-only and has not been applied to Production. Do not deploy server code that requires this table before the owner has verified a fresh database backup, reviewed the target schema, and explicitly approved/applied the migration.
+- No tests or CI were run, by owner instruction. No production host, database, runtime configuration, account, user data, or Sync activation was changed.
+- Remaining exit gates: owner-operated two-device acceptance; six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS); native credential-store and network-permission acceptance; documentation/Jira/Confluence reconciliation; and final human review before PR #219 can leave Draft.
+- PR #219 remains Draft and unmerged. This implementation checkpoint is not a production-readiness or release approval.
+
+---
+
 # Full-app Sync architecture and implementation contract
 
 Date: 2026-12-26
 Repository: `payamsystem/DaftarKar-Private`
 Baseline: `ae7b430ee3f34c2d71ebb8eed6d9808a8b962746` (PR #217)
 
-## Status and non-claims
+## Implementation status — 2026-12-26
 
-This document defines the implementation contract for full-app, offline-first, multi-device Sync. It is an architecture and sequencing checkpoint, **not evidence that full Sync is implemented, tested, deployed, or enabled**. The public/runtime Sync gate remains disabled. No production database, host configuration, account, migration, or user data was changed to author this document.
+This is the implementation contract and current delivery record for PR #219. The branch contains the 21-entity canonical registry, Workspace-scoped Outbox, generic Push/Pull, all-entity Snapshot staging/restore, conflict handling, local tombstones, legacy contact-to-customer compatibility, and authenticated per-device applied-cursor acknowledgements.
 
-Current verified source gap:
-- Server `SyncService::ENTITY_TYPES` accepts only `note`, `task`, and `contact`.
-- The implemented client adapter is Notes-specific (`daftar/src/sync/notes-client.ts`).
-- The local Dexie schema contains substantially more business domains and relationships than the current Sync adapter covers.
-- The current Notes bootstrap deliberately excludes notes with local references; this is not a full relational bootstrap.
+- Canonical server Push allow-list and DTO validation cover the 21 canonical entities; legacy `contact` remains a read-only compatibility input.
+- Client Pull and Snapshot normalize legacy contact to Customer and fail closed on unknown or ambiguous payloads.
+- Migration `011_sync_device_acknowledgements.sql` and the authenticated acknowledgement endpoint are source-only. The migration is not applied to Production.
+- Pull acknowledgements are sent only after the local page transaction commits. Snapshot acknowledgements are sent only after atomic local restore. A failed acknowledgement is retried from the persisted local cursor on the next Sync pass.
+- The server exposes the minimum acknowledgement watermark across registered devices. It is a safety signal only; no tombstone or change-log pruning is implemented.
+- PR #219 remains Draft. No tests or CI were run by owner instruction; physical multi-device and platform acceptance remain outstanding.
+- Production Sync remains disabled. No production database, host configuration, account, migration, or user data was changed.
 
 ## Product invariants
 
@@ -55,7 +71,7 @@ The client protocol must use stable snake_case entity names. The registry is the
 | growth_goal | growth_goals | none | 30 |
 | ai_tool | ai_tools | category | 30 |
 
-The local type union currently omits `interaction`, `follow_up`, `growth_occurrence`, and `channel` in some sync-oriented declarations or uses different table/entity labels. Reconcile these deliberately; do not silently rename persisted data. The current server value `contact` is not canonical: use `customer` and provide a versioned compatibility/migration strategy for any already-synced `contact` records before removing legacy acceptance.
+The current local type union and registry include all 21 canonical types. Legacy server `contact` is retained as a strict read-only compatibility projection to `customer`; it is not emitted by the current client and is not rewritten on the server.
 
 ### Explicitly excluded from cross-device business Sync
 
@@ -83,6 +99,13 @@ Every push/pull/snapshot item must validate this envelope before touching local 
 - `operation_id`: stable idempotency UUID; reused on retry with byte-identical canonical request.
 
 Do not send raw Dexie objects. Each entity requires explicit `toSyncDto` / `fromSyncDto` validators, field allow-lists, size limits, and tests. Strip computed fields and never include local paths, credentials, tokens, or browser/device internals.
+
+
+## Per-device acknowledgement and retention
+
+The server stores one monotonic applied-sequence watermark per authenticated `(workspace_id, device_id)`. A device is registered at zero on first Sync participation. Clients acknowledge only after a Pull page commits locally or after a Snapshot is atomically applied. Snapshot acknowledgement covers tombstones through its high-water mark. The server rejects acknowledgement ahead of the Workspace high-water mark and cursor regression. The minimum registered-device watermark is exposed as a conservative safe floor; it does not authorize cleanup.
+
+Tombstones and `sync_changes` remain append-only. No TTL, compaction, purge, cron, or acknowledgement-row cleanup is implemented. Revoked-device rows remain and may hold the floor back. Migration 011 is source-only and requires owner backup/schema review before any deployment. See [SYNC_DEVICE_ACKNOWLEDGEMENT_POLICY_2026-12-26.md](../../server/docs/SYNC_DEVICE_ACKNOWLEDGEMENT_POLICY_2026-12-26.md).
 
 ## Initial bootstrap and relationship integrity
 
@@ -164,3 +187,83 @@ No phase automatically authorizes the next. The public Sync gate remains false u
 ## Current implementation boundary in this execution
 
 The connected repository interface can inspect and commit text files, but this execution has no Codespaces/terminal runtime to run PHP/TypeScript tests, inspect generated artifacts, or execute the real two-device matrix. Therefore code changes that broaden the accepted entity allow-list or activate Sync would be unsafe and are intentionally not represented as completed. The next implementation PR must be made in an executable repository workspace and include the automated tests above; this document is the acceptance contract for that work.
+
+
+## Server Sync DTO validation implementation — 2026-12-26
+
+- `SyncService::push` now accepts schema versions 1 and 2. Version 1 remains backward-compatible with the existing Notes Sync pilot; version 2 requires an entity-specific minimum field set and a matching stable record ID.
+- Added canonical top-level field allowlists for all 21 entities, recursive JSON complexity bounds, string/number/boolean/array type checks, finite-number checks and UUID validation for record and relation identifiers.
+- The HTTP Push route maps validation failures to 4xx responses. Legacy `contact` remains accepted as a compatibility type.
+- This validator protects the generic JSON record store; it does not yet verify that every referenced foreign record exists in the same Workspace, and it does not implement the generic client adapter or full multi-entity snapshot restore.
+- No tests, CI, deployment, SQL migration, Production DB/configuration change or Sync activation was performed.
+
+
+## Generic Workspace client transport — 2026-12-26
+
+- Added a separate protocol-v2 generic Workspace Push/Pull client for all 21 canonical entities. It requires local opt-in, a matching authenticated Workspace and device, and a protocol-v2 Sync state.
+- Push sends canonical wire snapshots with base revisions and idempotency IDs, handles conflicts/rejections, rebases later pending writes sharing an accepted base, and uses bounded retry backoff. Pull applies each page transactionally, protects local pending/blocked changes, and records Workspace collision conflicts.
+- The transport is intentionally not wired to AccountSync UI yet. Notes-only UI flow remains active; generic bootstrap/snapshot restore, generic conflict resolution UI, foreign-record existence checks and end-to-end acceptance remain incomplete.
+- No tests, CI, deployment, migration, Production DB/configuration change or Sync activation was performed.
+
+
+## Implementation checkpoint — generic restore and conflict lifecycle (2026-12-26)
+
+### Snapshot and restore
+- Server Snapshot endpoints materialize the complete Workspace `sync_records` set at a locked sequence. The client downloads bounded pages, verifies canonical SHA-256 digests and stages all pages before touching live stores.
+- Client validates every entity envelope and deletion marker, then applies remote records in one Dexie transaction spanning the 21 canonical stores plus Sync state/Outbox/conflicts/tombstones/staging.
+- Snapshot absence is not interpreted as permission to delete local data. Local Workspace records missing remotely are preserved and raised as blocked conflicts. Local-only records are not included in the replacement scope.
+- Pending/blocked operations, Workspace ID collisions and local unique-index collisions are quarantined. Cross-Workspace collisions are never automatically resolved.
+- A `resync_required` Pull response invokes generic Snapshot restore and resets the cursor to the immutable snapshot sequence.
+
+### Bootstrap and consent
+- The selected Workspace is the default scope for newly created business records. Passing `workspaceId: null` explicitly keeps a new record device-local.
+- Existing records with null/missing Workspace ownership are never assigned implicitly.
+- Mutations to explicitly Workspace-scoped records while consent is disabled set local-only `syncDirty`; this marker is excluded from wire DTOs.
+- After explicit consent, `queueWorkspaceBootstrap` queues scoped records that have never been synced or changed while consent was off. Queueing is local-only; network transfer still requires the separate Sync Now action.
+- Parent operations are added as Outbox dependencies where the local relationship is known. Missing or cross-scope references are not uploaded as valid records.
+
+### Conflict resolution and server reference checks
+- Push revision conflicts include the current server DTO so the client can offer a complete two-sided resolution without relying on a future Pull cursor.
+- Keep-local requeues the local snapshot using the latest server revision. Use-remote replaces only the matching record and removes its corresponding Outbox operation.
+- Conflicts with incomplete snapshots, later queued operations, cross-Workspace ID collisions or local unique-index collisions fail closed and require further/manual handling.
+- Server validates known foreign references against records in the same Workspace. A missing parent is retryable (HTTP 409), allowing the client to deliver dependency operations before retrying.
+- Optional circular back-references (Customer↔Lead conversion and Idea↔Task conversion) are not used as hard prerequisites; canonical forward references remain validated.
+
+### Current limitations
+- Legacy `contact` records are still accepted by the server for compatibility but are not yet mapped into the canonical Customer Snapshot model; a Snapshot containing one fails closed instead of silently dropping it.
+- The separate `sync_tombstones` table is not yet the source of truth for acknowledgements/retention. Record deletion currently travels through each entity's `deletedAt` DTO and server tombstone column.
+- Cross-platform/multi-device acceptance remains open. Production Sync remains disabled.
+- No tests/CI, deployment, SQL migration or Production database/configuration change was performed.
+
+- Backup schema base fields now preserve `workspaceId`, `serverRevision` and `syncDirty` for all business entities. Older backup files omit these optional fields and therefore remain device-local unless a Workspace is explicitly selected later.
+- Legacy `contact` records are projected to canonical `customer` only by a strict read-only client adapter during Pull/Snapshot. Unknown or ambiguous payloads fail closed; existing local Customer ID collisions require manual remapping. No server rewrite or migration occurs.
+
+
+## 2026-12-26 — Local tombstone ledger implementation checkpoint
+
+The local `sync_tombstones` table is now connected to the generic Workspace command and transport paths:
+
+- `sync/tombstones.ts` defines a deterministic key per Workspace/entity and two explicit transitions: local deletion staging (`acknowledgedAt=null`) and server-observed/accepted acknowledgement (server revision plus acknowledgement timestamp).
+- Workspace-scoped soft-delete commands stage the tombstone in the same Dexie transaction as the business mutation and Outbox entry. When consent is disabled, the local deletion is still recorded and remains eligible for later explicit bootstrap.
+- A successful Push acknowledges the deletion; a successful Push of a restored/active snapshot removes the matching local tombstone.
+- Incremental Pull and full Snapshot restore reconcile the local ledger with server-observed deleted/active records. The corresponding business row remains in local storage with its deletion marker; this is not physical deletion.
+- Conflict resolution that chooses the remote snapshot also reconciles the tombstone ledger. Keep-local preserves/re-stages a pending local deletion.
+
+Not implemented by this slice:
+- Server-side per-device tombstone acknowledgement, safe global acknowledgement floors, and a retention/expiry policy.
+- Tombstone compaction, purge jobs, hard-delete support for Workspace-scoped records, or any database migration.
+- Cross-device real-world acceptance. No tests/CI, deployment, Production data/configuration change, or Sync activation was performed.
+
+## 2026-12-26 — Legacy contact compatibility boundary
+
+The canonical client registry now exposes `normalizeIncomingSyncEntity` for the legacy server entity type `contact`:
+
+- Pull and Snapshot map a known set of legacy aliases to the canonical Customer wire/domain shape. This is a read projection only; it does not mutate `sync_records`, rewrite server payloads, or change historical revisions.
+- Full name is accepted from one consistent `full_name/fullName/name` field or a `first_name + last_name` pair. Conflicting representations fail closed.
+- Phone, secondary phone, business, city, social contact fields, email, CRM references, notes, archive/contact dates and timestamps have explicit mappings.
+- Unknown fields, incompatible field types, missing identity/name/creation timestamp, or malformed foreign IDs fail closed. Pull does not advance its cursor when normalization fails.
+- If a legacy contact maps to an ID already present as a local Customer, the local row is preserved and a `legacy_contact_customer_collision` conflict is created; conflict resolution requires manual remapping.
+- Snapshot duplicate canonical identities fail closed rather than silently choosing one representation.
+
+This compatibility layer does not authorize contact writes, server-side migration, data deletion, or automatic merging.
+

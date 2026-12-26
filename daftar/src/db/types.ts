@@ -14,6 +14,12 @@ export interface BaseEntity {
   id: ID;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
+  /** Explicit sync ownership; null keeps legacy/local records on this device only. */
+  workspaceId?: string | null;
+  /** Last server revision accepted for this record; zero/absent means never synced. */
+  serverRevision?: number;
+  /** Local-only dirty marker for edits made while network Sync consent is disabled. */
+  syncDirty?: boolean;
 }
 
 /** Soft-deleted rows are moved to the recycle bin (سطل بازیافت) and can be restored. */
@@ -424,6 +430,7 @@ export type EntityType =
   | 'task'
   | 'reminder'
   | 'growth_activity'
+  | 'growth_occurrence'
   | 'growth_goal'
   | 'channel'
   | 'campaign'

@@ -7,7 +7,8 @@ import { askConfirm } from '@/store/ui';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Switch } from '@/components/ui/Field';
-import { enableNotesSync, disableNotesSync, previewNotesBootstrap, queueNotesBootstrap, resolveNoteConflict, syncNotesOnce } from '@/sync/notes-client';
+import { enableWorkspaceSync, disableWorkspaceSync, queueWorkspaceBootstrap, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
+import { restoreWorkspaceSnapshot } from '@/sync/workspace-snapshot-client';
 import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncAccountProfile, SyncSession } from '@/auth/sync-client';
@@ -37,6 +38,13 @@ function messageFor(error: unknown): string {
     local_note_missing: 'نسخه محلی یادداشت پیدا نشد؛ تعارض قابل حل نیست.',
     note_workspace_scope_mismatch: 'این یادداشت متعلق به Workspace دیگری است؛ برای جلوگیری از انتقال یا بازنویسی بین فضاها، تعارض از این Workspace قابل حل نیست.',
     note_local_references_unavailable: 'این یادداشت هنوز به دسته، مشتری، پروژه یا ایده محلی وابسته است. ابتدا در حالت محلی این ارتباط‌ها را حذف کنید؛ سپس تعارض را دوباره بررسی کنید.',
+    device_mismatch: 'رضایت Sync برای دستگاه دیگری ثبت شده است؛ این دستگاه باید جداگانه تأیید شود.',
+    conflict_remote_snapshot_incomplete: 'نسخه سرور کامل نیست؛ ابتدا Snapshot را دریافت کنید.',
+    workspace_collision_requires_manual_remap: 'شناسه این رکورد در فضای محلی دیگری استفاده شده است؛ برای جلوگیری از بازنویسی، تغییر شناسه باید دستی انجام شود.',
+    conflict_has_following_operations: 'برای این رکورد عملیات جدیدتری در صف وجود دارد؛ ابتدا همگام‌سازی و دریافت تعارض‌های جدید را انجام دهید.',
+    snapshot_digest_mismatch: 'صحت یکی از صفحه‌های Snapshot تأیید نشد؛ هیچ داده زنده‌ای جایگزین نشده است.',
+    sync_reference_unavailable: 'رکورد وابسته هنوز در سرور موجود نیست؛ پس از ارسال رکوردهای پایه دوباره تلاش می‌شود.',
+    snapshot_contains_unsupported_entity: 'Snapshot شامل نوع قدیمی یا پشتیبانی‌نشده است؛ هیچ داده زنده‌ای جایگزین نشد.',
   };
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
@@ -69,15 +77,13 @@ export function AccountSyncSettings() {
   const [notice, setNotice] = useState('');
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
   const [conflictBusy, setConflictBusy] = useState<string | null>(null);
-  const [bootstrapPreview, setBootstrapPreview] = useState<Awaited<ReturnType<typeof previewNotesBootstrap>> | null>(null);
-  const [bootstrapBusy, setBootstrapBusy] = useState(false);
-  const [bootstrapNotice, setBootstrapNotice] = useState('');
   const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const setActiveWorkspaceId = useNotesWorkspace((s) => s.setActiveWorkspaceId);
+  const workspaceSelectionReady = !activeWorkspaceId || session?.workspace.id === activeWorkspaceId;
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
-      .filter((item) => item.entityType === 'note' && item.resolvedAt === null)
+      .filter((item) => item.resolvedAt === null)
       .toArray();
     setConflicts(items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
   }, []);
@@ -148,10 +154,6 @@ export function AccountSyncSettings() {
       .then((state) => { if (live) setSyncEnabled(state?.syncEnabled === true); })
       .catch(() => { if (live) setSyncEnabled(false); });
     refreshConflicts(session.workspace.id).catch(() => { if (live) setConflicts([]); });
-    if (syncEnabled) previewNotesBootstrap(getDb(), session.workspace.id)
-      .then((preview) => { if (live) { setBootstrapPreview(preview); setBootstrapNotice(''); } })
-      .catch((error) => { if (live) { setBootstrapPreview(null); setBootstrapNotice(messageFor(error)); } });
-    else { setBootstrapPreview(null); setBootstrapNotice(''); }
     if (client) client.listDevices().then((items) => { if (live) setDevices(items); }).catch(() => { if (live) setDevices([]); });
     return () => { live = false; };
   }, [session, client, refreshConflicts, syncEnabled]);
@@ -210,7 +212,7 @@ export function AccountSyncSettings() {
               <p className="mt-1 text-xs text-fg-subtle">Workspace: {session.workspace.name}</p>
             </div>
             <p className="text-xs leading-6 text-fg-subtle">در نسخه وب، Refresh Token فقط در Cookie با HttpOnly، Secure و SameSite=Strict نگهداری می‌شود. تمدید نشست با کنترل Origin و CSRF انجام می‌شود؛ توکن در localStorage یا IndexedDB ذخیره نمی‌شود.</p>
-            <Button variant="soft" onClick={() => withBusy(async () => { try { await accountClient.logout(); } finally { await disableNotesSync(getDb(), session.workspace.id).catch(() => undefined); setSyncEnabled(false); setSession(null); setResult(null); } toast.success('از حساب خارج شدید؛ رضایت Sync این دستگاه غیرفعال شد'); })} disabled={busy}>خروج از حساب</Button>
+            <Button variant="soft" onClick={() => withBusy(async () => { try { await accountClient.logout(); } finally { await disableWorkspaceSync(getDb(), session.workspace.id).catch(() => undefined); setSyncEnabled(false); setActiveWorkspaceId(null); accountClient.clearWorkspaceSelection(); setSession(null); setResult(null); } toast.success('از حساب خارج شدید؛ رضایت Sync این دستگاه غیرفعال شد'); })} disabled={busy}>خروج از حساب</Button>
           </CardBody>
         </Card>
 
@@ -386,92 +388,99 @@ export function AccountSyncSettings() {
         </Card>
 
         <Card>
-          <CardHeader title="همگام‌سازی یادداشت‌ها" icon={<ShieldCheck className="size-4" />} description="فقط یادداشت‌ها؛ سایر اطلاعات کاری به این پایلوت متصل نیستند." />
+          <CardHeader title="همگام‌سازی کامل Workspace" icon={<ShieldCheck className="size-4" />} description="داده‌های کاری انتخاب‌شده؛ ۲۱ موجودیت دامنه‌ای با رضایت صریح و حفظ حالت آفلاین." />
           <CardBody className="space-y-4">
             <Switch
               checked={syncEnabled}
-              disabled={!session.workspace.id || syncBusy || busy}
+              disabled={!session.workspace.id || !workspaceSelectionReady || syncBusy || busy}
               onChange={(value) => {
                 if (value) {
                   askConfirm({
-                    title: 'فعال‌سازی همگام‌سازی یادداشت‌ها',
-                    message: 'با تأیید، عملیات جدید ایجاد، ویرایش، سنجاق و حذف نرم یادداشت‌های این Workspace در Outbox قرار می‌گیرند. ارسال به سرور فقط با زدن «همگام‌سازی اکنون» انجام می‌شود. یادداشت‌های قدیمی به‌صورت خودکار بارگذاری نمی‌شوند.',
+                    title: 'فعال‌سازی همگام‌سازی Workspace',
+                    message: 'با تأیید، رکوردهای جدیدی که در Workspace انتخاب‌شده ایجاد می‌کنید و تغییرات رکوردهای از قبل متعلق به همین Workspace در صف همگام‌سازی قرار می‌گیرند. رکوردهای قدیمی محلی یا متعلق به فضای دیگر خودکار منتقل نمی‌شوند. ارسال شبکه فقط با زدن «همگام‌سازی اکنون» انجام می‌شود.',
                     confirmLabel: 'می‌پذیرم و فعال می‌کنم',
                     onConfirm: async () => {
                       try {
-                        await enableNotesSync(getDb(), session.workspace.id, session.deviceId);
+                        const workspaceId = activeWorkspaceId ?? session.workspace.id;
+                        if (!activeWorkspaceId) setActiveWorkspaceId(workspaceId);
+                        await enableWorkspaceSync(getDb(), workspaceId, session.deviceId);
                         setSyncEnabled(true);
-                        toast.success('رضایت همگام‌سازی ثبت شد');
+                        const queued = await queueWorkspaceBootstrap(getDb(), workspaceId);
+                        toast.success(`رضایت ثبت شد؛ ${queued.queued} رکورد برای ارسال بعدی آماده شد${queued.skippedReferences ? ` و ${queued.skippedReferences} رکورد به‌دلیل ارجاع محلی ناسازگار کنار گذاشته شد` : ''}`);
                       } catch (error) { toast.error(messageFor(error)); }
                     },
                   });
                 } else {
-                  disableNotesSync(getDb(), session.workspace.id)
-                    .then(() => { setSyncEnabled(false); toast.success('همگام‌سازی غیرفعال شد'); })
+                  disableWorkspaceSync(getDb(), session.workspace.id)
+                    .then(() => { setSyncEnabled(false); toast.success('همگام‌سازی Workspace غیرفعال شد'); })
                     .catch((error) => toast.error(messageFor(error)));
                 }
               }}
-              label="رضایت و فعال‌سازی Notes Sync"
-              description="خاموش به‌صورت پیش‌فرض؛ غیرفعال‌سازی مانع صف‌شدن عملیات جدید می‌شود."
+              label="رضایت و فعال‌سازی Full Workspace Sync"
+              description="خاموش به‌صورت پیش‌فرض؛ داده‌های محلی و اطلاعات دستگاهی خارج از Sync باقی می‌مانند."
             />
-            {syncEnabled && bootstrapNotice && <p className="rounded-xl border border-warning/40 p-3 text-xs leading-6 text-fg-muted">{bootstrapNotice}</p>}
-            {syncEnabled && bootstrapPreview && (bootstrapPreview.eligible > 0 || bootstrapPreview.localReferences > 0) && (
-              <div className="space-y-3 rounded-xl border border-line p-3">
-                <div>
-                  <p className="text-sm font-semibold text-fg">یادداشت‌های قدیمی این دستگاه</p>
-                  <p className="mt-1 text-xs leading-6 text-fg-muted">
-                    {bootstrapPreview.eligible} یادداشت محلی بدون وابستگی محلی برای انتقال آماده‌اند؛ {bootstrapPreview.localReferences} مورد به دسته/مشتری/پروژه/ایده محلی وابسته‌اند و منتقل نمی‌شوند؛ {bootstrapPreview.alreadySynced} مورد قبلاً نسخه سروری دارند و {bootstrapPreview.alreadyQueued} مورد از قبل در صف هستند.
-                    {bootstrapPreview.deleted > 0 ? ` شامل ${bootstrapPreview.deleted} یادداشت حذف‌نرم‌شده.` : ''}
-                  </p>
-                </div>
-                {bootstrapPreview.eligible > 0 && <Button variant="soft" disabled={bootstrapBusy || syncBusy} onClick={() => askConfirm({
-                  title: 'آماده‌سازی انتقال یادداشت‌های موجود',
-                  message: `تعداد ${bootstrapPreview.eligible} یادداشت محلی برای Workspace فعلی در صف ارسال قرار می‌گیرند. در این مرحله هیچ داده‌ای به شبکه ارسال نمی‌شود؛ ارسال فقط با زدن «همگام‌سازی اکنون» انجام خواهد شد. اگر شناسه یادداشتی از قبل در سرور وجود داشته باشد، به‌جای بازنویسی خودکار تعارض ایجاد می‌شود.`,
-                  confirmLabel: 'تأیید و آماده‌سازی صف',
-                  onConfirm: async () => {
-                    setBootstrapBusy(true);
-                    try {
-                      const queued = await queueNotesBootstrap(getDb(), session.workspace.id);
-                      const preview = await previewNotesBootstrap(getDb(), session.workspace.id);
-                      setBootstrapPreview(preview);
-                      toast.success(`${queued} یادداشت برای ارسال بعدی آماده شد؛ هنوز چیزی ارسال نشده است`);
-                    } catch (error) { toast.error(messageFor(error)); }
-                    finally { setBootstrapBusy(false); }
-                  },
-                })}>آماده‌سازی انتقال یادداشت‌های موجود ({bootstrapPreview.eligible})</Button>}
-              </div>
-            )}
-            <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || syncBusy} onClick={async () => {
-              setSyncBusy(true); setResult(null);
-              try {
-                const stats = await syncNotesOnce(getDb(), accountClient, session.workspace.id);
-                setResult(stats);
-                await refreshConflicts(session.workspace.id);
-                toast.success('همگام‌سازی یادداشت‌ها انجام شد');
-              } catch (error) { toast.error(messageFor(error)); }
-              finally { setSyncBusy(false); }
-            }}>
-              {syncBusy ? 'در حال همگام‌سازی…' : 'همگام‌سازی اکنون'}
-            </Button>
+            <p className="text-xs leading-6 text-fg-subtle">
+              Workspace فعال: <strong>{session.workspace.name}</strong>. با انتخاب این فضا، رکوردهای جدید در ماژول‌های کاری به همین Workspace تعلق می‌گیرند. رکوردهای قدیمی با مالکیت محلی یا نامشخص همچنان محلی می‌مانند و برای انتقال آن‌ها باید مسیر مهاجرت جداگانه و تأییدشده طراحی شود.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || !workspaceSelectionReady || syncBusy} onClick={async () => {
+                setSyncBusy(true); setResult(null);
+                try {
+                  const queued = await queueWorkspaceBootstrap(getDb(), session.workspace.id);
+                  const stats = await syncWorkspaceOnce(getDb(), accountClient, session.workspace.id);
+                  setResult(stats);
+                  if (queued.queued > 0) toast.info(`${queued.queued} رکورد آماده ارسال شد`);
+                  await refreshConflicts(session.workspace.id);
+                  toast.success('همگام‌سازی کامل Workspace انجام شد');
+                } catch (error) { toast.error(messageFor(error)); }
+                finally { setSyncBusy(false); }
+              }}>
+                {syncBusy ? 'در حال همگام‌سازی…' : 'همگام‌سازی اکنون'}
+              </Button>
+              <Button variant="soft" disabled={!syncEnabled || !workspaceSelectionReady || syncBusy} onClick={() => askConfirm({
+                title: 'بازیابی Snapshot کامل Workspace',
+                message: 'یک نسخه ثابت از تمام رکوردهای سرور دریافت می‌شود. رکوردهای محلیِ در تعارض یا متعلق به Workspace دیگر بازنویسی نمی‌شوند و برای بررسی نگه داشته خواهند شد. ادامه می‌دهید؟',
+                confirmLabel: 'دریافت و اعمال Snapshot',
+                onConfirm: async () => {
+                  setSyncBusy(true);
+                  try {
+                    const snapshot = await restoreWorkspaceSnapshot(getDb(), accountClient, session.workspace.id);
+                    await refreshConflicts(session.workspace.id);
+                    toast.success(`Snapshot دریافت شد؛ ${snapshot.applied} رکورد اعمال و ${snapshot.conflicts} تعارض نگه‌داری شد`);
+                  } catch (error) { toast.error(messageFor(error)); }
+                  finally { setSyncBusy(false); }
+                },
+              })}>بازیابی Snapshot</Button>
+            </div>
             {result && <p className="text-xs text-fg-muted">ارسال‌شده: {result.pushed} · دریافت‌شده: {result.pulled}</p>}
             {conflicts.length > 0 && (
               <div className="space-y-3 rounded-xl border border-warning/40 p-3">
                 <div>
-                  <p className="text-sm font-semibold text-fg">تعارض یادداشت‌ها ({conflicts.length})</p>
-                  <p className="mt-1 text-xs leading-6 text-fg-muted">برای هر یادداشت، نسخه محلی یا نسخه دریافت‌شده از سرور را آگاهانه انتخاب کنید. هیچ‌کدام بدون انتخاب شما اعمال نمی‌شود.</p>
+                  <p className="text-sm font-semibold text-fg">تعارض‌های Workspace ({conflicts.length})</p>
+                  <p className="mt-1 text-xs leading-6 text-fg-muted">نسخه محلی و سرور برای هر رکورد جداگانه نمایش داده می‌شود. انتخاب خودکار یا آخرین‌نویس برنده وجود ندارد.</p>
                 </div>
                 {conflicts.map((conflict) => {
-                  const localTitle = typeof conflict.localSnapshot.title === 'string' ? conflict.localSnapshot.title : 'عنوان محلی در دسترس نیست';
-                  const remoteTitle = typeof conflict.remoteSnapshot.title === 'string' ? conflict.remoteSnapshot.title : 'نسخه سرور هنوز کامل دریافت نشده';
-                  const canUseRemote = Number.isSafeInteger(conflict.remoteSnapshot.serverRevision)
-                    && typeof conflict.remoteSnapshot.title === 'string'
-                    && typeof conflict.remoteSnapshot.content === 'string'
-                    && Array.isArray(conflict.remoteSnapshot.tags)
-                    && typeof conflict.remoteSnapshot.pinned === 'boolean'
-                    && typeof conflict.remoteSnapshot.created_at === 'string'
-                    && typeof conflict.remoteSnapshot.updated_at === 'string';
+                  const label = (snapshot: Record<string, unknown>, fallback: string) => {
+                    for (const key of ['title', 'name', 'fullName', 'full_name', 'description']) {
+                      if (typeof snapshot[key] === 'string' && snapshot[key]) return snapshot[key] as string;
+                    }
+                    return fallback;
+                  };
+                  const localTitle = label(conflict.localSnapshot, 'نسخه محلی');
+                  const remoteTitle = label(conflict.remoteSnapshot, 'نسخه سرور دریافت نشده');
+                  const collision = ['snapshot_workspace_collision', 'workspace_scope_collision', 'snapshot_unique_index_collision'].includes(conflict.reason);
+                  const canResolve = !collision && conflict.remoteSnapshot.id === conflict.entityId
+                    && conflict.remoteSnapshot.workspaceId === conflict.workspaceId
+                    && Number.isSafeInteger(conflict.remoteSnapshot.serverRevision)
+                    && Number(conflict.remoteSnapshot.serverRevision) > 0
+                    && conflict.localSnapshot.id === conflict.entityId
+                    && conflict.localSnapshot.workspaceId === conflict.workspaceId;
                   return (
                     <div key={conflict.id} className="space-y-3 rounded-lg bg-surface-2 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-fg">{conflict.entityType} · {conflict.entityId}</p>
+                        <p className="text-xs text-fg-subtle">{conflict.reason}</p>
+                      </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="min-w-0">
                           <p className="text-xs text-fg-subtle">نسخه محلی</p>
@@ -482,38 +491,42 @@ export function AccountSyncSettings() {
                           <p className="break-words text-sm font-medium">{remoteTitle}</p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="primary" disabled={conflictBusy !== null} onClick={async () => {
-                          setConflictBusy(conflict.id);
-                          try {
-                            await resolveNoteConflict(getDb(), conflict.id, 'keep_local');
-                            await refreshConflicts(session.workspace.id);
-                            toast.success('نسخه محلی حفظ شد و برای ارسال بعدی آماده است');
-                          } catch (error) { toast.error(messageFor(error)); }
-                          finally { setConflictBusy(null); }
-                        }}>{conflictBusy === conflict.id ? 'در حال ثبت…' : 'حفظ نسخه محلی'}</Button>
-                        <Button size="sm" variant="danger" disabled={!canUseRemote || conflictBusy !== null} onClick={() => askConfirm({
-                          title: 'جایگزینی با نسخه سرور',
-                          message: 'با این انتخاب، نسخه محلی فعلی و عملیات صف‌شده این یادداشت کنار گذاشته می‌شوند و نسخه کامل سرور جایگزین خواهد شد. این کار را فقط در صورت اطمینان انجام دهید.',
-                          confirmLabel: 'جایگزینی با نسخه سرور', tone: 'danger',
-                          onConfirm: async () => {
+                      {collision ? (
+                        <p className="text-xs leading-6 text-warning">شناسه یا قید یکتای این رکورد با داده محلی تداخل دارد؛ حل خودکار غیرفعال است تا هیچ داده‌ای بازنویسی نشود.</p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="primary" disabled={!canResolve || conflictBusy !== null} onClick={async () => {
                             setConflictBusy(conflict.id);
                             try {
-                              await resolveNoteConflict(getDb(), conflict.id, 'use_remote');
+                              await resolveWorkspaceConflict(getDb(), conflict.id, 'keep_local');
                               await refreshConflicts(session.workspace.id);
-                              toast.success('نسخه سرور جایگزین شد');
+                              toast.success('نسخه محلی حفظ و برای ارسال مجدد صف شد');
                             } catch (error) { toast.error(messageFor(error)); }
                             finally { setConflictBusy(null); }
-                          },
-                        })}>استفاده از نسخه سرور</Button>
-                      </div>
-                      {!canUseRemote && <p className="text-xs text-fg-subtle">برای انتخاب نسخه سرور، ابتدا باید Snapshot کامل آن دریافت شود؛ دوباره همگام‌سازی کنید.</p>}
+                          }}>{conflictBusy === conflict.id ? 'در حال ثبت…' : 'حفظ نسخه محلی'}</Button>
+                          <Button size="sm" variant="danger" disabled={!canResolve || conflictBusy !== null} onClick={() => askConfirm({
+                            title: 'جایگزینی با نسخه سرور',
+                            message: 'نسخه محلی این رکورد با نسخه دریافت‌شده از سرور جایگزین می‌شود و عملیات محلی متناظر کنار گذاشته خواهد شد.',
+                            confirmLabel: 'جایگزینی با نسخه سرور', tone: 'danger',
+                            onConfirm: async () => {
+                              setConflictBusy(conflict.id);
+                              try {
+                                await resolveWorkspaceConflict(getDb(), conflict.id, 'use_remote');
+                                await refreshConflicts(session.workspace.id);
+                                toast.success('نسخه سرور جایگزین شد');
+                              } catch (error) { toast.error(messageFor(error)); }
+                              finally { setConflictBusy(null); }
+                            },
+                          })}>استفاده از نسخه سرور</Button>
+                        </div>
+                      )}
+                      {!canResolve && !collision && <p className="text-xs text-fg-subtle">برای حل این تعارض ابتدا باید Snapshot کامل و معتبر هر دو نسخه دریافت شود.</p>}
                     </div>
                   );
                 })}
               </div>
             )}
-            <p className="text-xs leading-6 text-fg-subtle">حل تعارض فقط به‌صورت محلی و با انتخاب صریح شما انجام می‌شود؛ حفظ نسخه محلی آن را برای همگام‌سازی بعدی صف می‌کند و انتخاب نسخه سرور، تغییرات محلی همان یادداشت را کنار می‌گذارد. Sync عمومی همچنان غیرفعال است.</p>
+            <p className="text-xs leading-6 text-fg-subtle">حفظ نسخه محلی آن را با revision سرور برای ارسال مجدد آماده می‌کند. انتخاب نسخه سرور فقط رکورد همین Workspace را جایگزین می‌کند. تعارض شناسه‌های متعلق به فضاهای دیگر نیازمند اصلاح دستی است.</p>
           </CardBody>
         </Card>
       </div>

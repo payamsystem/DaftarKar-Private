@@ -1,53 +1,39 @@
 import type { AdChannel, Campaign, CampaignStatus, ID } from '@/db/types';
+import { getActiveWorkspaceId } from '@/sync/workspace-scope';
 import { CAMPAIGN_STATUS } from '@/domain/labels';
 import { UserError } from '@/lib/errors';
 import { assert, db, newId, now, optAmount, optDate, optText, requireText } from './base';
+import { executeLocalCommandForEnabledWorkspace } from '@/sync/commands';
 
 export interface ChannelInput {
   name: string;
   color?: string | null;
   isActive?: boolean;
   notes?: string;
+  workspaceId?: string | null;
 }
 
 export async function createChannel(input: ChannelInput): Promise<AdChannel> {
-  const d = db();
-  const name = requireText(input.name, 'نام کانال', 100);
-  return d.transaction('rw', d.advertising_channels, async () => {
-    assert(!(await d.advertising_channels.where('name').equals(name).first()), 'کانالی با این نام وجود دارد.');
-    const ts = now();
-    const c: AdChannel = {
-      id: newId(),
-      name,
-      color: input.color ?? null,
-      isActive: input.isActive ?? true,
-      notes: optText(input.notes, 2000),
-      order: await d.advertising_channels.count(),
-      createdAt: ts,
-      updatedAt: ts,
-    };
-    await d.advertising_channels.add(c);
-    return c;
-  });
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null); const name = requireText(input.name, 'نام کانال', 100);
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.advertising_channels], workspaceId, command: 'channel.create', entityType: 'channel', entityId: id, payload: {}, baseRevisions: { channel: 0 }, payloadFromResult: (channel) => ({ channel }), mutate: async () => {
+    assert(!(await d.advertising_channels.where('name').equals(name).first()), 'کانالی با این نام وجود دارد.'); const ts = now();
+    const channel: AdChannel = { id, name, color: input.color ?? null, isActive: input.isActive ?? true, notes: optText(input.notes, 2000), order: await d.advertising_channels.count(), workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts };
+    await d.advertising_channels.add(channel); return channel;
+  } });
 }
 
 export async function updateChannel(id: ID, input: ChannelInput) {
-  const d = db();
-  const name = requireText(input.name, 'نام کانال', 100);
-  await d.transaction('rw', d.advertising_channels, async () => {
-    const current = await d.advertising_channels.get(id);
-    assert(current, 'کانال تبلیغاتی پیدا نشد.');
-    const same = await d.advertising_channels.where('name').equals(name).first();
-    assert(!same || same.id === id, 'کانالی با این نام وجود دارد.');
-    await d.advertising_channels.update(id, { name, color: input.color ?? null, isActive: input.isActive ?? true, notes: optText(input.notes, 2000), updatedAt: now() });
-  });
+  const d = db(); const before = await d.advertising_channels.get(id); assert(before, 'کانال تبلیغاتی پیدا نشد.'); const workspaceId = before.workspaceId ?? null; if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace کانال مجاز نیست.'); const name = requireText(input.name, 'نام کانال', 100);
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.advertising_channels], workspaceId, command: 'channel.update', entityType: 'channel', entityId: id, payload: {}, baseRevisions: { channel: before.serverRevision ?? 0 }, payloadFromResult: (channel) => ({ channel }), mutate: async () => { const current = await d.advertising_channels.get(id); assert(current, 'کانال تبلیغاتی پیدا نشد.'); const same = await d.advertising_channels.where('name').equals(name).first(); assert(!same || same.id === id, 'کانالی با این نام وجود دارد.'); const updated: AdChannel = { ...current, name, color: input.color ?? null, isActive: input.isActive ?? true, notes: optText(input.notes, 2000), updatedAt: now() }; await d.advertising_channels.put(updated); return updated; } });
 }
 
 /** Channels referenced by campaigns, leads or customers cannot be deleted — deactivate instead. */
 export async function deleteChannel(id: ID) {
   const d = db();
   await d.transaction('rw', [d.advertising_channels, d.advertising_campaigns, d.leads, d.customers], async () => {
-    assert(await d.advertising_channels.get(id), 'کانال تبلیغاتی پیدا نشد.');
+    const channel = await d.advertising_channels.get(id);
+    assert(channel, 'کانال تبلیغاتی پیدا نشد.');
+    assert(!(channel.workspaceId ?? null), 'حذف فیزیکی کانال همگام‌شده تا زمان پشتیبانی tombstone غیرفعال است؛ کانال را غیرفعال کنید.');
     const used =
       (await d.advertising_campaigns.where('channelId').equals(id).count()) +
       (await d.leads.where('sourceChannelId').equals(id).count()) +
@@ -67,12 +53,17 @@ export interface CampaignInput {
   notes?: string;
   resultNotes?: string;
   status?: CampaignStatus;
+  workspaceId?: string | null;
 }
 
 async function validateCampaign(input: CampaignInput) {
   const status = input.status ?? 'active';
   assert(status in CAMPAIGN_STATUS, 'وضعیت کمپین نامعتبر است.');
-  if (input.channelId) assert(await db().advertising_channels.get(input.channelId), 'کانال انتخاب‌شده وجود ندارد.');
+  if (input.channelId) {
+    const channel = await db().advertising_channels.get(input.channelId);
+    assert(channel, 'کانال انتخاب‌شده وجود ندارد.');
+    assert((channel.workspaceId ?? null) === (input.workspaceId ?? null), 'کانال کمپین باید متعلق به همان Workspace باشد.');
+  }
   const startDate = optDate(input.startDate, 'تاریخ شروع');
   const endDate = optDate(input.endDate, 'تاریخ پایان');
   assert(!startDate || !endDate || endDate >= startDate, 'تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.');
@@ -90,20 +81,11 @@ async function validateCampaign(input: CampaignInput) {
 }
 
 export async function createCampaign(input: CampaignInput): Promise<Campaign> {
-  const d = db();
-  return d.transaction('rw', [d.advertising_channels, d.advertising_campaigns], async () => {
-    const ts = now();
-    const c: Campaign = { id: newId(), ...(await validateCampaign(input)), createdAt: ts, updatedAt: ts, deletedAt: null };
-    await d.advertising_campaigns.add(c);
-    return c;
-  });
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
+  return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.advertising_channels, d.advertising_campaigns], workspaceId, command: 'campaign.create', entityType: 'campaign', entityId: id, payload: {}, baseRevisions: { campaign: 0 }, payloadFromResult: (campaign) => ({ campaign }), mutate: async () => { const ts = now(); const campaign: Campaign = { id, ...(await validateCampaign({ ...input, workspaceId })), workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null }; await d.advertising_campaigns.add(campaign); return campaign; } });
 }
 
 export async function updateCampaign(id: ID, input: CampaignInput) {
-  const d = db();
-  await d.transaction('rw', [d.advertising_channels, d.advertising_campaigns], async () => {
-    const current = await d.advertising_campaigns.get(id);
-    assert(current && !current.deletedAt, 'کمپین پیدا نشد.');
-    await d.advertising_campaigns.update(id, { ...(await validateCampaign(input)), updatedAt: now() });
-  });
+  const d = db(); const before = await d.advertising_campaigns.get(id); assert(before && !before.deletedAt, 'کمپین پیدا نشد.'); const workspaceId = before.workspaceId ?? null; if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === workspaceId, 'تغییر Workspace کمپین مجاز نیست.');
+  await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.advertising_channels, d.advertising_campaigns], workspaceId, command: 'campaign.update', entityType: 'campaign', entityId: id, payload: {}, baseRevisions: { campaign: before.serverRevision ?? 0 }, payloadFromResult: (campaign) => ({ campaign }), mutate: async () => { const current = await d.advertising_campaigns.get(id); assert(current && !current.deletedAt, 'کمپین پیدا نشد.'); const data = await validateCampaign({ ...input, workspaceId }); const updated: Campaign = { ...current, ...data, updatedAt: now() }; await d.advertising_campaigns.put(updated); return updated; } });
 }

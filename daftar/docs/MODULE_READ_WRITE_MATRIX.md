@@ -1,3 +1,17 @@
+## Full-App Sync implementation reconciliation — 2026-12-26
+
+The earlier AST ownership inventory remains a historical module-write audit. For current Sync scope, use the canonical 21-entity registry in `FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md` and this implementation state:
+
+- All 21 business entities have registry entries and canonical wire DTO mapping.
+- Domain mutations are connected to the Workspace Outbox across CRM, projects/tasks, finance, ideas/AI tools, growth, marketing, categories and reminders.
+- Workspace scope is explicit; `workspaceId: null` remains local-only. Legacy records are not silently assigned.
+- Snapshot restore stages and verifies all pages before one local transaction; absent remote rows never trigger local deletion.
+- Local tombstones are staged with soft-delete/Outbox changes and reconciled through Push, Pull, Snapshot and conflict resolution.
+- Server migration 011 adds per-device acknowledgement watermarks. It is source-only and not applied. No retention/compaction/purge behavior is permitted.
+- Physical two-device and cross-platform acceptance is outstanding and has not been claimed. No tests or CI were run by owner instruction.
+
+---
+
 ## تعیین تکلیف دو Service candidate — 2026-12-21
 
 - جست‌وجوی repository-wide برای `getEntityReminderOffset` و `reorderCategories` فقط declaration و ارجاع‌های audit/status را یافت؛ هیچ code consumer، string lookup یا callsite دیگری در مخزن پیدا نشد.
@@ -16,7 +30,7 @@
 - دو dynamic access در store/data.ts مربوط به useAlive(table) و useById(table) هستند؛ هر دو generic و محدود به DataTableName هستند.
 - نبود Zustand read به معنی نبود direct Dexie read نیست؛ به‌ویژه sync_state و sync_conflicts از صفحه تنظیمات Sync مستقیماً خوانده می‌شوند.
 
-| جدول | Read / Write واقعی | Transaction و مرز داده | Backup / Reset / Trash |
+  جدول | Read / Write واقعی | Transaction و مرز داده | Backup / Reset / Trash |
 |---|---|---|---|
 | snapshots | backup.ts::takeSnapshot/listSnapshots/restoreSnapshot؛ درج و prune تا سقف ۳ snapshot در transaction روی همین جدول | محتوای snapshot از exportBackup ساخته می‌شود؛ بازیابی از مسیر اعتبارسنجی Backup و importBackup عبور می‌کند. | خود جدول در BACKUP_TABLES و DATA_TABLES نیست؛ wipeAllData آن را پاک نمی‌کند؛ Trash ندارد. |
 | sync_state | notes-client.ts: enable/disable، خواندن state، cursor و آخرین Sync؛ snapshot-client.ts: بررسی opt-in و به‌روزرسانی cursor؛ AccountSync UI read مستقیم | state مربوط به device/workspace و Notes Sync است؛ writeها در مسیرهای مشخص‌شده انجام می‌شوند؛ فعال‌بودن schema به معنی فعال‌بودن Sync شبکه‌ای نیست. | خارج از Backup/Reset/Trash و Store عمومی. |
@@ -141,10 +155,10 @@
 | `notification_state` | `services/notificationState.ts::markNotificationsRead`؛ فراخوانی از `Overlays.tsx` | وضعیت خواندن اعلان‌ها؛ Store از `DATA_TABLES` آن را mirror می‌کند | Device Local؛ در `DATA_TABLES` برای Store/Reset باقی است، اما طبق D-015 از `BACKUP_TABLES` خارج شده؛ PR #168 تست سازگاری legacy و حفظ state مقصد را اضافه می‌کند. |
 | `backup_history` | `services/backup.ts` در export/import | `store/data.ts` آن را برای نمایش وضعیت بارگذاری می‌کند | در schema ثبت شده و در `SYNCED` store است؛ عمداً عضو `DATA_TABLES` backup نیست. |
 | `snapshots` | `services/backup.ts` در take/list/restore و پاک‌سازی snapshotهای قدیمی | صفحه Backup و بازیابی محلی | Device Local؛ در `DATA_TABLES` و `SYNCED` نیست و نباید Workspace Sync شود. |
-| `sync_state` | `sync/notes-client.ts`؛ `enableNotesSync`، `disableNotesSync`، `syncNotesOnce`؛ `sync/snapshot-client.ts` | `AccountSync.tsx` وضعیت را مستقیم می‌خواند؛ cursor و opt-in دستگاه/workspace | مسیر اجرایی Notes-only وجود دارد؛ state محلی است و از Backup تجاری خارج است؛ UI/شبکه همچنان feature-flagged و بدون پذیرش staging واقعی. |
-| `sync_outbox` | `sync/commands.ts::executeLocalCommandForEnabledWorkspace`؛ `notes-client.ts` bootstrap/push/retry/conflict؛ `snapshot-client.ts` | عملیات Notes منتظر ارسال و وضعیت retry/blocked | write path واقعی برای Notes وجود دارد؛ اتمیک با mutationهای opted-in؛ عمومی‌سازی یا فعال‌سازی بدون API آزمایشی ممنوع. |
-| `sync_conflicts` | `sync/notes-client.ts` ایجاد/حل تعارض؛ `sync/snapshot-client.ts` collision quarantine | `AccountSync.tsx` فهرست تعارض‌ها را مستقیم می‌خواند؛ `resolveNoteConflict` mutation است | conflict flow برای Notes در کد وجود دارد؛ هنوز پذیرش عملیاتی واقعی انجام نشده است. |
-| `sync_tombstones` | schema/type؛ در `snapshot-client.ts` فقط در transaction scope آمده و read/write مستقیم مشاهده نشد | حذف نسخه‌دار برای Sync آینده | فعلاً رزروشده و بدون مسیر mutation فعال؛ نباید آن را Sync کامل همه موجودیت‌ها تلقی کرد. |
+| `sync_state` | `sync/workspace-client.ts`؛ `enableWorkspaceSync`، `disableWorkspaceSync`، `syncWorkspaceOnce`؛ `workspace-snapshot-client.ts` | `AccountSync.tsx` وضعیت رضایت و cursor را برای Workspace/device می‌خواند | پروتکل v2 برای ۲۱ موجودیت؛ opt-in صریح، cursor و snapshot sequence؛ Notes client قدیمی برای سازگاری نگه داشته شده است. Production همچنان خاموش است. |
+| `sync_outbox` | `sync/commands.ts::executeLocalCommandForEnabledWorkspace`؛ `workspace-client.ts::queueWorkspaceBootstrap/syncWorkspaceOnce` | عملیات ۲۱ دامنه؛ pending/blocked، retry، dependency و snapshotهای immutable | mutationها هنگام رضایت در همان تراکنش Outbox می‌سازند؛ هنگام خاموشی شبکه، `syncDirty` محلی نگه می‌دارد و پس از رضایت مجدد bootstrap می‌شود. ارسال فقط با Sync Now. |
+| `sync_conflicts` | `workspace-client.ts` و `workspace-snapshot-client.ts`؛ `resolveWorkspaceConflict` | `AccountSync.tsx` فهرست تعارض‌های تمام entityها را نشان می‌دهد و انتخاب محلی/سرور را ثبت می‌کند | حل تعارض فقط با دو Snapshot کامل و متعلق به همان Workspace؛ تعارض شناسه/قید یکتا به اصلاح دستی محدود است؛ آخرین‌نویس برنده نیست. |
+| `sync_tombstones` | schema/type؛ حذف نرم از طریق فیلد `deletedAt` در DTOهای Push/Pull؛ جدول tombstone مستقل هنوز استفاده نمی‌شود | حذف نسخه‌دار و رسیدگی به رکوردهای حذف‌شده | tombstone در سطح رکورد Sync منتقل می‌شود؛ lifecycle مستقل، acknowledgement و پاک‌سازی امن هنوز تکمیل نشده است. |
 
 ## ۳. یافته‌های write path و وضعیت اصلاحات
 
@@ -434,3 +448,26 @@ See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCI
 - schema v3، پذیرش legacy v1/v2، هشدار عدم اعمال تنظیمات محلی legacy و تست‌های round-trip/merge در PR پیاده‌سازی شده‌اند.
 
 - Implementation evidence: PR #192 merged as `d16bfde4dad853b0922095d2149d1be0e95cee2e`; Shared Validation run #881 (`50740029838`) succeeded on PR head `44818dd606a486f903647ce3d58e8b688976f67c`, including TypeScript, ESLint, Unit/Integration, architecture/database/service/form/UI audits, Browser E2E, production Web/PWA build and CSP Report-Only/enforced verification.
+
+
+## Sync implementation update — 2026-12-26
+
+- `sync/workspace-client.ts` adds the protocol-v2 generic transport for all 21 business entities, with explicit per-Workspace/device opt-in, bounded Push/Pull, base-revision handling, retry backoff, local conflict preservation and Workspace collision quarantine.
+- `AccountSync.tsx` is wired to generic Workspace Push/Pull, explicit bootstrap, full Snapshot restore and all-entity conflict resolution; Notes-only transport is no longer the sole UI path.
+- Generic Snapshot, local tombstone ledger and strict legacy contact-to-Customer read projection are implemented on the feature branch. Server per-device tombstone acknowledgement/retention and multi-device acceptance remain incomplete. No tests/CI were run, and Production Sync remains disabled.
+
+
+## تکمیل مسیر محلی Tombstone — 2026-12-26
+
+- حذف نرم Workspace-scoped از مسیر command، Tombstone محلی را در همان transaction ثبت می‌کند؛ وقتی Sync consent خاموش است نیز حذف محلی برای bootstrap آینده علامت‌گذاری می‌شود.
+- Push موفق، revision و زمان acknowledgement را ثبت می‌کند؛ Push موفق Restore ورودی ledger را حذف می‌کند.
+- Pull و Snapshot نیز Tombstoneهای مشاهده‌شده از سرور را با ledger محلی هماهنگ می‌کنند؛ رکورد دامنه‌ای حذف‌شده همچنان به‌صورت soft-deleted باقی می‌ماند.
+- هیچ مسیر hard-delete، retention pruning، cron یا purge اضافه نشده است.
+- acknowledgement مستقل به‌ازای هر device، سیاست نگهداری سروری و پذیرش چنددستگاهی همچنان باز هستند؛ بنابراین این گام به‌معنی تکمیل lifecycle توزیع‌شده Tombstone نیست.
+
+## Legacy contact compatibility — 2026-12-26
+
+- `registry.ts::normalizeIncomingSyncEntity` maps legacy server `contact` records to canonical `customer` during generic Pull and Snapshot restore only.
+- It accepts a bounded alias set and rejects unknown fields, conflicting names/aliases, malformed references, incompatible value types and missing required name/timestamp data.
+- Existing local Customer ID collisions are preserved as manual-remap conflicts; duplicate canonical identities in a Snapshot fail closed.
+- No server-side write, SQL migration, local bulk conversion, data deletion or hard-delete path is introduced.

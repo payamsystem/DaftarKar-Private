@@ -13,7 +13,12 @@ const nmoney = money.nullable();
 const text = z.string().max(100000);
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable();
 const priority = z.enum(['low', 'medium', 'high', 'urgent']);
-const base = { id, createdAt: dt, updatedAt: dt };
+const base = {
+  id, createdAt: dt, updatedAt: dt,
+  workspaceId: id.nullable().optional(),
+  serverRevision: z.number().int().nonnegative().optional(),
+  syncDirty: z.boolean().optional(),
+};
 const soft = { deletedAt: ndt };
 const direction = z.enum(['receivable', 'payable']);
 
@@ -313,7 +318,6 @@ export const TABLE_SCHEMAS = {
     ...soft,
     title: text,
     content: text,
-    workspaceId: id.nullable().optional(),
     categoryId: nid,
     tags: z.array(z.string().max(100)).max(50),
     customerId: nid,

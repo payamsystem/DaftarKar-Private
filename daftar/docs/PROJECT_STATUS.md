@@ -1,12 +1,29 @@
-## Full-App Sync architecture checkpoint — 2026-12-26
+## Authoritative Full-App Sync status reconciliation — 2026-12-26
 
-- Detailed contract: [FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md](FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md).
-- Verified current scope: Notes-specific client adapter; server allow-list currently `note`, `task`, `contact`; local Dexie schema includes the wider business domains.
-- Canonical entity registry, DTO/schema versioning, dependency-ordered bootstrap, tombstones, conflict handling, privacy/security, and server/client/cross-platform acceptance matrix are now specified.
-- This is an architecture/acceptance deliverable, **not** implementation or deployment evidence. Sync remains disabled. No production host, database, migration, account, or user data was changed.
-- Implementation is blocked in this execution by the absence of an executable Codespaces/terminal workspace; GitHub file APIs cannot run PHP/TypeScript suites or validate a real multi-device transfer. Do not broaden the server allow-list or enable Sync until code and acceptance tests run in an executable workspace.
+This section supersedes older historical paragraphs below wherever they describe the current PR #219 implementation. Historical entries are retained as a record of what was incomplete at their original checkpoint; they are not the current status.
+
+- Current source on this branch includes the canonical 21-entity registry, scoped Outbox integration, generic Push/Pull, all-entity Snapshot restore, conflict handling, local tombstones, strict legacy `contact` to `customer` projection, and authenticated per-device acknowledgement watermarks.
+- Migration `server/migrations/011_sync_device_acknowledgements.sql` creates the per-Workspace/per-device monotonic acknowledgement table. The authenticated endpoint is `POST /api/v1/sync/acknowledge`. The client acknowledges a Pull cursor only after its local page transaction commits, acknowledges a Snapshot only after atomic restore, and re-sends its persisted cursor at the start of the next Sync pass to repair a previously failed acknowledgement.
+- The minimum acknowledgement watermark is informational only. No tombstone/change-log compaction, purge, TTL, cron, hard-delete, or acknowledgement-row cleanup is implemented or authorized.
+- Migration 011 is source-only and has not been applied to Production. Do not deploy server code that requires this table before the owner has verified a fresh database backup, reviewed the target schema, and explicitly approved/applied the migration.
+- No tests or CI were run, by owner instruction. No production host, database, runtime configuration, account, user data, or Sync activation was changed.
+- Remaining exit gates: owner-operated two-device acceptance; six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS); native credential-store and network-permission acceptance; documentation/Jira/Confluence reconciliation; and final human review before PR #219 can leave Draft.
+- PR #219 remains Draft and unmerged. This implementation checkpoint is not a production-readiness or release approval.
 
 ---
+
+## Full-App Sync implementation checkpoint — 2026-12-26
+
+- Implementation branch: `feat/full-app-sync-implementation-2026-12-26`; draft PR [#219](https://github.com/payamsystem/DaftarKar-Private/pull/219).
+- Source implementation covers 21 canonical entities, explicit Workspace scope, domain Outbox mutations, generic versioned Push/Pull, atomic Snapshot restore, collision/conflict handling, local tombstone lifecycle, and strict legacy contact projection.
+- Added per-device acknowledgement watermark source: migration `server/migrations/011_sync_device_acknowledgements.sql`, server service and authenticated `POST /api/v1/sync/acknowledge` endpoint, post-commit Pull acknowledgement, and post-restore Snapshot acknowledgement.
+- Safe floor is the minimum acknowledgement among registered devices. It is informational only; no pruning, TTL, cron, purge, hard-delete, or acknowledgement-row cleanup is implemented.
+- Migration 011 has not been applied. Do not deploy the new server code until the owner has a verified backup and has applied the migration through the approved procedure.
+- No tests or CI were run, per owner instruction. No runtime, Production database, host, user data, account, or Sync flag was changed.
+- Remaining acceptance: owner-operated two-device tests, all six platform acceptance, native secure credential-store/network checks, and final PR review/merge decision. The PR remains Draft.
+
+---
+
 
 ## 2026-12-26 — Full Sync audit and production safety gate
 
@@ -1526,3 +1543,135 @@ Implemented on branch `feat/account-security-controls`:
 - Private host configuration and SMTP credentials remain excluded; the existing host private config must be preserved. No migrations are to be executed; Migration 010 is already applied.
 - PR #215 merged as `05b8e2da3b42a577c5ab47bf530c673b443d4364`. No new Actions run/artifact was returned for PR #215, so this package is a controlled repackaging of prior CI artifacts, not a new CI build. Do not claim a fresh full test suite for PR #215.
 - Host deployment and real mailbox/account lifecycle are not claimed. SMTP must be configured privately and real delivery verified in an owner-controlled inbox.
+
+## 2026-12-26 — CI/CD cost reduction
+
+- Web and API cPanel deployment-package workflows are now manual-dispatch only. Deployment archives are release/deployment artifacts, not per-commit validation, so ordinary code changes and PR updates no longer build and upload these packages automatically.
+- Shared Validation remains the primary application-code validation workflow; dependency audit, SBOM, third-party notices, and Sync API integration retain their narrow change-based triggers. No tests were run for this workflow-only change, and no deployment package was built.
+- Sync remains disabled; PR #219 remains a draft implementation branch.
+
+## 2026-12-26 — Full-App Sync workspace ownership foundation
+
+- `BaseEntity` now carries optional nullable `workspaceId` metadata for explicit local/workspace ownership.
+- Dexie v5 indexes the ownership field across the 21 canonical business entity stores and migrates existing rows to `workspaceId: null` when absent. Existing records remain local-only; there is no automatic workspace assignment.
+- This does not activate Sync or alter Production runtime flags. `app_settings`, activity history, notification state, backup data and Sync protocol stores remain outside the 21-entity registry.
+- Remaining implementation: scope-aware local CRUD/Outbox integration for every entity, canonical payload validation, generic server Push/Pull and snapshot restore, dependency-safe bootstrap, conflict/tombstone lifecycle, and cross-client acceptance.
+- Per owner instruction, no tests or CI were run for this code slice. PR #219 remains Draft; no merge or deployment is claimed.
+- API `SyncService` now accepts all 21 canonical entity types and retains legacy `contact` for backward compatibility. The static contract assertion was updated but not executed. Server payload/domain validation and end-to-end entity handling remain unfinished.
+
+## 2026-12-26 — Outbox integration: Ideas and AI tools
+
+- Idea create/update/status and AI tool create/update/favorite mutations now use `executeLocalCommandForEnabledWorkspace` with the local mutation and Outbox insert in one Dexie transaction.
+- Workspace assignment is explicit on create; existing records remain local-only unless already scoped. Updates preserve the existing scope and reject attempted scope changes.
+- Base entities now have optional `serverRevision`; updates queue the current known revision for conflict detection.
+- Conversions between Ideas and Projects/Tasks and all other service domains remain outside Outbox. The generic server API now allows the canonical entity names but still needs strict per-entity DTO/schema validation and a generic client Push/Pull implementation. Sync remains disabled in Production.
+- No tests or CI were run for this code slice, per owner instruction. PR #219 remains Draft.
+
+
+## 2026-12-26 — Project and task mutation coverage
+
+- Extended the transaction-aware Outbox path to Projects and Tasks: create/edit plus project status, progress and archive controls; task status, priority, snooze and ordering controls.
+- Scoped create operations initialize `serverRevision: 0`; updates carry the last known revision and preserve the original Workspace. Explicit Workspace relationship checks prevent a scoped project/task from referencing records in a different Workspace.
+- Project-generated notes inherit their parent project's Workspace. Idea conversion now emits Outbox operations for the resulting Project/Task and the changed Idea atomically.
+- Device-local activity and reminder state are not synchronized as side effects. Existing unscoped rows remain local-only. Sync stays disabled in Production.
+- Per owner instruction, no tests or CI were run. PR #219 remains Draft and no deployment or merge is claimed.
+
+
+### Implementation checkpoint correction — 2026-12-26
+
+- Project/Task create and update validation explicitly receives the record's resolved Workspace ID. This ensures scoped relationship validation works even when an edit form omits Workspace fields, without allowing a scope change.
+- Current PR #219 feature head: `d65d7fb3de329f7895b1da293b51d0207b2a84f2` (Draft, not merged).
+- No tests/CI, deployment, SQL migration, or Production operation performed.
+
+
+## 2026-12-26 — CRM synchronization implementation checkpoint
+
+- Wired Customers and Leads create/edit, customer archive/restore, and lead status transitions to Outbox with optimistic base revisions and explicit Workspace scope.
+- Wired Interaction create/delete and FollowUp create/edit/complete/snooze/cancel. Interaction and completion side effects that change customer/lead contact metadata are also queued.
+- Lead conversion now emits related Lead, Customer, FollowUp and Interaction Outbox operations atomically; follow-up cancellation after terminal Lead statuses is queued too.
+- CRM relationship validation rejects cross-Workspace campaign, channel, category, customer and lead references. Existing unscoped records remain device-local.
+- No test/CI execution, deployment, database migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Finance synchronization implementation checkpoint
+
+- Wired Accounts: create/edit/active toggle. Hard deletion of a Workspace-scoped account is blocked until tombstone handling is implemented; local-only account deletion remains unchanged.
+- Wired Transactions: create/edit, soft-delete and restore, with server revision bases and strict Workspace relationship validation.
+- Wired Obligations and Installment Plans: create/edit/cancel; generated Installments are queued individually in the same transaction, and individual due-date updates are queued.
+- Obligation/Installment payment flows now inherit the parent Workspace and create a synchronized Transaction. Structural schedule changes on scoped plans are blocked until installment tombstones are supported.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Growth, Marketing and Category implementation checkpoint
+
+- Growth: activity/goal create/edit/activation/increment and occurrence resolution are connected to Outbox; generated occurrences are individually queued. Undo of a scoped occurrence is blocked pending tombstones.
+- Marketing: Channel and Campaign create/edit are queued; Workspace-scoped channel deletion is blocked pending tombstones; Campaign-to-Channel scope is validated.
+- Categories: create/reactivate/edit/archive/reorder use Outbox; hard deletion of unused scoped categories is blocked. AppSettings remain local-only.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Reminder and remaining business-domain implementation
+
+- Reminder create/edit/complete/dismiss/reactivate/snooze/soft-delete now uses Outbox when scoped. Linked reminders inherit and validate the parent entity Workspace; standalone reminders may opt in explicitly.
+- Relative reminder creation, date shifts and installment-plan reminder advancement are queued. Device-local `notifiedAt` is excluded from Sync; notification delivery marks remain local-only.
+- Growth activities/goals/occurrences, Marketing channels/campaigns and Categories are wired for their implemented mutations. Scoped destructive operations without tombstone support are conservatively blocked.
+- No tests/CI, deployment, SQL migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Server-side Sync payload contract implementation
+
+- Added schema-versioned Push payload validation: v1 remains compatible with Notes pilot payloads; v2 enforces canonical per-entity field allowlists, required minimum fields, record identity and timestamps.
+- Added recursive JSON complexity/size limits, primitive field typing, numeric finite checks and UUID validation for record IDs and relation-shaped IDs. Push validation failures now return client error status codes.
+- This does not yet mean generic client Push/Pull is implemented; cross-record server-side foreign-key existence validation, bootstrap/restore, tombstones, conflict resolution and retry remain open.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Generic client transport checkpoint
+
+- Added a protocol-v2 Workspace Sync client for all 21 registry entities. Explicit opt-in is stored per Workspace/device; the transport performs bounded Push/Pull only when account Workspace, device identity and local consent match.
+- Push uses canonical serialization, base revisions, idempotency IDs, retry backoff and rebases queued operations sharing the accepted base revision. Pull applies remote rows in one page transaction, preserves pending/blocked local writes as conflicts and quarantines cross-Workspace local ID collisions.
+- This transport is not yet connected to AccountSync UI. Generic snapshot/bootstrap/restore, complete conflict resolution UI and server-side foreign-record existence checks remain open. Notes-only Sync remains the currently wired UI path.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+### Final source-level refinement — 2026-12-26
+
+- Corrected Category archive payload construction and prevented local Category reactivation from changing its Workspace ownership.
+- Hardened Reminder Outbox mutation against stale/racing records; hardened generic client session/device checks and permanent DTO rejection handling.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Full Workspace Snapshot/Restore and AccountSync integration
+
+- Implemented `workspace-snapshot-client.ts` for all 21 canonical entities. It stages all pages, verifies canonical SHA-256 digests and page metadata, validates entity identity/revision/timestamps/tombstone markers, then applies the complete snapshot atomically.
+- Generic Snapshot restore preserves local-only data and records missing remotely; it does not delete local records based only on absence. Pending/blocked local edits and ID/unique-index collisions are quarantined as conflicts.
+- Generic Pull now triggers Snapshot restore on `resync_required`.
+- Added `resolveWorkspaceConflict`: keep-local requeues against the remote revision; use-remote applies the remote record and removes its corresponding Outbox operation. Incomplete snapshots, subsequent operations and cross-Workspace/unique-index collisions fail closed.
+- Added server-side foreign-record checks against `sync_records` in the same Workspace. Missing parents are retryable 409 responses; CRM/Idea optional back-reference cycles are not enforced as prerequisites.
+- Added all-entity bootstrap queueing after explicit consent. Selected Workspace is the default scope for new records; explicit null remains local-only. Changes made while consent is disabled are marked locally with `syncDirty` and queued only after consent is restored.
+- AccountSync now uses the generic protocol and displays conflicts for all entity types. Manual Snapshot restore is available. The old Notes-only UI flow is no longer the active AccountSync workflow.
+- Outstanding: server-side per-device tombstone acknowledgement/retention and cross-platform/multi-device acceptance. Legacy `contact` now has a strict client-side read projection to Customer; unknown or ambiguous records fail closed. No tests/CI, deployment, SQL migration, Production DB/configuration change or Sync activation.
+- PR #219 remains Draft and must not be merged/deployed yet.
+
+- Backup schemas preserve `workspaceId`, `serverRevision` and `syncDirty` for all entity rows; older backups remain compatible with optional fields and are not auto-assigned to a Workspace.
+- Legacy `contact` is accepted by generic Pull and Snapshot only through `normalizeIncomingSyncEntity`: explicit aliases map to Customer; unknown fields, conflicting aliases, invalid types, missing name/timestamps or incompatible IDs fail closed. Existing local Customer ID collisions are preserved as manual-remap conflicts.
+
+
+## 2026-12-26 — اتصال دفتر Tombstone محلی به چرخه Full-App Sync
+
+- ماژول جدید `src/sync/tombstones.ts` شناسه پایدار و عملیات ثبت/تأیید Tombstone را در محدوده Workspace/entity فراهم می‌کند.
+- حذف نرم محلی در مسیر transactional command، چه هنگام رضایت فعال و چه هنگام خاموش بودن Sync، Tombstone با وضعیت تأییدنشده ثبت می‌کند؛ ثبت رکورد و Outbox همچنان در transaction محلی انجام می‌شود.
+- Push موفق، Tombstone را با revision سرور و زمان acknowledgement علامت می‌زند؛ Push موفق برای رکورد فعال/Restore، ورودی tombstone همان رکورد را حذف می‌کند.
+- Pull و Snapshot نیز دفتر محلی را با حذف/Restore مشاهده‌شده از سرور هماهنگ می‌کنند. رکورد تجاری حذف‌شده فیزیکی پاک نمی‌شود.
+- هیچ retention، purge، cron، حذف تاریخچه یا پاک‌سازی tombstone قدیمی اضافه نشده است.
+- مرز باقی‌مانده: acknowledgement مستقل به‌ازای هر دستگاه و سیاست نگهداری سروری هنوز پیاده‌سازی نشده؛ بنابراین حذف tombstone از سرور/دستگاه‌ها و hard-deleteهای Workspace همچنان ممنوع/مسدود است.
+- تغییرات روی PR #219 Draft؛ بدون تست، CI، migration، deploy، Production DB/configuration یا فعال‌سازی Sync.
+
+## 2026-12-26 — سازگاری کنترل‌شده contact قدیمی با Customer
+
+- تابع `normalizeIncomingSyncEntity` در registry اضافه شد؛ رکورد قدیمی `contact` فقط در مسیر خواندن Pull/Snapshot به مدل canonical `customer` projection می‌شود و هیچ داده‌ای در سرور یا دیتابیس به‌صورت خودکار rewrite نمی‌شود.
+- نگاشت محدود و صریح شامل نام، تلفن، کسب‌وکار، شهر، راه‌های ارتباطی، شناسه‌های دسته/کانال/کمپین/Lead، یادداشت، تاریخ تماس، آرشیو و timestamps است.
+- نام مبهم/متعارض، فیلد ناشناخته، نوع داده ناسازگار، شناسه مرجع نامعتبر یا فقدان نام/تاریخ ثبت باعث fail-closed می‌شود؛ cursor جلو نمی‌رود و داده خام سرور باقی می‌ماند.
+- برخورد ID با Customer محلی به conflict با دلیل `legacy_contact_customer_collision` تبدیل می‌شود و حل خودکار آن ممنوع است.
+- هیچ migration، rewrite سرور، حذف داده، تست/CI، deploy یا فعال‌سازی Sync انجام نشد. PR #219 همچنان Draft است.
+

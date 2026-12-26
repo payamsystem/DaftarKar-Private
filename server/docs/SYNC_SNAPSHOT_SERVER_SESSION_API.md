@@ -1,7 +1,7 @@
 # Sync Snapshot Server Session API — Implementation Checkpoint
 
 Date: 2026-12-19
-Status: server-side bounded snapshot materialization and authenticated session/page API implemented in this branch; client staging and atomic local swap are not implemented.
+Status: server-side bounded snapshot materialization and authenticated session/page API implemented; client staging and atomic all-entity restore are implemented on the Full-App Sync branch. Per-device cursor acknowledgement is added in migration 011.
 
 ## Delivered in this branch
 
@@ -46,3 +46,10 @@ This approach uses the current `sync_records` state rather than replaying the le
 ## Safety boundary
 
 Keep `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. No client activation, Production migration/deployment, release, ledger pruning, compaction or retention job is authorized by this implementation.
+
+
+## Per-device acknowledgement integration — 2026-12-26
+
+After the client has atomically applied all Snapshot pages and committed the local Workspace cursor, it calls `POST /api/v1/sync/acknowledge` with `workspace_id` and `acknowledged_sequence = snapshot_sequence`. The authenticated server device identity is authoritative. This acknowledges all change-log entries, including tombstones, through the immutable snapshot boundary. Pull uses the same endpoint after each committed page. See [SYNC_DEVICE_ACKNOWLEDGEMENT_POLICY_2026-12-26.md](SYNC_DEVICE_ACKNOWLEDGEMENT_POLICY_2026-12-26.md).
+
+Migration 011 is required before deploying code that calls the endpoint. It is not applied in Production. No cleanup or retention pruning is implemented.
