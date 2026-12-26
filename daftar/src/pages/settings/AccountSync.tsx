@@ -10,7 +10,7 @@ import { Field, Input, Switch } from '@/components/ui/Field';
 import { enableWorkspaceSync, disableWorkspaceSync, queueWorkspaceBootstrap, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
 import { restoreWorkspaceSnapshot } from '@/sync/workspace-snapshot-client';
 import type { SyncConflict } from '@/sync/types';
-import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
+import { getAccountApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncAccountProfile, SyncSession } from '@/auth/sync-client';
 import { useNotesWorkspace } from '@/sync/workspace-scope';
 
@@ -52,7 +52,7 @@ function messageFor(error: unknown): string {
 export function AccountSyncSettings({ allowWorkspaceSync = true }: { allowWorkspaceSync?: boolean }) {
   const native = useMemo(() => isTauri(), []);
   const demo = getAppMode() === 'demo';
-  const apiBase = getSyncApiBaseUrl();
+  const apiBase = getAccountApiBaseUrl();
   const [client, setClient] = useState<SyncAccountClient | null>(null);
   const [session, setSession] = useState<Readonly<SyncSession> | null>(null);
   const [mode, setMode] = useState<AuthMode>('login');
