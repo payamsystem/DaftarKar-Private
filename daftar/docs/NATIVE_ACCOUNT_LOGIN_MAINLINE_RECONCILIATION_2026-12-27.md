@@ -59,3 +59,9 @@ The native API request path uses Bearer tokens and `credentials: omit`; web cook
 3. Keep Production Workspace Sync disabled until independent security review and explicit owner authorization.
 4. After the replacement PR is accepted, close PR #223 as superseded and retire its old branch through the guarded branch-cleanup workflow.
 5. Update Jira KAN-4 and Confluence page 3407873 with the replacement PR and acceptance status.
+
+## Replacement PR opened
+
+- Draft PR: [#238](https://github.com/payamsystem/DaftarKar-Private/pull/238)
+- GitHub comparison: 17 commits ahead / 0 behind current main; mergeable=true at last metadata read.
+- The PR remains Draft. No tests/CI/builds were run. The mergeability metadata is not a test result or acceptance approval.
