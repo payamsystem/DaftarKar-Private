@@ -71,6 +71,10 @@ final class SyncService
         }
 
         self::validatePayload($entityType, $entityId, $schemaVersion, $payload);
+        $payloadDeleted = isset($payload['deleted_at']) && is_string($payload['deleted_at']) && $payload['deleted_at'] !== '';
+        if ($deleted !== $payloadDeleted) {
+            throw new RuntimeException('invalid_payload_value');
+        }
         $encodedPayload = self::encodeCanonical($payload);
         if (strlen($encodedPayload) > self::MAX_PAYLOAD_BYTES) {
             throw new RuntimeException('payload_too_large');
