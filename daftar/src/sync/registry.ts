@@ -89,6 +89,14 @@ export function fromSyncWirePayload(value: Record<string, unknown>): Record<stri
     if (item && typeof item === 'object') {
       const result: Record<string, unknown> = {};
       for (const [key, child] of Object.entries(item as Record<string, unknown>)) {
+        if (key === 'attachments' && Array.isArray(child)) {
+          result.attachments = child.map((attachment) => {
+            if (!attachment || typeof attachment !== 'object' || Array.isArray(attachment)) return attachment;
+            const metadata = visit(attachment) as Record<string, unknown>;
+            return { ...metadata, link: '' };
+          });
+          continue;
+        }
         result[convertKey(key)] = visit(child);
       }
       return result;
