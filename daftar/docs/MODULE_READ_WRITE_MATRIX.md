@@ -434,3 +434,10 @@ See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCI
 - schema v3، پذیرش legacy v1/v2، هشدار عدم اعمال تنظیمات محلی legacy و تست‌های round-trip/merge در PR پیاده‌سازی شده‌اند.
 
 - Implementation evidence: PR #192 merged as `d16bfde4dad853b0922095d2149d1be0e95cee2e`; Shared Validation run #881 (`50740029838`) succeeded on PR head `44818dd606a486f903647ce3d58e8b688976f67c`, including TypeScript, ESLint, Unit/Integration, architecture/database/service/form/UI audits, Browser E2E, production Web/PWA build and CSP Report-Only/enforced verification.
+
+
+## Sync implementation update — 2026-12-26
+
+- `sync/workspace-client.ts` adds the protocol-v2 generic transport for all 21 business entities, with explicit per-Workspace/device opt-in, bounded Push/Pull, base-revision handling, retry backoff, local conflict preservation and Workspace collision quarantine.
+- `sync/notes-client.ts` remains the only flow currently wired to AccountSync UI. Generic transport is source-level implementation only and is not exposed as an active user workflow.
+- Generic snapshot/bootstrap/restore and generic conflict-resolution UI remain incomplete. No tests/CI were run, and Production Sync remains disabled.
