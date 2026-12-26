@@ -148,7 +148,7 @@ jobs:
           xcrun stapler staple "$dmg"
           xcrun stapler validate "$dmg"
           mkdir -p src-tauri/target/universal-apple-darwin/release/bundle/macos
-          printf 'codesign=verified\\nnotarization=accepted-and-stapled\\n' > src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt
+          printf 'codesign=verified\nnotarization=accepted-and-stapled\n' > src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt
 
       - name: Prepare Web/PWA release assets
         if: inputs.platform == 'web'
