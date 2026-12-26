@@ -124,10 +124,6 @@ jobs:
         if: inputs.platform == 'windows'
         run: npm run tauri -- build
 
-      - name: Build universal macOS DMG
-        if: inputs.platform == 'macos'
-        run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
-
       - name: Require Apple signing credentials for a draft macOS release
         if: inputs.publish_release && inputs.platform == 'macos'
         run: |
@@ -136,7 +132,11 @@ jobs:
             [[ -n "${!name}" ]] || { echo "::error::Missing Apple Developer ID/notarization credential: ${name}."; exit 1; }
           done
 
-      - name: Sign and notarize macOS DMG
+      - name: Build universal macOS DMG
+        if: inputs.platform == 'macos'
+        run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
+
+      - name: Verify Tauri Developer ID signing and notarization
         if: inputs.publish_release && inputs.platform == 'macos'
         run: |
           set -euo pipefail
@@ -144,8 +144,9 @@ jobs:
           dmg="$(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print -quit)"
           test -n "$app" && test -n "$dmg"
           codesign --verify --deep --strict --verbose=2 "$app"
-          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
-          xcrun stapler staple "$dmg"
+          details="$(codesign -dv --verbose=4 "$app" 2>&1)"
+          grep -F "TeamIdentifier=$APPLE_TEAM_ID" <<< "$details"
+          spctl --assess --type execute --verbose=4 "$app"
           xcrun stapler validate "$dmg"
           mkdir -p src-tauri/target/universal-apple-darwin/release/bundle/macos
           printf 'codesign=verified\nnotarization=accepted-and-stapled\n' > src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt
