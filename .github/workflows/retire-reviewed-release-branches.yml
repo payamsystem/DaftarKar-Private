@@ -45,7 +45,7 @@ jobs:
               'release/selected-mvp-platforms-2026-12',
               'release/third-party-notice-bundle-2026-12',
             ]);
-            const requested = (process.env.BRANCHES || '').split(/[\\s,]+/).filter(Boolean);
+            const requested = (process.env.BRANCHES || '').split(/[\s,]+/).filter(Boolean);
             if (requested.length === 0 || requested.length > allowlist.size || new Set(requested).size !== requested.length) {
               core.setFailed('Provide 1–4 unique exact branch names from the reviewed allowlist. Nothing was deleted.');
               return;
