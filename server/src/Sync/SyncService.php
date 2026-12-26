@@ -164,7 +164,14 @@ final class SyncService
                     'local_payload' => $encodedPayload,
                     'server_snapshot' => $snapshot,
                 ]);
-                $result = ['status' => 'conflict', 'conflict_id' => $conflictId, 'server_revision' => $currentRevision];
+                $remoteSnapshot = is_array($record) && is_string($record['payload_json'])
+                    ? json_decode((string) $record['payload_json'], true, 512, JSON_THROW_ON_ERROR) : [];
+                $result = [
+                    'status' => 'conflict',
+                    'conflict_id' => $conflictId,
+                    'server_revision' => $currentRevision,
+                    'server_snapshot' => is_array($remoteSnapshot) ? $remoteSnapshot : [],
+                ];
                 $this->completeOperation($workspaceId, $operationId, $result);
                 $this->db->commit();
                 return $result;
