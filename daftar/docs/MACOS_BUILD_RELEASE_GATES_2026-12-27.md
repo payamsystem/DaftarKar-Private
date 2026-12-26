@@ -15,7 +15,7 @@ Adds a manually dispatched universal macOS DMG build to `.github/workflows/mvp-p
 
 ## Security and owner gates
 
-- No credentials or secrets are committed. Configure the named secrets only in the protected GitHub Environment.
+- No credentials or secrets are committed. Configure the named secrets only in the GitHub Environment که باید توسط مالک با قواعد تأیید و اسرار لازم پیکربندی شود.
 - No signing credentials means artifact-only build; it must be labelled unsigned and cannot pass the draft-release gate.
 - App Store / Mac App Store / other store submission remains paused until separately authorized.
 - No tests, CI, workflow dispatch, build, signing, notarization, release, deployment or production change was performed while preparing this PR.
