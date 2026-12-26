@@ -1,3 +1,12 @@
+## Current implementation and acceptance status — 2026-12-26
+
+- PR #219 is merged to `main` (`2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`); the implementation includes 21 canonical entities, Workspace ownership, Outbox, generic Push/Pull, atomic Snapshot restore, conflict resolution, tombstones and per-device acknowledgement source.
+- Server integration tests cover authentication lifecycle and synthetic two-device Snapshot/Pull boundaries. A follow-up test change adds independent per-device acknowledgement watermark assertions; physical devices remain a separate owner acceptance gate.
+- Shared Validation #1035 had Unit/Integration tests and static checks successful at the last inspection, while Browser E2E and downstream CSP/build checks remained in progress.
+- Production runtime Sync is disabled. Migration 011 is not applied to Production. No production deployment or activation is authorized by source merge or CI alone.
+
+---
+
 ## Authoritative Full-App Sync delivery status — 2026-12-26
 
 This status supersedes older PR-state and validation statements below. PR #219 is **MERGED** into `main` by squash commit `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`.
