@@ -7,7 +7,7 @@ import { askConfirm } from '@/store/ui';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Field, Input, Switch } from '@/components/ui/Field';
-import { enableWorkspaceSync, disableWorkspaceSync, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
+import { enableWorkspaceSync, disableWorkspaceSync, queueWorkspaceBootstrap, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
 import { restoreWorkspaceSnapshot } from '@/sync/workspace-snapshot-client';
 import type { SyncConflict } from '@/sync/types';
 import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
@@ -402,8 +402,9 @@ export function AccountSyncSettings() {
                         const workspaceId = activeWorkspaceId ?? session.workspace.id;
                         if (!activeWorkspaceId) setActiveWorkspaceId(workspaceId);
                         await enableWorkspaceSync(getDb(), workspaceId, session.deviceId);
+                        const queued = await queueWorkspaceBootstrap(getDb(), workspaceId);
                         setSyncEnabled(true);
-                        toast.success('رضایت همگام‌سازی Workspace ثبت شد');
+                        toast.success(`رضایت ثبت شد؛ ${queued.queued} رکورد برای ارسال بعدی آماده شد${queued.skippedReferences ? ` و ${queued.skippedReferences} رکورد به‌دلیل ارجاع محلی ناسازگار کنار گذاشته شد` : ''}`);
                       } catch (error) { toast.error(messageFor(error)); }
                     },
                   });
