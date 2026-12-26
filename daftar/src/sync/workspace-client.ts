@@ -5,6 +5,7 @@ import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
 import { SYNC_ENTITY_REGISTRY, isSyncEntityType, SYNC_ENTITY_TYPES, toSyncWirePayload, fromSyncWirePayload } from './registry';
 import { restoreWorkspaceSnapshot } from './workspace-snapshot-client';
 import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
+import { acknowledgeWorkspaceTombstone, stageWorkspaceTombstone } from './tombstones';
 
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number; server_snapshot?: Record<string, unknown> }
 interface PullChange {
@@ -108,7 +109,7 @@ export async function queueWorkspaceBootstrap(
   const state = await db.sync_state.get(workspaceId);
   if (!state?.syncEnabled || state.protocolVersion !== 2) throw new SyncApiError(403, 'sync_not_enabled');
   const domainTables = SYNC_ENTITY_TYPES.map((type) => tableFor(db, type));
-  return db.transaction('rw', [...domainTables, db.sync_outbox], async () => {
+  return db.transaction('rw', [...domainTables, db.sync_outbox, db.sync_tombstones], async () => {
     const rowsByType = new Map<EntityType, Array<Record<string, unknown>>>();
     for (const type of SYNC_ENTITY_TYPES) {
       rowsByType.set(type, await tableFor(db, type).toArray() as Array<Record<string, unknown>>);
@@ -176,6 +177,10 @@ export async function queueWorkspaceBootstrap(
         createdAt: timestamp, updatedAt: timestamp,
       };
       await db.sync_outbox.add(operation);
+      if (typeof candidate.record.deletedAt === 'string' && candidate.record.deletedAt) {
+        await stageWorkspaceTombstone(db, { workspaceId, entityType: candidate.type, entityId: String(candidate.record.id),
+          deletedAt: candidate.record.deletedAt, baseRevision: revision });
+      }
       await tableFor(db, candidate.type).update(String(candidate.record.id), { syncDirty: false });
       queued += 1;
     }
@@ -240,7 +245,8 @@ export async function syncWorkspaceOnce(
     if (dependencyPending) continue;
     const payload = toSyncWirePayload(raw);
     payload.id = operation.entityId;
-    const deleted = typeof raw.deletedAt === 'string' && raw.deletedAt.length > 0;
+    const deletedAt = typeof raw.deletedAt === 'string' && raw.deletedAt.length > 0 ? raw.deletedAt : null;
+    const deleted = deletedAt !== null;
     const command = {
       workspace_id: workspaceId,
       operation_id: operation.id,
@@ -265,13 +271,15 @@ export async function syncWorkspaceOnce(
       if (result.status === 'accepted') {
         if (!Number.isSafeInteger(result.revision) || (result.revision ?? 0) < 1) throw new TypeError('Invalid accepted Sync revision.');
         const table = tableFor(db, operation.entityType as EntityType);
-        await db.transaction('rw', [table, db.sync_outbox], async () => {
+        await db.transaction('rw', [table, db.sync_outbox, db.sync_tombstones], async () => {
           const latest = await table.get(operation.entityId) as Record<string, unknown> | undefined;
           if (latest && (latest.workspaceId ?? null) !== workspaceId) {
             await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: nowIso() });
             return;
           }
           if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision, syncDirty: false });
+          await acknowledgeWorkspaceTombstone(db, { workspaceId, entityType: operation.entityType,
+            entityId: operation.entityId, deletedAt, serverRevision: result.revision });
           const laterOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
           for (const later of laterOperations) {
             if (later.id === operation.id || later.entityType !== operation.entityType || later.entityId !== operation.entityId || later.status !== 'pending' || (later.baseRevisions[operation.entityType] ?? 0) !== baseRevision(operation)) continue;
@@ -350,7 +358,7 @@ export async function syncWorkspaceOnce(
     }
 
     const domainTables = SYNC_ENTITY_TYPES.map((entityType) => tableFor(db, entityType));
-    await db.transaction('rw', [...domainTables, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
+    await db.transaction('rw', [...domainTables, db.sync_state, db.sync_outbox, db.sync_conflicts, db.sync_tombstones], async () => {
       for (const item of result.changes) {
         const change = item.change;
         if (!change || !isSyncEntityType(change.entity_type) || typeof change.entity_id !== 'string'
@@ -422,6 +430,8 @@ export async function syncWorkspaceOnce(
           remote.deletedAt = null;
         }
         await table.put(remote);
+        await acknowledgeWorkspaceTombstone(db, { workspaceId, entityType, entityId: change.entity_id,
+          deletedAt: change.deleted ? String(remote.deletedAt) : null, serverRevision: change.revision });
         pulled += 1;
       }
 
@@ -470,7 +480,7 @@ export async function resolveWorkspaceConflict(
       && (item.status === 'pending' || item.status === 'blocked'));
   if (related.length) throw new SyncApiError(409, 'conflict_has_following_operations');
   const now = nowIso();
-  await db.transaction('rw', [table, db.sync_outbox, db.sync_conflicts], async () => {
+  await db.transaction('rw', [table, db.sync_outbox, db.sync_conflicts, db.sync_tombstones], async () => {
     const latestConflict = await db.sync_conflicts.get(conflictId);
     if (!latestConflict || latestConflict.resolvedAt !== null) throw new SyncApiError(409, 'conflict_already_resolved');
     const local = await table.get(conflict.entityId) as Record<string, unknown> | undefined;
@@ -484,6 +494,10 @@ export async function resolveWorkspaceConflict(
         throw new SyncApiError(409, 'conflict_local_snapshot_incomplete');
       }
       await table.put({ ...snapshot, serverRevision: Number(remoteRevision), workspaceId: conflict.workspaceId, syncDirty: true });
+      if (typeof snapshot.deletedAt === 'string' && snapshot.deletedAt) await stageWorkspaceTombstone(db, {
+        workspaceId: conflict.workspaceId, entityType: conflict.entityType, entityId: conflict.entityId,
+        deletedAt: snapshot.deletedAt, baseRevision: Number(remoteRevision),
+      });
       await db.sync_outbox.put({
         ...operation, status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null,
         baseRevisions: { ...operation.baseRevisions, [conflict.entityType]: Number(remoteRevision) },
@@ -491,6 +505,9 @@ export async function resolveWorkspaceConflict(
       });
     } else if (choice === 'use_remote') {
       await table.put({ ...remote, syncDirty: false });
+      await acknowledgeWorkspaceTombstone(db, { workspaceId: conflict.workspaceId, entityType: conflict.entityType,
+        entityId: conflict.entityId, deletedAt: typeof remote.deletedAt === 'string' ? remote.deletedAt : null,
+        serverRevision: Number(remoteRevision) });
       await db.sync_outbox.delete(operation.id);
     } else {
       throw new TypeError('Unsupported conflict resolution.');
