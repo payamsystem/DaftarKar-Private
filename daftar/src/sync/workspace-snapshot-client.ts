@@ -242,7 +242,7 @@ export async function restoreWorkspaceSnapshot(
               };
               await db.sync_conflicts.add(conflict);
             }
-            conflicts += 1; preservedLocal += local ? 1 : 0;
+            conflicts += 1; preservedLocal += collisionRecord || matchingOp ? 1 : 0;
             continue;
           }
           await table.put(entry.value);
