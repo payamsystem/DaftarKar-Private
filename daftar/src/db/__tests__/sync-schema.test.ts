@@ -52,7 +52,7 @@ describe('Dexie sync schema v4', () => {
     const upgraded = new DaftarDB(name);
     opened.push(upgraded);
     await upgraded.open();
-    expect(upgraded.verno).toBe(4);
+    expect(upgraded.verno).toBe(5);
     expect(await upgraded.notes.get('legacy-note')).toMatchObject({ workspaceId: null, title: 'یادداشت قدیمی' });
     expect(await upgraded.notes.where('workspaceId').equals('workspace-1').count()).toBe(0);
   });
