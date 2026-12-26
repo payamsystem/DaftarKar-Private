@@ -52,7 +52,6 @@ function messageFor(error: unknown): string {
 export function AccountSyncSettings() {
   const native = useMemo(() => isTauri(), []);
   const demo = getAppMode() === 'demo';
-  const apiBase = getSyncApiBaseUrl();
   const [client, setClient] = useState<SyncAccountClient | null>(null);
   const [session, setSession] = useState<Readonly<SyncSession> | null>(null);
   const [mode, setMode] = useState<AuthMode>('login');
