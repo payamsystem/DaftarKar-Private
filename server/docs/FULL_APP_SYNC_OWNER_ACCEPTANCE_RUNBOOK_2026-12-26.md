@@ -21,6 +21,10 @@ Execution status: NOT RUN — this document defines acceptance only.
 5. With explicit owner approval, apply Migration 011 exactly once in the isolated environment; record the migration identifier and resulting schema evidence. If any mismatch appears, stop and do not modify Production.
 6. Deploy the matching API source only after the table exists. Verify route authorization and that the device identity is taken from the authenticated principal, not the request body.
 
+## Automated evidence added — 2026-12-26
+
+The MariaDB integration suite now exercises two independently authenticated device identities against one synthetic Workspace for the acknowledgement lifecycle: independent advancement, minimum safe-floor calculation, idempotent same-sequence retry, regression rejection and ahead-of-server rejection. This is server-level protocol evidence only; it does not replace the physical-device Gate B below. The same integration suite covers server Push/Pull revision conflicts and Snapshot boundaries. The client-side atomic application and real offline/reconnect behavior still require the device run.
+
 ## Gate B — two-device protocol acceptance
 
 Use Device A and Device B, authenticated as separate registered devices in the same synthetic Workspace.
