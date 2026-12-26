@@ -163,12 +163,12 @@ A complete inventory of 204 current branch refs was cross-checked against all 22
 
 | Classification | Count | Evidence / action |
 |---|---:|---|
-| Branches whose current head exactly matches the head of a merged PR | 180 (excluding main) | Exact ref-to-merged-PR head match. Strong deletion candidates; no code merge is needed. |
+| Branches whose current head exactly matches the head of a merged PR | 181 (excluding main) | Exact ref-to-merged-PR head match. Strong deletion candidates; no code merge is needed. |
 | Duplicate alias refs whose identical head is already represented by a merged-PR branch | 2 | The non-`-final` aliases in the two duplicate-head pairs below; retain the merged-PR counterpart, remove alias when deletion is available. |
 | Fully-behind branches with no unique commits relative to main | 2 | `security/dev-dependency-audit-refresh-2026-12` (0 ahead / 393 behind) and `tmp-license-page-create` (0 ahead / 158 behind); deletion candidates after quick final verification. |
 | Open-PR branches | 2 | Preserve pending PR #223 and #205; neither is to be deleted in this cleanup pass. |
 | Afaq integration branch | 1 | `feat/afaq-account-management-integration-2026-12-26`, 211 ahead / 20 behind, 43 files in compare. Preserve for selective extraction; do not merge wholesale or delete. |
-| Other unresolved branches | 17 | Require a final content-level decision; compare results below. |
+| Other unresolved branches (excluding the 2 duplicate aliases) | 15 | Require a final content-level decision; compare results below. |
 
 The merged-PR match count is based on the current branch SHA exactly equaling the source branch SHA recorded on the latest merged PR for that ref. This is materially stronger than merely matching a branch name to a closed PR.
 
@@ -196,6 +196,6 @@ The merged-PR match count is based on the current branch SHA exactly equaling th
 
 ### Cleanup decision
 
-The practical target is not to merge 204 branches. The metadata audit identifies **184 strong cleanup candidates** (180 exact merged-PR heads, 2 duplicate aliases, and 2 fully-behind refs), while 2 open-PR refs and the Afaq integration branch are explicitly preserved. The other 15 refs remain for focused content review.
+The practical target is not to merge 204 branches. The metadata audit identifies **185 strong cleanup candidates** (181 exact merged-PR heads, 2 duplicate aliases, and 2 fully-behind refs), while 2 open-PR refs and the Afaq integration branch are explicitly preserved. The other 15 refs remain for focused content review.
 
 The connected GitHub toolset in this session exposes read-only REST fetch for refs and does not expose a branch/ref DELETE action. Therefore these are classified candidates, not claimed deletions. No branch was force-moved. No tests/CI, production configuration, database, migrations, deployment, or Sync activation were changed.
