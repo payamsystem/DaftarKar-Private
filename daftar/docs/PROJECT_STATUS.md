@@ -1,3 +1,13 @@
+## 2026-12-26 — Full-App Sync acknowledgement test merged
+
+- PR #222 merged to `main` as `af9210aadf4ef3dbe411476e42a0075900d7c3b1`.
+- Added and executed the two-device acknowledgement integration scenario: device cursors advance independently; the safe floor is the minimum; duplicate acknowledgement is idempotent; regressions and ahead-of-server cursors are rejected.
+- Sync API Integration #193: **success**. Unit/Integration and static checks in Shared Validation #1038: **success**; Browser E2E and Web/PWA CSP/build stages were still in progress at the last status check.
+- Auth lifecycle integration includes pending registration, email verification, login, refresh rotation, password recovery/reset and revocation of existing sessions. Real SMTP delivery is not proven by synthetic mailer tests.
+- Production Sync remains disabled. Migration 011 is not applied to Production. No deployment, real two-device run, six-platform acceptance, real inbox delivery or final owner security approval is claimed.
+
+---
+
 ## 2026-12-26 — Full-App Sync acceptance test expansion
 
 - Confirmed PR #219 is merged to `main`; the full 21-entity protocol, atomic Snapshot restore, conflict resolution and per-device acknowledgement implementation are present in source.
