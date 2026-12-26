@@ -1,4 +1,5 @@
 import type { AdChannel, Campaign, CampaignStatus, ID } from '@/db/types';
+import { getActiveWorkspaceId } from '@/sync/workspace-scope';
 import { CAMPAIGN_STATUS } from '@/domain/labels';
 import { UserError } from '@/lib/errors';
 import { assert, db, newId, now, optAmount, optDate, optText, requireText } from './base';
@@ -13,7 +14,7 @@ export interface ChannelInput {
 }
 
 export async function createChannel(input: ChannelInput): Promise<AdChannel> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null; const name = requireText(input.name, 'نام کانال', 100);
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId(); const name = requireText(input.name, 'نام کانال', 100);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.advertising_channels], workspaceId, command: 'channel.create', entityType: 'channel', entityId: id, payload: {}, baseRevisions: { channel: 0 }, payloadFromResult: (channel) => ({ channel }), mutate: async () => {
     assert(!(await d.advertising_channels.where('name').equals(name).first()), 'کانالی با این نام وجود دارد.'); const ts = now();
     const channel: AdChannel = { id, name, color: input.color ?? null, isActive: input.isActive ?? true, notes: optText(input.notes, 2000), order: await d.advertising_channels.count(), workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts };
@@ -80,7 +81,7 @@ async function validateCampaign(input: CampaignInput) {
 }
 
 export async function createCampaign(input: CampaignInput): Promise<Campaign> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.advertising_channels, d.advertising_campaigns], workspaceId, command: 'campaign.create', entityType: 'campaign', entityId: id, payload: {}, baseRevisions: { campaign: 0 }, payloadFromResult: (campaign) => ({ campaign }), mutate: async () => { const ts = now(); const campaign: Campaign = { id, ...(await validateCampaign({ ...input, workspaceId })), workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null }; await d.advertising_campaigns.add(campaign); return campaign; } });
 }
 
