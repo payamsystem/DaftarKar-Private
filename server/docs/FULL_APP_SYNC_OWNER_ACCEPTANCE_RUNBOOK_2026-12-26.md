@@ -97,3 +97,12 @@ PR #219 is merged into `main` as `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`. Thi
 - Verify a restorable Production backup and inspect the deployed schema before considering any migration. Migration 011 is not approved for Production by this code change.
 - Complete an independent security review of authentication, CORS/CSP, native credential stores, API rate limits, Sync isolation, snapshot restore, conflict handling and device revocation.
 - Production runtime flag must remain false until all gates A–F pass. Activation requires a separate explicit owner authorization after the evidence is reviewed; no automated code merge or CI success grants that authorization.
+
+
+## Native account-login gate reconciliation — 2026-12-27
+
+- Native account login now uses `getAccountApiBaseUrl()` independently of the Workspace Sync gate. The account client can restore/login/register while `enableAccountSync=false`.
+- The Workspace Full Sync controls are rendered only when `getSyncApiBaseUrl()` is enabled; no Sync action is enabled by account login alone.
+- Packaged `daftar/public/runtime-config.json` explicitly sets `enableAccountLogin=true` and `enableAccountSync=false`; it contains only the public API origin and feature flags, no secrets.
+- Android INTERNET permission is required for explicit account API requests. It does not enable background traffic; requests still occur only from the Account and Sync screen and user actions.
+- These are source/configuration corrections only. They do not prove packaged binary behavior, OS credential-store operation or physical-device acceptance. Windows, Linux (including fail-closed Secret Service), macOS, Android and iOS acceptance remains NOT RUN/BLOCKED until owner-operated device evidence is supplied.
