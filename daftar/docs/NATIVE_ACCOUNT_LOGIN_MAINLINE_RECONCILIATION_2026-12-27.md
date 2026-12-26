@@ -63,5 +63,5 @@ The native API request path uses Bearer tokens and `credentials: omit`; web cook
 ## Replacement PR opened
 
 - Draft PR: [#238](https://github.com/payamsystem/DaftarKar-Private/pull/238)
-- GitHub comparison: 23 commits ahead / 0 behind current main; mergeable=true at last metadata read.
+- GitHub comparison: 0 commits behind current main; mergeable=true at last metadata read.
 - The PR remains Draft. No tests/CI/builds were run. The mergeability metadata is not a test result or acceptance approval.
