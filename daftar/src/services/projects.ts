@@ -1,4 +1,5 @@
 import type { Attachment, ID, Priority, Project, ProjectStatus, Task, TaskStatus } from '@/db/types';
+import { getActiveWorkspaceId } from '@/sync/workspace-scope';
 import { PRIORITY, PROJECT_STATUS, TASK_STATUS } from '@/domain/labels';
 import { addDays, formatJalali, todayISO } from '@/lib/dates';
 import { normalizeUrl } from '@/lib/text';
@@ -80,7 +81,7 @@ async function validateProject(input: ProjectInput) {
 export async function createProject(input: ProjectInput): Promise<Project> {
   const d = db();
   const id = newId();
-  const workspaceId = input.workspaceId?.trim() || null;
+  const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
   return executeLocalCommandForEnabledWorkspace({
     database: d, tables: PROJECT_TABLES(), workspaceId,
     command: 'project.create', entityType: 'project', entityId: id,
@@ -262,7 +263,7 @@ async function validateTask(input: TaskInput, existing?: Task) {
 }
 
 export async function createTask(input: TaskInput): Promise<Task> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: TASK_TABLES(), workspaceId, command: 'task.create', entityType: 'task', entityId: id, payload: {}, baseRevisions: { task: 0 }, payloadFromResult: (task) => ({ task }), mutate: async () => {
     const data = await validateTask({ ...input, workspaceId }); const ts = now(); const order = (await d.tasks.count()) + 1;
     const t: Task = { id, ...data, workspaceId, serverRevision: 0, completedAt: data.status === 'done' ? ts : null, order, createdAt: ts, updatedAt: ts, deletedAt: null };
