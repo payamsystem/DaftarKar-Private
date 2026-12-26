@@ -1675,3 +1675,11 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Pull applies remote records across all canonical stores in a bounded transaction, preserves pending/blocked local edits as conflicts, quarantines Workspace-scope collisions, and advances the cursor only after the page applies successfully.
 - The generic client is not yet wired into AccountSync UI; existing Notes Sync remains separate. Generic snapshot/bootstrap/restore and generic conflict resolution UI are not implemented. A stale cursor fails closed rather than invoking Notes-only restore.
 - No tests/CI, deployment, SQL migration, Production data/configuration change or Sync activation was performed. PR #219 remains Draft.
+
+
+### Final implementation refinements — 2026-12-26
+
+- Corrected scoped Category archival to queue the complete Category snapshot rather than a status string. Existing local-only Category ownership is preserved on reactivation.
+- Reminder command creation now rejects stale/racing snapshots instead of emitting an empty or mismatched Outbox record.
+- Generic Workspace transport now narrows the authenticated session before checking the bound device; permanently invalid DTO responses are blocked, and accepted revisions rebase only queued operations sharing the same base revision.
+- These are source changes only. No tests/CI, deployment, SQL migration, Production data/configuration change, or Sync activation was performed.
