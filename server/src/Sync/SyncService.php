@@ -85,6 +85,7 @@ final class SyncService
         try {
             $this->assertPrincipalActive($principal);
             $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
             $existing = $this->db->prepare(
                 'SELECT request_hash, status, result_payload FROM sync_operations
                  WHERE workspace_id = :workspace_id AND operation_id = :operation_id FOR UPDATE'
@@ -241,6 +242,90 @@ final class SyncService
     }
 
     /**
+     * Acknowledge only a cursor that the authenticated device has durably applied.
+     * The client calls this after its local Dexie transaction commits. The minimum
+     * watermark is informational/safety metadata only; no history is compacted.
+     *
+     * @return array<string, int>
+     */
+    public function acknowledgeCursor(Principal $principal, string $workspaceId, int $sequence): array
+    {
+        if (self::uuid($workspaceId) === null || $sequence < 0) {
+            throw new RuntimeException('invalid_acknowledgement');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $this->assertPrincipalActive($principal);
+            $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
+
+            $state = $this->db->prepare(
+                'SELECT last_sequence FROM workspace_sync_state
+                 WHERE workspace_id = :workspace_id FOR UPDATE'
+            );
+            $state->execute(['workspace_id' => $workspaceId]);
+            $highWaterMark = (int) $state->fetchColumn();
+            if ($sequence > $highWaterMark) {
+                throw new RuntimeException('acknowledgement_ahead');
+            }
+
+            $current = $this->db->prepare(
+                'SELECT acknowledged_sequence FROM sync_device_acknowledgements
+                 WHERE workspace_id = :workspace_id AND device_id = :device_id FOR UPDATE'
+            );
+            $current->execute(['workspace_id' => $workspaceId, 'device_id' => $principal->deviceId]);
+            $currentSequence = (int) $current->fetchColumn();
+            if ($sequence < $currentSequence) {
+                throw new RuntimeException('acknowledgement_regression');
+            }
+
+            $update = $this->db->prepare(
+                'UPDATE sync_device_acknowledgements
+                 SET acknowledged_sequence = :sequence, updated_at = UTC_TIMESTAMP(6)
+                 WHERE workspace_id = :workspace_id AND device_id = :device_id'
+            );
+            $update->execute([
+                'sequence' => $sequence,
+                'workspace_id' => $workspaceId,
+                'device_id' => $principal->deviceId,
+            ]);
+
+            $summary = $this->db->prepare(
+                'SELECT MIN(acknowledged_sequence) AS safe_floor, COUNT(*) AS device_count,
+                        SUM(CASE WHEN acknowledged_sequence < :high_water THEN 1 ELSE 0 END) AS pending_devices
+                 FROM sync_device_acknowledgements WHERE workspace_id = :workspace_id'
+            );
+            $summary->execute(['high_water' => $highWaterMark, 'workspace_id' => $workspaceId]);
+            $row = $summary->fetch();
+            $this->db->commit();
+
+            return [
+                'acknowledged_sequence' => $sequence,
+                'safe_acknowledgement_floor' => is_array($row) ? (int) ($row['safe_floor'] ?? 0) : 0,
+                'registered_devices' => is_array($row) ? (int) ($row['device_count'] ?? 0) : 0,
+                'pending_devices' => is_array($row) ? (int) ($row['pending_devices'] ?? 0) : 0,
+                'high_water_mark' => $highWaterMark,
+            ];
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function registerDeviceAcknowledgement(string $workspaceId, string $deviceId): void
+    {
+        $insert = $this->db->prepare(
+            'INSERT IGNORE INTO sync_device_acknowledgements
+             (workspace_id, device_id, acknowledged_sequence, created_at, updated_at)
+             VALUES (:workspace_id, :device_id, 0, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))'
+        );
+        $insert->execute(['workspace_id' => $workspaceId, 'device_id' => $deviceId]);
+    }
+
+    /**
      * Read-only preflight for an explicit local Notes bootstrap.
      *
      * Only caller-supplied UUIDs are checked; note content is never accepted,
@@ -313,6 +398,7 @@ final class SyncService
         try {
             $this->assertPrincipalActive($principal);
             $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
 
             $state = $this->db->prepare(
                 'SELECT last_sequence, min_retained_sequence FROM workspace_sync_state
@@ -380,6 +466,7 @@ final class SyncService
         try {
             $this->assertPrincipalActive($principal);
             $this->assertMembership($principal, $workspaceId);
+            $this->registerDeviceAcknowledgement($workspaceId, $principal->deviceId);
             $this->db->prepare(
                 'INSERT IGNORE INTO workspace_sync_state (workspace_id, last_sequence, updated_at)
                  VALUES (:workspace_id, 0, UTC_TIMESTAMP(6))'
