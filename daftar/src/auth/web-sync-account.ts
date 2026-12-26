@@ -16,7 +16,8 @@ export function getRuntimeApiBaseUrl(): string | null {
   const runtimeConfigured = typeof window !== 'undefined'
     ? window.DAFTARKAR_RUNTIME_CONFIG?.apiBaseUrl?.trim()
     : undefined;
-  const buildConfigured = import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true'
+  const buildConfigured = import.meta.env.VITE_ENABLE_ACCOUNT_LOGIN_UI === 'true'
+    || import.meta.env.VITE_ENABLE_SYNC_ACCOUNT_UI === 'true'
     ? import.meta.env.VITE_SYNC_API_BASE_URL?.trim()
     : undefined;
   const configured = runtimeConfigured || buildConfigured;
