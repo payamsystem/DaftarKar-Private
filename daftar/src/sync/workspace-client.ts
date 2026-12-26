@@ -223,6 +223,21 @@ export async function syncWorkspaceOnce(
     if (dependencies.some((dependency) => dependency?.status === 'pending')) continue;
 
     const raw = recordFromOperation(operation);
+    let dependencyBlocked = false;
+    let dependencyPending = false;
+    for (const [field, targetType] of bootstrapReferences(operation.entityType, raw)) {
+      const targetId = raw[field];
+      if (typeof targetId !== 'string' || !targetId) continue;
+      const related = (await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray())
+        .filter((item) => item.id !== operation.id && item.entityType === targetType && item.entityId === targetId);
+      if (related.some((item) => item.status === 'blocked')) dependencyBlocked = true;
+      if (related.some((item) => item.status === 'pending')) dependencyPending = true;
+    }
+    if (dependencyBlocked) {
+      await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'dependency_blocked', updatedAt: nowIso() });
+      continue;
+    }
+    if (dependencyPending) continue;
     const payload = toSyncWirePayload(raw);
     payload.id = operation.entityId;
     const deleted = typeof raw.deletedAt === 'string' && raw.deletedAt.length > 0;
