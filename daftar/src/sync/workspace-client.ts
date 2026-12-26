@@ -150,10 +150,12 @@ export async function syncWorkspaceOnce(
       }
     } catch (error) {
       const attempts = operation.attempts + 1;
+      const permanent = error instanceof SyncApiError && [400, 413, 422].includes(error.status);
       const retrySeconds = Math.min(3600, 5 * (2 ** Math.min(attempts, 9)));
       await db.sync_outbox.update(operation.id, {
         attempts,
-        nextAttemptAt: new Date(Date.now() + retrySeconds * 1000).toISOString(),
+        status: permanent ? 'blocked' : 'pending',
+        nextAttemptAt: permanent ? null : new Date(Date.now() + retrySeconds * 1000).toISOString(),
         lastErrorCode: error instanceof SyncApiError ? error.code : 'network_error',
         updatedAt: nowIso(),
       });
