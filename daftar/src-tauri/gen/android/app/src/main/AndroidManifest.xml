@@ -2,11 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <!--
-      No INTERNET permission: the app is fully local. Every page, script, font and IPC call is answered from
-      inside the APK by the WebView's request interceptor, never from the network. (Debug builds add the
-      permission back in src/debug/AndroidManifest.xml for the live-reload development server.)
+      INTERNET is a normal Android permission (no runtime prompt). It is used only when the user opens
+      Account and Sync and the public runtime feature gate enables the official API. Account actions are
+      user-initiated; business data sync additionally requires explicit per-Workspace/device consent.
+      No analytics, advertising, tracking, remote crash reporting or background sync is configured.
 
-      POST_NOTIFICATIONS (contributed by the notification plugin) is the only permission the app holds.
+      POST_NOTIFICATIONS (contributed by the notification plugin) is the only other permission the app holds.
       Exact-alarm and storage permissions are deliberately not requested.
 
       The plugin also declares RECEIVE_BOOT_COMPLETED, WAKE_LOCK and a boot receiver. They are removed here
@@ -15,6 +16,7 @@
       process after every boot to restore an empty list; and nothing ever acquires a wake lock. The app
       registers its alarms again each time it is opened (src/platform/notifications.ts).
     -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
 
