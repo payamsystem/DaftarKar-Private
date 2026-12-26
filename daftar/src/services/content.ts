@@ -58,7 +58,7 @@ async function validateIdea(input: IdeaInput) {
 export async function createIdea(input: IdeaInput): Promise<Idea> {
   const d = db();
   const id = newId();
-  const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({
     database: d, tables: [d.categories, d.ideas], workspaceId,
     command: 'idea.create', entityType: 'idea', entityId: id,
@@ -232,7 +232,7 @@ async function validateTool(input: AiToolInput, exceptId?: ID) {
 export async function createAiTool(input: AiToolInput): Promise<AiTool> {
   const d = db();
   const id = newId();
-  const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({
     database: d, tables: [d.categories, d.ai_tools], workspaceId,
     command: 'ai_tool.create', entityType: 'ai_tool', entityId: id,
@@ -340,7 +340,7 @@ const NOTE_WRITE_TABLES = (d: ReturnType<typeof db>) =>
 export async function createNote(input: NoteInput): Promise<Note> {
   const d = db();
   const id = newId();
-  const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({
     database: d,
     tables: NOTE_WRITE_TABLES(d),
