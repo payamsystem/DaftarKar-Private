@@ -153,3 +153,49 @@ Note: ahead/behind counts measure commit ancestry, not semantic uniqueness. Squa
 The connected GitHub operations available in this session support branch listing/search, compare, branch creation and ref updates, but no branch/ref deletion operation was exposed. The read-only GitHub fetch operation cannot perform DELETE requests. **No branch was deleted or force-moved in this batch.** The two exact duplicate pairs and merged historical branches are recorded as cleanup candidates, not as deleted branches.
 
 The two open PRs remain #223 and #205. No tests/CI, production configuration, database, migrations, deployment, or Sync activation were changed.
+
+
+## Bulk cleanup classification — 2026-12-26
+
+A complete inventory of 204 current branch refs was cross-checked against all 227 pull requests (205 merged; 2 open). This is a bulk metadata/ancestry classification; the 15 unresolved branch refs below still require content-level review.
+
+### Results
+
+| Classification | Count | Evidence / action |
+|---|---:|---|
+| Branches whose current head exactly matches the head of a merged PR | 180 (excluding main) | Exact ref-to-merged-PR head match. Strong deletion candidates; no code merge is needed. |
+| Duplicate alias refs whose identical head is already represented by a merged-PR branch | 2 | The non-`-final` aliases in the two duplicate-head pairs below; retain the merged-PR counterpart, remove alias when deletion is available. |
+| Fully-behind branches with no unique commits relative to main | 2 | `security/dev-dependency-audit-refresh-2026-12` (0 ahead / 393 behind) and `tmp-license-page-create` (0 ahead / 158 behind); deletion candidates after quick final verification. |
+| Open-PR branches | 2 | Preserve pending PR #223 and #205; neither is to be deleted in this cleanup pass. |
+| Afaq integration branch | 1 | `feat/afaq-account-management-integration-2026-12-26`, 211 ahead / 20 behind, 43 files in compare. Preserve for selective extraction; do not merge wholesale or delete. |
+| Other unresolved branches | 17 | Require a final content-level decision; compare results below. |
+
+The merged-PR match count is based on the current branch SHA exactly equaling the source branch SHA recorded on the latest merged PR for that ref. This is materially stronger than merely matching a branch name to a closed PR.
+
+### Remaining unresolved branch comparisons
+
+| Branch | Ahead / behind | Files | Initial disposition |
+|---|---:|---:|---|
+| `backend/sync-api-pilot-2026-12` | 25 / 226 | 15 | Historical Sync pilot; compare against merged backend PRs before deletion. |
+| `backend/sync-api-pilot-clean-2026-12` | 18 / 225 | 14 | Likely superseded variant; verify against pilot/ledger implementation. |
+| `backend/sync-api-pilot-validated-2026-12` | 19 / 225 | 14 | Likely superseded variant; verify against pilot/ledger implementation. |
+| `chore/account-staging-acceptance-package` | 4 / 41 | 4 | Old staging artifact; verify whether any release evidence is unique. |
+| `docs/product-acceptance-matrix-2026-12` | 5 / 251 | 4 | Historical docs branch; reconcile any unique acceptance notes. |
+| `feat/account-profile-email-change` | 12 / 41 | 11 | Older profile/email branch; compare with merged profile/email management implementation. |
+| `feat/sync-snapshot-resync-revocation-2026-12-19` | 33 / 185 | 15 | Historical Sync branch; inspect unique revocation logic before disposition. |
+| `feat/sync-snapshot-resync-revocation-rebased-2026-12-19` | 10 / 183 | 9 | Rebased variant; inspect together with the preceding branch. |
+| `feature/web-account-consent-sync-ui-2026-12` | 3 / 213 | 2 | Likely superseded by current account-login / Sync gating; verify. |
+| `fix/android-market-signing-guard` | 69 / 359 | 8 | Historical signing guard; inspect current workflow and release protections before deletion. |
+| `fix/draft-release-checkout-2026-12` | 1 / 244 | 1 | Old one-commit release fix; verify patch presence in current release workflow. |
+| `fix/growth-content-marketing-mutation-guards` | 12 / 361 | 4 | Old feature branch; verify whether changes are product-relevant before deletion. |
+| `personal-development-only-2026-12` | 13 / 156 | 8 | Out-of-scope branch; do not merge into DaftarKar. Review ownership/retention before deletion. |
+| `release/commercial-distribution-train-2026-12` | 9 / 156 | 7 | Commercial distribution branch; preserve until confirming no approved release work is pending. |
+| `security/production-dependencies-2026-12` | 5 / 395 | 4 | Security-sensitive; inspect advisories and dependency fixes individually; never merge wholesale. |
+| `feat/sync-snapshot-server-session-2026-12-19` | 15 / 183 | 8 | Exact duplicate head of merged-PR branch `feat/sync-snapshot-server-session-final-2026-12-19`; alias deletion candidate. |
+| `feat/sync-stale-cursor-guard-2026-12-19` | 10 / 185 | 9 | Exact duplicate head of merged-PR branch `feat/sync-stale-cursor-guard-final-2026-12-19`; alias deletion candidate. |
+
+### Cleanup decision
+
+The practical target is not to merge 204 branches. The metadata audit identifies **184 strong cleanup candidates** (180 exact merged-PR heads, 2 duplicate aliases, and 2 fully-behind refs), while 2 open-PR refs and the Afaq integration branch are explicitly preserved. The other 15 refs remain for focused content review.
+
+The connected GitHub toolset in this session exposes read-only REST fetch for refs and does not expose a branch/ref DELETE action. Therefore these are classified candidates, not claimed deletions. No branch was force-moved. No tests/CI, production configuration, database, migrations, deployment, or Sync activation were changed.
