@@ -68,6 +68,28 @@ grep -qi '^Access-Control-Allow-Credentials: true' <<<"$preflight_headers" || fa
 grep -qi '^Access-Control-Allow-Methods: .*POST' <<<"$preflight_headers" || fail "CORS preflight did not allow POST"
 echo "PASS: credentialed CORS preflight accepts the exact Web origin"
 
+native_preflight_headers="$(curl --silent --show-error --dump-header - --output /dev/null \
+  --request OPTIONS "$base_url/api/v1/auth/login" \
+  --header 'Origin: http://tauri.localhost' \
+  --header 'Access-Control-Request-Method: POST' \
+  --header 'Access-Control-Request-Headers: authorization,content-type')"
+grep -qi '^Access-Control-Allow-Origin: http://tauri.localhost' <<<"$native_preflight_headers" || fail "CORS preflight did not allow the exact Tauri WebView origin"
+if grep -qi '^Access-Control-Allow-Credentials: true' <<<"$native_preflight_headers"; then
+  fail "Native Bearer-token origin must not receive cookie credentials"
+fi
+echo "PASS: native Tauri origin is allowed without cookie credentials"
+
+ios_preflight_headers="$(curl --silent --show-error --dump-header - --output /dev/null \
+  --request OPTIONS "$base_url/api/v1/auth/login" \
+  --header 'Origin: tauri://localhost' \
+  --header 'Access-Control-Request-Method: POST' \
+  --header 'Access-Control-Request-Headers: authorization,content-type')"
+grep -qi '^Access-Control-Allow-Origin: tauri://localhost' <<<"$ios_preflight_headers" || fail "CORS preflight did not allow the exact Apple Tauri origin"
+if grep -qi '^Access-Control-Allow-Credentials: true' <<<"$ios_preflight_headers"; then
+  fail "Native Apple origin must not receive cookie credentials"
+fi
+echo "PASS: Apple Tauri origin is allowed without cookie credentials"
+
 csrf_status="$(curl --silent --show-error --output "$response_body" --write-out '%{http_code}' \
   "$base_url/api/v1/auth/csrf" --header 'Origin: https://app.example.test' --header 'Sec-Fetch-Site: same-site')"
 [[ "$csrf_status" == "200" ]] || fail "same-site CSRF bootstrap returned HTTP $csrf_status"
