@@ -132,3 +132,9 @@ Afaq paths reviewed include `login.php`, `register.php`, `activate.php`, `forgot
 - No Afaq production user records, credentials, or database schema are copied.
 - No production migration or sync activation occurs without a separate explicit approval.
 - Persian and English documentation remain aligned.
+
+## Welcome and entry experience / تجربه صفحه شروع
+
+The default application entry now opens a Word-style welcome screen. The account connection/login area is presented first, with a clearly separated **Continue offline** action directly beneath it. The offline action opens the existing local dashboard without requiring registration, sign-in, network access, or enabling cloud sync. The screen reuses the existing `AccountConnectionPanel`; it does not introduce a second authentication implementation. If production account UI remains disabled by runtime/build configuration, the page must continue to communicate that account access is unavailable until the separate owner approval is granted. This UI change does not enable account sync or alter production runtime configuration.
+
+صفحه شروع پیش‌فرض برنامه اکنون به شکل صفحه خوش‌آمدگویی مشابه Word طراحی شده است: بخش ورود/اتصال حساب در ابتدا نمایش داده می‌شود و گزینه «ادامه به‌صورت آفلاین» بلافاصله زیر آن قرار دارد. این گزینه مستقیماً داشبورد محلی را باز می‌کند و به ثبت‌نام، ورود، اینترنت یا فعال‌سازی Sync نیاز ندارد. برای ورود حساب از `AccountConnectionPanel` موجود استفاده می‌شود و سیستم احراز هویت موازی ساخته نشده است. اگر رابط حساب در تنظیمات Production همچنان غیرفعال باشد، صفحه باید غیرفعال‌بودن ورود را تا زمان تأیید جداگانه مالک شفاف نشان دهد. این تغییر رابط کاربری، Sync را فعال نمی‌کند و تنظیمات Production را تغییر نمی‌دهد.
