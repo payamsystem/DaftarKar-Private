@@ -1623,3 +1623,16 @@ Implemented on branch `feat/account-security-controls`:
 - Corrected Category archive payload construction and prevented local Category reactivation from changing its Workspace ownership.
 - Hardened Reminder Outbox mutation against stale/racing records; hardened generic client session/device checks and permanent DTO rejection handling.
 - No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Full Workspace Snapshot/Restore and AccountSync integration
+
+- Implemented `workspace-snapshot-client.ts` for all 21 canonical entities. It stages all pages, verifies canonical SHA-256 digests and page metadata, validates entity identity/revision/timestamps/tombstone markers, then applies the complete snapshot atomically.
+- Generic Snapshot restore preserves local-only data and records missing remotely; it does not delete local records based only on absence. Pending/blocked local edits and ID/unique-index collisions are quarantined as conflicts.
+- Generic Pull now triggers Snapshot restore on `resync_required`.
+- Added `resolveWorkspaceConflict`: keep-local requeues against the remote revision; use-remote applies the remote record and removes its corresponding Outbox operation. Incomplete snapshots, subsequent operations and cross-Workspace/unique-index collisions fail closed.
+- Added server-side foreign-record checks against `sync_records` in the same Workspace. Missing parents are retryable 409 responses; CRM/Idea optional back-reference cycles are not enforced as prerequisites.
+- Added all-entity bootstrap queueing after explicit consent. Selected Workspace is the default scope for new records; explicit null remains local-only. Changes made while consent is disabled are marked locally with `syncDirty` and queued only after consent is restored.
+- AccountSync now uses the generic protocol and displays conflicts for all entity types. Manual Snapshot restore is available. The old Notes-only UI flow is no longer the active AccountSync workflow.
+- Outstanding: legacy `contact` record migration/compatibility, full tombstone acknowledgement and lifecycle, and cross-platform/multi-device acceptance. No tests/CI, deployment, SQL migration, Production DB/configuration change or Sync activation.
+- PR #219 remains Draft and must not be merged/deployed yet.
