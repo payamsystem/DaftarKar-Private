@@ -29,7 +29,7 @@ describe('Dexie sync schema v4', () => {
       id: 'account-1',
       name: 'حساب قدیمی',
     });
-    expect(upgraded.verno).toBe(4);
+    expect(upgraded.verno).toBe(5);
     expect(await upgraded.sync_state.count()).toBe(0);
     expect(await upgraded.sync_outbox.count()).toBe(0);
     expect(await upgraded.sync_conflicts.count()).toBe(0);
