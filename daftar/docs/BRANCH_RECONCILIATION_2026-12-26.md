@@ -113,3 +113,43 @@ Three small differences were found in the additional inspected files:
 - `daftar/src/pages/settings/AccountSync.tsx`: the branch removes the default empty props object from the function parameter. Main safely supports invocation without an argument; do not port the branch signature.
 
 These spot checks do not prove every file in the 211-commit branch is identical. They do show that the large historical diff substantially overlaps main in the sampled implementation paths, and the few observed code differences do not justify wholesale integration. The bilingual Afaq capability-mapping document remains the clearest unique deliverable from that branch and should be reviewed as a documentation-only candidate separately.
+
+
+## Branch inventory continuation — 2026-12-26 (main: `bab464b75e555fcdbbf98ec23a440199dfa84ade`)
+
+A fresh GitHub REST inventory returned **203 branches** across three pages. This is a count/inventory refresh, not a complete content audit of all 203 branches.
+
+### Exact duplicate branch heads
+
+Two pairs point to exactly the same commit SHA:
+
+| Branches | Shared head | Current comparison against main |
+|---|---|---|
+| `feat/sync-snapshot-server-session-2026-12-19` and `feat/sync-snapshot-server-session-final-2026-12-19` | `7eb51061e424aa825c8e3a0e3bbcffb032a93753` | Both 15 ahead / 182 behind; same 8-file compare result. |
+| `feat/sync-stale-cursor-guard-2026-12-19` and `feat/sync-stale-cursor-guard-final-2026-12-19` | `16eb856e4a8d1a81468f24bd7cb41eb0c80b32a6` | Both 10 ahead / 184 behind; same 9-file compare result. |
+
+These are confirmed duplicate refs by commit identity. Retain one name per pair if/when branch deletion is performed; do not infer that either pair's commits are already represented in main.
+
+### Refreshed comparisons of selected high-impact branches
+
+| Branch | Ahead / behind | Files in compare | Current disposition |
+|---|---:|---:|---|
+| `docs/branch-reconciliation-followup-2026-12-26` | 2 / 1 | 1 | Documentation follow-up already merged by squash; branch is now a cleanup candidate, subject to normal branch-retention policy. |
+| `integration/main-account-welcome-2026-12-26` | 9 / 3 | 8 | Historical integration branch; PR #224 is merged. Do not merge again; cleanup candidate after confirming merged PR provenance. |
+| `feat/account-data-export-2026-12` | 35 / 203 | 8 | Historical branch; main already contains the export capability as recorded above. Do not merge wholesale. |
+| `feat/account-deletion-lifecycle-2026-12` | 35 / 202 | 9 | Historical branch; main already contains the lifecycle capability as recorded above. Do not merge wholesale. |
+| `feat/account-profile-email-management` | 27 / 40 | 14 | Historical divergent branch; main has the newer profile/email implementation. Do not merge wholesale. |
+| `feat/full-app-sync-implementation-2026-12-26` | 200 / 19 | 37 | Large divergent historical branch; main has the recorded sync implementation. No wholesale merge. |
+| `feat/enable-production-web-account-sync` | 6 / 31 | 6 | Unsafe for current policy because it enables Production Sync; preserve the disabled Production gate. |
+| `security/production-dependencies-2026-12` | 5 / 394 | 4 | Stale divergent dependency branch; inspect advisories individually, do not merge wholesale. |
+| `security/production-dependencies-clean-2026-12` | 4 / 393 | 4 | Same caution; compare individual dependency fixes against current lockfiles before any port. |
+| `feature/native-sync-production-readiness` | 17 / 3 | 13 | PR #223 remains open and not mergeable; keep pending native-device/security acceptance. |
+| `docs/sync-phase-next-acceptance-2026-12-25` | 3 / 45 | 3 | PR #205 remains open and not mergeable; reconcile documentation against current main before any merge. |
+
+Note: ahead/behind counts measure commit ancestry, not semantic uniqueness. Squash merges can leave a historical branch "ahead" even when its implementation is already represented in main. File-level review and merged-PR provenance remain necessary before deleting or porting.
+
+### Deletion capability and safety
+
+The connected GitHub operations available in this session support branch listing/search, compare, branch creation and ref updates, but no branch/ref deletion operation was exposed. The read-only GitHub fetch operation cannot perform DELETE requests. **No branch was deleted or force-moved in this batch.** The two exact duplicate pairs and merged historical branches are recorded as cleanup candidates, not as deleted branches.
+
+The two open PRs remain #223 and #205. No tests/CI, production configuration, database, migrations, deployment, or Sync activation were changed.
