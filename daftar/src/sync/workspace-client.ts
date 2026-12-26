@@ -74,7 +74,9 @@ export async function syncWorkspaceOnce(
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .slice(0, 100);
 
-  for (const operation of queued) {
+  for (const queuedOperation of queued) {
+    const operation = await db.sync_outbox.get(queuedOperation.id);
+    if (!operation || operation.status !== 'pending') continue;
     if (!isSyncEntityType(operation.entityType)) {
       await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'unsupported_entity_type', updatedAt: nowIso() });
       continue;
