@@ -105,3 +105,64 @@ export function fromSyncWirePayload(value: Record<string, unknown>): Record<stri
   };
   return visit(value) as Record<string, unknown>;
 }
+
+
+export interface IncomingSyncEntity {
+  type: EntityType;
+  payload: Record<string, unknown>;
+  legacyContact: boolean;
+}
+
+function readLegacyContactField(source: Record<string, unknown>, aliases: readonly string[], required = false): unknown {
+  const values = aliases.filter((key) => Object.prototype.hasOwnProperty.call(source, key)).map((key) => source[key]);
+  if (values.some((value) => value !== values[0])) throw new TypeError('Ambiguous legacy contact fields: ' + aliases.join(', '));
+  const value = values[0];
+  if (required && (typeof value !== 'string' || value.trim() === '')) throw new TypeError('Legacy contact is missing a required name or timestamp.');
+  return value;
+}
+
+/** Read-only compatibility projection; unknown or conflicting fields fail closed. */
+export function normalizeIncomingSyncEntity(entityType: string, payload: Record<string, unknown>): IncomingSyncEntity {
+  if (isSyncEntityType(entityType)) return { type: entityType, payload: fromSyncWirePayload(payload), legacyContact: false };
+  if (entityType !== 'contact') throw new TypeError('Unsupported Sync entity type.');
+  const allowed = new Set([
+    'id', 'name', 'full_name', 'fullName', 'first_name', 'last_name',
+    'mobile', 'phone', 'phone_number', 'phone2', 'secondary_phone',
+    'business', 'company', 'business_name', 'city', 'instagram', 'whatsapp', 'email',
+    'type_id', 'source_channel_id', 'campaign_id', 'lead_id', 'notes',
+    'last_contact_date', 'archived_at', 'created_at', 'updated_at', 'deleted_at',
+  ]);
+  if (Object.keys(payload).some((key) => !allowed.has(key))) throw new TypeError('Legacy contact contains fields that cannot be mapped safely.');
+  const first = readLegacyContactField(payload, ['first_name']);
+  const last = readLegacyContactField(payload, ['last_name']);
+  const splitName = [first, last].filter((part) => typeof part === 'string' && part.trim()).join(' ').trim();
+  const fullName = readLegacyContactField(payload, ['full_name', 'fullName', 'name']);
+  const createdAt = readLegacyContactField(payload, ['created_at'], true);
+  const updatedAt = readLegacyContactField(payload, ['updated_at']) ?? createdAt;
+  const mapped: Record<string, unknown> = {
+    id: payload.id,
+    full_name: fullName ?? splitName,
+    mobile: readLegacyContactField(payload, ['mobile', 'phone', 'phone_number']) ?? '',
+    phone2: readLegacyContactField(payload, ['phone2', 'secondary_phone']) ?? '',
+    business_name: readLegacyContactField(payload, ['business_name', 'business', 'company']) ?? '',
+    city: readLegacyContactField(payload, ['city']) ?? '',
+    instagram: readLegacyContactField(payload, ['instagram']) ?? '',
+    whatsapp: readLegacyContactField(payload, ['whatsapp']) ?? '',
+    email: readLegacyContactField(payload, ['email']) ?? '',
+    type_id: readLegacyContactField(payload, ['type_id']) ?? null,
+    source_channel_id: readLegacyContactField(payload, ['source_channel_id']) ?? null,
+    campaign_id: readLegacyContactField(payload, ['campaign_id']) ?? null,
+    lead_id: readLegacyContactField(payload, ['lead_id']) ?? null,
+    notes: readLegacyContactField(payload, ['notes']) ?? '',
+    last_contact_date: readLegacyContactField(payload, ['last_contact_date']) ?? null,
+    archived_at: readLegacyContactField(payload, ['archived_at']) ?? null,
+    created_at: createdAt, updated_at: updatedAt,
+    deleted_at: readLegacyContactField(payload, ['deleted_at']) ?? null,
+  };
+  if (typeof mapped.full_name !== 'string' || mapped.full_name.trim() === ''
+      || typeof mapped.created_at !== 'string' || typeof mapped.updated_at !== 'string'
+      || (mapped.id !== undefined && typeof mapped.id !== 'string')) {
+    throw new TypeError('Legacy contact identity or required fields are invalid.');
+  }
+  return { type: 'customer', payload: fromSyncWirePayload(mapped), legacyContact: true };
+}
