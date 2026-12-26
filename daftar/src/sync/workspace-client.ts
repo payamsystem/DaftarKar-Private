@@ -278,15 +278,27 @@ export async function syncWorkspaceOnce(
             return;
           }
           if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision, syncDirty: false });
-          await acknowledgeWorkspaceTombstone(db, { workspaceId, entityType: operation.entityType,
-            entityId: operation.entityId, deletedAt, serverRevision: result.revision });
           const laterOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
-          for (const later of laterOperations) {
-            if (later.id === operation.id || later.entityType !== operation.entityType || later.entityId !== operation.entityId || later.status !== 'pending' || (later.baseRevisions[operation.entityType] ?? 0) !== baseRevision(operation)) continue;
+          const laterForEntity = laterOperations.filter((later) => later.id !== operation.id
+            && later.entityType === operation.entityType && later.entityId === operation.entityId
+            && later.status === 'pending');
+          for (const later of laterForEntity) {
+            if ((later.baseRevisions[operation.entityType] ?? 0) !== baseRevision(operation)) continue;
             await db.sync_outbox.update(later.id, {
               baseRevisions: { ...later.baseRevisions, [operation.entityType]: result.revision },
               updatedAt: nowIso(),
             });
+          }
+          await acknowledgeWorkspaceTombstone(db, { workspaceId, entityType: operation.entityType,
+            entityId: operation.entityId, deletedAt, serverRevision: result.revision });
+          const newestPendingDelete = laterForEntity
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .map((later) => recordFromOperation(later))
+            .find((snapshot) => typeof snapshot.deletedAt === 'string' && snapshot.deletedAt);
+          if (newestPendingDelete && typeof newestPendingDelete.deletedAt === 'string') {
+            await stageWorkspaceTombstone(db, { workspaceId, entityType: operation.entityType,
+              entityId: operation.entityId, deletedAt: newestPendingDelete.deletedAt,
+              baseRevision: result.revision });
           }
           await db.sync_outbox.delete(operation.id);
           pushed += 1;
