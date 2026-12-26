@@ -1,3 +1,17 @@
+## Authoritative Full-App Sync status reconciliation — 2026-12-26
+
+This section supersedes older historical paragraphs below wherever they describe the current PR #219 implementation. Historical entries are retained as a record of what was incomplete at their original checkpoint; they are not the current status.
+
+- Current source on this branch includes the canonical 21-entity registry, scoped Outbox integration, generic Push/Pull, all-entity Snapshot restore, conflict handling, local tombstones, strict legacy `contact` to `customer` projection, and authenticated per-device acknowledgement watermarks.
+- Migration `server/migrations/011_sync_device_acknowledgements.sql` creates the per-Workspace/per-device monotonic acknowledgement table. The authenticated endpoint is `POST /api/v1/sync/acknowledge`. The client acknowledges a Pull cursor only after its local page transaction commits, acknowledges a Snapshot only after atomic restore, and re-sends its persisted cursor at the start of the next Sync pass to repair a previously failed acknowledgement.
+- The minimum acknowledgement watermark is informational only. No tombstone/change-log compaction, purge, TTL, cron, hard-delete, or acknowledgement-row cleanup is implemented or authorized.
+- Migration 011 is source-only and has not been applied to Production. Do not deploy server code that requires this table before the owner has verified a fresh database backup, reviewed the target schema, and explicitly approved/applied the migration.
+- No tests or CI were run, by owner instruction. No production host, database, runtime configuration, account, user data, or Sync activation was changed.
+- Remaining exit gates: owner-operated two-device acceptance; six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS); native credential-store and network-permission acceptance; documentation/Jira/Confluence reconciliation; and final human review before PR #219 can leave Draft.
+- PR #219 remains Draft and unmerged. This implementation checkpoint is not a production-readiness or release approval.
+
+---
+
 # Full-app Sync architecture and implementation contract
 
 Date: 2026-12-26
@@ -253,14 +267,3 @@ The canonical client registry now exposes `normalizeIncomingSyncEntity` for the 
 
 This compatibility layer does not authorize contact writes, server-side migration, data deletion, or automatic merging.
 
-## Authoritative Full-App Sync status reconciliation — 2026-12-26
-
-This section supersedes older historical paragraphs below wherever they describe the current PR #219 implementation. Historical entries are retained as a record of what was incomplete at their original checkpoint; they are not the current status.
-
-- Current source on this branch includes the canonical 21-entity registry, scoped Outbox integration, generic Push/Pull, all-entity Snapshot restore, conflict handling, local tombstones, strict legacy `contact` to `customer` projection, and authenticated per-device acknowledgement watermarks.
-- Migration `server/migrations/011_sync_device_acknowledgements.sql` creates the per-Workspace/per-device monotonic acknowledgement table. The authenticated endpoint is `POST /api/v1/sync/acknowledge`. The client acknowledges a Pull cursor only after its local page transaction commits, acknowledges a Snapshot only after atomic restore, and re-sends its persisted cursor at the start of the next Sync pass to repair a previously failed acknowledgement.
-- The minimum acknowledgement watermark is informational only. No tombstone/change-log compaction, purge, TTL, cron, hard-delete, or acknowledgement-row cleanup is implemented or authorized.
-- Migration 011 is source-only and has not been applied to Production. Do not deploy server code that requires this table before the owner has verified a fresh database backup, reviewed the target schema, and explicitly approved/applied the migration.
-- No tests or CI were run, by owner instruction. No production host, database, runtime configuration, account, user data, or Sync activation was changed.
-- Remaining exit gates: owner-operated two-device acceptance; six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS); native credential-store and network-permission acceptance; documentation/Jira/Confluence reconciliation; and final human review before PR #219 can leave Draft.
-- PR #219 remains Draft and unmerged. This implementation checkpoint is not a production-readiness or release approval.
