@@ -181,3 +181,33 @@ The connected repository interface can inspect and commit text files, but this e
 - Push sends canonical wire snapshots with base revisions and idempotency IDs, handles conflicts/rejections, rebases later pending writes sharing an accepted base, and uses bounded retry backoff. Pull applies each page transactionally, protects local pending/blocked changes, and records Workspace collision conflicts.
 - The transport is intentionally not wired to AccountSync UI yet. Notes-only UI flow remains active; generic bootstrap/snapshot restore, generic conflict resolution UI, foreign-record existence checks and end-to-end acceptance remain incomplete.
 - No tests, CI, deployment, migration, Production DB/configuration change or Sync activation was performed.
+
+
+## Implementation checkpoint — generic restore and conflict lifecycle (2026-12-26)
+
+### Snapshot and restore
+- Server Snapshot endpoints materialize the complete Workspace `sync_records` set at a locked sequence. The client downloads bounded pages, verifies canonical SHA-256 digests and stages all pages before touching live stores.
+- Client validates every entity envelope and deletion marker, then applies remote records in one Dexie transaction spanning the 21 canonical stores plus Sync state/Outbox/conflicts/tombstones/staging.
+- Snapshot absence is not interpreted as permission to delete local data. Local Workspace records missing remotely are preserved and raised as blocked conflicts. Local-only records are not included in the replacement scope.
+- Pending/blocked operations, Workspace ID collisions and local unique-index collisions are quarantined. Cross-Workspace collisions are never automatically resolved.
+- A `resync_required` Pull response invokes generic Snapshot restore and resets the cursor to the immutable snapshot sequence.
+
+### Bootstrap and consent
+- The selected Workspace is the default scope for newly created business records. Passing `workspaceId: null` explicitly keeps a new record device-local.
+- Existing records with null/missing Workspace ownership are never assigned implicitly.
+- Mutations to explicitly Workspace-scoped records while consent is disabled set local-only `syncDirty`; this marker is excluded from wire DTOs.
+- After explicit consent, `queueWorkspaceBootstrap` queues scoped records that have never been synced or changed while consent was off. Queueing is local-only; network transfer still requires the separate Sync Now action.
+- Parent operations are added as Outbox dependencies where the local relationship is known. Missing or cross-scope references are not uploaded as valid records.
+
+### Conflict resolution and server reference checks
+- Push revision conflicts include the current server DTO so the client can offer a complete two-sided resolution without relying on a future Pull cursor.
+- Keep-local requeues the local snapshot using the latest server revision. Use-remote replaces only the matching record and removes its corresponding Outbox operation.
+- Conflicts with incomplete snapshots, later queued operations, cross-Workspace ID collisions or local unique-index collisions fail closed and require further/manual handling.
+- Server validates known foreign references against records in the same Workspace. A missing parent is retryable (HTTP 409), allowing the client to deliver dependency operations before retrying.
+- Optional circular back-references (Customer↔Lead conversion and Idea↔Task conversion) are not used as hard prerequisites; canonical forward references remain validated.
+
+### Current limitations
+- Legacy `contact` records are still accepted by the server for compatibility but are not yet mapped into the canonical Customer Snapshot model; a Snapshot containing one fails closed instead of silently dropping it.
+- The separate `sync_tombstones` table is not yet the source of truth for acknowledgements/retention. Record deletion currently travels through each entity's `deletedAt` DTO and server tombstone column.
+- Cross-platform/multi-device acceptance remains open. Production Sync remains disabled.
+- No tests/CI, deployment, SQL migration or Production database/configuration change was performed.
