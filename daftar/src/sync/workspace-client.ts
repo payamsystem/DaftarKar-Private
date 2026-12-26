@@ -3,6 +3,7 @@ import type { EntityType } from '@/db/types';
 import { newId } from '@/lib/id';
 import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
 import { SYNC_ENTITY_REGISTRY, isSyncEntityType, SYNC_ENTITY_TYPES, toSyncWirePayload, fromSyncWirePayload } from './registry';
+import { restoreWorkspaceSnapshot } from './workspace-snapshot-client';
 import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
 
 interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
@@ -170,16 +171,25 @@ export async function syncWorkspaceOnce(
   if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
 
   for (let page = 0; page < 10; page += 1) {
-    const result = await account.authorized(async (token) => {
-      const url = account.apiUrl('/api/v1/sync/pull');
-      url.searchParams.set('workspace_id', workspaceId);
-      url.searchParams.set('cursor', String(cursor));
-      url.searchParams.set('limit', '50');
-      const response = await account.fetchWithToken(url, { method: 'GET' }, token);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
-      return data as PullResult;
-    });
+    let result: PullResult;
+    try {
+      result = await account.authorized(async (token) => {
+        const url = account.apiUrl('/api/v1/sync/pull');
+        url.searchParams.set('workspace_id', workspaceId);
+        url.searchParams.set('cursor', String(cursor));
+        url.searchParams.set('limit', '50');
+        const response = await account.fetchWithToken(url, { method: 'GET' }, token);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
+        return data as PullResult;
+      });
+    } catch (error) {
+      if (error instanceof SyncApiError && error.status === 409 && error.code === 'resync_required') {
+        const restored = await restoreWorkspaceSnapshot(db, account, workspaceId);
+        return { pushed, pulled: restored.applied };
+      }
+      throw error;
+    }
 
     if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor) || result.next_cursor < cursor || typeof result.has_more !== 'boolean') {
       throw new TypeError('Invalid Sync pull response.');
@@ -267,4 +277,69 @@ export async function syncWorkspaceOnce(
   }
 
   return { pushed, pulled };
+}
+
+
+export type WorkspaceConflictChoice = 'keep_local' | 'use_remote';
+
+/**
+ * Resolve a conflict only when both snapshots are complete and the local record
+ * still belongs to this Workspace. Cross-Workspace ID collisions require a
+ * deliberate manual remap and are never auto-overwritten.
+ */
+export async function resolveWorkspaceConflict(
+  db: DaftarDB, conflictId: string, choice: WorkspaceConflictChoice,
+): Promise<void> {
+  const conflict = await db.sync_conflicts.get(conflictId);
+  if (!conflict || conflict.resolvedAt !== null) throw new SyncApiError(404, 'conflict_not_found');
+  if (!isSyncEntityType(conflict.entityType)) throw new SyncApiError(422, 'unsupported_conflict_entity');
+  if (['snapshot_workspace_collision', 'workspace_scope_collision'].includes(conflict.reason)) {
+    throw new SyncApiError(409, 'workspace_collision_requires_manual_remap');
+  }
+  const state = await db.sync_state.get(conflict.workspaceId);
+  if (!state?.syncEnabled || state.protocolVersion !== 2) throw new SyncApiError(403, 'sync_not_enabled');
+  const operation = await db.sync_outbox.get(conflict.operationId);
+  if (!operation) throw new SyncApiError(409, 'conflict_operation_missing');
+  const table = tableFor(db, conflict.entityType);
+  const remote = conflict.remoteSnapshot;
+  const remoteRevision = remote.serverRevision;
+  if (!Number.isSafeInteger(remoteRevision) || Number(remoteRevision) < 1
+      || remote.workspaceId !== conflict.workspaceId || remote.id !== conflict.entityId) {
+    throw new SyncApiError(409, 'conflict_remote_snapshot_incomplete');
+  }
+  const related = (await db.sync_outbox.where('workspaceId').equals(conflict.workspaceId).toArray())
+    .filter((item) => item.id !== operation.id && item.entityType === conflict.entityType && item.entityId === conflict.entityId
+      && (item.status === 'pending' || item.status === 'blocked'));
+  if (related.length) throw new SyncApiError(409, 'conflict_has_following_operations');
+  const now = nowIso();
+  await db.transaction('rw', [table, db.sync_outbox, db.sync_conflicts], async () => {
+    const latestConflict = await db.sync_conflicts.get(conflictId);
+    if (!latestConflict || latestConflict.resolvedAt !== null) throw new SyncApiError(409, 'conflict_already_resolved');
+    const local = await table.get(conflict.entityId) as Record<string, unknown> | undefined;
+    if (local && (local.workspaceId ?? null) !== conflict.workspaceId) {
+      throw new SyncApiError(409, 'workspace_collision_requires_manual_remap');
+    }
+    if (choice === 'keep_local') {
+      const snapshot = latestConflict.localSnapshot;
+      if (!isRecordSnapshot(snapshot) || snapshot.id !== conflict.entityId
+          || (snapshot.workspaceId ?? null) !== conflict.workspaceId) {
+        throw new SyncApiError(409, 'conflict_local_snapshot_incomplete');
+      }
+      await table.put({ ...snapshot, serverRevision: Number(remoteRevision), workspaceId: conflict.workspaceId });
+      await db.sync_outbox.put({
+        ...operation, status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null,
+        baseRevisions: { ...operation.baseRevisions, [conflict.entityType]: Number(remoteRevision) },
+        payload: { ...operation.payload, [conflict.entityType]: snapshot }, updatedAt: now,
+      });
+    } else if (choice === 'use_remote') {
+      await table.put(remote);
+      await db.sync_outbox.delete(operation.id);
+    } else {
+      throw new TypeError('Unsupported conflict resolution.');
+    }
+    await db.sync_conflicts.update(conflictId, { resolvedAt: now });
+  });
+}
+function isRecordSnapshot(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
