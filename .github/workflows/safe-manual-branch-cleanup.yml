@@ -39,7 +39,7 @@ jobs:
               return;
             }
 
-            const branches = [...new Set(raw.split(/[\\r\\n,]+/).map(x => x.trim()).filter(Boolean))];
+            const branches = [...new Set(raw.split(/[\r\n,]+/).map(x => x.trim()).filter(Boolean))];
             if (branches.length === 0) {
               core.setFailed('No branch names were supplied.');
               return;
