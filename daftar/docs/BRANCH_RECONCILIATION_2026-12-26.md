@@ -100,3 +100,16 @@ Disposition: **do not merge the stale documentation snapshot as-is**. Reconcile 
 - The Afaq integration branch remains a selective-extraction candidate; no branch was deleted.
 - No tests/CI were run, no Production deployment/config/database/migration was changed, and Production Sync remains disabled.
 - Next: inspect the unique Afaq service-layer diffs and rebase/reconcile PR #223 and #205 against current main before deciding on selective ports.
+
+
+### Afaq branch code-level spot checks — follow-up
+
+Direct file-to-file comparisons between the Afaq branch and current `main` were performed for high-impact paths. The following were byte-for-byte identical in the inspected refs: CRM and Projects services; database schema/types; account web client; Sync commands and workspace scope; API entrypoint; SyncService; Migration 011; Welcome screen; and Sync registry.
+
+Three small differences were found in the additional inspected files:
+
+- `daftar/src/services/content.ts`: the branch uses `return executeLocalCommandForEnabledWorkspace(...)` where main uses `return await ...`. No missing feature was identified; retain main's current implementation.
+- `daftar/src/services/finance.ts`: the branch removes the installment-to-plan reminder refresh after transaction creation. Main retains this behavior; do not port the branch deletion.
+- `daftar/src/pages/settings/AccountSync.tsx`: the branch removes the default empty props object from the function parameter. Main safely supports invocation without an argument; do not port the branch signature.
+
+These spot checks do not prove every file in the 211-commit branch is identical. They do show that the large historical diff substantially overlaps main in the sampled implementation paths, and the few observed code differences do not justify wholesale integration. The bilingual Afaq capability-mapping document remains the clearest unique deliverable from that branch and should be reviewed as a documentation-only candidate separately.
