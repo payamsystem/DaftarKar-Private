@@ -18,5 +18,9 @@ grep -q 'read_only_preview' server/src/Sync/SyncService.php
 grep -q "'growth_occurrence', 'growth_goal', 'ai_tool'" server/src/Sync/SyncService.php
 grep -q 'auth_access_tokens' server/migrations/003_sync_api.sql
 grep -q 'sync_records' server/migrations/003_sync_api.sql
+grep -q 'acknowledgeCursor' server/src/Sync/SyncService.php
+grep -q '/api/v1/sync/acknowledge' server/public/index.php
+grep -q 'sync_device_acknowledgements' server/migrations/011_sync_device_acknowledgements.sql
+grep -q 'per-device acknowledgement monotonicity' server/tests/integration.php
 
 echo "PASS: authenticated Sync API contract invariants"
