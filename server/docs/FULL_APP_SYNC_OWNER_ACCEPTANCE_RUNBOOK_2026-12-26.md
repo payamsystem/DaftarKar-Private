@@ -69,6 +69,6 @@ For every platform verify: app starts and remains usable offline; no Sync reques
 - Confirm all six platform rows and two-device scenarios have owner-supplied evidence. No scenario is considered passed based on source inspection alone.
 - Only after owner acceptance and the agreed validation policy is satisfied may PR #219 be marked ready for review. Until then keep it Draft and unmerged.
 
-## Current decision
+## Current decision — reconciled 2026-12-26
 
-PR #219 remains Draft and unmerged. Migration 011 must not be applied to Production by this runbook. Production Sync remains disabled. No tests, CI, deployment, database mutation, or physical-device acceptance were performed by authoring this document.
+PR #219 is merged into `main` as `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`. This is source delivery only. The current integration suite includes synthetic two-device server acknowledgement tests; the expanded assertions are being delivered separately. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox acceptance, physical-device acceptance, or six-platform acceptance is claimed. Complete every owner-operated gate above before considering production enablement.
