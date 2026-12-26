@@ -15,7 +15,8 @@ export async function updateSettings(patch: Partial<Omit<AppSettings, 'id'>>) {
 
 export async function createCategory(kind: CategoryKind, name: string, color?: string | null, requestedWorkspaceId?: string | null): Promise<Category> {
   const d = db(); const n = requireText(name, 'نام دسته', 80); const existing = await d.categories.where('[kind+name]').equals([kind, n]).first();
-  const workspaceId = existing?.workspaceId ?? requestedWorkspaceId?.trim() ?? null;
+  const workspaceId = existing ? (existing.workspaceId ?? null) : (requestedWorkspaceId?.trim() || null);
+  if (existing && requestedWorkspaceId !== undefined) assert((requestedWorkspaceId ?? null) === workspaceId, 'تغییر Workspace دسته مجاز نیست.');
   const id = existing?.id ?? newId();
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.categories], workspaceId, command: existing ? 'category.update' : 'category.create', entityType: 'category', entityId: id, payload: {}, baseRevisions: { category: existing?.serverRevision ?? 0 }, payloadFromResult: (category) => ({ category }), mutate: async () => {
     const current = await d.categories.where('[kind+name]').equals([kind, n]).first();
