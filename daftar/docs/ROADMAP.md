@@ -1666,3 +1666,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - The Push endpoint maps DTO validation failures to 4xx responses instead of reporting them as generic server outages. The API entity allow-list retains legacy `contact` compatibility.
 - Scope boundary: this is server-side DTO validation only. It does not yet implement generic client Push/Pull, server-side foreign-record existence checks, multi-entity bootstrap/restore, or tombstone/conflict lifecycle completion.
 - No tests/CI, deployment, SQL migration, Production data/configuration change or Sync activation was performed. PR #219 remains Draft.
+
+
+## 2026-12-26 — Generic Workspace Push/Pull client
+
+- Added `daftar/src/sync/workspace-client.ts` with explicit `enableWorkspaceSync`/`disableWorkspaceSync` gates and a bounded generic `syncWorkspaceOnce` for the canonical 21 entity types.
+- Push converts immutable Outbox entity snapshots to the canonical snake_case wire DTO, uses schema v2, base revisions and operation IDs, and handles accepted/conflict/rejected responses. Accepted writes update local server revisions and rebase later pending writes that shared the accepted base revision. Retries use bounded exponential backoff; a pass processes at most 100 queued operations.
+- Pull applies remote records across all canonical stores in a bounded transaction, preserves pending/blocked local edits as conflicts, quarantines Workspace-scope collisions, and advances the cursor only after the page applies successfully.
+- The generic client is not yet wired into AccountSync UI; existing Notes Sync remains separate. Generic snapshot/bootstrap/restore and generic conflict resolution UI are not implemented. A stale cursor fails closed rather than invoking Notes-only restore.
+- No tests/CI, deployment, SQL migration, Production data/configuration change or Sync activation was performed. PR #219 remains Draft.
