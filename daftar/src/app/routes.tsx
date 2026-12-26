@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 
+const Welcome = lazy(() => import('@/pages/Welcome'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const FinanceLayout = lazy(() => import('@/pages/finance/FinanceLayout'));
 const FinanceOverview = lazy(() => import('@/pages/finance/FinanceOverview'));
@@ -45,11 +46,12 @@ const Licenses = lazy(() => import('@/pages/about/Licenses'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 export const routes = [
+  { path: '/welcome', element: <Welcome /> },
   {
     path: '/',
     element: <AppShell />,
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
+      { index: true, element: <Navigate to="/welcome" replace /> },
       { path: 'dashboard', element: <Dashboard /> },
       {
         path: 'finance',
