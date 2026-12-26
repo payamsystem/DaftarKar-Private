@@ -38,12 +38,12 @@ jobs:
     environment:
       name: ${{ inputs.publish_release && inputs.platform == 'macos' && 'desktop-production-signing' || 'desktop-build' }}
     env:
-      APPLE_CERTIFICATE: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE_PASSWORD }}
-      APPLE_SIGNING_IDENTITY: ${{ secrets.DAFTARKAR_APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.DAFTARKAR_APPLE_ID }}
-      APPLE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.DAFTARKAR_APPLE_TEAM_ID }}
+      APPLE_CERTIFICATE: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_CERTIFICATE || '' }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_CERTIFICATE_PASSWORD || '' }}
+      APPLE_SIGNING_IDENTITY: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_SIGNING_IDENTITY || '' }}
+      APPLE_ID: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_ID || '' }}
+      APPLE_PASSWORD: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD || '' }}
+      APPLE_TEAM_ID: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_TEAM_ID || '' }}
     timeout-minutes: 90
     defaults:
       run:
