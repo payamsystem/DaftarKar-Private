@@ -91,7 +91,7 @@ export async function executeLocalCommand<T>(input: ExecuteLocalCommandInput<T>)
   });
 }
 
-/** Local-first Notes command; local-only notes never enter the Outbox. */
+/** Local-first domain command; unscoped records stay device-local, scoped records queue only with consent. */
 export async function executeLocalCommandForEnabledWorkspace<T>(
   input: Omit<ExecuteLocalCommandInput<T>, 'workspaceId'> & { workspaceId: string | null },
 ): Promise<T> {
