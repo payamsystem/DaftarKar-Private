@@ -77,6 +77,7 @@ export function AccountSyncSettings() {
   const [conflictBusy, setConflictBusy] = useState<string | null>(null);
   const activeWorkspaceId = useNotesWorkspace((s) => s.activeWorkspaceId);
   const setActiveWorkspaceId = useNotesWorkspace((s) => s.setActiveWorkspaceId);
+  const workspaceSelectionReady = !activeWorkspaceId || session?.workspace.id === activeWorkspaceId;
 
   const refreshConflicts = useCallback(async (workspaceId: string) => {
     const items = await getDb().sync_conflicts.where('workspaceId').equals(workspaceId)
@@ -389,7 +390,7 @@ export function AccountSyncSettings() {
           <CardBody className="space-y-4">
             <Switch
               checked={syncEnabled}
-              disabled={!session.workspace.id || syncBusy || busy}
+              disabled={!session.workspace.id || !workspaceSelectionReady || syncBusy || busy}
               onChange={(value) => {
                 if (value) {
                   askConfirm({
@@ -419,7 +420,7 @@ export function AccountSyncSettings() {
               Workspace فعال: <strong>{session.workspace.name}</strong>. با انتخاب این فضا، رکوردهای جدید در ماژول‌های کاری به همین Workspace تعلق می‌گیرند. رکوردهای قدیمی با مالکیت محلی یا نامشخص همچنان محلی می‌مانند و برای انتقال آن‌ها باید مسیر مهاجرت جداگانه و تأییدشده طراحی شود.
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || syncBusy} onClick={async () => {
+              <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || !workspaceSelectionReady || syncBusy} onClick={async () => {
                 setSyncBusy(true); setResult(null);
                 try {
                   const stats = await syncWorkspaceOnce(getDb(), accountClient, session.workspace.id);
@@ -431,7 +432,7 @@ export function AccountSyncSettings() {
               }}>
                 {syncBusy ? 'در حال همگام‌سازی…' : 'همگام‌سازی اکنون'}
               </Button>
-              <Button variant="soft" disabled={!syncEnabled || syncBusy} onClick={() => askConfirm({
+              <Button variant="soft" disabled={!syncEnabled || !workspaceSelectionReady || syncBusy} onClick={() => askConfirm({
                 title: 'بازیابی Snapshot کامل Workspace',
                 message: 'یک نسخه ثابت از تمام رکوردهای سرور دریافت می‌شود. رکوردهای محلیِ در تعارض یا متعلق به Workspace دیگر بازنویسی نمی‌شوند و برای بررسی نگه داشته خواهند شد. ادامه می‌دهید؟',
                 confirmLabel: 'دریافت و اعمال Snapshot',
