@@ -123,7 +123,7 @@ export async function syncWorkspaceOnce(
           if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision });
           const laterOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
           for (const later of laterOperations) {
-            if (later.id === operation.id || later.entityType !== operation.entityType || later.entityId !== operation.entityId || later.status !== 'pending') continue;
+            if (later.id === operation.id || later.entityType !== operation.entityType || later.entityId !== operation.entityId || later.status !== 'pending' || (later.baseRevisions[operation.entityType] ?? 0) !== baseRevision(operation)) continue;
             await db.sync_outbox.update(later.id, {
               baseRevisions: { ...later.baseRevisions, [operation.entityType]: result.revision },
               updatedAt: nowIso(),
