@@ -51,6 +51,9 @@ grep -q 'HTTP_X_CSRF_TOKEN' server/src/Auth/WebSessionCookies.php
 grep -q "same-site" server/src/Auth/WebSessionCookies.php
 grep -q 'Access-Control-Allow-Credentials' server/src/Http/Cors.php
 grep -q 'APP_WEB_ORIGIN' server/src/Http/Cors.php
+grep -q "http://tauri.localhost" server/src/Http/Cors.php
+grep -q "tauri://localhost" server/src/Http/Cors.php
+grep -q 'isNativeOrigin' server/src/Http/Cors.php
 grep -q "'/api/v1/auth/csrf'" server/public/index.php
 grep -q 'WebSessionCookies::assertCsrf' server/public/index.php
 grep -Fq "unset(\$result['refresh_token'])" server/public/index.php

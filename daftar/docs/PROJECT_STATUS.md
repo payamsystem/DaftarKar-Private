@@ -1712,3 +1712,27 @@ Implemented on branch `feat/account-security-controls`:
 - setIdeaStatus preserves its Promise<void> API contract. Migration tests now expect Dexie schema version 5, and the backup dangling-reference test constructs the invalid reference in the imported backup payload rather than creating an invalid live reminder.
 - Shared Validation run #1035 was queued on the merge commit at the time of this update. Do not mark the unit/integration suite green until the completed run and all test results are inspected.
 - No production migration, deployment, runtime configuration change, or Sync activation was performed. Production Sync remains disabled.
+
+## 2026-12-26 — Native Account/Sync connectivity readiness (PR preparation)
+
+- Native Tauri builds now create a platform-labelled Sync account client for Windows, Linux, macOS, Android and iOS. Device identity is a non-secret local identifier; native refresh credentials continue to use the existing OS credential-store boundary (Windows Credential Manager, macOS/iOS Keychain, Linux Secret Service, Android Keystore-backed store).
+- Account/Sync UI initialization now loads the public runtime configuration only when the user opens the screen and uses the native client on Tauri. The existing explicit runtime feature gate still controls whether the client is available.
+- Native CSP permits only the official API origin `https://api.psqh.ir`. API CORS permits only the exact Tauri v2 origins `http://tauri.localhost` and `tauri://localhost`; native origins do not receive cookie credentials and must use Bearer tokens.
+- Added disposable HTTP acceptance assertions for both native origins and for the absence of cookie-credential CORS permission. These assertions are not yet reported as passed until CI completes.
+- Production runtime configuration remains `enableAccountSync=false`; no deployment, private host configuration change, database migration, production data operation, or Sync activation was performed.
+- Native device builds, OS credential-store runtime behavior, and real-device network/Sync acceptance remain mandatory before Production enablement.
+
+## 2026-12-26 — SMTP and security/owner gates
+
+- Source-level SMTP transport and configuration guidance already exist. Actual delivery cannot be inferred from PHP mail handoff, health checks, or synthetic tests; registration verification and password-recovery messages must be received in an owner-controlled inbox and their one-time links/tokens exercised.
+- Required owner-side checks remain: provider SMTP configuration in private host config, SPF/DKIM/DMARC validation, real inbox acceptance, verified restorable Production backup, deployed schema review (Migration 011 is not approved for Production), final security review, and explicit activation authorization.
+- No SMTP credentials, verification codes, tokens, private config, or mailbox content are to be copied into GitHub/Jira/Confluence.
+- Production Sync remains disabled until all gates are evidenced and authorized.
+
+## 2026-12-26 — Android network permission and privacy-policy correction
+
+- Native API connectivity requires Android's normal `android.permission.INTERNET`; added it to the generated Android manifest. It does not trigger a runtime permission prompt.
+- The permission is used only for the official API origin after the user opens Account and Sync and the runtime feature gate is enabled. Account actions remain user-initiated; business-data transfer additionally requires explicit per-Workspace/device consent.
+- Updated both the in-app and public privacy policies to disclose the Android permission, Native OS credential storage, the current disabled Production gate, and the actual 21-entity Full-App Sync scope if/when explicitly enabled.
+- Updated the policy-to-implementation test to assert the narrow permission set and exact official API CSP origin. CI rerun is pending; do not claim these assertions passed until completed.
+- No Production runtime flag, server deployment, database, SMTP configuration or user data was changed.
