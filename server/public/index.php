@@ -712,7 +712,7 @@ $router->post('/api/v1/sync/push', static function (): Response {
             'payload_too_large', 'payload_field_too_large', 'payload_complexity_exceeded' => 413,
             'operation_in_progress', 'idempotency_key_reused' => 409,
             'invalid_command', 'invalid_cursor', 'unsupported_entity_payload', 'unknown_payload_field',
-            'payload_identity_mismatch', 'invalid_payload_reference', 'invalid_payload_field_type',
+            'payload_identity_mismatch', 'invalid_payload_reference', 'missing_payload_relationship', 'invalid_payload_field_type',
             'invalid_payload_value', 'invalid_payload_key', 'missing_payload_field' => 422,
             default => 503,
         };
