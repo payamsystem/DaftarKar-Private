@@ -113,7 +113,7 @@ function normalizeSnapshotItem(item: SnapshotItem, workspaceId: string): { type:
   if (item.deleted !== (deletedAt !== null)) throw new TypeError('Snapshot tombstone marker mismatch.');
   return {
     type: item.entity_type,
-    value: { ...value, id: item.entity_id, workspaceId, serverRevision: item.revision, deletedAt },
+    value: { ...value, id: item.entity_id, workspaceId, serverRevision: item.revision, syncDirty: false, deletedAt },
   };
 }
 
