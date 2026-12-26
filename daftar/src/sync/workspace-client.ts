@@ -1,0 +1,249 @@
+import type { DaftarDB } from '@/db/db';
+import type { EntityType } from '@/db/types';
+import { newId } from '@/lib/id';
+import { SyncAccountClient, SyncApiError } from '@/auth/sync-client';
+import { SYNC_ENTITY_REGISTRY, isSyncEntityType, SYNC_ENTITY_TYPES, toSyncWirePayload, fromSyncWirePayload } from './registry';
+import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
+
+interface PushResult { status: 'accepted' | 'conflict' | 'rejected'; conflict_id?: string; revision?: number; server_revision?: number }
+interface PullChange {
+  sequence: number;
+  operation_id: string;
+  change: { entity_type: string; entity_id: string; revision: number; deleted: boolean; payload: Record<string, unknown> };
+}
+interface PullResult { changes: PullChange[]; next_cursor: number; has_more: boolean }
+
+function baseRevision(operation: SyncOutboxOperation): number {
+  const value = operation.baseRevisions[operation.entityType] ?? 0;
+  if (!Number.isSafeInteger(value) || value < 0) throw new TypeError('Invalid Sync base revision.');
+  return value;
+}
+
+function recordFromOperation(operation: SyncOutboxOperation): Record<string, unknown> {
+  const candidate = operation.payload[operation.entityType];
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+    throw new TypeError('Outbox operation does not contain its entity snapshot.');
+  }
+  return candidate as Record<string, unknown>;
+}
+
+function tableFor(db: DaftarDB, entityType: EntityType) {
+  return db.table(SYNC_ENTITY_REGISTRY[entityType].table);
+}
+
+function nowIso(): string { return new Date().toISOString(); }
+
+/** Explicit user opt-in for the full business Workspace protocol. No data is sent here. */
+export async function enableWorkspaceSync(db: DaftarDB, workspaceId: string, deviceId: string): Promise<void> {
+  if (!workspaceId.trim() || !deviceId.trim()) throw new TypeError('Workspace and device are required.');
+  const timestamp = nowIso();
+  const current = await db.sync_state.get(workspaceId);
+  const state: SyncState = {
+    id: workspaceId, workspaceId, deviceId, cursor: current?.cursor ?? '0',
+    protocolVersion: 2, lastSuccessfulSyncAt: current?.lastSuccessfulSyncAt ?? null,
+    createdAt: current?.createdAt ?? timestamp, updatedAt: timestamp, syncEnabled: true,
+  };
+  await db.sync_state.put(state);
+}
+
+export async function disableWorkspaceSync(db: DaftarDB, workspaceId: string): Promise<void> {
+  const current = await db.sync_state.get(workspaceId);
+  if (current) await db.sync_state.put({ ...current, syncEnabled: false, updatedAt: nowIso() });
+}
+
+/**
+ * Generic bounded Push/Pull pass for all canonical business entities.
+ * Network access occurs only after explicit local Workspace opt-in and an
+ * authenticated matching account session. Snapshot/bootstrap is deliberately
+ * not attempted here; a stale cursor fails closed until generic restore exists.
+ */
+export async function syncWorkspaceOnce(
+  db: DaftarDB,
+  account: SyncAccountClient,
+  workspaceId: string,
+): Promise<{ pushed: number; pulled: number }> {
+  const state = await db.sync_state.get(workspaceId);
+  if (!state?.syncEnabled || state.protocolVersion !== 2) throw new SyncApiError(403, 'sync_not_enabled');
+  if (account.currentSession?.workspace.id !== workspaceId) throw new SyncApiError(403, 'workspace_mismatch');
+
+  let pushed = 0;
+  const queued = (await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray())
+    .filter((operation) => operation.status === 'pending')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+  for (const operation of queued) {
+    if (!isSyncEntityType(operation.entityType)) {
+      await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'unsupported_entity_type', updatedAt: nowIso() });
+      continue;
+    }
+    const dependencies = await Promise.all((operation.dependencies ?? []).map((dependencyId) => db.sync_outbox.get(dependencyId)));
+    if (dependencies.some((dependency) => dependency?.status === 'blocked')) {
+      await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'dependency_blocked', updatedAt: nowIso() });
+      continue;
+    }
+    if (dependencies.some((dependency) => dependency?.status === 'pending')) continue;
+
+    const raw = recordFromOperation(operation);
+    const payload = toSyncWirePayload(raw);
+    payload.id = operation.entityId;
+    const deleted = typeof raw.deletedAt === 'string' && raw.deletedAt.length > 0;
+    const command = {
+      workspace_id: workspaceId,
+      operation_id: operation.id,
+      entity_id: operation.entityId,
+      entity_type: operation.entityType,
+      schema_version: 2,
+      base_revision: baseRevision(operation),
+      payload,
+      deleted,
+    };
+
+    try {
+      const result = await account.authorized(async (token) => {
+        const response = await account.fetchWithToken(account.apiUrl('/api/v1/sync/push'), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
+        }, token);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
+        return data as PushResult;
+      });
+
+      if (result.status === 'accepted') {
+        if (!Number.isSafeInteger(result.revision) || (result.revision ?? 0) < 1) throw new TypeError('Invalid accepted Sync revision.');
+        const table = tableFor(db, operation.entityType as EntityType);
+        await db.transaction('rw', [table, db.sync_outbox], async () => {
+          const latest = await table.get(operation.entityId) as Record<string, unknown> | undefined;
+          if (latest && (latest.workspaceId ?? null) !== workspaceId) {
+            await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: nowIso() });
+            return;
+          }
+          if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision });
+          await db.sync_outbox.delete(operation.id);
+          pushed += 1;
+        });
+      } else if (result.status === 'conflict') {
+        const conflict: SyncConflict = {
+          id: result.conflict_id ?? newId(), workspaceId, operationId: operation.id,
+          entityType: operation.entityType, entityId: operation.entityId,
+          baseRevision: baseRevision(operation), localSnapshot: raw, remoteSnapshot: {},
+          reason: 'server_revision_conflict', createdAt: nowIso(), resolvedAt: null,
+        };
+        await db.transaction('rw', [db.sync_outbox, db.sync_conflicts], async () => {
+          await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'conflict', updatedAt: nowIso() });
+          await db.sync_conflicts.put(conflict);
+        });
+      } else {
+        await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'rejected', updatedAt: nowIso() });
+      }
+    } catch (error) {
+      await db.sync_outbox.update(operation.id, {
+        attempts: operation.attempts + 1,
+        lastErrorCode: error instanceof SyncApiError ? error.code : 'network_error',
+        updatedAt: nowIso(),
+      });
+      if (error instanceof SyncApiError && error.status >= 400 && error.status < 500 && error.status !== 429) throw error;
+      break;
+    }
+  }
+
+  let pulled = 0;
+  let cursor = Number(state.cursor ?? '0');
+  if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+
+  for (let page = 0; page < 10; page += 1) {
+    const result = await account.authorized(async (token) => {
+      const url = account.apiUrl('/api/v1/sync/pull');
+      url.searchParams.set('workspace_id', workspaceId);
+      url.searchParams.set('cursor', String(cursor));
+      url.searchParams.set('limit', '50');
+      const response = await account.fetchWithToken(url, { method: 'GET' }, token);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new SyncApiError(response.status, typeof data.error === 'string' ? data.error : 'sync_failed');
+      return data as PullResult;
+    });
+
+    if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor) || result.next_cursor < cursor) {
+      throw new TypeError('Invalid Sync pull response.');
+    }
+
+    const domainTables = SYNC_ENTITY_TYPES.map((entityType) => tableFor(db, entityType));
+    await db.transaction('rw', [...domainTables, db.sync_state, db.sync_outbox, db.sync_conflicts], async () => {
+      for (const item of result.changes) {
+        const change = item.change;
+        if (!change || !isSyncEntityType(change.entity_type) || typeof change.entity_id !== 'string'
+            || !Number.isSafeInteger(change.revision) || change.revision < 1 || !change.payload || typeof change.payload !== 'object') continue;
+        const entityType = change.entity_type;
+        const table = tableFor(db, entityType);
+        const existing = await table.get(change.entity_id) as Record<string, unknown> | undefined;
+        const relatedOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId)
+          .filter((operation) => operation.entityType === entityType && operation.entityId === change.entity_id);
+        const protectedOperation = relatedOperations.find((operation) => operation.status === 'blocked')
+          ?? relatedOperations.find((operation) => operation.status === 'pending');
+
+        const remote = {
+          ...fromSyncWirePayload(change.payload),
+          id: change.entity_id,
+          workspaceId,
+          serverRevision: change.revision,
+        } as Record<string, unknown>;
+
+        if (protectedOperation) {
+          const previous = await db.sync_conflicts.where('operationId').equals(protectedOperation.id).first();
+          if (previous) await db.sync_conflicts.update(previous.id, { remoteSnapshot: remote });
+          else {
+            const conflict: SyncConflict = {
+              id: newId(), workspaceId, operationId: protectedOperation.id,
+              entityType, entityId: change.entity_id,
+              baseRevision: baseRevision(protectedOperation),
+              localSnapshot: recordFromOperation(protectedOperation), remoteSnapshot: remote,
+              reason: 'remote_change_while_local_pending', createdAt: nowIso(), resolvedAt: null,
+            };
+            await db.sync_conflicts.add(conflict);
+          }
+          await db.sync_outbox.update(protectedOperation.id, { status: 'blocked', lastErrorCode: 'conflict', updatedAt: nowIso() });
+          continue;
+        }
+
+        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
+          const operationId = newId();
+          const timestamp = nowIso();
+          const collision: SyncOutboxOperation = {
+            id: operationId, workspaceId, command: entityType + '.workspace_collision',
+            entityType, entityId: change.entity_id,
+            payload: { [entityType]: existing }, baseRevisions: { [entityType]: Number(existing.serverRevision ?? 0) },
+            dependencies: [], status: 'blocked', attempts: 0, nextAttemptAt: null,
+            lastErrorCode: 'workspace_collision', createdAt: timestamp, updatedAt: timestamp,
+          };
+          const conflict: SyncConflict = {
+            id: newId(), workspaceId, operationId, entityType, entityId: change.entity_id,
+            baseRevision: Number(existing.serverRevision ?? 0), localSnapshot: existing, remoteSnapshot: remote,
+            reason: 'workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
+          };
+          await db.sync_outbox.add(collision);
+          await db.sync_conflicts.add(conflict);
+          continue;
+        }
+
+        if (change.deleted) {
+          if (!Object.prototype.hasOwnProperty.call(remote, 'deletedAt')) {
+            throw new SyncApiError(422, 'unsupported_remote_tombstone');
+          }
+          remote.deletedAt = typeof remote.deletedAt === 'string' ? remote.deletedAt : String(remote.updatedAt ?? nowIso());
+        } else if (Object.prototype.hasOwnProperty.call(remote, 'deletedAt')) {
+          remote.deletedAt = null;
+        }
+        await table.put(remote);
+        pulled += 1;
+      }
+
+      const latest = await db.sync_state.get(workspaceId);
+      if (!latest?.syncEnabled || latest.protocolVersion !== 2) throw new SyncApiError(403, 'sync_disabled');
+      await db.sync_state.put({ ...latest, cursor: String(result.next_cursor), lastSuccessfulSyncAt: nowIso(), updatedAt: nowIso() });
+    });
+
+    cursor = result.next_cursor;
+    if (!result.has_more || result.changes.length === 0) break;
+  }
+
+  return { pushed, pulled };
+}
