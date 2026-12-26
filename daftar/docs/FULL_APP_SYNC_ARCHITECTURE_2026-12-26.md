@@ -164,3 +164,12 @@ No phase automatically authorizes the next. The public Sync gate remains false u
 ## Current implementation boundary in this execution
 
 The connected repository interface can inspect and commit text files, but this execution has no Codespaces/terminal runtime to run PHP/TypeScript tests, inspect generated artifacts, or execute the real two-device matrix. Therefore code changes that broaden the accepted entity allow-list or activate Sync would be unsafe and are intentionally not represented as completed. The next implementation PR must be made in an executable repository workspace and include the automated tests above; this document is the acceptance contract for that work.
+
+
+## Server Sync DTO validation implementation — 2026-12-26
+
+- `SyncService::push` now accepts schema versions 1 and 2. Version 1 remains backward-compatible with the existing Notes Sync pilot; version 2 requires an entity-specific minimum field set and a matching stable record ID.
+- Added canonical top-level field allowlists for all 21 entities, recursive JSON complexity bounds, string/number/boolean/array type checks, finite-number checks and UUID validation for record and relation identifiers.
+- The HTTP Push route maps validation failures to 4xx responses. Legacy `contact` remains accepted as a compatibility type.
+- This validator protects the generic JSON record store; it does not yet verify that every referenced foreign record exists in the same Workspace, and it does not implement the generic client adapter or full multi-entity snapshot restore.
+- No tests, CI, deployment, SQL migration, Production DB/configuration change or Sync activation was performed.
