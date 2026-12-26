@@ -165,3 +165,35 @@ Additional notes:
 A fresh GitHub open-PR search returned **no open PRs** with any of the three Backend Pilot heads or any of the five Release heads. The repository rulesets endpoint returned an empty list. Branch-protection detail endpoints returned 403 to the connected integration, so actual per-branch protection settings could not be independently confirmed.
 
 This confirms there is no open-PR-head blocker for these eight refs at the time of this check. It does not override the cleanup workflow's explicit `release/*` name guard. The three Backend Pilot branches can be entered in its non-release batch; the four redundant/stale Release branches still require a separate authorized deletion path. The commercial Release branch remains preserved.
+
+
+## 2026-12-27 — Follow-up execution plan and verified dispositions
+
+### Commercial macOS capability
+- A new maintenance branch ports the unique macOS universal-DMG capability from `release/commercial-distribution-train-2026-12` into the current main MVP release workflow.
+- The port preserves the current main workflow's pinned actions, main-only source guard, artifact checksums and immutable tags. It adds only manual macOS selection and Apple signing/notarization gates.
+- Workflow is manual-only (`workflow_dispatch`); `publish_release` remains default `false`. Signing/notarization runs only when the owner explicitly requests a macOS draft release. No automatic release trigger is added.
+- The source commercial branch remains preserved until this maintenance PR is merged and verified; it is not deleted in this pass.
+
+### Snapshot cleanup branch decision
+- Main Migration 009 defines `sync_snapshot_sessions` and child table `sync_snapshot_items(session_id, ordinal, ...)` with `ON DELETE CASCADE`.
+- Both historical cleanup scripts query nonexistent `sync_snapshot_records`; one also uses `snapshot_id`, and the rebased script references nonexistent `aborted_at` plus an unapproved seven-day retention policy.
+- Neither script is safe to merge or execute. No cron, purge, cleanup command, database query or mutation is authorized. A schema/policy disposition is recorded in `server/docs/SYNC_SNAPSHOT_CLEANUP_BRANCH_DISPOSITION_2026-12-27.md`.
+- Both branches' older Notes-era service/client/test diffs are superseded by main's current generic Workspace Sync implementation. They become deletion candidates after the audit record is preserved and open-PR preflight passes.
+
+### PR #205 — documentation reconciliation
+- PR #205 is documentation-only and its head is 58 commits behind main. Its unique 2026-12-25 acceptance record is being reconciled into the current CHANGELOG, PROJECT_STATUS and ROADMAP; the stale branch must not be merged wholesale.
+- The previous synthetic-account login result remains `401 invalid_credentials`, classified as Not Accepted / Blocked without inferring the cause. The next acceptance gate remains isolated staging, two synthetic users/two physical devices, OS credential-store checks, backup/restore and a designated test mailbox.
+
+### PR #223 — Native acceptance
+- PR #223 remains open and unmerged. Its three recorded checks on head `2ca71d4788e2f559b08087cfaee7643187eb5bfc` completed successfully, but the branch is 16 commits behind main and GitHub reports it is not mergeable.
+- Required before merge: rebase/reconcile against current main, rerun relevant checks on the new head, and complete owner-controlled physical-device/OS credential-store acceptance. Production Sync remains disabled.
+
+### Branch retirement
+- Non-release candidates after the above extraction: `docs/sync-phase-next-acceptance-2026-12-25`, `feat/enable-production-web-account-sync`, `feat/sync-snapshot-resync-revocation-2026-12-19`, `feat/sync-snapshot-resync-revocation-rebased-2026-12-19`, and `personal-development-only-2026-12`.
+- The existing safe cleanup workflow remains unchanged. A separate exact-allowlist retirement workflow is being added for only the four redundant/stale Release refs; it checks open PRs and branch protection and requires a distinct explicit confirmation. The commercial release-train branch is excluded.
+- No branch has been deleted by this maintenance work. No workflow was dispatched and no tests/CI were started manually.
+
+### Safety
+- No Production config, database, migration, API deployment, runtime Sync gate, account data, app-store submission or GitHub Release was changed.
+- `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remain required Production safeguards.
