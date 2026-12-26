@@ -204,3 +204,9 @@ This confirms there is no open-PR-head blocker for these eight refs at the time 
 - Ported the corrected platform availability into the maintenance branch and updated the Android notice to state that all app-store submissions/publication remain paused until further notice; GitHub Releases and public downloads remain available.
 - The macOS card now points to the manual MVP platform workflow and states that a universal DMG is not publicly distributable until real Developer ID signing and notarization succeed.
 - This is documentation/site copy only; it does not create, upload or publish an artifact, nor dispatch the macOS workflow.
+
+### Commercial release branch extraction completed in this PR
+- The unique operational runbook is now preserved as `daftar/docs/COMMERCIAL_RELEASE_TRAIN.md`, with current signing, store-pause and production-safety facts.
+- The branch's more accurate `site/downloads/index.html` is selectively ported and corrected for the current app-store pause and manual-only macOS workflow.
+- The current MVP workflow carries the universal macOS build and protected Tauri signing/notarization path. The source branch no longer has an unextracted unique release capability identified in this audit.
+- The dedicated retirement workflow's exact allowlist now includes `release/commercial-distribution-train-2026-12` as a fifth candidate. It will still fail closed if an open PR or branch protection is detected. Do not dispatch it until PR #233 is merged and the main copy is verified.
