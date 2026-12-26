@@ -5,6 +5,7 @@ import { SyncApiError } from '@/auth/sync-client';
 import { newId } from '@/lib/id';
 import { fromSyncWirePayload, isSyncEntityType, SYNC_ENTITY_REGISTRY, SYNC_ENTITY_TYPES } from './registry';
 import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
+import { acknowledgeWorkspaceTombstone } from './tombstones';
 
 interface SnapshotItem {
   entity_type: string; entity_id: string; revision: number; deleted: boolean;
@@ -246,6 +247,11 @@ export async function restoreWorkspaceSnapshot(
             continue;
           }
           await table.put(entry.value);
+          await acknowledgeWorkspaceTombstone(db, { workspaceId, entityType: entry.type,
+            entityId: String(entry.value.id),
+            deletedAt: typeof entry.value.deletedAt === 'string' ? entry.value.deletedAt : null,
+            serverRevision: Number(entry.value.serverRevision),
+          });
           if (entry.type === 'installment') {
             // Installments may be referenced by transactions; their IDs remain stable.
           }
