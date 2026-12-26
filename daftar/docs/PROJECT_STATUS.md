@@ -1744,3 +1744,17 @@ Implemented on branch `feat/account-security-controls`:
 - Non-release retirement remains through the existing Safe manual branch cleanup workflow. Exact reviewed batches are in `BRANCH_RECONCILIATION_2026-12-27.md`.
 - PR #205 and duplicate PR #235 are closed; PR #223 remains open with account-login/Sync-gate and native runtime-config blockers plus physical-device acceptance pending.
 - No branch was deleted, no cleanup/release workflow was dispatched, and no tests/CI, build, release, production config/database/migration/deployment or Sync activation occurred.
+
+
+
+## 2026-12-27 — Branch reconciliation merged; retirement awaits manual dispatch
+
+- PR #234 (`032b81a`) merged macOS manual build support and the schema-aligned Snapshot Cleanup CLI.
+- PR #236 (`4aebb29`) merged corrected Sync acceptance documentation; PR #205 and duplicate PR #235 are closed as superseded.
+- PR #237 (`cf454ed`) merged the commercial runbook, accurate downloads page, macOS secret-scope/Team-ID checks and dedicated exact-allowlist Release retirement workflow. PR #233 is closed as superseded.
+- PR #223 remains open and preserved; native login still needs separation from the Sync gate, a packaged runtime-config strategy, and physical-device/OS credential-store acceptance.
+- Ten non-release refs and five Release refs are classified in `BRANCH_RECONCILIATION_2026-12-27.md`. No branches have yet been deleted; the two cleanup workflows require explicit manual dispatch and confirmation.
+- No tests/CI, workflow dispatch, build, signing, notarization, release, production DB/migration, cron, deployment or Sync activation occurred. Production Sync remains disabled.
+
+---
+
