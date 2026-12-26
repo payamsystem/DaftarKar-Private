@@ -450,3 +450,10 @@ See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCI
 - Pull و Snapshot نیز Tombstoneهای مشاهده‌شده از سرور را با ledger محلی هماهنگ می‌کنند؛ رکورد دامنه‌ای حذف‌شده همچنان به‌صورت soft-deleted باقی می‌ماند.
 - هیچ مسیر hard-delete، retention pruning، cron یا purge اضافه نشده است.
 - acknowledgement مستقل به‌ازای هر device، سیاست نگهداری سروری و پذیرش چنددستگاهی همچنان باز هستند؛ بنابراین این گام به‌معنی تکمیل lifecycle توزیع‌شده Tombstone نیست.
+
+## Legacy contact compatibility — 2026-12-26
+
+- `registry.ts::normalizeIncomingSyncEntity` maps legacy server `contact` records to canonical `customer` during generic Pull and Snapshot restore only.
+- It accepts a bounded alias set and rejects unknown fields, conflicting names/aliases, malformed references, incompatible value types and missing required name/timestamp data.
+- Existing local Customer ID collisions are preserved as manual-remap conflicts; duplicate canonical identities in a Snapshot fail closed.
+- No server-side write, SQL migration, local bulk conversion, data deletion or hard-delete path is introduced.
