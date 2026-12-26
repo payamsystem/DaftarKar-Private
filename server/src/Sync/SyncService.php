@@ -102,6 +102,8 @@ final class SyncService
                 throw new RuntimeException('operation_in_progress');
             }
 
+            self::assertReferencesExist($this->db, $workspaceId, $entityType, $payload);
+
             $insertOperation = $this->db->prepare(
                 'INSERT INTO sync_operations
                  (id, workspace_id, operation_id, device_id, operation_type, schema_version, status, request_hash, created_at)
@@ -756,6 +758,77 @@ final class SyncService
             }
             if ($entityType === 'follow_up' && empty($payload['customer_id']) && empty($payload['lead_id'])) {
                 throw new RuntimeException('missing_payload_relationship');
+            }
+        }
+    }
+
+
+    /**
+     * Reject cross-Workspace or dangling foreign references before accepting a
+     * canonical record. Missing parents are retryable because their Outbox
+     * operations may still be in flight on another device.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function assertReferencesExist(PDO $db, string $workspaceId, string $entityType, array $payload): void
+    {
+        $relations = [
+            'customer' => ['type_id' => 'category', 'source_channel_id' => 'channel', 'campaign_id' => 'campaign', 'lead_id' => 'lead'],
+            'lead' => ['source_channel_id' => 'channel', 'campaign_id' => 'campaign', 'converted_customer_id' => 'customer'],
+            'project' => ['customer_id' => 'customer', 'service_type_id' => 'category'],
+            'idea' => ['category_id' => 'category', 'project_id' => 'project', 'task_id' => 'task'],
+            'task' => ['project_id' => 'project', 'customer_id' => 'customer', 'category_id' => 'category', 'idea_id' => 'idea'],
+            'note' => ['category_id' => 'category', 'customer_id' => 'customer', 'project_id' => 'project', 'idea_id' => 'idea'],
+            'interaction' => ['customer_id' => 'customer', 'lead_id' => 'lead'],
+            'follow_up' => ['customer_id' => 'customer', 'lead_id' => 'lead'],
+            'obligation' => ['customer_id' => 'customer', 'project_id' => 'project'],
+            'installment_plan' => ['customer_id' => 'customer', 'project_id' => 'project'],
+            'installment' => ['plan_id' => 'installment_plan'],
+            'transaction' => [
+                'account_id' => 'account', 'to_account_id' => 'account', 'category_id' => 'category',
+                'customer_id' => 'customer', 'project_id' => 'project', 'campaign_id' => 'campaign',
+                'obligation_id' => 'obligation', 'installment_id' => 'installment',
+            ],
+            'campaign' => ['channel_id' => 'channel'],
+            'growth_activity' => ['category_id' => 'category'],
+            'growth_occurrence' => ['activity_id' => 'growth_activity'],
+            'ai_tool' => ['category_id' => 'category'],
+        ];
+        $references = $relations[$entityType] ?? [];
+        if ($entityType === 'reminder' && !empty($payload['entity_id'])) {
+            $reminderTypes = [
+                'task' => 'task', 'project' => 'project', 'obligation' => 'obligation',
+                'installment_plan' => 'installment_plan', 'follow_up' => 'follow_up',
+                'customer' => 'customer', 'lead' => 'lead', 'growth' => 'growth_activity',
+            ];
+            $targetType = is_string($payload['entity_type'] ?? null)
+                ? ($reminderTypes[$payload['entity_type']] ?? null) : null;
+            if ($targetType === null) {
+                throw new RuntimeException('invalid_payload_reference');
+            }
+            $references['entity_id'] = $targetType;
+        }
+
+        $query = $db->prepare(
+            'SELECT 1 FROM sync_records
+             WHERE workspace_id = :workspace_id AND entity_type = :entity_type
+               AND entity_id = :entity_id LIMIT 1'
+        );
+        foreach ($references as $field => $targetType) {
+            $id = $payload[$field] ?? null;
+            if ($id === null || $id === '') {
+                continue;
+            }
+            if (!is_string($id) || self::uuid($id) === null) {
+                throw new RuntimeException('invalid_payload_reference');
+            }
+            $query->execute([
+                'workspace_id' => $workspaceId,
+                'entity_type' => $targetType,
+                'entity_id' => $id,
+            ]);
+            if ($query->fetchColumn() === false) {
+                throw new RuntimeException('sync_reference_unavailable');
             }
         }
     }
