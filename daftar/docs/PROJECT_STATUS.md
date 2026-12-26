@@ -1712,3 +1712,11 @@ Implemented on branch `feat/account-security-controls`:
 - setIdeaStatus preserves its Promise<void> API contract. Migration tests now expect Dexie schema version 5, and the backup dangling-reference test constructs the invalid reference in the imported backup payload rather than creating an invalid live reminder.
 - Shared Validation run #1035 was queued on the merge commit at the time of this update. Do not mark the unit/integration suite green until the completed run and all test results are inspected.
 - No production migration, deployment, runtime configuration change, or Sync activation was performed. Production Sync remains disabled.
+
+
+## 2026-12-27 — Current multi-device acceptance status (reconciled from PR #205)
+
+- PR #205's unique acceptance record is preserved here without merging its 58-commit-stale branch. The earlier synthetic-account login attempt returned HTTP 401 `invalid_credentials`; this is **Not Accepted / Blocked**, and no inference about the account/password is made.
+- Main now contains the generic Workspace Sync and Full Snapshot implementation, but it is not evidence of staging acceptance or two-physical-device operation. Current operational pilot acceptance remains blocked pending isolated staging and physical-device verification.
+- Required next gates: isolated staging origin/database/secrets; two synthetic users and two physical devices; Workspace isolation; Push/Pull and conflict; snapshot boundary, pagination and replay; offline/reconnect; membership/device revocation; backup/restore; native OS credential-store verification; designated test-mailbox delivery.
+- Production safeguards remain unchanged: `enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. No production account, database, migration, deployment, cleanup job, release or Sync activation was changed. KAN-24 and KAN-42 remain In Progress.
