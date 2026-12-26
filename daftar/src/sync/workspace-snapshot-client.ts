@@ -296,6 +296,16 @@ export async function restoreWorkspaceSnapshot(
         return { applied, conflicts, preservedLocal };
       });
 
+    // The full snapshot has been atomically applied locally. Its high-water mark
+    // acknowledges every change (including tombstones) through that sequence.
+    const acknowledgement = await snapshotApi<{ acknowledged_sequence: number }>(
+      account, 'POST', '/api/v1/sync/acknowledge', '', {
+        workspace_id: workspaceId, acknowledged_sequence: created.snapshot_sequence,
+      },
+    );
+    if (acknowledgement.acknowledged_sequence !== created.snapshot_sequence) {
+      throw new TypeError('Invalid Snapshot acknowledgement response.');
+    }
     await finishSnapshot(account, sessionId, token);
     completed = true;
     return { workspaceId, snapshotSequence: created.snapshot_sequence, received, ...result };
