@@ -176,6 +176,7 @@ export async function queueWorkspaceBootstrap(
         createdAt: timestamp, updatedAt: timestamp,
       };
       await db.sync_outbox.add(operation);
+      await tableFor(db, candidate.type).update(String(candidate.record.id), { syncDirty: false });
       queued += 1;
     }
     return { queued, skippedReferences, alreadyQueued, otherWorkspace };
