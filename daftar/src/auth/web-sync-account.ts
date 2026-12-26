@@ -123,9 +123,11 @@ export function getNativeSyncAccountClient(): SyncAccountClient {
   const apiBaseUrl = getAccountApiBaseUrl();
   if (!apiBaseUrl) throw new Error('sync_api_not_configured');
   const ua = navigator.userAgent.toLowerCase();
+  const isAppleMobile = /iphone|ipad|ipod/.test(ua)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const platform: 'windows' | 'linux' | 'macos' | 'ios' | 'android' =
     /android/.test(ua) ? 'android'
-      : /iphone|ipad|ipod/.test(ua) ? 'ios'
+      : isAppleMobile ? 'ios'
         : /windows/.test(ua) ? 'windows'
           : /macintosh|mac os/.test(ua) ? 'macos' : 'linux';
   const deviceKey = getOrCreateDeviceKey(window.localStorage);
