@@ -4,15 +4,17 @@ Date: 2026-12-26
 Repository: `payamsystem/DaftarKar-Private`
 Baseline: `ae7b430ee3f34c2d71ebb8eed6d9808a8b962746` (PR #217)
 
-## Status and non-claims
+## Implementation status — 2026-12-26
 
-This document defines the implementation contract for full-app, offline-first, multi-device Sync. It is an architecture and sequencing checkpoint, **not evidence that full Sync is implemented, tested, deployed, or enabled**. The public/runtime Sync gate remains disabled. No production database, host configuration, account, migration, or user data was changed to author this document.
+This is the implementation contract and current delivery record for PR #219. The branch contains the 21-entity canonical registry, Workspace-scoped Outbox, generic Push/Pull, all-entity Snapshot staging/restore, conflict handling, local tombstones, legacy contact-to-customer compatibility, and authenticated per-device applied-cursor acknowledgements.
 
-Current verified source gap:
-- Server `SyncService::ENTITY_TYPES` accepts only `note`, `task`, and `contact`.
-- The implemented client adapter is Notes-specific (`daftar/src/sync/notes-client.ts`).
-- The local Dexie schema contains substantially more business domains and relationships than the current Sync adapter covers.
-- The current Notes bootstrap deliberately excludes notes with local references; this is not a full relational bootstrap.
+- Canonical server Push allow-list and DTO validation cover the 21 canonical entities; legacy `contact` remains a read-only compatibility input.
+- Client Pull and Snapshot normalize legacy contact to Customer and fail closed on unknown or ambiguous payloads.
+- Migration `011_sync_device_acknowledgements.sql` and the authenticated acknowledgement endpoint are source-only. The migration is not applied to Production.
+- Pull acknowledgements are sent only after the local page transaction commits. Snapshot acknowledgements are sent only after atomic local restore. A failed acknowledgement is retried from the persisted local cursor on the next Sync pass.
+- The server exposes the minimum acknowledgement watermark across registered devices. It is a safety signal only; no tombstone or change-log pruning is implemented.
+- PR #219 remains Draft. No tests or CI were run by owner instruction; physical multi-device and platform acceptance remain outstanding.
+- Production Sync remains disabled. No production database, host configuration, account, migration, or user data was changed.
 
 ## Product invariants
 
@@ -55,7 +57,7 @@ The client protocol must use stable snake_case entity names. The registry is the
 | growth_goal | growth_goals | none | 30 |
 | ai_tool | ai_tools | category | 30 |
 
-The local type union currently omits `interaction`, `follow_up`, `growth_occurrence`, and `channel` in some sync-oriented declarations or uses different table/entity labels. Reconcile these deliberately; do not silently rename persisted data. The current server value `contact` is not canonical: use `customer` and provide a versioned compatibility/migration strategy for any already-synced `contact` records before removing legacy acceptance.
+The current local type union and registry include all 21 canonical types. Legacy server `contact` is retained as a strict read-only compatibility projection to `customer`; it is not emitted by the current client and is not rewritten on the server.
 
 ### Explicitly excluded from cross-device business Sync
 
@@ -83,6 +85,13 @@ Every push/pull/snapshot item must validate this envelope before touching local 
 - `operation_id`: stable idempotency UUID; reused on retry with byte-identical canonical request.
 
 Do not send raw Dexie objects. Each entity requires explicit `toSyncDto` / `fromSyncDto` validators, field allow-lists, size limits, and tests. Strip computed fields and never include local paths, credentials, tokens, or browser/device internals.
+
+
+## Per-device acknowledgement and retention
+
+The server stores one monotonic applied-sequence watermark per authenticated `(workspace_id, device_id)`. A device is registered at zero on first Sync participation. Clients acknowledge only after a Pull page commits locally or after a Snapshot is atomically applied. Snapshot acknowledgement covers tombstones through its high-water mark. The server rejects acknowledgement ahead of the Workspace high-water mark and cursor regression. The minimum registered-device watermark is exposed as a conservative safe floor; it does not authorize cleanup.
+
+Tombstones and `sync_changes` remain append-only. No TTL, compaction, purge, cron, or acknowledgement-row cleanup is implemented. Revoked-device rows remain and may hold the floor back. Migration 011 is source-only and requires owner backup/schema review before any deployment. See [SYNC_DEVICE_ACKNOWLEDGEMENT_POLICY_2026-12-26.md](../../server/docs/SYNC_DEVICE_ACKNOWLEDGEMENT_POLICY_2026-12-26.md).
 
 ## Initial bootstrap and relationship integrity
 
