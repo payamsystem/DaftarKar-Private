@@ -398,7 +398,9 @@ export function AccountSyncSettings() {
                     confirmLabel: 'می‌پذیرم و فعال می‌کنم',
                     onConfirm: async () => {
                       try {
-                        await enableWorkspaceSync(getDb(), session.workspace.id, session.deviceId);
+                        const workspaceId = activeWorkspaceId ?? session.workspace.id;
+                        if (!activeWorkspaceId) setActiveWorkspaceId(workspaceId);
+                        await enableWorkspaceSync(getDb(), workspaceId, session.deviceId);
                         setSyncEnabled(true);
                         toast.success('رضایت همگام‌سازی Workspace ثبت شد');
                       } catch (error) { toast.error(messageFor(error)); }
