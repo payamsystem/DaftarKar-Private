@@ -51,7 +51,7 @@ function uuid(): string
         . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
 }
 
-foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql', '009_sync_snapshot_sessions.sql', '010_account_profile_email_change.sql'] as $migration) {
+foreach (['001_identity_workspace.sql', '002_sync_ledger.sql', '003_sync_api.sql', '004_auth_refresh_rotation.sql', '005_account_verification_recovery.sql', '006_auth_network_limits_audit.sql', '007_account_deletion_lifecycle.sql', '008_sync_retained_cursor_floor.sql', '009_sync_snapshot_sessions.sql', '010_account_profile_email_change.sql', '011_sync_device_acknowledgements.sql'] as $migration) {
     $sql = file_get_contents(__DIR__ . '/../migrations/' . $migration);
     if (!is_string($sql)) {
         throw new RuntimeException('Cannot read migration ' . $migration);
