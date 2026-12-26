@@ -18,6 +18,8 @@ export interface BaseEntity {
   workspaceId?: string | null;
   /** Last server revision accepted for this record; zero/absent means never synced. */
   serverRevision?: number;
+  /** Local-only dirty marker for edits made while network Sync consent is disabled. */
+  syncDirty?: boolean;
 }
 
 /** Soft-deleted rows are moved to the recycle bin (سطل بازیافت) and can be restored. */
