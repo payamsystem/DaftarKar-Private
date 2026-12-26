@@ -37,7 +37,7 @@ async function entityWorkspace(entityType: ReminderEntityType | undefined, entit
 async function resolveWorkspace(input: ReminderInput): Promise<string | null> {
   const linkedWorkspace = await entityWorkspace(input.entityType, input.entityId);
   if (input.workspaceId !== undefined) assert((input.workspaceId ?? null) === linkedWorkspace || (!input.entityId && input.workspaceId), 'یادآوری و موجودیت مرتبط باید در یک Workspace باشند.');
-  return input.workspaceId ?? linkedWorkspace;
+  return input.workspaceId ?? linkedWorkspace ?? (input.entityId ? null : getActiveWorkspaceId());
 }
 
 function validate(input: ReminderInput) {
