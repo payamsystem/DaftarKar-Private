@@ -27,16 +27,19 @@ jobs:
     steps:
       - name: Validate and delete explicitly listed branches
         uses: actions/github-script@v7
+        env:
+          BRANCHES: ${{ inputs.branches }}
+          CONFIRMATION: ${{ inputs.confirmation }}
         with:
           script: |
-            const raw = `${{ inputs.branches }}`;
-            const confirmation = `${{ inputs.confirmation }}`;
+            const raw = process.env.BRANCHES || '';
+            const confirmation = process.env.CONFIRMATION || '';
             if (confirmation !== 'DELETE THESE BRANCHES') {
               core.setFailed('Confirmation text did not match. Nothing was deleted.');
               return;
             }
 
-            const branches = [...new Set(raw.split(/[\\r\\n,]+/).map(x => x.trim()).filter(Boolean))];
+            const branches = [...new Set(raw.split(/[\r\n,]+/).map(x => x.trim()).filter(Boolean))];
             if (branches.length === 0) {
               core.setFailed('No branch names were supplied.');
               return;
