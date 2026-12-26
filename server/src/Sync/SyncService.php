@@ -751,6 +751,12 @@ final class SyncService
             if (!isset($payload['id']) || self::uuid($payload['id']) !== $entityId) {
                 throw new RuntimeException('payload_identity_mismatch');
             }
+            if ($entityType === 'interaction' && empty($payload['customer_id']) && empty($payload['lead_id'])) {
+                throw new RuntimeException('missing_payload_relationship');
+            }
+            if ($entityType === 'follow_up' && empty($payload['customer_id']) && empty($payload['lead_id'])) {
+                throw new RuntimeException('missing_payload_relationship');
+            }
         }
     }
 
