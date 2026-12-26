@@ -10,7 +10,7 @@ import { Field, Input, Switch } from '@/components/ui/Field';
 import { enableWorkspaceSync, disableWorkspaceSync, queueWorkspaceBootstrap, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
 import { restoreWorkspaceSnapshot } from '@/sync/workspace-snapshot-client';
 import type { SyncConflict } from '@/sync/types';
-import { getSyncApiBaseUrl, getWebSyncAccountClient, getNativeSyncAccountClient, loadRuntimeApiConfig } from '@/auth/web-sync-account';
+import { getAccountApiBaseUrl, getSyncApiBaseUrl, getWebSyncAccountClient, getNativeSyncAccountClient, loadRuntimeApiConfig } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncAccountProfile, SyncSession } from '@/auth/sync-client';
 import { useNotesWorkspace } from '@/sync/workspace-scope';
 
@@ -96,7 +96,7 @@ export function AccountSyncSettings() {
         // Native clients use the same explicit feature gate as Web and never fall back
         // to an embedded or guessed API endpoint.
         await loadRuntimeApiConfig();
-        if (!live || !getSyncApiBaseUrl()) return;
+        if (!live || !getAccountApiBaseUrl()) return;
         const account = native ? getNativeSyncAccountClient() : getWebSyncAccountClient();
         setClient(account);
         setSession(account.currentSession);
@@ -183,7 +183,7 @@ export function AccountSyncSettings() {
     );
   }
 
-  if (!getSyncApiBaseUrl() || !accountClient) {
+  if (!getAccountApiBaseUrl() || !accountClient) {
     return (
       <Card>
         <CardHeader title="حساب و همگام‌سازی" icon={<Cloud className="size-4" />} />
@@ -381,7 +381,8 @@ export function AccountSyncSettings() {
           </CardBody>
         </Card>
 
-        <Card>
+        {getSyncApiBaseUrl() && (
+<Card>
           <CardHeader title="همگام‌سازی کامل Workspace" icon={<ShieldCheck className="size-4" />} description="داده‌های کاری انتخاب‌شده؛ ۲۱ موجودیت دامنه‌ای با رضایت صریح و حفظ حالت آفلاین." />
           <CardBody className="space-y-4">
             <Switch
@@ -523,6 +524,7 @@ export function AccountSyncSettings() {
             <p className="text-xs leading-6 text-fg-subtle">حفظ نسخه محلی آن را با revision سرور برای ارسال مجدد آماده می‌کند. انتخاب نسخه سرور فقط رکورد همین Workspace را جایگزین می‌کند. تعارض شناسه‌های متعلق به فضاهای دیگر نیازمند اصلاح دستی است.</p>
           </CardBody>
         </Card>
+)}
       </div>
     );
   }
