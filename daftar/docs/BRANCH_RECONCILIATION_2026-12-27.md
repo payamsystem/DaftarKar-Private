@@ -158,3 +158,10 @@ Additional notes:
 - One commercial Release ref: preserve until the unique workflow capability and original release-train content are reconciled into main.
 - The connected GitHub tools in this session still do not expose branch deletion or workflow dispatch. Therefore no branch deletion is claimed here.
 - No application code, workflow, runtime configuration, release, production database, migration, deployment or Sync activation was changed by this follow-up audit.
+
+
+### Final preflight refresh for the eight branches above
+
+A fresh GitHub open-PR search returned **no open PRs** with any of the three Backend Pilot heads or any of the five Release heads. The repository rulesets endpoint returned an empty list. Branch-protection detail endpoints returned 403 to the connected integration, so actual per-branch protection settings could not be independently confirmed.
+
+This confirms there is no open-PR-head blocker for these eight refs at the time of this check. It does not override the cleanup workflow's explicit `release/*` name guard. The three Backend Pilot branches can be entered in its non-release batch; the four redundant/stale Release branches still require a separate authorized deletion path. The commercial Release branch remains preserved.
