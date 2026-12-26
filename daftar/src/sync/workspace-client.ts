@@ -64,6 +64,125 @@ export async function disableWorkspaceSync(db: DaftarDB, workspaceId: string): P
   if (current) await db.sync_state.put({ ...current, syncEnabled: false, updatedAt: nowIso() });
 }
 
+const BOOTSTRAP_REFERENCES: Partial<Record<EntityType, readonly [string, EntityType][]>> = {
+  customer: [['typeId', 'category'], ['sourceChannelId', 'channel'], ['campaignId', 'campaign']],
+  lead: [['sourceChannelId', 'channel'], ['campaignId', 'campaign'], ['convertedCustomerId', 'customer']],
+  project: [['customerId', 'customer'], ['serviceTypeId', 'category']],
+  idea: [['categoryId', 'category'], ['projectId', 'project']],
+  task: [['projectId', 'project'], ['customerId', 'customer'], ['categoryId', 'category'], ['ideaId', 'idea']],
+  note: [['categoryId', 'category'], ['customerId', 'customer'], ['projectId', 'project'], ['ideaId', 'idea']],
+  interaction: [['customerId', 'customer'], ['leadId', 'lead']],
+  follow_up: [['customerId', 'customer'], ['leadId', 'lead']],
+  reminder: [['entityId', 'task']],
+  obligation: [['customerId', 'customer'], ['projectId', 'project']],
+  installment_plan: [['customerId', 'customer'], ['projectId', 'project']],
+  installment: [['planId', 'installment_plan']],
+  transaction: [['accountId', 'account'], ['toAccountId', 'account'], ['categoryId', 'category'],
+    ['customerId', 'customer'], ['projectId', 'project'], ['campaignId', 'campaign'],
+    ['obligationId', 'obligation'], ['installmentId', 'installment']],
+  campaign: [['channelId', 'channel']],
+  growth_activity: [['categoryId', 'category']],
+  growth_occurrence: [['activityId', 'growth_activity']],
+  ai_tool: [['categoryId', 'category']],
+};
+const REMINDER_REFERENCE_TYPES: Record<string, EntityType> = {
+  task: 'task', project: 'project', obligation: 'obligation', installment_plan: 'installment_plan',
+  follow_up: 'follow_up', customer: 'customer', lead: 'lead', growth: 'growth_activity',
+};
+
+function bootstrapReferences(type: EntityType, record: Record<string, unknown>): Array<[string, EntityType]> {
+  if (type !== 'reminder') return [...(BOOTSTRAP_REFERENCES[type] ?? [])];
+  const entityId = record.entityId;
+  if (typeof entityId !== 'string' || !entityId) return [];
+  const target = typeof record.entityType === 'string' ? REMINDER_REFERENCE_TYPES[record.entityType] : undefined;
+  return target ? [['entityId', target]] : [];
+}
+
+/**
+ * Queue a one-time bootstrap for explicitly Workspace-scoped records. It never
+ * sends network requests. Local-only records are not auto-assigned or imported.
+ */
+export async function queueWorkspaceBootstrap(
+  db: DaftarDB, workspaceId: string,
+): Promise<{ queued: number; skippedReferences: number; alreadyQueued: number; otherWorkspace: number }> {
+  const state = await db.sync_state.get(workspaceId);
+  if (!state?.syncEnabled || state.protocolVersion !== 2) throw new SyncApiError(403, 'sync_not_enabled');
+  const domainTables = SYNC_ENTITY_TYPES.map((type) => tableFor(db, type));
+  return db.transaction('rw', [...domainTables, db.sync_outbox], async () => {
+    const rowsByType = new Map<EntityType, Array<Record<string, unknown>>>();
+    for (const type of SYNC_ENTITY_TYPES) {
+      rowsByType.set(type, await tableFor(db, type).toArray() as Array<Record<string, unknown>>);
+    }
+    const allOutbox = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
+    const operationsByKey = new Map<string, SyncOutboxOperation[]>();
+    for (const operation of allOutbox) {
+      const key = operation.entityType + ':' + operation.entityId;
+      operationsByKey.set(key, [...(operationsByKey.get(key) ?? []), operation]);
+    }
+    const candidates: Array<{ type: EntityType; record: Record<string, unknown>; key: string }> = [];
+    let alreadyQueued = 0;
+    let otherWorkspace = 0;
+    for (const type of SYNC_ENTITY_TYPES) {
+      for (const record of rowsByType.get(type) ?? []) {
+        const owner = record.workspaceId ?? null;
+        if (owner !== workspaceId) { if (owner) otherWorkspace += 1; continue; }
+        const key = type + ':' + String(record.id);
+        const existing = operationsByKey.get(key) ?? [];
+        const pending = existing.some((operation) => operation.status === 'pending');
+        const blocked = existing.some((operation) => operation.status === 'blocked');
+        if (blocked) continue;
+        if (pending && record.syncDirty !== true) { alreadyQueued += 1; continue; }
+        const revision = Number(record.serverRevision ?? 0);
+        if (!Number.isSafeInteger(revision) || revision < 0) throw new TypeError('Invalid local server revision.');
+        if (revision > 0 && record.syncDirty !== true) continue;
+        candidates.push({ type, record, key });
+      }
+    }
+
+    const candidateIds = new Map<string, string>();
+    for (const candidate of candidates) candidateIds.set(candidate.key, newId());
+    let queued = 0;
+    let skippedReferences = 0;
+    for (const candidate of candidates.sort((a, b) =>
+      String(a.record.createdAt ?? '').localeCompare(String(b.record.createdAt ?? '')))) {
+      const dependencies = new Set<string>();
+      const existing = operationsByKey.get(candidate.key) ?? [];
+      for (const operation of existing) {
+        if (operation.status === 'pending' || operation.status === 'blocked') dependencies.add(operation.id);
+      }
+      let valid = true;
+      for (const [field, targetType] of bootstrapReferences(candidate.type, candidate.record)) {
+        const targetId = candidate.record[field];
+        if (targetId == null || targetId === '') continue;
+        if (typeof targetId !== 'string') { valid = false; break; }
+        const target = (rowsByType.get(targetType) ?? []).find((row) => row.id === targetId);
+        if (!target || (target.workspaceId ?? null) !== workspaceId) { valid = false; break; }
+        const targetKey = targetType + ':' + targetId;
+        const targetOperationId = candidateIds.get(targetKey);
+        if (targetOperationId) dependencies.add(targetOperationId);
+        for (const operation of operationsByKey.get(targetKey) ?? []) {
+          if (operation.status === 'pending' || operation.status === 'blocked') dependencies.add(operation.id);
+        }
+      }
+      if (!valid) { skippedReferences += 1; continue; }
+      const revision = Number(candidate.record.serverRevision ?? 0);
+      const timestamp = new Date(Date.now() + queued).toISOString();
+      const operation: SyncOutboxOperation = {
+        id: candidateIds.get(candidate.key)!, workspaceId, command: candidate.type + '.bootstrap',
+        entityType: candidate.type, entityId: String(candidate.record.id),
+        payload: { [candidate.type]: candidate.record },
+        baseRevisions: { [candidate.type]: revision }, dependencies: [...dependencies],
+        status: 'pending', attempts: 0, nextAttemptAt: null, lastErrorCode: null,
+        createdAt: timestamp, updatedAt: timestamp,
+      };
+      await db.sync_outbox.add(operation);
+      queued += 1;
+    }
+    return { queued, skippedReferences, alreadyQueued, otherWorkspace };
+  });
+}
+
+
 /**
  * Generic bounded Push/Pull pass for all canonical business entities.
  * Network access occurs only after explicit local Workspace opt-in and an
