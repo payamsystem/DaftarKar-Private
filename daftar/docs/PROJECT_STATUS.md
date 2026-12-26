@@ -1683,3 +1683,12 @@ Implemented on branch `feat/account-security-controls`:
 - The isolated MariaDB integration fixture now applies migration 011 (`sync_device_acknowledgements`) before exercising SyncService acknowledgement behavior. This is test-database-only; migration 011 remains unapplied to Production.
 - PR #220 is merged. A new workflow run for the merge commit has not appeared in the connected GitHub Actions results yet; do not mark validation green until actual run results are available.
 - Production deployment/configuration was not changed; Production Sync remains disabled.
+
+
+## 2026-12-26 — CI regression repair (PR #221)
+
+- Merged PR #221 (be3dd4010c3cb76e01f1f3decad1d834516830a7) to repair the eight failures reported by Shared Validation run #1029.
+- Payment transaction creation now advances the linked installment-plan reminder inside the existing write transaction; reminder update failure therefore aborts the payment write instead of leaving a partially committed ledger entry.
+- setIdeaStatus preserves its Promise<void> API contract. Migration tests now expect Dexie schema version 5, and the backup dangling-reference test constructs the invalid reference in the imported backup payload rather than creating an invalid live reminder.
+- Shared Validation run #1035 was queued on the merge commit at the time of this update. Do not mark the unit/integration suite green until the completed run and all test results are inspected.
+- No production migration, deployment, runtime configuration change, or Sync activation was performed. Production Sync remains disabled.
