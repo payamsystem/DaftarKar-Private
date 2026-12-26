@@ -47,7 +47,7 @@ export function isSyncEntityType(value: unknown): value is EntityType {
 
 /** Convert domain objects to plain JSON without leaking local-only metadata. */
 export function toSyncWirePayload(value: Record<string, unknown>): Record<string, unknown> {
-  const excluded = new Set(['workspaceId', 'serverRevision', 'notifiedAt']);
+  const excluded = new Set(['workspaceId', 'serverRevision', 'syncDirty', 'notifiedAt']);
   const convertKey = (key: string) => key.replace(/[A-Z]/g, (letter) => '_' + letter.toLowerCase());
   const visit = (item: unknown): unknown => {
     if (item === null || typeof item === 'string' || typeof item === 'boolean') return item;
