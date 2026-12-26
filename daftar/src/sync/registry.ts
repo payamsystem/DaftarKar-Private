@@ -137,6 +137,9 @@ export function normalizeIncomingSyncEntity(entityType: string, payload: Record<
   const last = readLegacyContactField(payload, ['last_name']);
   const splitName = [first, last].filter((part) => typeof part === 'string' && part.trim()).join(' ').trim();
   const fullName = readLegacyContactField(payload, ['full_name', 'fullName', 'name']);
+  if (typeof fullName === 'string' && splitName && fullName.trim() !== splitName) {
+    throw new TypeError('Legacy contact contains conflicting full-name representations.');
+  }
   const createdAt = readLegacyContactField(payload, ['created_at'], true);
   const updatedAt = readLegacyContactField(payload, ['updated_at']) ?? createdAt;
   const mapped: Record<string, unknown> = {
@@ -163,6 +166,13 @@ export function normalizeIncomingSyncEntity(entityType: string, payload: Record<
       || typeof mapped.created_at !== 'string' || typeof mapped.updated_at !== 'string'
       || (mapped.id !== undefined && typeof mapped.id !== 'string')) {
     throw new TypeError('Legacy contact identity or required fields are invalid.');
+  }
+  const textFields = ['mobile', 'phone2', 'business_name', 'city', 'instagram', 'whatsapp', 'email', 'notes'];
+  if (textFields.some((key) => typeof mapped[key] !== 'string')
+      || ['last_contact_date', 'archived_at', 'deleted_at'].some((key) => mapped[key] !== null && typeof mapped[key] !== 'string')
+      || ['type_id', 'source_channel_id', 'campaign_id', 'lead_id'].some((key) =>
+        mapped[key] !== null && (typeof mapped[key] !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mapped[key] as string)))) {
+    throw new TypeError('Legacy contact contains values incompatible with Customer fields.');
   }
   return { type: 'customer', payload: fromSyncWirePayload(mapped), legacyContact: true };
 }
