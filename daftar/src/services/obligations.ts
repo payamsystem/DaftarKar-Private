@@ -1,4 +1,5 @@
 import type { Direction, ID, InstallmentPlan, InstallmentRecurrence, Obligation } from '@/db/types';
+import { getActiveWorkspaceId } from '@/sync/workspace-scope';
 import { buildInstallments, paidByInstallment, paidByObligation } from '@/domain/obligations';
 import { UserError } from '@/lib/errors';
 import { formatMoney } from '@/lib/money';
@@ -65,7 +66,7 @@ async function validateObligation(input: ObligationInput) {
 }
 
 export async function createObligation(input: ObligationInput): Promise<Obligation> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.obligations, d.customers, d.projects, d.activity_log, d.reminders], workspaceId, command: 'obligation.create', entityType: 'obligation', entityId: id, payload: {}, baseRevisions: { obligation: 0 }, payloadFromResult: (obligation) => ({ obligation }), mutate: async () => {
     const data = await validateObligation({ ...input, workspaceId }); const ts = now();
     const ob: Obligation = { id, ...data, workspaceId, serverRevision: 0, cancelledAt: null, createdAt: ts, updatedAt: ts, deletedAt: null }; await d.obligations.add(ob);
@@ -162,7 +163,7 @@ async function validatePlan(input: InstallmentPlanInput) {
 }
 
 export async function createInstallmentPlan(input: InstallmentPlanInput): Promise<InstallmentPlan> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || null;
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.installment_plans, d.installments, d.customers, d.projects, d.activity_log, d.transactions, d.reminders], workspaceId, command: 'installment_plan.create', entityType: 'installment_plan', entityId: id, payload: {}, baseRevisions: { installment_plan: 0 }, payloadFromResult: (plan) => ({ installment_plan: plan }), mutate: async () => {
     const data = await validatePlan({ ...input, workspaceId }); const ts = now();
     const plan: InstallmentPlan = { id, ...data, workspaceId, serverRevision: 0, cancelledAt: null, createdAt: ts, updatedAt: ts, deletedAt: null }; await d.installment_plans.add(plan);
