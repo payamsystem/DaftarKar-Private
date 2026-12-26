@@ -1639,3 +1639,14 @@ Implemented on branch `feat/account-security-controls`:
 
 - Backup schemas preserve `workspaceId`, `serverRevision` and `syncDirty` for all entity rows; older backups remain compatible with optional fields and are not auto-assigned to a Workspace.
 - Legacy `contact` remains an explicit compatibility blocker for both generic Pull and Snapshot restore until a reviewed Customer mapping is added.
+
+
+## 2026-12-26 — اتصال دفتر Tombstone محلی به چرخه Full-App Sync
+
+- ماژول جدید `src/sync/tombstones.ts` شناسه پایدار و عملیات ثبت/تأیید Tombstone را در محدوده Workspace/entity فراهم می‌کند.
+- حذف نرم محلی در مسیر transactional command، چه هنگام رضایت فعال و چه هنگام خاموش بودن Sync، Tombstone با وضعیت تأییدنشده ثبت می‌کند؛ ثبت رکورد و Outbox همچنان در transaction محلی انجام می‌شود.
+- Push موفق، Tombstone را با revision سرور و زمان acknowledgement علامت می‌زند؛ Push موفق برای رکورد فعال/Restore، ورودی tombstone همان رکورد را حذف می‌کند.
+- Pull و Snapshot نیز دفتر محلی را با حذف/Restore مشاهده‌شده از سرور هماهنگ می‌کنند. رکورد تجاری حذف‌شده فیزیکی پاک نمی‌شود.
+- هیچ retention، purge، cron، حذف تاریخچه یا پاک‌سازی tombstone قدیمی اضافه نشده است.
+- مرز باقی‌مانده: acknowledgement مستقل به‌ازای هر دستگاه و سیاست نگهداری سروری هنوز پیاده‌سازی نشده؛ بنابراین حذف tombstone از سرور/دستگاه‌ها و hard-deleteهای Workspace همچنان ممنوع/مسدود است.
+- تغییرات روی PR #219 Draft؛ بدون تست، CI، migration، deploy، Production DB/configuration یا فعال‌سازی Sync.
