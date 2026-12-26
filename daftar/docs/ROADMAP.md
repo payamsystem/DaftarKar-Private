@@ -1697,3 +1697,6 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - AccountSync UI now exposes Full Workspace Sync, manual Snapshot restore, all-entity conflict inventory and safe conflict choices. Logout clears selected Workspace scope.
 - Remaining: full end-to-end multi-device acceptance, complete tombstone acknowledgement/lifecycle, legacy `contact` Snapshot compatibility, and review of any unresolved entity-specific relationship semantics. Production Sync remains disabled.
 - No tests/CI, deployment, SQL migration or Production DB/configuration change was performed.
+
+- Backup validation now round-trips Workspace ownership, server revision and the local dirty marker for all business entity stores; older backups without these fields remain compatible and local-only by default.
+- Generic Pull as well as Snapshot restore currently fails closed if legacy `contact` rows are returned; no legacy row is silently discarded.
