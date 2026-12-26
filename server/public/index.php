@@ -786,6 +786,42 @@ $router->get('/api/v1/sync/pull', static function (): Response {
 });
 
 
+$router->post('/api/v1/sync/acknowledge', static function (): Response {
+    $raw = file_get_contents('php://input');
+    if (!is_string($raw) || strlen($raw) > 4096) {
+        return Response::json(413, ['error' => 'payload_too_large']);
+    }
+    try {
+        $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        $workspaceId = is_array($input) ? ($input['workspace_id'] ?? null) : null;
+        $sequence = is_array($input) ? ($input['acknowledged_sequence'] ?? null) : null;
+        if (!is_string($workspaceId) || !is_int($sequence)) {
+            return Response::json(422, ['error' => 'invalid_acknowledgement']);
+        }
+        $db = Connection::connect();
+        $headers = function_exists('getallheaders') ? getallheaders() : [];
+        $authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $headers['Authorization'] ?? $headers['authorization'] ?? null;
+        $principal = (new Authenticator($db))->authenticate(is_string($authorization) ? $authorization : null);
+        if ($principal === null) {
+            return Response::json(401, ['error' => 'unauthorized']);
+        }
+        return Response::json(200, (new SyncService($db))->acknowledgeCursor($principal, $workspaceId, $sequence));
+    } catch (JsonException) {
+        return Response::json(400, ['error' => 'invalid_json']);
+    } catch (RuntimeException $error) {
+        $status = match ($error->getMessage()) {
+            'unauthorized' => 401,
+            'workspace_forbidden' => 403,
+            'acknowledgement_ahead', 'acknowledgement_regression' => 409,
+            'invalid_acknowledgement' => 422,
+            default => 503,
+        };
+        return Response::json($status, ['error' => $status === 503 ? 'service_unavailable' : $error->getMessage()]);
+    } catch (Throwable) {
+        return Response::json(503, ['error' => 'service_unavailable']);
+    }
+});
+
 $router->post('/api/v1/sync/snapshot/create', static function (): Response {
     $raw = file_get_contents('php://input');
     if (!is_string($raw) || strlen($raw) > 4096) {
