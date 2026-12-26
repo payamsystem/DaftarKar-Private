@@ -48,7 +48,7 @@ PR #223 was not rebased or merged wholesale. Its 22-commit divergent history (22
 
 ## Acceptance state
 
-Source changes are prepared only. Tests and CI were intentionally not run in this step. Owner-operated acceptance remains BLOCKED / NOT RUN for Windows Credential Manager, Linux Secret Service fail-closed behavior, macOS Keychain, Android secure storage, iOS Keychain, packaged runtime configuration, native CORS/CSP, login/refresh/logout/revocation, and two-device behavior.
+Source changes are prepared only. No tests or CI were manually initiated. Opening PR #238 automatically triggered GitHub Shared Validation and Sync API Integration; both were in progress at the last status check, and no result is claimed. Owner-operated acceptance remains BLOCKED / NOT RUN for Windows Credential Manager, Linux Secret Service fail-closed behavior, macOS Keychain, Android secure storage, iOS Keychain, packaged runtime configuration, native CORS/CSP, login/refresh/logout/revocation, and two-device behavior.
 
 The native API request path uses Bearer tokens and `credentials: omit`; web cookie/CSRF behavior is unchanged. Any failure to access native secure storage must fail closed.
 
@@ -64,4 +64,4 @@ The native API request path uses Bearer tokens and `credentials: omit`; web cook
 
 - Draft PR: [#238](https://github.com/payamsystem/DaftarKar-Private/pull/238)
 - GitHub comparison: 0 commits behind current main; mergeable=true at last metadata read.
-- The PR remains Draft. No tests/CI/builds were run. The mergeability metadata is not a test result or acceptance approval.
+- The PR remains Draft. No tests or CI were manually initiated. Opening PR #238 automatically triggered GitHub Shared Validation and Sync API Integration; both were in progress at the last status check, and no result is claimed. The mergeability metadata is not a test result or acceptance approval.

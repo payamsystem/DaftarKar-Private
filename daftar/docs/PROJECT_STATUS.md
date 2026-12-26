@@ -1765,7 +1765,7 @@ Implemented on branch `feat/account-security-controls`:
 - Native Account login uses the account-login gate independently; Workspace Full Sync UI still requires both the existing parent `allowWorkspaceSync` permission and `getSyncApiBaseUrl()`.
 - Exact native CORS origins are `http://tauri.localhost` and `tauri://localhost`; native origins do not receive cookie credentials. Tauri CSP permits only the official API origin. Android INTERNET permission is for explicit HTTPS account requests.
 - Current production config remains `enableAccountLogin=true`, `enableAccountSync=false`. No Sync data transfer, Production config change, migration, deployment, cron or release occurred.
-- No tests/CI/builds were run. Native OS credential-store, packaged binary, CORS/CSP, physical-device, email and two-device acceptance remain NOT RUN/BLOCKED. Original PR #223 remains open until the replacement PR is reviewed and accepted.
+- No tests or CI were manually initiated. Opening PR #238 automatically triggered GitHub Shared Validation and Sync API Integration; both were in progress at the last status check, and no result is claimed. Native OS credential-store, packaged binary, CORS/CSP, physical-device, email and two-device acceptance remain NOT RUN/BLOCKED. Original PR #223 remains open until the replacement PR is reviewed and accepted.
 - Full scope and next gates: `daftar/docs/NATIVE_ACCOUNT_LOGIN_MAINLINE_RECONCILIATION_2026-12-27.md`.
 
 - Replacement PR #238 is open as Draft from `feat/native-account-login-mainline-2026-12-27`; GitHub comparison reports 0 behind and mergeable=true. This is mergeability metadata only, not a validation result.
