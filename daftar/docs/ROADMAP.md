@@ -1683,3 +1683,17 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Reminder command creation now rejects stale/racing snapshots instead of emitting an empty or mismatched Outbox record.
 - Generic Workspace transport now narrows the authenticated session before checking the bound device; permanently invalid DTO responses are blocked, and accepted revisions rebase only queued operations sharing the same base revision.
 - These are source changes only. No tests/CI, deployment, SQL migration, Production data/configuration change, or Sync activation was performed.
+
+
+## 2026-12-26 — Full Workspace Snapshot, bootstrap and conflict handling
+
+- Added generic all-entity Snapshot restore in `sync/workspace-snapshot-client.ts`: immutable server pages, SHA-256 page digest verification, bounded staging, full-page validation before live writes, and one atomic local apply transaction across all 21 business stores.
+- Snapshot restore never auto-assigns local-only records, never deletes local records merely because they are absent remotely, and quarantines pending edits, Workspace ID collisions and local unique-index collisions. Missing remote records are preserved as explicit blocked conflicts.
+- Generic Pull automatically falls back to Snapshot restore when the server reports `resync_required`.
+- Added generic conflict resolution for complete same-Workspace snapshots: keep local with the current server revision and requeue, or use the remote snapshot. Cross-Workspace and unique-index collisions require manual remapping.
+- Added server-side same-Workspace foreign-reference checks for canonical DTOs. Missing parents return retryable 409 so dependency operations can arrive first. Circular optional back-references are intentionally not used as hard prerequisites.
+- Added explicit all-entity bootstrap queueing. New records use the selected Workspace by default; explicit `workspaceId: null` remains device-local. Local-only records are not imported implicitly.
+- Added a local-only `syncDirty` marker for changes made while Sync consent is off. Re-enabling consent queues explicitly Workspace-scoped dirty/never-synced records; no network request occurs until Sync Now.
+- AccountSync UI now exposes Full Workspace Sync, manual Snapshot restore, all-entity conflict inventory and safe conflict choices. Logout clears selected Workspace scope.
+- Remaining: full end-to-end multi-device acceptance, complete tombstone acknowledgement/lifecycle, legacy `contact` Snapshot compatibility, and review of any unresolved entity-specific relationship semantics. Production Sync remains disabled.
+- No tests/CI, deployment, SQL migration or Production DB/configuration change was performed.
