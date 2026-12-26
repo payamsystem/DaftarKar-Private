@@ -43,6 +43,8 @@ function messageFor(error: unknown): string {
     workspace_collision_requires_manual_remap: 'شناسه این رکورد در فضای محلی دیگری استفاده شده است؛ برای جلوگیری از بازنویسی، تغییر شناسه باید دستی انجام شود.',
     conflict_has_following_operations: 'برای این رکورد عملیات جدیدتری در صف وجود دارد؛ ابتدا همگام‌سازی و دریافت تعارض‌های جدید را انجام دهید.',
     snapshot_digest_mismatch: 'صحت یکی از صفحه‌های Snapshot تأیید نشد؛ هیچ داده زنده‌ای جایگزین نشده است.',
+    sync_reference_unavailable: 'رکورد وابسته هنوز در سرور موجود نیست؛ پس از ارسال رکوردهای پایه دوباره تلاش می‌شود.',
+    snapshot_contains_unsupported_entity: 'Snapshot شامل نوع قدیمی یا پشتیبانی‌نشده است؛ هیچ داده زنده‌ای جایگزین نشد.',
   };
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
@@ -488,7 +490,7 @@ export function AccountSyncSettings() {
                         </div>
                       </div>
                       {collision ? (
-                        <p className="text-xs leading-6 text-warning">شناسه در Workspace دیگری استفاده شده است؛ حل خودکار غیرفعال است تا هیچ داده‌ای بازنویسی نشود.</p>
+                        <p className="text-xs leading-6 text-warning">شناسه یا قید یکتای این رکورد با داده محلی تداخل دارد؛ حل خودکار غیرفعال است تا هیچ داده‌ای بازنویسی نشود.</p>
                       ) : (
                         <div className="flex flex-wrap gap-2">
                           <Button size="sm" variant="primary" disabled={!canResolve || conflictBusy !== null} onClick={async () => {
