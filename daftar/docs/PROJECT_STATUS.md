@@ -1600,3 +1600,11 @@ Implemented on branch `feat/account-security-controls`:
 - Relative reminder creation, date shifts and installment-plan reminder advancement are queued. Device-local `notifiedAt` is excluded from Sync; notification delivery marks remain local-only.
 - Growth activities/goals/occurrences, Marketing channels/campaigns and Categories are wired for their implemented mutations. Scoped destructive operations without tombstone support are conservatively blocked.
 - No tests/CI, deployment, SQL migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+## 2026-12-26 — Server-side Sync payload contract implementation
+
+- Added schema-versioned Push payload validation: v1 remains compatible with Notes pilot payloads; v2 enforces canonical per-entity field allowlists, required minimum fields, record identity and timestamps.
+- Added recursive JSON complexity/size limits, primitive field typing, numeric finite checks and UUID validation for record IDs and relation-shaped IDs. Push validation failures now return client error status codes.
+- This does not yet mean generic client Push/Pull is implemented; cross-record server-side foreign-key existence validation, bootstrap/restore, tombstones, conflict resolution and retry remain open.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
