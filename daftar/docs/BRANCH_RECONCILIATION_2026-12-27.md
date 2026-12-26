@@ -1,7 +1,7 @@
 # Branch reconciliation and selective extraction — 2026-12-27
 
 Repository: `payamsystem/DaftarKar-Private`  
-Observed main head before this record: `f03b89562e8fd5945d835939fc750236e04a41e3`  
+Observed main head before this record: `adffd2efa18fffb8e3e328368c6128b9559f3f30`  
 Selective documentation commits: `9aa93b8f1ebedfac8035e211178a3bdddc86fbe0`, `05249c5527b10818f42a43dc6ed8f8f5c025db93`
 
 ## Scope and method
@@ -111,3 +111,50 @@ For the five candidates above, run the existing workflow manually from main with
 ## Bilingual status
 
 Two unique design/release documents were preserved in main. Several branch-only implementation artifacts were deliberately not ported because their schemas or runtime behavior conflict with current main. Five non-release refs are strong deletion candidates, but branch deletion has not yet been executed by the connected toolset.
+
+
+## Fresh follow-up audit — Backend Pilots and protected Release refs
+
+Fresh comparison performed against main head `adffd2efa18fffb8e3e328368c6128b9559f3f30` on 2026-12-27. This follow-up supersedes the earlier provisional Backend Pilot and Release dispositions above where they differ. The earlier recorded main SHA was stale.
+
+### Backend Pilot — final technical disposition
+
+| Branch | Compare to main | SyncService | Integration test | Decision |
+|---|---:|---:|---:|---|
+| `backend/sync-api-pilot-2026-12` | 25 ahead / 236 behind | 14,185 bytes; older pilot blob | 6,528 bytes | Delete candidate |
+| `backend/sync-api-pilot-clean-2026-12` | 18 ahead / 235 behind | 14,283 bytes; blob `73328f10483bd500005d2e54f1042de5a543aa57` | 6,588 bytes | Delete candidate |
+| `backend/sync-api-pilot-validated-2026-12` | 19 ahead / 235 behind | Same exact blob as clean pilot | 6,698 bytes | Delete candidate |
+
+Evidence and rationale:
+- Current main SyncService is 51,987 bytes and includes the broader current entity registry, reference validation, snapshot/session lifecycle, device acknowledgement and Notes bootstrap behavior. Pilot services are substantially older.
+- Current main integration test is 64,201 bytes. It retains and extends the pilot's idempotency, revision, conflict, cursor, membership and token-revocation scenarios, and additionally covers snapshot pagination/replay/completion/abort/expiry, multiple devices, acknowledgement monotonicity, bootstrap non-mutation, account lifecycle, security and deletion dry-run behavior.
+- The clean and validated pilot SyncService files are byte-identical. Their integration-test differences are superseded by main's much broader integration coverage; no unique pilot assertion was identified in the inspected files.
+- Pilot migrations 002/003 and their API/CI scaffolding are historical checkpoints; current main has the later schema and validation workflows. Do not merge any pilot wholesale.
+- No migration, production database or cleanup utility was run. No tests or CI were executed during this audit.
+
+**Disposition:** all three Backend Pilot refs are redundant historical branches and are approved as deletion candidates after the cleanup workflow's live open-PR preflight. There is no reason to retain one as a validation reference; main is the authoritative implementation and test baseline.
+
+### Release namespace — fresh disposition
+
+| Branch | Fresh evidence | Decision |
+|---|---|---|
+| `release/android-market-listing-pack` | `STORE_LISTING.md` exact same blob on main and branch: `b3c860f412a06cce5f590f1f8b6e627a0862ca35` | Redundant; deletion candidate |
+| `release/third-party-notice-bundle-2026-12` | Script and workflow exact same blobs on main and branch (`e73856fa...` and `ed3e3051...`) | Redundant; deletion candidate |
+| `release/android-stable-sdk-aab-2026-12` | Android workflow is 7,370 bytes / 184 lines versus current main 12,907 bytes / 293 lines; current main includes stronger release guards and draft publishing | Stale; deletion candidate |
+| `release/selected-mvp-platforms-2026-12` | MVP workflow is 9,386 bytes / 244 lines versus current main 9,428 bytes / 245 lines; current main is the newer implementation | Stale; deletion candidate |
+| `release/commercial-distribution-train-2026-12` | Contains unique `COMMERCIAL_RELEASE_TRAIN.md` and a 15,281-byte MVP workflow with universal macOS DMG, Apple Developer ID signing, notarization and staple/validation steps absent from main's current MVP workflow | Preserve / quarantine until selective extraction |
+
+Additional notes:
+- The unique commercial train document was summarized in `COMMERCIAL_RELEASE_READINESS_2026-12-27.md`, but the original branch document itself is not present on main. Keep the branch until the original document is either selectively added to main or explicitly archived.
+- The commercial workflow's macOS build/sign/notarization path is not present in current main's MVP release workflow. It must not be discarded. Porting it requires a focused review against current workflow guards, environments, secret names and release-pause policy; do not merge the whole old workflow.
+- The commercial branch's platform policy differs from main and must be reconciled line-by-line before its branch is retired.
+- All app-store submission/publication remains paused. Preserving a macOS workflow for future preparation is not authorization to publish or submit anything.
+- All four redundant/stale Release refs remain in the protected `release/*` namespace. The existing safe cleanup workflow intentionally rejects that namespace. Do not weaken or bypass its protected-name guard. Use a separate owner-approved GitHub ref deletion path when available.
+
+### Updated execution boundary
+
+- Three Backend Pilot refs: deletion candidates via the existing safe manual cleanup workflow, subject to its live open-PR/protected-ref preflight.
+- Four redundant/stale Release refs: deletion candidates, but not through the current cleanup workflow because it rejects `release/*`.
+- One commercial Release ref: preserve until the unique workflow capability and original release-train content are reconciled into main.
+- The connected GitHub tools in this session still do not expose branch deletion or workflow dispatch. Therefore no branch deletion is claimed here.
+- No application code, workflow, runtime configuration, release, production database, migration, deployment or Sync activation was changed by this follow-up audit.
