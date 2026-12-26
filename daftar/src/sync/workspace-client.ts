@@ -40,7 +40,7 @@ export async function enableWorkspaceSync(db: DaftarDB, workspaceId: string, dev
   const timestamp = nowIso();
   const current = await db.sync_state.get(workspaceId);
   const state: SyncState = {
-    id: workspaceId, workspaceId, deviceId, cursor: current?.cursor ?? '0',
+    id: workspaceId, workspaceId, deviceId, cursor: current?.protocolVersion === 2 ? current.cursor : '0',
     protocolVersion: 2, lastSuccessfulSyncAt: current?.lastSuccessfulSyncAt ?? null,
     createdAt: current?.createdAt ?? timestamp, updatedAt: timestamp, syncEnabled: true,
   };
