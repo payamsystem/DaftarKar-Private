@@ -10,7 +10,7 @@ import { Field, Input, Switch } from '@/components/ui/Field';
 import { enableWorkspaceSync, disableWorkspaceSync, queueWorkspaceBootstrap, resolveWorkspaceConflict, syncWorkspaceOnce } from '@/sync/workspace-client';
 import { restoreWorkspaceSnapshot } from '@/sync/workspace-snapshot-client';
 import type { SyncConflict } from '@/sync/types';
-import { getSyncApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
+import { getAccountApiBaseUrl, getWebSyncAccountClient } from '@/auth/web-sync-account';
 import type { SyncAccountClient, SyncAccountProfile, SyncSession } from '@/auth/sync-client';
 import { useNotesWorkspace } from '@/sync/workspace-scope';
 
@@ -49,10 +49,10 @@ function messageFor(error: unknown): string {
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
 
-export function AccountSyncSettings() {
+export function AccountSyncSettings({ allowWorkspaceSync = true }: { allowWorkspaceSync?: boolean } = {}) {
   const native = useMemo(() => isTauri(), []);
   const demo = getAppMode() === 'demo';
-  const apiBase = getSyncApiBaseUrl();
+  const apiBase = getAccountApiBaseUrl();
   const [client, setClient] = useState<SyncAccountClient | null>(null);
   const [session, setSession] = useState<Readonly<SyncSession> | null>(null);
   const [mode, setMode] = useState<AuthMode>('login');
@@ -387,7 +387,7 @@ export function AccountSyncSettings() {
           </CardBody>
         </Card>
 
-        <Card>
+        {allowWorkspaceSync && <Card>
           <CardHeader title="همگام‌سازی کامل Workspace" icon={<ShieldCheck className="size-4" />} description="داده‌های کاری انتخاب‌شده؛ ۲۱ موجودیت دامنه‌ای با رضایت صریح و حفظ حالت آفلاین." />
           <CardBody className="space-y-4">
             <Switch
@@ -528,7 +528,7 @@ export function AccountSyncSettings() {
             )}
             <p className="text-xs leading-6 text-fg-subtle">حفظ نسخه محلی آن را با revision سرور برای ارسال مجدد آماده می‌کند. انتخاب نسخه سرور فقط رکورد همین Workspace را جایگزین می‌کند. تعارض شناسه‌های متعلق به فضاهای دیگر نیازمند اصلاح دستی است.</p>
           </CardBody>
-        </Card>
+        </Card>}
       </div>
     );
   }
