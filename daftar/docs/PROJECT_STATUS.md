@@ -1,3 +1,13 @@
+## 2026-12-26 — Full-App Sync acceptance test expansion
+
+- Confirmed PR #219 is merged to `main`; the full 21-entity protocol, atomic Snapshot restore, conflict resolution and per-device acknowledgement implementation are present in source.
+- Added a MariaDB integration scenario for two separately authenticated devices and their independent acknowledgement watermarks, including safe-floor behavior, idempotent retry, monotonicity and ahead-of-server rejection. Added static contract checks for the authenticated acknowledgement route and Migration 011.
+- Existing server integration coverage includes registration, pending-email activation, login/session creation, password recovery with one-time token hashes, password reset and revocation of existing sessions. Real provider email delivery is not proven by synthetic mailer tests.
+- Validation status at update time: Shared Validation #1035 — TypeScript, ESLint, Unit/Integration tests and static audits succeeded; Browser E2E plus production build/CSP stages were still running. Final workflow status remains pending.
+- Production Sync remains disabled (`enableAccountSync=false`). Migration 011 remains unapplied to Production. No deployment, database mutation, real account operation, SMTP inbox verification, physical two-device run or six-platform acceptance is claimed.
+
+---
+
 ## Authoritative Full-App Sync delivery status — 2026-12-26
 
 This status supersedes older PR-state and validation statements below. PR #219 is **MERGED** into `main` by squash commit `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`.
