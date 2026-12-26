@@ -133,7 +133,7 @@ export function getNativeSyncAccountClient(): SyncAccountClient {
   const deviceKey = getOrCreateDeviceKey(window.localStorage);
   return new SyncAccountClient(apiBaseUrl, {
     deviceKey, platform,
-    appVersion: import.meta.env.VITE_APP_VERSION?.trim() || '1.1.2',
+    appVersion: import.meta.env.VITE_APP_VERSION?.trim() || '1.0.0',
     label: `DaftarKar ${platform}`,
   });
 }
