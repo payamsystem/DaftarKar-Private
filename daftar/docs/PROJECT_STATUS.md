@@ -1758,3 +1758,12 @@ Implemented on branch `feat/account-security-controls`:
 
 ---
 
+## 2026-12-27 — Native Account login selectively reconciled onto mainline
+
+- PR #223 was not rebased or merged wholesale. A clean branch `feat/native-account-login-mainline-2026-12-27` was created from main commit `ca2e23d3d276f85eacb938d3c8c456eafcd171cb`; only native Account-login/CORS/CSP/Android permission and corresponding policy/test changes were ported.
+- Tauri Account and Sync screen now initializes the native account client after loading the public runtime config; Browser/PWA retains its existing web client.
+- Native Account login uses the account-login gate independently; Workspace Full Sync UI still requires both the existing parent `allowWorkspaceSync` permission and `getSyncApiBaseUrl()`.
+- Exact native CORS origins are `http://tauri.localhost` and `tauri://localhost`; native origins do not receive cookie credentials. Tauri CSP permits only the official API origin. Android INTERNET permission is for explicit HTTPS account requests.
+- Current production config remains `enableAccountLogin=true`, `enableAccountSync=false`. No Sync data transfer, Production config change, migration, deployment, cron or release occurred.
+- No tests/CI/builds were run. Native OS credential-store, packaged binary, CORS/CSP, physical-device, email and two-device acceptance remain NOT RUN/BLOCKED. Original PR #223 remains open until the replacement PR is reviewed and accepted.
+- Full scope and next gates: `daftar/docs/NATIVE_ACCOUNT_LOGIN_MAINLINE_RECONCILIATION_2026-12-27.md`.
