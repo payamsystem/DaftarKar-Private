@@ -1,3 +1,13 @@
+## Current delivery status — 2026-12-26
+
+- PR #219 delivered the Full-App Sync implementation; PR #222 merged additional two-device acknowledgement acceptance coverage (`af9210aadf4ef3dbe411476e42a0075900d7c3b1`).
+- MariaDB integration now verifies per-device monotonic watermarks, idempotent retry, minimum safe floor, regression and ahead-of-server rejection. Sync API Integration #193 passed; Shared Validation #1038 core tests and static audits passed while browser E2E/CSP build checks were still running.
+- Account registration, verification, login, refresh, logout, recovery/reset and session revocation have synthetic integration coverage; SMTP delivery requires real inbox verification.
+- Native Account/Sync UI remains unavailable in Tauri: the AccountSync screen intentionally skips native runtime, and API origin/CORS/CSP integration is not yet implemented. Do not claim six-platform Sync support.
+- Production runtime remains disabled; Migration 011 remains unapplied to Production. Physical two-device and platform acceptance, owner backup/schema approval and explicit security/activation authorization remain outstanding.
+
+---
+
 ## Current implementation and acceptance status — 2026-12-26
 
 - PR #219 is merged to `main` (`2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`); the implementation includes 21 canonical entities, Workspace ownership, Outbox, generic Push/Pull, atomic Snapshot restore, conflict resolution, tombstones and per-device acknowledgement source.
