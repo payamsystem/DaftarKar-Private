@@ -274,3 +274,10 @@
 - Merged PR #234 (macOS build + Snapshot Cleanup), PR #236 (Sync acceptance docs), and PR #237 (commercial runbook/downloads + controlled Release branch retirement workflow).
 - Closed PR #205, #233 and duplicate #235 as superseded. PR #223 remains open for native acceptance fixes.
 - No branch refs have yet been deleted. Both non-release and Release retirement workflows remain manual and require exact branch names and explicit confirmation.
+
+## 2026-12-27 — Native Account login mainline reconciliation
+
+- Selectively ported native Account client initialization from divergent PR #223 onto a clean branch based on current main; preserved mainline consent props and separate Workspace Sync gate.
+- Added exact Tauri CORS origins without cookie credentials, official API CSP allowance, Android INTERNET permission for explicit HTTPS account actions, and matching contract/HTTP acceptance assertions.
+- Updated Persian in-app and public privacy disclosures to distinguish account authentication from disabled Workspace data Sync.
+- No tests/CI/build, physical-device acceptance, Production configuration/database/migration/deployment, Sync activation or release was performed.
