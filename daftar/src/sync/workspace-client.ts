@@ -414,7 +414,8 @@ export async function syncWorkspaceOnce(
         const uniqueCollision = await findUniqueCollision(db, entityType, remote);
         const legacyContactCollision = normalized.legacyContact && !!existing;
         if ((existing && (existing.workspaceId ?? null) !== workspaceId) || uniqueCollision || legacyContactCollision) {
-          const localCollision = existing && (existing.workspaceId ?? null) !== workspaceId ? existing : uniqueCollision!;
+          const localCollision = existing ?? uniqueCollision;
+          if (!localCollision) throw new SyncApiError(409, 'legacy_contact_collision_snapshot_unavailable');
           const operationId = newId();
           const timestamp = nowIso();
           const collision: SyncOutboxOperation = {
