@@ -1675,3 +1675,11 @@ Implemented on branch `feat/account-security-controls`:
 - برخورد ID با Customer محلی به conflict با دلیل `legacy_contact_customer_collision` تبدیل می‌شود و حل خودکار آن ممنوع است.
 - هیچ migration، rewrite سرور، حذف داده، تست/CI، deploy یا فعال‌سازی Sync انجام نشد. PR #219 همچنان Draft است.
 
+
+
+## CI repair update — 2026-12-26
+
+- Merged PR #220 (`8f46c019f503ad350de4e76bd3faaacb1e638d8b`) to fix Sync TypeScript validation failures and remove unused snapshot declarations.
+- The isolated MariaDB integration fixture now applies migration 011 (`sync_device_acknowledgements`) before exercising SyncService acknowledgement behavior. This is test-database-only; migration 011 remains unapplied to Production.
+- PR #220 is merged. A new workflow run for the merge commit has not appeared in the connected GitHub Actions results yet; do not mark validation green until actual run results are available.
+- Production deployment/configuration was not changed; Production Sync remains disabled.
