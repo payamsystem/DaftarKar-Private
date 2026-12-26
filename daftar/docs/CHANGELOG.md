@@ -282,4 +282,4 @@
 - Updated Persian in-app and public privacy disclosures to distinguish account authentication from disabled Workspace data Sync.
 - No tests/CI/build, physical-device acceptance, Production configuration/database/migration/deployment, Sync activation or release was performed.
 
-- Opened replacement Draft PR #238 from a clean mainline branch (23 ahead / 0 behind; mergeable metadata true). No test or CI result is implied.
+- Opened replacement Draft PR #238 from a clean mainline branch (0 behind; mergeable metadata true). No test or CI result is implied.
