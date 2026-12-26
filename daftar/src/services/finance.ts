@@ -23,7 +23,7 @@ export interface TransactionInput {
   installmentId?: ID | null;
   referenceNumber?: string;
   notes?: string;
-  /** Explicit opt-in; omitted/null keeps the transaction local-only. */
+  /** Explicit null keeps the transaction local-only; omitted uses the selected Workspace when one is active. */
   workspaceId?: string | null;
 }
 
