@@ -67,3 +67,13 @@
 ## English summary
 
 Keep platform release versions independent and build from a traceable main commit. Preserve immutable releases, checksums and metadata. Production Sync remains disabled unless separately approved. Windows/macOS public signing requires real certificates and successful device acceptance. **All app-store submissions and publication activity are paused until further notice; GitHub Releases and public GitHub downloads remain allowed.** This document preserves preparation guidance only and is not authorization to submit an app.
+
+
+## 2026-12-27 — Manual macOS workflow integration
+
+- `.github/workflows/mvp-platform-release.yml` now has a manually selected `macos` target that builds a universal `aarch64-apple-darwin` + `x86_64-apple-darwin` DMG.
+- The workflow remains `workflow_dispatch` only. `publish_release` defaults to `false`; an ordinary build uploads an artifact only and does not create a GitHub Release.
+- Apple Developer ID signing/notarization is gated behind the explicit `publish_release=true` selection and protected GitHub Environment `desktop-production-signing`. Missing credentials fail closed before signing/publication.
+- A macOS draft release is rejected unless the metadata proves Developer ID signing, notarization acceptance, stapling and validation. A draft is not a published release.
+- No workflow was dispatched, no macOS artifact was built, no signing secret was inspected, and no release/tag was created by this change.
+- App Store submissions/publication remain paused. GitHub public downloads remain allowed under the existing owner decision.
