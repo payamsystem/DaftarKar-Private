@@ -53,3 +53,11 @@ Its branch migration named `009_sync_snapshot_recovery.sql` is not interchangeab
 - No production or staging database was queried or mutated.
 - No cleanup command, cron, purge, pruning or retention task was run.
 - Production Sync remains disabled.
+
+
+## خلاصه فارسی
+
+- ساختار فعلی Migration شماره 009 شامل `sync_snapshot_sessions` و جدول فرزند `sync_snapshot_items` با کلید `session_id` است؛ جدول `sync_snapshot_records` در Schema وجود ندارد.
+- هر دو ابزار قدیمی پاک‌سازی به جدول ناموجود `sync_snapshot_records` وابسته‌اند. نسخه rebased علاوه بر آن از ستون ناموجود `aborted_at` و سیاست نگهداری هفت‌روزه‌ای استفاده می‌کند که تصویب نشده است.
+- بنابراین هیچ‌کدام نباید ادغام یا اجرا شوند. هیچ Cron، حذف داده، Purge، Migration یا عملیات دیتابیس انجام نمی‌شود.
+- تا تصویب سیاست رسمی نگهداری، Snapshotها حفظ می‌شوند. هر دو شاخه پس از ثبت این ممیزی و کنترل PRهای باز، نامزد حذف هستند.
