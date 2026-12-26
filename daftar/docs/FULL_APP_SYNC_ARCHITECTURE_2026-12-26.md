@@ -214,3 +214,19 @@ The connected repository interface can inspect and commit text files, but this e
 
 - Backup schema base fields now preserve `workspaceId`, `serverRevision` and `syncDirty` for all business entities. Older backup files omit these optional fields and therefore remain device-local unless a Workspace is explicitly selected later.
 - Legacy `contact` records are not silently mapped or dropped: both generic Pull and Snapshot restore currently fail closed if that legacy entity is encountered.
+
+
+## 2026-12-26 — Local tombstone ledger implementation checkpoint
+
+The local `sync_tombstones` table is now connected to the generic Workspace command and transport paths:
+
+- `sync/tombstones.ts` defines a deterministic key per Workspace/entity and two explicit transitions: local deletion staging (`acknowledgedAt=null`) and server-observed/accepted acknowledgement (server revision plus acknowledgement timestamp).
+- Workspace-scoped soft-delete commands stage the tombstone in the same Dexie transaction as the business mutation and Outbox entry. When consent is disabled, the local deletion is still recorded and remains eligible for later explicit bootstrap.
+- A successful Push acknowledges the deletion; a successful Push of a restored/active snapshot removes the matching local tombstone.
+- Incremental Pull and full Snapshot restore reconcile the local ledger with server-observed deleted/active records. The corresponding business row remains in local storage with its deletion marker; this is not physical deletion.
+- Conflict resolution that chooses the remote snapshot also reconciles the tombstone ledger. Keep-local preserves/re-stages a pending local deletion.
+
+Not implemented by this slice:
+- Server-side per-device tombstone acknowledgement, safe global acknowledgement floors, and a retention/expiry policy.
+- Tombstone compaction, purge jobs, hard-delete support for Workspace-scoped records, or any database migration.
+- Cross-device real-world acceptance. No tests/CI, deployment, Production data/configuration change, or Sync activation was performed.
