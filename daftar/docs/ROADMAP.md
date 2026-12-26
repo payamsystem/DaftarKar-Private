@@ -1782,3 +1782,16 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ---
 
+
+## 2026-12-27 — Sync acceptance documentation reconciliation
+
+- [x] Correct PR #205's stale Notes-only statement against the 21-entity Full-App Sync source now in main.
+- [x] Separate source implementation from Production acceptance; keep `enableAccountSync=false` and Migration 011 unapplied in Production.
+- [ ] Complete real mailbox registration/verification/login/refresh/logout/device-revocation acceptance using an owner-approved test identity.
+- [ ] Complete physical two-device Workspace isolation, conflict, offline/reconnect, Snapshot resume/replay/restore acceptance.
+- [ ] Complete Windows/Linux/macOS/Android/iOS native CORS/CSP and OS credential-store acceptance; fail closed if Linux Secret Service is unavailable.
+- [ ] Complete backup/restore rehearsal, independent security review and explicit owner approval before any Production Sync activation.
+- [ ] After this reconciled documentation PR is merged, close PR #205 as superseded and retire its branch via guarded cleanup.
+
+---
+

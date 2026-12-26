@@ -1723,3 +1723,14 @@ Implemented on branch `feat/account-security-controls`:
 
 ---
 
+
+## 2026-12-27 — Reconciliation of PR #205 acceptance documentation
+
+- PR #205 is 3 commits ahead / 58 behind and documentation-only. Its Notes-only description is stale: main contains the 21-entity Full-App Sync source, Snapshot restore, conflict handling, local tombstones and per-device acknowledgement.
+- Source delivery is distinct from acceptance. Production Sync remains disabled; Migration 011 remains unapplied to Production. No Production DB/configuration, deployment, cron, purge, hard-delete or user-data upload occurred.
+- A prior synthetic login returned `401 invalid_credentials`; it is Not Accepted / Blocked and does not identify the exact cause. Real SMTP inbox delivery and physical two-device/native credential-store acceptance remain open.
+- No staging environment is claimed. No tests/CI were run for this documentation-only reconciliation.
+- Reconciled record: `daftar/docs/SYNC_PHASE_ACCEPTANCE_RECONCILIATION_2026-12-27.md`. PR #205 should be superseded, not merged unchanged.
+
+---
+

@@ -250,3 +250,11 @@
 - Private host configuration and SMTP credentials remain excluded; the existing host private config must be preserved. No migrations are to be executed; Migration 010 is already applied.
 - PR #215 merged as `05b8e2da3b42a577c5ab47bf530c673b443d4364`. No new Actions run/artifact was returned for PR #215, so this package is a controlled repackaging of prior CI artifacts, not a new CI build. Do not claim a fresh full test suite for PR #215.
 - Host deployment and real mailbox/account lifecycle are not claimed. SMTP must be configured privately and real delivery verified in an owner-controlled inbox.
+
+## 2026-12-27 — اصلاح وضعیت پذیرش Full-App Sync
+
+- مستندات قدیمی PR #205 با وضعیت فعلی `main` تطبیق داده شد: کد Full-App Sync با ۲۱ موجودیت، Snapshot restore، conflict handling و per-device acknowledgement در مخزن موجود است؛ توصیف «Notes-only» دیگر وضعیت فعلی سورس نیست.
+- این تحویل کد به‌معنای پذیرش Production نیست. Sync تولیدی خاموش است؛ Migration 011 فقط در سورس وجود دارد و روی Production اجرا نشده است.
+- ورود آزمایشی قبلی با `401 invalid_credentials` موفق محسوب نمی‌شود و علت دقیق از پاسخ قابل استنتاج نیست. تحویل واقعی ایمیل، پذیرش فیزیکی دو دستگاه و ذخیره‌سازی امن Native همچنان باز است.
+- مرجع جزئیات و گیت‌ها: `SYNC_PHASE_ACCEPTANCE_RECONCILIATION_2026-12-27.md`.
+
