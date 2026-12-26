@@ -49,7 +49,7 @@ function messageFor(error: unknown): string {
   return messages[code] ?? 'عملیات انجام نشد. اتصال و تنظیمات سرویس را بررسی کنید.';
 }
 
-export function AccountSyncSettings() {
+export function AccountSyncSettings({ allowWorkspaceSync = true }: { allowWorkspaceSync?: boolean } = {}) {
   const native = useMemo(() => isTauri(), []);
   const demo = getAppMode() === 'demo';
   const apiBase = getSyncApiBaseUrl();
@@ -387,7 +387,7 @@ export function AccountSyncSettings() {
           </CardBody>
         </Card>
 
-        <Card>
+        {allowWorkspaceSync && <Card>
           <CardHeader title="همگام‌سازی کامل Workspace" icon={<ShieldCheck className="size-4" />} description="داده‌های کاری انتخاب‌شده؛ ۲۱ موجودیت دامنه‌ای با رضایت صریح و حفظ حالت آفلاین." />
           <CardBody className="space-y-4">
             <Switch
@@ -528,7 +528,7 @@ export function AccountSyncSettings() {
             )}
             <p className="text-xs leading-6 text-fg-subtle">حفظ نسخه محلی آن را با revision سرور برای ارسال مجدد آماده می‌کند. انتخاب نسخه سرور فقط رکورد همین Workspace را جایگزین می‌کند. تعارض شناسه‌های متعلق به فضاهای دیگر نیازمند اصلاح دستی است.</p>
           </CardBody>
-        </Card>
+        </Card>}
       </div>
     );
   }
