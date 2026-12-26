@@ -47,6 +47,27 @@ async function findUniqueCollision(
 
 function nowIso(): string { return new Date().toISOString(); }
 
+async function acknowledgeWorkspaceCursor(
+  account: SyncAccountClient, workspaceId: string, sequence: number,
+): Promise<void> {
+  const result = await account.authorized(async (token) => {
+    const response = await account.fetchWithToken(account.apiUrl('/api/v1/sync/acknowledge'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workspace_id: workspaceId, acknowledged_sequence: sequence }),
+    }, token);
+    const data: unknown = await response.json().catch(() => ({}));
+    if (!response.ok) throw new SyncApiError(response.status,
+      data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' ? data.error : 'sync_acknowledgement_failed');
+    return data as { acknowledged_sequence?: number; safe_acknowledgement_floor?: number };
+  });
+  if (result.acknowledged_sequence !== sequence
+      || !Number.isSafeInteger(result.safe_acknowledgement_floor)
+      || Number(result.safe_acknowledgement_floor) < 0) {
+    throw new TypeError('Invalid Sync acknowledgement response.');
+  }
+}
+
 /** Explicit user opt-in for the full business Workspace protocol. No data is sent here. */
 export async function enableWorkspaceSync(db: DaftarDB, workspaceId: string, deviceId: string): Promise<void> {
   if (!workspaceId.trim() || !deviceId.trim()) throw new TypeError('Workspace and device are required.');
@@ -343,6 +364,9 @@ export async function syncWorkspaceOnce(
   let pulled = 0;
   let cursor = Number(state.cursor ?? '0');
   if (!Number.isSafeInteger(cursor) || cursor < 0) throw new TypeError('Invalid local Sync cursor.');
+  // Re-send the last committed cursor so a prior network failure cannot leave a
+  // device permanently absent from the acknowledgement floor.
+  await acknowledgeWorkspaceCursor(account, workspaceId, cursor);
 
   for (let page = 0; page < 10; page += 1) {
     let result: PullResult;
@@ -455,6 +479,9 @@ export async function syncWorkspaceOnce(
       await db.sync_state.put({ ...latest, cursor: String(result.next_cursor), lastSuccessfulSyncAt: nowIso(), updatedAt: nowIso() });
     });
 
+    // The local page transaction has committed; only now may the server record
+    // this device as having applied the page (including any tombstones).
+    await acknowledgeWorkspaceCursor(account, workspaceId, result.next_cursor);
     cursor = result.next_cursor;
     if (!result.has_more || result.changes.length === 0) break;
   }
