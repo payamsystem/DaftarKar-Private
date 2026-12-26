@@ -165,3 +165,25 @@ Additional notes:
 A fresh GitHub open-PR search returned **no open PRs** with any of the three Backend Pilot heads or any of the five Release heads. The repository rulesets endpoint returned an empty list. Branch-protection detail endpoints returned 403 to the connected integration, so actual per-branch protection settings could not be independently confirmed.
 
 This confirms there is no open-PR-head blocker for these eight refs at the time of this check. It does not override the cleanup workflow's explicit `release/*` name guard. The three Backend Pilot branches can be entered in its non-release batch; the four redundant/stale Release branches still require a separate authorized deletion path. The commercial Release branch remains preserved.
+
+## Focused extraction follow-up — 2026-12-27
+
+Current comparison base: `main` at `bfa77f0d123c7f84baeb52f70b50f2b568222312`.
+
+### macOS commercial capability
+- The commercial branch is 9 commits ahead / 168 behind and changes the MVP release workflow plus commercial docs/policy/download page. It is not safe to merge wholesale.
+- A focused PR adds only the universal macOS DMG capability to the current main workflow. It preserves current main guards and adds `macos-15`, universal Rust targets, explicit `workflow_dispatch`, `publish_release=false` by default, protected Apple signing environment and Tauri-managed signing/notarization verification.
+- The explicit release option creates a GitHub draft only. No automatic trigger, final publication or store submission is enabled. Keep the commercial branch until the focused PR and documentation review are complete.
+
+### Snapshot Cleanup — current schema is authoritative
+- Main migration 009 defines `sync_snapshot_sessions.id`, `expires_at`, and `sync_snapshot_items.session_id` with `ON DELETE CASCADE`.
+- Both historical scripts target `sync_snapshot_records` and incompatible key/migration variants. Neither script nor migration is merged or executed.
+- Focused PR adds `server/bin/sync-snapshot-cleanup.php` against the main schema: read-only dry-run by default, bounded `--execute` only, parent-row lock and cascading item deletion. No cron or automatic retention policy is introduced.
+- After this PR is reviewed/merged, both `feat/sync-snapshot-resync-revocation-2026-12-19` and `feat/sync-snapshot-resync-revocation-rebased-2026-12-19` become deletion candidates. Never run either branch's migrations.
+
+### Operational boundary
+- No tests/CI, workflow dispatch, signing, notarization, release, production database, migration, cron, deployment or Sync activation occurred in this extraction.
+- PR #205 remains documentation reconciliation work; PR #223 remains native acceptance work. Keep both open until their separate gates are satisfied.
+
+---
+
