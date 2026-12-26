@@ -1,0 +1,86 @@
+name: Retire reviewed release branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: Exact reviewed release branch names (comma or whitespace separated)
+        required: true
+        type: string
+      confirmation:
+        description: Type RETIRE REVIEWED RELEASE BRANCHES exactly
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: reviewed-release-branch-retirement
+  cancel-in-progress: false
+
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate and retire exact allowlisted refs
+        uses: actions/github-script@v7
+        env:
+          BRANCHES: ${{ inputs.branches }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const confirmation = (process.env.CONFIRMATION || '').trim();
+            if (confirmation !== 'RETIRE REVIEWED RELEASE BRANCHES') {
+              core.setFailed('Confirmation did not match. Nothing was deleted.');
+              return;
+            }
+            const allowlist = new Set([
+              'release/android-market-listing-pack',
+              'release/android-stable-sdk-aab-2026-12',
+              'release/selected-mvp-platforms-2026-12',
+              'release/third-party-notice-bundle-2026-12',
+            ]);
+            const requested = (process.env.BRANCHES || '').split(/[\\s,]+/).filter(Boolean);
+            if (requested.length === 0 || requested.length > allowlist.size || new Set(requested).size !== requested.length) {
+              core.setFailed('Provide 1–4 unique exact branch names from the reviewed allowlist. Nothing was deleted.');
+              return;
+            }
+            const invalid = requested.filter((name) => !allowlist.has(name));
+            if (invalid.length) {
+              core.setFailed(`Refusing non-allowlisted branch(es): ${invalid.join(', ')}. Nothing was deleted.`);
+              return;
+            }
+            const repository = await github.rest.repos.get({ owner, repo });
+            if (requested.includes(repository.data.default_branch)) {
+              core.setFailed('Refusing to delete the default branch. Nothing was deleted.');
+              return;
+            }
+            const openPulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+            const preflight = [];
+            for (const name of requested) {
+              if (openPulls.some((pull) => pull.head.ref === name)) {
+                core.setFailed(`Branch ${name} is the head of an open PR. Nothing was deleted.`);
+                return;
+              }
+              const result = await github.rest.repos.getBranch({ owner, repo, branch: name });
+              if (result.data.protected) {
+                core.setFailed(`Branch ${name} is protected. Nothing was deleted.`);
+                return;
+              }
+              preflight.push(name);
+            }
+            core.summary.addHeading('Preflight passed');
+            core.summary.addList(preflight.map((name) => `Verified: ${name}`));
+            const deleted = [];
+            for (const name of preflight) {
+              await github.rest.git.deleteRef({ owner, repo, ref: `heads/${name}` });
+              deleted.push(name);
+            }
+            core.summary.addHeading('Retirement result');
+            core.summary.addList(deleted.map((name) => `Deleted: ${name}`));
+            core.summary.addRaw(`Deleted ${deleted.length} reviewed release branch(es).`);
+            await core.summary.write();
