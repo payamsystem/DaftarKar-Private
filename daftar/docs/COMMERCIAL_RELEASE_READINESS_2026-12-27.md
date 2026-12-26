@@ -84,3 +84,11 @@ Keep platform release versions independent and build from a traceable main commi
 - The build's verification step checks the resulting `.app` signature, Developer Team ID, Gatekeeper assessment and stapled DMG ticket. Artifact-only mode receives empty Apple credential variables and remains unsigned.
 - Windows Authenticode is not implemented by this extraction; the current Windows installer must continue to be described as unsigned.
 - Official references: https://v2.tauri.app/reference/environment-variables/ and https://v2.tauri.app/distribute/sign/macos/.
+
+## خلاصه فارسی — وضعیت انتشار تجاری
+
+- ساخت Universal DMG برای macOS به Workflow دستی افزوده شده است؛ اجرای عادی فقط Artifact آزمایشی می‌سازد و انتشار خودکار ندارد.
+- امضای Developer ID و notarization فقط با انتخاب صریح `publish_release=true` و Environment محافظت‌شده انجام می‌شود. تا زمان اجرای موفق با گواهی واقعی و پذیرش روی Mac، macOS بسته عمومی قابل دریافت ندارد.
+- نصب‌کننده Windows همچنان بدون Authenticode است؛ این تغییر امضای Windows را اضافه نمی‌کند.
+- ارسال و انتشار در کافه‌بازار، مایکت و سایر فروشگاه‌ها تا اطلاع ثانوی متوقف است؛ GitHub Releases و دانلود عمومی ادامه دارند.
+- هیچ Release، Artifact، Tag یا استقرار cPanel توسط این تغییر ایجاد نشده است.
