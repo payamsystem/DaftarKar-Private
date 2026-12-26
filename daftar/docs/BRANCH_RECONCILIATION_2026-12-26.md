@@ -2,7 +2,7 @@
 # ممیزی تطبیق شاخه‌ها — ۲۰۲۶-۱۲-۲۶
 
 ## Scope and method
-This is a targeted review of high-impact branches against the current `main`, not a claim that every repository branch has been audited. Comparisons were made against `main` at commit `94bde85ecef1db14121092309d7a5eafe2deac5e`, followed by direct file-content checks where branch divergence could hide regressions.
+This is a targeted review of high-impact branches against the current `main`, not a claim that every repository branch has been audited. The first audit batch compared against `main` at `94bde85ecef1db14121092309d7a5eafe2deac5e`. This follow-up batch uses the updated `main` head `99e94b373c60a18bec46dff68d328d9e1fc5b094` and checks open PRs plus additional high-impact branches.
 
 این گزارش ممیزی هدفمند شاخه‌های مهم در برابر `main` است و به معنی بررسی تک‌تک شاخه‌های مخزن نیست. مقایسه‌ها در برابر commit فوق انجام شد و در موارد واگرا، محتوای فایل‌ها نیز بررسی شد.
 
@@ -48,3 +48,55 @@ The following work is already present in `main`; re-merging the old branches wou
 - هیچ Migration یا تغییری روی دیتابیس Production اجرا نشد.
 - Sync تولیدی خاموش باقی ماند.
 - این گزارش فقط شاخه‌های فهرست‌شده را پوشش می‌دهد؛ ممیزی کامل سایر شاخه‌ها ادامه دارد.
+
+
+## Follow-up batch — 2026-12-26 (main: `99e94b373c60a18bec46dff68d328d9e1fc5b094`)
+
+### Candidate requiring selective extraction — Afaq account-management integration
+
+Branch: `feat/afaq-account-management-integration-2026-12-26`  
+Comparison: 211 commits ahead / 18 commits behind; diverged from main.
+
+The branch contains a bilingual Afaq-to-DaftarKar capability-mapping document and a large mixed change set touching account UI, Sync, database types, and multiple business services (Content, CRM, Finance, Growth, Marketing, Obligations, Projects, Reminders, Settings), plus Workspace registry/snapshot code and Migration 011. Its own integration document explicitly defines this as capability/domain-model mapping, not a PHP/schema/user-record copy, and says real Afaq-user migration and production migrations are out of scope.
+
+Disposition: **do not merge the branch wholesale**. It combines work already represented in main with a large number of service-layer and Sync changes. Review the unique service-layer deltas and Afaq authorization/domain mapping independently, then port only verified missing behavior in dependency-aware slices. Do not copy Afaq credentials/users or enable Production Sync.
+
+### Open PR #223 — Native Account/Sync transport readiness
+
+Branch: `feature/native-sync-production-readiness`  
+Comparison: 17 commits ahead / 2 commits behind; PR #223 is open and GitHub reports `mergeable=false`.
+
+The patch contains potentially unique native transport work: exact Tauri v2 CORS origins without cookie credentials, Android INTERNET permission, native Account/Sync client initialization, native CSP/privacy-policy corrections, and owner acceptance gates. The PR itself says CI is pending and physical-device/OS credential-store, SMTP inbox, backup, schema, security-review and owner-authorization gates remain open.
+
+Disposition: **keep PR #223 open; do not merge while GitHub reports it non-mergeable and CI/physical-device evidence is pending**. Rebase/resolve against current main, inspect the resulting diff, and preserve `enableAccountSync=false`. A successful source merge would not constitute Production activation.
+
+### Open PR #205 — multi-device Sync acceptance checkpoint
+
+Branch: `docs/sync-phase-next-acceptance-2026-12-25`  
+Comparison: 3 commits ahead / 44 commits behind; PR #205 is documentation-only (3 files, 30 additions) and GitHub reports `mergeable=false`.
+
+The content records the failed synthetic-account login as Not Accepted/Blocked, distinguishes automated evidence from staging/two-device acceptance, and documents the Notes-only operational pilot plus the tombstone gap. It does not authorize Production Sync.
+
+Disposition: **do not merge the stale documentation snapshot as-is**. Reconcile its evidence with current main and the current full-app-sync architecture/status, then port only still-current acceptance findings into the canonical roadmap/status/changelog.
+
+### Other inspected older branches
+
+| Branch | Finding |
+|---|---|
+| `backend/auth-device-enrollment-2026-12` | Adds old AuthService/refresh-rotation implementation; main now contains newer account/session lifecycle. Do not merge wholesale. |
+| `backend/auth-network-audit-2026-12` | Network limiter/audit work is already represented by current main services and migrations; old branch is 215 commits behind. |
+| `backend/email-verification-password-recovery-2026-12` | Verification/recovery service and routes are already present in main; old branch is 218 commits behind. |
+| `backend/php-api-foundation-2026-12` | Initial API foundation is already in main; 226 commits behind. |
+| `backend/sync-ledger-schema-2026-12` | Initial ledger schema is already in main; do not reintroduce the old schema/workflow. |
+| `feat/auth-list-workspaces-2026-12-19` | Small older client/API additions overlap current workspace/auth behavior; verify any remaining edge-case tests separately. |
+| `feat/notes-sync-conflict-ui-2026-12` | UI-only change is based on an older AccountSync component; compare behavior before any selective port. |
+| `feat/notes-workspace-isolation-end-to-end-2026-12-19` | Contains older workspace isolation and Notes write-path changes; main has since advanced. No wholesale merge. |
+| `feat/notes-workspace-scope-schema-v3-2026-12-19` | Older schema/client adjustments overlap current main; no wholesale merge. |
+| `feat/cpanel-private-config-bootstrap-2026-12` | PrivateConfig bootstrap is already present in main; branch is 109 commits behind. |
+
+## Follow-up safety
+
+- PR #223 and PR #205 remain open; neither was merged in this batch.
+- The Afaq integration branch remains a selective-extraction candidate; no branch was deleted.
+- No tests/CI were run, no Production deployment/config/database/migration was changed, and Production Sync remains disabled.
+- Next: inspect the unique Afaq service-layer diffs and rebase/reconcile PR #223 and #205 against current main before deciding on selective ports.
