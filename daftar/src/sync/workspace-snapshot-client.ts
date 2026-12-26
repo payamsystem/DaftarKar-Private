@@ -3,7 +3,7 @@ import type { EntityType } from '@/db/types';
 import type { SyncAccountClient } from '@/auth/sync-client';
 import { SyncApiError } from '@/auth/sync-client';
 import { newId } from '@/lib/id';
-import { fromSyncWirePayload, isSyncEntityType, SYNC_ENTITY_REGISTRY, SYNC_ENTITY_TYPES } from './registry';
+import { normalizeIncomingSyncEntity, SYNC_ENTITY_REGISTRY, SYNC_ENTITY_TYPES } from './registry';
 import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
 import { acknowledgeWorkspaceTombstone } from './tombstones';
 
@@ -98,12 +98,13 @@ function topologicalEntityTypes(): EntityType[] {
   for (const type of SYNC_ENTITY_TYPES) visit(type);
   return result;
 }
-function normalizeSnapshotItem(item: SnapshotItem, workspaceId: string): { type: EntityType; value: Record<string, unknown> } {
-  if (!isRecord(item) || !isSyncEntityType(item.entity_type) || !UUID.test(item.entity_id)
+function normalizeSnapshotItem(item: SnapshotItem, workspaceId: string): { type: EntityType; value: Record<string, unknown>; legacyContact: boolean } {
+  if (!isRecord(item) || typeof item.entity_type !== 'string' || !UUID.test(item.entity_id)
       || !isInteger(item.revision, 1) || typeof item.deleted !== 'boolean' || !isRecord(item.payload)) {
     throw new TypeError('Invalid generic Snapshot item.');
   }
-  const value = fromSyncWirePayload(item.payload);
+  const normalized = normalizeIncomingSyncEntity(item.entity_type, item.payload);
+  const value = normalized.payload;
   if (!isRecord(value) || (value.id !== undefined && value.id !== item.entity_id)) {
     throw new TypeError('Snapshot entity identity mismatch.');
   }
@@ -113,7 +114,8 @@ function normalizeSnapshotItem(item: SnapshotItem, workspaceId: string): { type:
   const deletedAt = typeof value.deletedAt === 'string' ? value.deletedAt : null;
   if (item.deleted !== (deletedAt !== null)) throw new TypeError('Snapshot tombstone marker mismatch.');
   return {
-    type: item.entity_type,
+    type: normalized.type,
+    legacyContact: normalized.legacyContact,
     value: { ...value, id: item.entity_id, workspaceId, serverRevision: item.revision, syncDirty: false, deletedAt },
   };
 }
@@ -209,7 +211,8 @@ export async function restoreWorkspaceSnapshot(
           const localScopeCollision = !!local && (local.workspaceId ?? null) !== workspaceId;
           const collisionRecord = localScopeCollision ? local : uniqueCollision ?? local;
           const matchingOp = protectedOps.find((op) => op.entityType === entry.type && op.entityId === entry.value.id);
-          if (localScopeCollision || uniqueCollision || matchingOp) {
+          const legacyContactCollision = entry.legacyContact && !!local;
+          if (localScopeCollision || uniqueCollision || matchingOp || legacyContactCollision) {
             const localSnapshot = matchingOp?.payload?.[entry.type] && isRecord(matchingOp.payload[entry.type])
               ? matchingOp.payload[entry.type] as Record<string, unknown> : (collisionRecord ?? {});
             const operationId = matchingOp?.id ?? newId();
@@ -231,14 +234,14 @@ export async function restoreWorkspaceSnapshot(
               .filter((conflict) => conflict.resolvedAt === null).first();
             if (prior) await db.sync_conflicts.update(prior.id, {
               localSnapshot, remoteSnapshot, baseRevision: Number(collisionRecord?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0),
-              reason: localScopeCollision ? 'snapshot_workspace_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : 'snapshot_local_pending',
+              reason: localScopeCollision ? 'snapshot_workspace_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : legacyContactCollision ? 'legacy_contact_customer_collision' : 'snapshot_local_pending',
             });
             else {
               const conflict: SyncConflict = {
                 id: newId(), workspaceId, operationId, entityType: entry.type, entityId: String(entry.value.id),
                 baseRevision: Number(collisionRecord?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0),
                 localSnapshot, remoteSnapshot,
-                reason: localScopeCollision ? 'snapshot_workspace_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : 'snapshot_local_pending',
+                reason: localScopeCollision ? 'snapshot_workspace_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : legacyContactCollision ? 'legacy_contact_customer_collision' : 'snapshot_local_pending',
                 createdAt: now, resolvedAt: null,
               };
               await db.sync_conflicts.add(conflict);
