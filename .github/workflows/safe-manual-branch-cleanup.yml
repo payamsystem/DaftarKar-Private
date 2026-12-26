@@ -33,7 +33,7 @@ jobs:
         with:
           script: |
             const raw = process.env.BRANCHES || '';
-            const confirmation = process.env.CONFIRMATION || '';
+            const confirmation = (process.env.CONFIRMATION || '').trim();
             if (confirmation !== 'DELETE THESE BRANCHES') {
               core.setFailed('Confirmation text did not match. Nothing was deleted.');
               return;
