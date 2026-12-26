@@ -212,7 +212,7 @@ export function AccountSyncSettings() {
               <p className="mt-1 text-xs text-fg-subtle">Workspace: {session.workspace.name}</p>
             </div>
             <p className="text-xs leading-6 text-fg-subtle">در نسخه وب، Refresh Token فقط در Cookie با HttpOnly، Secure و SameSite=Strict نگهداری می‌شود. تمدید نشست با کنترل Origin و CSRF انجام می‌شود؛ توکن در localStorage یا IndexedDB ذخیره نمی‌شود.</p>
-            <Button variant="soft" onClick={() => withBusy(async () => { try { await accountClient.logout(); } finally { await disableWorkspaceSync(getDb(), session.workspace.id).catch(() => undefined); setSyncEnabled(false); setSession(null); setResult(null); } toast.success('از حساب خارج شدید؛ رضایت Sync این دستگاه غیرفعال شد'); })} disabled={busy}>خروج از حساب</Button>
+            <Button variant="soft" onClick={() => withBusy(async () => { try { await accountClient.logout(); } finally { await disableWorkspaceSync(getDb(), session.workspace.id).catch(() => undefined); setSyncEnabled(false); setActiveWorkspaceId(null); accountClient.clearWorkspaceSelection(); setSession(null); setResult(null); } toast.success('از حساب خارج شدید؛ رضایت Sync این دستگاه غیرفعال شد'); })} disabled={busy}>خروج از حساب</Button>
           </CardBody>
         </Card>
 
