@@ -3,6 +3,7 @@ import type { DaftarDB } from '@/db/db';
 import type { SyncOutboxOperation } from './types';
 import { isSyncEntityType, SYNC_ENTITY_REGISTRY } from './registry';
 import { newId } from '@/lib/id';
+import { stageWorkspaceTombstone } from './tombstones';
 
 export interface ExecuteLocalCommandInput<T> {
   database: DaftarDB;
@@ -71,7 +72,7 @@ export async function executeLocalCommand<T>(input: ExecuteLocalCommandInput<T>)
     throw new TypeError('Dependencies must be non-empty and unique.');
   }
 
-  const transactionTables = [...new Set([...input.tables, input.database.sync_outbox])];
+  const transactionTables = [...new Set([...input.tables, input.database.sync_outbox, input.database.sync_tombstones])];
   return input.database.transaction('rw', transactionTables, async (transaction) => {
     const result = await input.mutate(transaction);
     const payload = input.payloadFromResult?.(result) ?? input.payload;
@@ -87,6 +88,11 @@ export async function executeLocalCommand<T>(input: ExecuteLocalCommandInput<T>)
       createdAt: timestamp, updatedAt: timestamp,
     };
     await input.database.sync_outbox.add(operation);
+    const deletedAt = typeof payload.deletedAt === 'string' ? payload.deletedAt : null;
+    if (deletedAt) await stageWorkspaceTombstone(input.database, {
+      workspaceId: input.workspaceId, entityType: input.entityType, entityId: input.entityId,
+      deletedAt, baseRevision: baseRevisions[input.entityType] ?? 0,
+    });
     return result;
   });
 }
@@ -96,7 +102,7 @@ export async function executeLocalCommandForEnabledWorkspace<T>(
   input: Omit<ExecuteLocalCommandInput<T>, 'workspaceId'> & { workspaceId: string | null },
 ): Promise<T> {
   const transactionTables = [...new Set([
-    ...input.tables, input.database.sync_state, input.database.sync_outbox,
+    ...input.tables, input.database.sync_state, input.database.sync_outbox, input.database.sync_tombstones,
   ])];
   return input.database.transaction('rw', transactionTables, async (transaction) => {
     const workspaceId = input.workspaceId;
@@ -107,6 +113,12 @@ export async function executeLocalCommandForEnabledWorkspace<T>(
       if (isSyncEntityType(input.entityType)) {
         await input.database.table(SYNC_ENTITY_REGISTRY[input.entityType].table)
           .update(input.entityId, { syncDirty: true });
+        const snapshot = input.payloadFromResult?.(result) ?? input.payload;
+        const deletedAt = typeof snapshot.deletedAt === 'string' ? snapshot.deletedAt : null;
+        if (deletedAt) await stageWorkspaceTombstone(input.database, {
+          workspaceId, entityType: input.entityType, entityId: input.entityId,
+          deletedAt, baseRevision: input.baseRevisions?.[input.entityType] ?? 0,
+        });
       }
       return result;
     }
