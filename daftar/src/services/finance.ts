@@ -162,7 +162,7 @@ function describe(t: Pick<Transaction, 'type' | 'amount' | 'description'>): stri
 }
 
 export async function createTransaction(input: TransactionInput): Promise<Transaction> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: TX_TABLES(), workspaceId, command: 'transaction.create', entityType: 'transaction', entityId: id, payload: {}, baseRevisions: { transaction: 0 }, payloadFromResult: (transaction) => ({ transaction }), mutate: async () => {
     const data = await validate({ ...input, workspaceId }); const ts = now();
     const tx: Transaction = { id, ...data, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
@@ -238,7 +238,7 @@ async function assertUniqueAccountName(name: string, exceptId?: ID) {
 }
 
 export async function createAccount(input: AccountInput): Promise<Account> {
-  const d = db(); const data = validateAccount(input); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const d = db(); const data = validateAccount(input); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.accounts], workspaceId, command: 'account.create', entityType: 'account', entityId: id, payload: {}, baseRevisions: { account: 0 }, payloadFromResult: (account) => ({ account }), mutate: async () => {
     await assertUniqueAccountName(data.name); const count = await d.accounts.count(); const ts = now();
     const acc: Account = { id, ...data, order: count, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts };
