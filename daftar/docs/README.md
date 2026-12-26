@@ -34,6 +34,7 @@ Welcome to the project documentation hub. The source of truth is the current cod
 
 ## Release and governance
 - [Platform release policy](PLATFORM_RELEASE_POLICY.md)
+- [Commercial release runbook](COMMERCIAL_RELEASE_TRAIN.md)
 - [Commercial release readiness](COMMERCIAL_RELEASE_READINESS_2026-12-27.md)
 - [Branch reconciliation record](BRANCH_RECONCILIATION_2026-12-27.md)
 - [Snapshot cleanup branch disposition](../../server/docs/SYNC_SNAPSHOT_CLEANUP_BRANCH_DISPOSITION_2026-12-27.md)
