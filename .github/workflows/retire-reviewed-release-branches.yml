@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   retire:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Validate and retire exact allowlisted refs
@@ -62,7 +63,7 @@ jobs:
             const openPulls = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
             const preflight = [];
             for (const name of requested) {
-              if (openPulls.some((pull) => pull.head.ref === name)) {
+              if (openPulls.some((pull) => pull.head.ref === name && pull.head.repo && pull.head.repo.full_name.toLowerCase() === `${owner}/${repo}`.toLowerCase())) {
                 core.setFailed(`Branch ${name} is the head of an open PR. Nothing was deleted.`);
                 return;
               }
