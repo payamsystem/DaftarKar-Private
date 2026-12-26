@@ -68,9 +68,11 @@ export async function syncWorkspaceOnce(
   if (account.currentSession.deviceId !== state.deviceId) throw new SyncApiError(403, 'device_mismatch');
 
   let pushed = 0;
+  const timestamp = nowIso();
   const queued = (await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray())
-    .filter((operation) => operation.status === 'pending')
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    .filter((operation) => operation.status === 'pending' && (!operation.nextAttemptAt || operation.nextAttemptAt <= timestamp))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .slice(0, 100);
 
   for (const operation of queued) {
     if (!isSyncEntityType(operation.entityType)) {
@@ -119,6 +121,14 @@ export async function syncWorkspaceOnce(
             return;
           }
           if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision });
+          const laterOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
+          for (const later of laterOperations) {
+            if (later.id === operation.id || later.entityType !== operation.entityType || later.entityId !== operation.entityId || later.status !== 'pending') continue;
+            await db.sync_outbox.update(later.id, {
+              baseRevisions: { ...later.baseRevisions, [operation.entityType]: result.revision },
+              updatedAt: nowIso(),
+            });
+          }
           await db.sync_outbox.delete(operation.id);
           pushed += 1;
         });
@@ -137,8 +147,11 @@ export async function syncWorkspaceOnce(
         await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'rejected', updatedAt: nowIso() });
       }
     } catch (error) {
+      const attempts = operation.attempts + 1;
+      const retrySeconds = Math.min(3600, 5 * (2 ** Math.min(attempts, 9)));
       await db.sync_outbox.update(operation.id, {
-        attempts: operation.attempts + 1,
+        attempts,
+        nextAttemptAt: new Date(Date.now() + retrySeconds * 1000).toISOString(),
         lastErrorCode: error instanceof SyncApiError ? error.code : 'network_error',
         updatedAt: nowIso(),
       });
