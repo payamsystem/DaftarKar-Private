@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       branches:
-        description: Exact reviewed release branch names (comma or whitespace separated)
+        description: Exact reviewed release branch names (comma or whitespace separated; up to five)
         required: true
         type: string
       confirmation:
@@ -44,10 +44,11 @@ jobs:
               'release/android-stable-sdk-aab-2026-12',
               'release/selected-mvp-platforms-2026-12',
               'release/third-party-notice-bundle-2026-12',
+              'release/commercial-distribution-train-2026-12',
             ]);
             const requested = (process.env.BRANCHES || '').split(/[\s,]+/).filter(Boolean);
             if (requested.length === 0 || requested.length > allowlist.size || new Set(requested).size !== requested.length) {
-              core.setFailed('Provide 1–4 unique exact branch names from the reviewed allowlist. Nothing was deleted.');
+              core.setFailed('Provide 1–5 unique exact branch names from the reviewed allowlist. Nothing was deleted.');
               return;
             }
             const invalid = requested.filter((name) => !allowlist.has(name));
