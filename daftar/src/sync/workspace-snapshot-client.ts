@@ -282,7 +282,7 @@ export async function restoreWorkspaceSnapshot(
             conflicts += 1; preservedLocal += 1;
           }
         }
-        await db.sync_state.put({ ...latest, cursor: String(created.snapshot_sequence), updatedAt: isoNow() });
+        await db.sync_state.put({ ...latest, cursor: String(created.snapshot_sequence), lastSuccessfulSyncAt: isoNow(), updatedAt: isoNow() });
         await db.snapshot_staging.where('sessionId').equals(sessionId).delete();
         return { applied, conflicts, preservedLocal };
       });
