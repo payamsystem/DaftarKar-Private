@@ -1636,3 +1636,6 @@ Implemented on branch `feat/account-security-controls`:
 - AccountSync now uses the generic protocol and displays conflicts for all entity types. Manual Snapshot restore is available. The old Notes-only UI flow is no longer the active AccountSync workflow.
 - Outstanding: legacy `contact` record migration/compatibility, full tombstone acknowledgement and lifecycle, and cross-platform/multi-device acceptance. No tests/CI, deployment, SQL migration, Production DB/configuration change or Sync activation.
 - PR #219 remains Draft and must not be merged/deployed yet.
+
+- Backup schemas preserve `workspaceId`, `serverRevision` and `syncDirty` for all entity rows; older backups remain compatible with optional fields and are not auto-assigned to a Workspace.
+- Legacy `contact` remains an explicit compatibility blocker for both generic Pull and Snapshot restore until a reviewed Customer mapping is added.
