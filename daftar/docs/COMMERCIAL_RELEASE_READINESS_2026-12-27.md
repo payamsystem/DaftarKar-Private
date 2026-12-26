@@ -67,3 +67,13 @@
 ## English summary
 
 Keep platform release versions independent and build from a traceable main commit. Preserve immutable releases, checksums and metadata. Production Sync remains disabled unless separately approved. Windows/macOS public signing requires real certificates and successful device acceptance. **All app-store submissions and publication activity are paused until further notice; GitHub Releases and public GitHub downloads remain allowed.** This document preserves preparation guidance only and is not authorization to submit an app.
+
+
+
+## 2026-12-27 — Manual macOS workflow and commercial runbook extraction
+
+- Universal macOS DMG is available as a manually selected platform in the MVP workflow; no automatic trigger was added and `publish_release=false` remains the default.
+- Apple secrets are passed only for explicit macOS `publish_release=true`. The owner must configure required reviewers/protection rules and the secrets in `desktop-production-signing`; do not assume the environment is protected until configured.
+- Tauri performs Developer ID signing/notarization. The workflow verifies signature, Team ID, Gatekeeper assessment and stapled DMG before creating a GitHub Draft. A Draft is not a public Release.
+- The full operational runbook is preserved in `COMMERCIAL_RELEASE_TRAIN.md`; the public downloads page now reflects the actual `all-platforms/v1.1.2` assets and clearly states that macOS/iOS do not yet have public installable packages.
+- Windows Authenticode remains unsigned. Store submissions/publication remain paused; GitHub Releases and public downloads remain allowed.
