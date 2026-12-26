@@ -1,3 +1,17 @@
+## Full-App Sync implementation reconciliation — 2026-12-26
+
+The earlier AST ownership inventory remains a historical module-write audit. For current Sync scope, use the canonical 21-entity registry in `FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md` and this implementation state:
+
+- All 21 business entities have registry entries and canonical wire DTO mapping.
+- Domain mutations are connected to the Workspace Outbox across CRM, projects/tasks, finance, ideas/AI tools, growth, marketing, categories and reminders.
+- Workspace scope is explicit; `workspaceId: null` remains local-only. Legacy records are not silently assigned.
+- Snapshot restore stages and verifies all pages before one local transaction; absent remote rows never trigger local deletion.
+- Local tombstones are staged with soft-delete/Outbox changes and reconciled through Push, Pull, Snapshot and conflict resolution.
+- Server migration 011 adds per-device acknowledgement watermarks. It is source-only and not applied. No retention/compaction/purge behavior is permitted.
+- Physical two-device and cross-platform acceptance is outstanding and has not been claimed. No tests or CI were run by owner instruction.
+
+---
+
 ## تعیین تکلیف دو Service candidate — 2026-12-21
 
 - جست‌وجوی repository-wide برای `getEntityReminderOffset` و `reorderCategories` فقط declaration و ارجاع‌های audit/status را یافت؛ هیچ code consumer، string lookup یا callsite دیگری در مخزن پیدا نشد.
