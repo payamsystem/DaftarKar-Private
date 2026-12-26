@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, CloudOff, RefreshCw } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { getAppMode } from '@/db/db';
-import { checkSyncApiHealth, getSyncApiBaseUrl, loadRuntimeApiConfig } from '@/auth/web-sync-account';
+import { checkSyncApiHealth, getAccountApiBaseUrl, getSyncApiBaseUrl, loadRuntimeApiConfig } from '@/auth/web-sync-account';
 import { AccountSyncSettings } from './AccountSync';
 
 type ConnectionState = 'not-configured' | 'checking' | 'connected' | 'unavailable';
@@ -14,6 +14,7 @@ export function AccountConnectionPanel() {
   const demo = getAppMode() === 'demo';
   const [state, setState] = useState<ConnectionState>('checking');
   const [checking, setChecking] = useState(false);
+  const [accountLoginEnabled, setAccountLoginEnabled] = useState(false);
   const [accountSyncEnabled, setAccountSyncEnabled] = useState(false);
   const [lastChecked, setLastChecked] = useState<string | null>(null);
 
@@ -25,7 +26,9 @@ export function AccountConnectionPanel() {
       // This is the first network access in this flow and happens only while
       // the user is viewing the Account and Sync tab (or presses Retry).
       const configuredApi = await loadRuntimeApiConfig();
+      const loginEnabled = getAccountApiBaseUrl() !== null;
       const syncEnabled = getSyncApiBaseUrl() !== null;
+      setAccountLoginEnabled(loginEnabled);
       setAccountSyncEnabled(syncEnabled);
 
       if (!configuredApi) {
@@ -83,11 +86,14 @@ export function AccountConnectionPanel() {
           <p className="text-xs leading-6 text-fg-subtle">این بررسی فقط یک فایل تنظیمات عمومی و سپس GET سلامت سرویس را می‌خواند؛ درخواست سلامت بدون کوکی، توکن یا داده‌های شماست. نتیجه «متصل» فقط دسترسی سرویس را نشان می‌دهد و به معنی فعال‌شدن همگام‌سازی نیست.</p>
         </CardBody>
       </Card>
-      {state === 'connected' && accountSyncEnabled && <AccountSyncSettings />}
-      {state === 'connected' && !accountSyncEnabled && (
+      {state === 'connected' && accountLoginEnabled && <AccountSyncSettings allowWorkspaceSync={accountSyncEnabled} />}
+      {state === 'connected' && accountLoginEnabled && !accountSyncEnabled && (
+        <p className="text-xs leading-6 text-fg-subtle">ورود و مدیریت حساب فعال است؛ همگام‌سازی داده‌های کاری همچنان غیرفعال است و تا تأیید جداگانه قابل استفاده نیست.</p>
+      )}
+      {state === 'connected' && !accountLoginEnabled && (
         <Card>
           <CardBody>
-            <p className="text-sm leading-7 text-fg-muted">ارتباط پایه برقرار است. ثبت‌نام، ورود و همگام‌سازی تا تکمیل پذیرش امنیتی سرویس و فعال‌سازی جداگانه توسط مالک خاموش می‌مانند.</p>
+            <p className="text-sm leading-7 text-fg-muted">ارتباط پایه برقرار است. ورود حساب و همگام‌سازی تا فعال‌سازی جداگانه توسط مالک خاموش می‌مانند.</p>
           </CardBody>
         </Card>
       )}
