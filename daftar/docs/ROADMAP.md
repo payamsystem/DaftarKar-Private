@@ -1771,3 +1771,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - setIdeaStatus preserves its Promise<void> API contract. Migration tests now expect Dexie schema version 5, and the backup dangling-reference test constructs the invalid reference in the imported backup payload rather than creating an invalid live reminder.
 - Shared Validation run #1035 was queued on the merge commit at the time of this update. Do not mark the unit/integration suite green until the completed run and all test results are inspected.
 - No production migration, deployment, runtime configuration change, or Sync activation was performed. Production Sync remains disabled.
+
+
+## 2026-12-27 — Multi-device Sync acceptance phase (PR #205 reconciled)
+
+- Preserve the previous synthetic-account login attempt as **Not Accepted / Blocked** (`401 invalid_credentials`); do not infer its cause or store credentials/tokens.
+- Implementation status: generic Workspace transport and staged Full Snapshot restore are present in main. Automated checks/source review do not replace isolated staging, real two-device acceptance or OS credential-store verification.
+- Next deliverable: isolated staging environment with separate origin/database/secrets; two synthetic accounts and two physical devices; acceptance of Workspace isolation, Push/Pull, conflicts, snapshot boundary/pagination/replay, offline/reconnect, membership/device revocation and backup/restore.
+- Blockers: dedicated test mailbox for real verification-email delivery; physical Android/desktop devices and their OS credential stores; independent security and backup/restore acceptance.
+- Guardrails: Production Sync stays disabled (`enableAccountSync=false`, `VITE_ENABLE_SYNC_ACCOUNT_UI=false`). No production migration, database mutation, account creation, deployment, cleanup/retention job or store submission is included. KAN-24/KAN-42 remain In Progress.
