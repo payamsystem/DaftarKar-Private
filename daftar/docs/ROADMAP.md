@@ -1700,3 +1700,13 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 - Backup validation now round-trips Workspace ownership, server revision and the local dirty marker for all business entity stores; older backups without these fields remain compatible and local-only by default.
 - Generic Pull as well as Snapshot restore currently fails closed if legacy `contact` rows are returned; no legacy row is silently discarded.
+
+
+## 2026-12-26 — Local Tombstone ledger integration
+
+- Added `daftar/src/sync/tombstones.ts` with deterministic Workspace/entity keys and explicit local-stage/server-acknowledge transitions.
+- Workspace-scoped soft-delete commands now stage a local tombstone in the same Dexie transaction as the business mutation and Outbox operation. Local-first edits made while consent is off also retain the tombstone for a later explicit bootstrap.
+- Accepted Push records the server revision and acknowledgement timestamp. A successfully synchronized restore clears the matching local tombstone.
+- Incremental Pull and full Snapshot restore reconcile the local tombstone ledger with server-observed deletion/restore state; business rows remain present and are never physically purged by this flow.
+- No server migration or API endpoint was added. Per-device server acknowledgement and a formal retention policy remain open; no tombstone pruning, cron, purge, hard-delete enablement, deployment or Sync activation is authorized.
+- PR #219 remains Draft. No tests or CI were run, as explicitly requested.
