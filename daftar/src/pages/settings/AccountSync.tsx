@@ -183,7 +183,7 @@ export function AccountSyncSettings() {
     );
   }
 
-  if (!apiBase || !accountClient) {
+  if (!getSyncApiBaseUrl() || !accountClient) {
     return (
       <Card>
         <CardHeader title="حساب و همگام‌سازی" icon={<Cloud className="size-4" />} />
