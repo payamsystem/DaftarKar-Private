@@ -1,4 +1,8 @@
-# Full-App Sync owner-operated acceptance runbook
+## Current decision — updated 2026-12-26
+
+PR #219 and PR #222 are merged into `main`. PR #222 adds synthetic MariaDB coverage for independent per-device acknowledgement watermarks, safe-floor calculation, idempotent retries, regression rejection and ahead-of-server rejection. Sync API Integration #193 passed. Shared Validation #1038 core tests and static audits passed; browser E2E and downstream CSP/build stages were still running at the last check.
+
+These automated tests do not replace the owner-operated two-physical-device and six-platform acceptance matrix. Native Account/Sync UI is not wired in Tauri and must not be described as supported. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox delivery or final owner security approval is claimed.# Full-App Sync owner-operated acceptance runbook
 
 Date: 2026-12-26  
 Scope: PR #219, Full-App Sync protocol v2  
