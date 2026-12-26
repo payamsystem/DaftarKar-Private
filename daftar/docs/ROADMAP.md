@@ -1806,3 +1806,18 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - [ ] Run the non-release Safe cleanup workflow with the exact reviewed list after this PR merges and all open-PR preflights pass.
 - [ ] Run the dedicated Release retirement workflow only after this PR merges, confirming all five refs and branch protection status.
 - [ ] Resolve PR #223 account-login/Sync-gate and native runtime-config blockers; complete physical device/OS credential-store acceptance.
+
+
+
+## 2026-12-27 — Final branch reconciliation state
+
+- [x] Extract and merge universal macOS manual build with explicit signing/notarization gates; no automatic publishing.
+- [x] Add schema-aligned Snapshot Cleanup CLI; read-only dry-run by default, explicit bounded `--execute` only.
+- [x] Reconcile PR #205 docs and close PR #205 as superseded; preserve PR #223 for native fixes/acceptance.
+- [x] Extract commercial runbook and correct public downloads page; add exact-allowlist Release retirement workflow.
+- [ ] Operator: run Safe manual cleanup for the ten reviewed non-release refs after refreshing open-PR state.
+- [ ] Operator: run dedicated Release retirement workflow for the five exact allowlisted refs after confirming none are protected or used by open PRs.
+- [ ] Resolve PR #223 account-login/Sync gate, packaged runtime config and physical OS credential-store/device acceptance.
+
+---
+
