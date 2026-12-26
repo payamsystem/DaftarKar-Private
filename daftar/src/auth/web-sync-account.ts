@@ -107,6 +107,26 @@ export async function checkSyncApiHealth(
 let client: SyncAccountClient | null = null;
 
 /** Web-only singleton: credentials remain in this object and never enter browser storage. */
+export function getNativeSyncAccountClient(): SyncAccountClient {
+  if (typeof window === 'undefined') throw new Error('sync_native_runtime_required');
+  const apiBaseUrl = getSyncApiBaseUrl();
+  if (!apiBaseUrl) throw new Error('sync_api_not_configured');
+  const ua = navigator.userAgent.toLowerCase();
+  const platform: 'windows' | 'linux' | 'macos' | 'ios' | 'android' =
+    /android/.test(ua) ? 'android'
+      : /iphone|ipad|ipod/.test(ua) ? 'ios'
+        : /windows/.test(ua) ? 'windows'
+          : /macintosh|mac os/.test(ua) ? 'macos' : 'linux';
+  const deviceKey = getOrCreateDeviceKey(window.localStorage);
+  return new SyncAccountClient(apiBaseUrl, {
+    deviceKey,
+    platform,
+    appVersion: import.meta.env.VITE_APP_VERSION?.trim() || '1.1.2',
+    label: `DaftarKar ${platform}`,
+  });
+}
+
+/** Web-only singleton: credentials remain in this object and never enter browser storage. */
 export function getWebSyncAccountClient(): SyncAccountClient {
   if (typeof window === 'undefined') throw new Error('sync_browser_required');
   if (client) return client;
