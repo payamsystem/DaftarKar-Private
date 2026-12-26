@@ -298,6 +298,7 @@ export async function syncWorkspaceOnce(
         lastErrorCode: error instanceof SyncApiError ? error.code : 'network_error',
         updatedAt: nowIso(),
       });
+      if (error instanceof SyncApiError && error.status === 409 && error.code === 'sync_reference_unavailable') continue;
       if (error instanceof SyncApiError && error.status >= 400 && error.status < 500 && error.status !== 429) throw error;
       break;
     }
