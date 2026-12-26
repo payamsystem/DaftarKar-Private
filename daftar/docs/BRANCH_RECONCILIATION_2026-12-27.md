@@ -210,3 +210,37 @@ This confirms there is no open-PR-head blocker for these eight refs at the time 
 - The branch's more accurate `site/downloads/index.html` is selectively ported and corrected for the current app-store pause and manual-only macOS workflow.
 - The current MVP workflow carries the universal macOS build and protected Tauri signing/notarization path. The source branch no longer has an unextracted unique release capability identified in this audit.
 - The dedicated retirement workflow's exact allowlist now includes `release/commercial-distribution-train-2026-12` as a fifth candidate. It will still fail closed if an open PR or branch protection is detected. Do not dispatch it until PR #233 is merged and the main copy is verified.
+
+## Exact branch retirement batches — supersedes earlier candidate lists
+
+### Non-release batch (use existing Safe manual branch cleanup after PR #233 merges and PR #205 is closed)
+```text
+docs/sync-phase-next-acceptance-2026-12-25
+feat/enable-production-web-account-sync
+feat/sync-snapshot-resync-revocation-2026-12-19
+feat/sync-snapshot-resync-revocation-rebased-2026-12-19
+personal-development-only-2026-12
+maintenance/branch-reconciliation-2026-12-27
+```
+
+Do not dispatch this batch while PR #205 or PR #233 remains open. The Safe manual cleanup workflow will independently preflight open PRs and branch protection.
+
+### Release batch (use the new exact-allowlist retirement workflow after PR #233 merges)
+```text
+release/android-market-listing-pack
+release/android-stable-sdk-aab-2026-12
+release/selected-mvp-platforms-2026-12
+release/third-party-notice-bundle-2026-12
+release/commercial-distribution-train-2026-12
+```
+
+The commercial branch is included only because this PR extracts its full operational runbook, corrected public downloads page, macOS workflow capability and current policy into main. The retirement workflow checks the exact allowlist, same-repository open PRs and branch protection and aborts the whole batch if any preflight fails.
+
+### Preserved refs
+- `feature/native-sync-production-readiness` — PR #223 remains open for rebase, current-head checks and physical-device/OS credential-store acceptance.
+- `feat/afaq-account-management-integration-2026-12-26` — preserve; no wholesale merge.
+
+### وضعیت فارسی
+- پس از ادغام PR شماره ۲۳۳ و بستن PR شماره ۲۰۵، شش شاخه غیراصلی بالا با Workflow امن فعلی قابل پاک‌سازی هستند.
+- پنج شاخه Release فقط با Workflow اختصاصی دارای allowlist دقیق و تأیید جداگانه بازنشسته می‌شوند؛ اگر حتی یکی محافظت‌شده یا دارای PR باز باشد، اجرای دسته‌ای باید متوقف شود.
+- شاخه‌های Native و Afaq حفظ می‌شوند. در این مرحله هنوز هیچ‌یک از این شاخه‌ها حذف نشده‌اند.
