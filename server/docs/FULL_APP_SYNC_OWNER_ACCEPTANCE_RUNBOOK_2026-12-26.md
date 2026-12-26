@@ -76,3 +76,24 @@ For every platform verify: app starts and remains usable offline; no Sync reques
 ## Current decision — reconciled 2026-12-26
 
 PR #219 is merged into `main` as `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`. This is source delivery only. The current integration suite includes synthetic two-device server acknowledgement tests; the expanded assertions are being delivered separately. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox acceptance, physical-device acceptance, or six-platform acceptance is claimed. Complete every owner-operated gate above before considering production enablement.
+
+## Gate E — Native API transport and credential boundary
+
+- Confirm the native runtime config is loaded only after opening Account and Sync and that `enableAccountSync` remains an explicit feature gate.
+- On Windows, Linux, macOS, Android and iOS, verify the expected platform identity and that refresh tokens are stored only in the OS credential store. Linux must fail closed when Secret Service is unavailable.
+- Verify CSP permits only `https://api.psqh.ir`; API CORS accepts only `http://tauri.localhost` and `tauri://localhost` for native WebViews and never grants native origins cookie credentials.
+- Confirm Native requests use Bearer access tokens, `credentials: omit`, and no CSRF cookie flow; confirm logout, password reset and revocation clear native credentials.
+- Run a real-device registration/login/refresh/logout and two-device Sync scenario on each release target. Source inspection and CI assertions do not substitute for OS credential-store and physical-device acceptance.
+
+## Gate F — real email delivery
+
+- Owner configures SMTP privately according to `server/docs/ACCOUNT_SMTP_CONFIGURATION.md`; preserve all existing private DB/application values.
+- Validate sender authorization, SPF, DKIM and DMARC with the mail provider.
+- Trigger one registration verification and one password-recovery message to an owner-controlled real inbox; verify arrival, sender/header integrity, and one-time token behavior.
+- Record only sanitized pass/fail, UTC time and non-sensitive provider message ID. Never store message bodies, tokens, credentials or mailbox screenshots containing personal data.
+
+## Gate G — Production security and authorization
+
+- Verify a restorable Production backup and inspect the deployed schema before considering any migration. Migration 011 is not approved for Production by this code change.
+- Complete an independent security review of authentication, CORS/CSP, native credential stores, API rate limits, Sync isolation, snapshot restore, conflict handling and device revocation.
+- Production runtime flag must remain false until all gates A–F pass. Activation requires a separate explicit owner authorization after the evidence is reviewed; no automated code merge or CI success grants that authorization.
