@@ -197,3 +197,10 @@ This confirms there is no open-PR-head blocker for these eight refs at the time 
 ### Safety
 - No Production config, database, migration, API deployment, runtime Sync gate, account data, app-store submission or GitHub Release was changed.
 - `enableAccountSync=false` and `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remain required Production safeguards.
+
+
+### Public downloads page reconciliation
+- The commercial branch's `site/downloads/index.html` contained newer, more accurate availability claims than main: Web/Windows/Linux/Android assets in `all-platforms/v1.1.2`, while macOS/iOS have no public installable package in that Release.
+- Ported the corrected platform availability into the maintenance branch and updated the Android notice to state that all app-store submissions/publication remain paused until further notice; GitHub Releases and public downloads remain available.
+- The macOS card now points to the manual MVP platform workflow and states that a universal DMG is not publicly distributable until real Developer ID signing and notarization succeed.
+- This is documentation/site copy only; it does not create, upload or publish an artifact, nor dispatch the macOS workflow.
