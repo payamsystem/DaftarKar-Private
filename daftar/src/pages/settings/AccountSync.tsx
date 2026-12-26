@@ -463,7 +463,7 @@ export function AccountSyncSettings() {
                   };
                   const localTitle = label(conflict.localSnapshot, 'نسخه محلی');
                   const remoteTitle = label(conflict.remoteSnapshot, 'نسخه سرور دریافت نشده');
-                  const collision = ['snapshot_workspace_collision', 'workspace_scope_collision'].includes(conflict.reason);
+                  const collision = ['snapshot_workspace_collision', 'workspace_scope_collision', 'snapshot_unique_index_collision'].includes(conflict.reason);
                   const canResolve = !collision && conflict.remoteSnapshot.id === conflict.entityId
                     && conflict.remoteSnapshot.workspaceId === conflict.workspaceId
                     && Number.isSafeInteger(conflict.remoteSnapshot.serverRevision)
