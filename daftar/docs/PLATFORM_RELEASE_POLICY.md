@@ -273,3 +273,19 @@ Source SHA و checksum هر artifact باید مشخص باشد. Artifact منق
 - macOS DMG بدون Developer ID و notarization فقط Artifact آزمایشی CI است؛ انتشار عمومی آن مسدود است.
 - iOS Simulator artifact قابل نصب روی iPhone نیست. نصب شخصی روی iPhone با Xcode و Personal Team انجام می‌شود؛ هیچ IPA بدون امضای معتبر به‌عنوان فایل نصب معرفی نمی‌شود.
 - هدف فعلی، ساخت خروجی‌ها برای نصب و آزمایش توسط مالک پروژه است؛ انتشار عمومی در فروشگاه‌های برنامه یا توزیع گسترده در دامنهٔ این مرحله نیست.
+
+
+## macOS universal DMG workflow — 2026-12-27
+
+- `.github/workflows/mvp-platform-release.yml` supports a manually selected `macos` target on `macos-15`, building `universal-apple-darwin` (Apple Silicon + Intel) DMG.
+- The workflow has no push, pull-request or schedule trigger. `publish_release` defaults to `false`; this mode does not receive Apple signing secrets and produces an unsigned artifact for controlled testing only.
+- Only an explicit `publish_release=true` for `platform=macos` selects the protected `desktop-production-signing` Environment and exposes `DAFTARKAR_APPLE_CERTIFICATE`, `DAFTARKAR_APPLE_CERTIFICATE_PASSWORD`, `DAFTARKAR_APPLE_SIGNING_IDENTITY`, `DAFTARKAR_APPLE_ID`, `DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD`, and `DAFTARKAR_APPLE_TEAM_ID` to Tauri's signing/notarization environment variables.
+- Tauri CLI performs Developer ID signing and notarization during the build. A following verification step checks the app signature, Team ID, Gatekeeper assessment and stapled DMG ticket. A draft Release is blocked unless the resulting metadata confirms signing/notarization.
+- A GitHub draft is created only after the explicit manual request; it is not a published Release. No automatic publishing is enabled.
+- **Windows remains unsigned:** this change does not add Authenticode signing. Do not describe Windows installers as signed until a separate verified signing implementation is delivered.
+- macOS is not a public download target until a real Developer ID certificate is configured, a successful notarized artifact is produced and Mac installation acceptance is recorded.
+- All Bazaar/Myket/App Store submissions and publication remain paused until further notice. Existing GitHub Releases and public GitHub downloads remain available.
+
+### Official Tauri references
+- [Tauri v2 environment variables](https://v2.tauri.app/reference/environment-variables/) — Apple certificate, password, signing identity and notarization variables.
+- [Tauri v2 macOS signing and notarization](https://v2.tauri.app/distribute/sign/macos/).
