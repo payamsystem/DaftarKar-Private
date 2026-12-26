@@ -404,8 +404,8 @@ export function AccountSyncSettings() {
                         const workspaceId = activeWorkspaceId ?? session.workspace.id;
                         if (!activeWorkspaceId) setActiveWorkspaceId(workspaceId);
                         await enableWorkspaceSync(getDb(), workspaceId, session.deviceId);
-                        const queued = await queueWorkspaceBootstrap(getDb(), workspaceId);
                         setSyncEnabled(true);
+                        const queued = await queueWorkspaceBootstrap(getDb(), workspaceId);
                         toast.success(`رضایت ثبت شد؛ ${queued.queued} رکورد برای ارسال بعدی آماده شد${queued.skippedReferences ? ` و ${queued.skippedReferences} رکورد به‌دلیل ارجاع محلی ناسازگار کنار گذاشته شد` : ''}`);
                       } catch (error) { toast.error(messageFor(error)); }
                     },
@@ -426,8 +426,10 @@ export function AccountSyncSettings() {
               <Button variant="primary" icon={<RefreshCw className="size-4" />} disabled={!syncEnabled || !workspaceSelectionReady || syncBusy} onClick={async () => {
                 setSyncBusy(true); setResult(null);
                 try {
+                  const queued = await queueWorkspaceBootstrap(getDb(), session.workspace.id);
                   const stats = await syncWorkspaceOnce(getDb(), accountClient, session.workspace.id);
                   setResult(stats);
+                  if (queued.queued > 0) toast.info(`${queued.queued} رکورد آماده ارسال شد`);
                   await refreshConflicts(session.workspace.id);
                   toast.success('همگام‌سازی کامل Workspace انجام شد');
                 } catch (error) { toast.error(messageFor(error)); }
