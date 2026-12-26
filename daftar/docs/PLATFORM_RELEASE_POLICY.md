@@ -289,3 +289,11 @@ Source SHA و checksum هر artifact باید مشخص باشد. Artifact منق
 ### Official Tauri references
 - [Tauri v2 environment variables](https://v2.tauri.app/reference/environment-variables/) — Apple certificate, password, signing identity and notarization variables.
 - [Tauri v2 macOS signing and notarization](https://v2.tauri.app/distribute/sign/macos/).
+
+
+## خلاصه فارسی — محافظ‌های انتشار
+
+- Workflow پلتفرم‌ها فقط با `workflow_dispatch` اجرا می‌شود؛ `publish_release` به‌صورت پیش‌فرض `false` است.
+- در حالت macOS، Tauri تنها در صورت درخواست صریح انتشار و تأیید Environment محافظت‌شده، گواهی Developer ID را دریافت و امضا/notarization را انجام می‌دهد؛ سپس امضا، Team ID و ticket بررسی می‌شوند.
+- Artifact-only بدون secrets امضا نشده باقی می‌ماند. انتشار Draft نیز با نبود امضا یا notarization معتبر متوقف می‌شود.
+- Windows هنوز بدون امضای Authenticode است. ارسال فروشگاهی همه نسخه‌ها متوقف مانده، ولی دانلودهای GitHub برقرارند.
