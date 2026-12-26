@@ -1,3 +1,13 @@
+## Full-App Sync two-device acknowledgement tests — 2026-12-26
+
+- PR #222 merged into `main` as `af9210aadf4ef3dbe411476e42a0075900d7c3b1`.
+- Added MariaDB integration evidence for two separately authenticated devices: independent acknowledgement watermarks, minimum safe floor, idempotent retry, regression rejection and ahead-of-server rejection.
+- Sync API Integration run #193 completed successfully. Its log explicitly reports `PASS: per-device acknowledgement monotonicity and two-device safe floor`, along with password recovery/session revocation, Snapshot lifecycle and disposable HTTP API checks.
+- Shared Validation run #1038 has passed TypeScript, ESLint, Unit/Integration tests and all static architecture/database/service/UI audits; browser E2E and Web/PWA CSP/build stages were still running at last inspection.
+- This is synthetic server acceptance, not physical two-device acceptance. Native Account/Sync UI remains unavailable in Tauri until API-origin/CORS/CSP integration is implemented and security-reviewed. Production Sync remains disabled; Migration 011 remains unapplied to Production.
+
+---
+
 ## Full-App Sync acceptance update — 2026-12-26
 
 - PR #219 is merged into `main` (merge commit `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`); it is an implementation delivery, not production acceptance.
