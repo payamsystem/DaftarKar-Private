@@ -32,6 +32,18 @@ function tableFor(db: DaftarDB, entityType: EntityType) {
   return db.table(SYNC_ENTITY_REGISTRY[entityType].table);
 }
 
+async function findUniqueCollision(
+  db: DaftarDB, type: EntityType, remote: Record<string, unknown>,
+): Promise<Record<string, unknown> | undefined> {
+  const name = typeof remote.name === 'string' ? remote.name : null;
+  if (!name) return undefined;
+  const candidate = type === 'account' ? await db.accounts.where('name').equals(name).first()
+    : type === 'channel' ? await db.advertising_channels.where('name').equals(name).first()
+    : type === 'category' && typeof remote.kind === 'string'
+      ? await db.categories.where('[kind+name]').equals([remote.kind, name]).first() : undefined;
+  return candidate && candidate.id !== remote.id ? candidate as unknown as Record<string, unknown> : undefined;
+}
+
 function nowIso(): string { return new Date().toISOString(); }
 
 /** Explicit user opt-in for the full business Workspace protocol. No data is sent here. */
@@ -241,20 +253,23 @@ export async function syncWorkspaceOnce(
           continue;
         }
 
-        if (existing && (existing.workspaceId ?? null) !== workspaceId) {
+        const uniqueCollision = await findUniqueCollision(db, entityType, remote);
+        if ((existing && (existing.workspaceId ?? null) !== workspaceId) || uniqueCollision) {
+          const localCollision = existing && (existing.workspaceId ?? null) !== workspaceId ? existing : uniqueCollision!;
           const operationId = newId();
           const timestamp = nowIso();
           const collision: SyncOutboxOperation = {
             id: operationId, workspaceId, command: entityType + '.workspace_collision',
             entityType, entityId: change.entity_id,
-            payload: { [entityType]: existing }, baseRevisions: { [entityType]: Number(existing.serverRevision ?? 0) },
+            payload: { [entityType]: localCollision }, baseRevisions: { [entityType]: Number(localCollision.serverRevision ?? 0) },
             dependencies: [], status: 'blocked', attempts: 0, nextAttemptAt: null,
-            lastErrorCode: 'workspace_collision', createdAt: timestamp, updatedAt: timestamp,
+            lastErrorCode: uniqueCollision ? 'unique_index_collision' : 'workspace_collision', createdAt: timestamp, updatedAt: timestamp,
           };
           const conflict: SyncConflict = {
             id: newId(), workspaceId, operationId, entityType, entityId: change.entity_id,
-            baseRevision: Number(existing.serverRevision ?? 0), localSnapshot: existing, remoteSnapshot: remote,
-            reason: 'workspace_scope_collision', createdAt: timestamp, resolvedAt: null,
+            baseRevision: Number(localCollision.serverRevision ?? 0), localSnapshot: localCollision, remoteSnapshot: remote,
+            reason: uniqueCollision ? 'snapshot_unique_index_collision' : 'workspace_scope_collision',
+            createdAt: timestamp, resolvedAt: null,
           };
           await db.sync_outbox.add(collision);
           await db.sync_conflicts.add(conflict);
@@ -299,7 +314,7 @@ export async function resolveWorkspaceConflict(
   const conflict = await db.sync_conflicts.get(conflictId);
   if (!conflict || conflict.resolvedAt !== null) throw new SyncApiError(404, 'conflict_not_found');
   if (!isSyncEntityType(conflict.entityType)) throw new SyncApiError(422, 'unsupported_conflict_entity');
-  if (['snapshot_workspace_collision', 'workspace_scope_collision'].includes(conflict.reason)) {
+  if (['snapshot_workspace_collision', 'workspace_scope_collision', 'snapshot_unique_index_collision'].includes(conflict.reason)) {
     throw new SyncApiError(409, 'workspace_collision_requires_manual_remap');
   }
   const state = await db.sync_state.get(conflict.workspaceId);
