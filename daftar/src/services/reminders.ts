@@ -1,4 +1,5 @@
 import type { ID, Priority, Reminder, ReminderEntityType, ReminderRepeat } from '@/db/types';
+import { getActiveWorkspaceId } from '@/sync/workspace-scope';
 import { nextRepeatDate, relativeReminderDate } from '@/domain/reminders';
 import { paidByInstallment } from '@/domain/obligations';
 import { todayISO } from '@/lib/dates';
