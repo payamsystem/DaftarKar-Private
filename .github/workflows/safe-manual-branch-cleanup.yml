@@ -1,0 +1,110 @@
+name: Safe manual branch cleanup
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: "Exact branch names to delete (one per line; no wildcards)"
+        required: true
+        type: string
+      confirmation:
+        description: 'Type exactly: DELETE THESE BRANCHES'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: safe-manual-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  delete-reviewed-branches:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate and delete explicitly listed branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const raw = `${{ inputs.branches }}`;
+            const confirmation = `${{ inputs.confirmation }}`;
+            if (confirmation !== 'DELETE THESE BRANCHES') {
+              core.setFailed('Confirmation text did not match. Nothing was deleted.');
+              return;
+            }
+
+            const branches = [...new Set(raw.split(/[\\r\\n,]+/).map(x => x.trim()).filter(Boolean))];
+            if (branches.length === 0) {
+              core.setFailed('No branch names were supplied.');
+              return;
+            }
+            if (branches.length > 50) {
+              core.setFailed('Maximum 50 branches per run. Split the cleanup into reviewed batches.');
+              return;
+            }
+            for (const name of branches) {
+              if (name === 'main' || name === 'master' || name === 'develop' ||
+                  name.startsWith('release/') || name.startsWith('production/')) {
+                core.setFailed(`Refusing protected-name branch: ${name}`);
+                return;
+              }
+              if (name.includes('*') || name.includes('?')) {
+                core.setFailed('Wildcards are not accepted; supply exact branch names.');
+                return;
+              }
+            }
+
+            const { owner, repo } = context.repo;
+            const repository = await github.rest.repos.get({ owner, repo });
+            const defaultBranch = repository.data.default_branch;
+            if (branches.includes(defaultBranch)) {
+              core.setFailed(`Refusing to delete the default branch: ${defaultBranch}`);
+              return;
+            }
+
+            const openPulls = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', per_page: 100
+            });
+            const openHeadRefs = new Set(
+              openPulls
+                .filter(pr => pr.head.repo && pr.head.repo.full_name.toLowerCase() === `${owner}/${repo}`.toLowerCase())
+                .map(pr => pr.head.ref)
+            );
+
+            const results = [];
+            for (const name of branches) {
+              try {
+                if (openHeadRefs.has(name)) {
+                  results.push({ name, status: 'SKIPPED: open pull request' });
+                  continue;
+                }
+
+                const branch = await github.rest.repos.getBranch({ owner, repo, branch: name });
+                if (branch.data.protected) {
+                  results.push({ name, status: 'SKIPPED: protected branch' });
+                  continue;
+                }
+
+                await github.rest.git.deleteRef({ owner, repo, ref: `heads/${name}` });
+                results.push({ name, status: 'DELETED' });
+              } catch (error) {
+                results.push({ name, status: `FAILED: ${error.message}` });
+              }
+            }
+
+            await core.summary
+              .addHeading('Branch cleanup result')
+              .addTable([
+                [{ data: 'Branch', header: true }, { data: 'Result', header: true }],
+                ...results.map(item => [item.name, item.status])
+              ])
+              .write();
+
+            const deleted = results.filter(x => x.status === 'DELETED').length;
+            const skipped = results.filter(x => x.status.startsWith('SKIPPED')).length;
+            const failed = results.length - deleted - skipped;
+            core.notice(`Deleted: ${deleted}; skipped: ${skipped}; failed: ${failed}`);
+            if (failed > 0) core.setFailed('One or more branch deletions failed. Review the summary.');
