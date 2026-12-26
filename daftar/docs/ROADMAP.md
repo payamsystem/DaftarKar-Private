@@ -1,13 +1,14 @@
-## Full-App Sync implementation contract — 2026-12-26
+## Full-App Sync delivery checkpoint — 2026-12-26
 
-- Detailed contract: [FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md](FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md).
-- Verified current scope: Notes-specific client adapter; server allow-list currently `note`, `task`, `contact`; local Dexie schema includes the wider business domains.
-- Canonical entity registry, DTO/schema versioning, dependency-ordered bootstrap, tombstones, conflict handling, privacy/security, and server/client/cross-platform acceptance matrix are now specified.
-- Architecture is now followed by an active implementation branch and draft PR [#219](https://github.com/payamsystem/DaftarKar-Private/pull/219). The branch introduces the 21-entity canonical registry, safe wire-key conversion, local metadata exclusion, attachment metadata filtering, and registry contract tests; `growth_occurrence` is now part of the domain entity union.
-- This is the first implementation slice, **not** full Sync completion. The previous 289-test/typecheck baseline predates these new files; PR CI must validate the current head. Generic Push/Pull application, multi-entity Snapshot restore, explicit per-record workspace scope, domain mutation-to-Outbox wiring, and conflict/deletion handling remain incomplete.
-- Sync remains disabled. No production host, database, migration, account, or user data was changed. Do not broaden the server allow-list or enable Sync until all client/server acceptance gates pass.
+- PR [#219](https://github.com/payamsystem/DaftarKar-Private/pull/219) contains the canonical 21-entity registry, Workspace ownership and Outbox wiring, generic Push/Pull, atomic all-entity Snapshot restore, conflict handling, local tombstone lifecycle, and strict legacy contact-to-customer projection.
+- Server per-device applied-cursor acknowledgement is implemented in source with migration `011_sync_device_acknowledgements.sql`, authenticated endpoint `POST /api/v1/sync/acknowledge`, monotonic per-device watermarks, and a conservative minimum acknowledgement floor.
+- Pull pages are acknowledged only after local transaction commit; Snapshot high-water marks are acknowledged only after atomic local application. A failed acknowledgement is repaired from the persisted cursor on the next Sync pass.
+- No tombstone/change-log compaction, purge, TTL, cron, or acknowledgement-row cleanup exists. Migration 011 is source-only and has not been applied to Production.
+- The seven implementation workstreams are tracked in the PR and architecture contract. Source implementation is advanced, but physical multi-device/cross-platform acceptance is not evidenced.
+- No tests or CI were run per owner instruction. Production Sync remains disabled; no deployment or live database change is claimed.
 
 ---
+
 
 ## 2026-12-26 — Full Sync audit and production safety gate
 
