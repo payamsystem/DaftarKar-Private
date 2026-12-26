@@ -16,7 +16,7 @@
 - دو dynamic access در store/data.ts مربوط به useAlive(table) و useById(table) هستند؛ هر دو generic و محدود به DataTableName هستند.
 - نبود Zustand read به معنی نبود direct Dexie read نیست؛ به‌ویژه sync_state و sync_conflicts از صفحه تنظیمات Sync مستقیماً خوانده می‌شوند.
 
-| جدول | Read / Write واقعی | Transaction و مرز داده | Backup / Reset / Trash |
+  جدول | Read / Write واقعی | Transaction و مرز داده | Backup / Reset / Trash |
 |---|---|---|---|
 | snapshots | backup.ts::takeSnapshot/listSnapshots/restoreSnapshot؛ درج و prune تا سقف ۳ snapshot در transaction روی همین جدول | محتوای snapshot از exportBackup ساخته می‌شود؛ بازیابی از مسیر اعتبارسنجی Backup و importBackup عبور می‌کند. | خود جدول در BACKUP_TABLES و DATA_TABLES نیست؛ wipeAllData آن را پاک نمی‌کند؛ Trash ندارد. |
 | sync_state | notes-client.ts: enable/disable، خواندن state، cursor و آخرین Sync؛ snapshot-client.ts: بررسی opt-in و به‌روزرسانی cursor؛ AccountSync UI read مستقیم | state مربوط به device/workspace و Notes Sync است؛ writeها در مسیرهای مشخص‌شده انجام می‌شوند؛ فعال‌بودن schema به معنی فعال‌بودن Sync شبکه‌ای نیست. | خارج از Backup/Reset/Trash و Store عمومی. |
@@ -441,3 +441,12 @@ See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCI
 - `sync/workspace-client.ts` adds the protocol-v2 generic transport for all 21 business entities, with explicit per-Workspace/device opt-in, bounded Push/Pull, base-revision handling, retry backoff, local conflict preservation and Workspace collision quarantine.
 - `sync/notes-client.ts` remains the only flow currently wired to AccountSync UI. Generic transport is source-level implementation only and is not exposed as an active user workflow.
 - Generic snapshot/bootstrap/restore and generic conflict-resolution UI remain incomplete. No tests/CI were run, and Production Sync remains disabled.
+
+
+## تکمیل مسیر محلی Tombstone — 2026-12-26
+
+- حذف نرم Workspace-scoped از مسیر command، Tombstone محلی را در همان transaction ثبت می‌کند؛ وقتی Sync consent خاموش است نیز حذف محلی برای bootstrap آینده علامت‌گذاری می‌شود.
+- Push موفق، revision و زمان acknowledgement را ثبت می‌کند؛ Push موفق Restore ورودی ledger را حذف می‌کند.
+- Pull و Snapshot نیز Tombstoneهای مشاهده‌شده از سرور را با ledger محلی هماهنگ می‌کنند؛ رکورد دامنه‌ای حذف‌شده همچنان به‌صورت soft-deleted باقی می‌ماند.
+- هیچ مسیر hard-delete، retention pruning، cron یا purge اضافه نشده است.
+- acknowledgement مستقل به‌ازای هر device، سیاست نگهداری سروری و پذیرش چنددستگاهی همچنان باز هستند؛ بنابراین این گام به‌معنی تکمیل lifecycle توزیع‌شده Tombstone نیست.
