@@ -1821,3 +1821,13 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ---
 
+## 2026-12-27 — Native Account login mainline reconciliation
+
+- [x] Recreate a clean branch directly from current main instead of rebasing/merging PR #223's divergent history.
+- [x] Port native account-client initialization while preserving mainline Account/Sync consent props and separate Workspace Sync gate.
+- [x] Add exact Tauri CSP/CORS origins, omit cookie credentials for native clients, and add Android INTERNET permission for explicit account requests.
+- [x] Reconcile in-app and public privacy policy language; add native CORS contract/HTTP assertions.
+- [ ] Review replacement PR; keep it Draft until source review and owner-operated acceptance plan are complete.
+- [ ] Run focused tests/CI only when requested, then perform Windows/Linux/macOS/Android/iOS packaged and physical-device credential-store acceptance.
+- [ ] Keep Production Workspace Sync disabled until two-device acceptance, independent security review and explicit owner authorization.
+- [ ] After replacement PR acceptance, close PR #223 as superseded and retire its branch with the guarded cleanup workflow.
