@@ -71,6 +71,18 @@ async function finishSnapshot(account: SyncAccountClient, sessionId: string, tok
 function tableFor(db: DaftarDB, type: EntityType) {
   return db.table(SYNC_ENTITY_REGISTRY[type].table);
 }
+
+async function findUniqueCollision(
+  db: DaftarDB, type: EntityType, remote: Record<string, unknown>,
+): Promise<Record<string, unknown> | undefined> {
+  const name = typeof remote.name === 'string' ? remote.name : null;
+  if (!name) return undefined;
+  const candidate = type === 'account' ? await db.accounts.where('name').equals(name).first()
+    : type === 'channel' ? await db.advertising_channels.where('name').equals(name).first()
+    : type === 'category' && typeof remote.kind === 'string'
+      ? await db.categories.where('[kind+name]').equals([remote.kind, name]).first() : undefined;
+  return candidate && candidate.id !== remote.id ? candidate as unknown as Record<string, unknown> : undefined;
+}
 function topologicalEntityTypes(): EntityType[] {
   const result: EntityType[] = [];
   const visiting = new Set<EntityType>();
@@ -192,10 +204,13 @@ export async function restoreWorkspaceSnapshot(
           const key = entry.type + ':' + String(entry.value.id);
           const table = tableFor(db, entry.type);
           const local = await table.get(String(entry.value.id)) as Record<string, unknown> | undefined;
+          const uniqueCollision = await findUniqueCollision(db, entry.type, entry.value);
+          const localScopeCollision = !!local && (local.workspaceId ?? null) !== workspaceId;
+          const collisionRecord = localScopeCollision ? local : uniqueCollision ?? local;
           const matchingOp = protectedOps.find((op) => op.entityType === entry.type && op.entityId === entry.value.id);
-          if ((local && (local.workspaceId ?? null) !== workspaceId) || matchingOp) {
+          if (localScopeCollision || uniqueCollision || matchingOp) {
             const localSnapshot = matchingOp?.payload?.[entry.type] && isRecord(matchingOp.payload[entry.type])
-              ? matchingOp.payload[entry.type] as Record<string, unknown> : (local ?? {});
+              ? matchingOp.payload[entry.type] as Record<string, unknown> : (collisionRecord ?? {});
             const operationId = matchingOp?.id ?? newId();
             const now = isoNow();
             if (matchingOp) {
@@ -204,7 +219,7 @@ export async function restoreWorkspaceSnapshot(
               const collision: SyncOutboxOperation = {
                 id: operationId, workspaceId, command: entry.type + '.snapshot_collision',
                 entityType: entry.type, entityId: String(entry.value.id),
-                payload: { [entry.type]: localSnapshot }, baseRevisions: { [entry.type]: Number(local?.serverRevision ?? 0) },
+                payload: { [entry.type]: localSnapshot }, baseRevisions: { [entry.type]: Number(collisionRecord?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0) },
                 dependencies: [], status: 'blocked', attempts: 0, nextAttemptAt: null,
                 lastErrorCode: 'snapshot_workspace_collision', createdAt: now, updatedAt: now,
               };
@@ -214,15 +229,15 @@ export async function restoreWorkspaceSnapshot(
             const prior = await db.sync_conflicts.where('operationId').equals(operationId)
               .filter((conflict) => conflict.resolvedAt === null).first();
             if (prior) await db.sync_conflicts.update(prior.id, {
-              localSnapshot, remoteSnapshot, baseRevision: Number(local?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0),
-              reason: local && (local.workspaceId ?? null) !== workspaceId ? 'snapshot_workspace_collision' : 'snapshot_local_pending',
+              localSnapshot, remoteSnapshot, baseRevision: Number(collisionRecord?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0),
+              reason: localScopeCollision ? 'snapshot_workspace_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : 'snapshot_local_pending',
             });
             else {
               const conflict: SyncConflict = {
                 id: newId(), workspaceId, operationId, entityType: entry.type, entityId: String(entry.value.id),
-                baseRevision: Number(local?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0),
+                baseRevision: Number(collisionRecord?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0),
                 localSnapshot, remoteSnapshot,
-                reason: local && (local.workspaceId ?? null) !== workspaceId ? 'snapshot_workspace_collision' : 'snapshot_local_pending',
+                reason: localScopeCollision ? 'snapshot_workspace_collision' : uniqueCollision ? 'snapshot_unique_index_collision' : 'snapshot_local_pending',
                 createdAt: now, resolvedAt: null,
               };
               await db.sync_conflicts.add(conflict);
