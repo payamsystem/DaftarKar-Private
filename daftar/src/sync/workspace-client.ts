@@ -64,8 +64,9 @@ export async function syncWorkspaceOnce(
 ): Promise<{ pushed: number; pulled: number }> {
   const state = await db.sync_state.get(workspaceId);
   if (!state?.syncEnabled || state.protocolVersion !== 2) throw new SyncApiError(403, 'sync_not_enabled');
-  if (account.currentSession?.workspace.id !== workspaceId) throw new SyncApiError(403, 'workspace_mismatch');
-  if (account.currentSession.deviceId !== state.deviceId) throw new SyncApiError(403, 'device_mismatch');
+  const session = account.currentSession;
+  if (!session || session.workspace.id !== workspaceId) throw new SyncApiError(403, 'workspace_mismatch');
+  if (session.deviceId !== state.deviceId) throw new SyncApiError(403, 'device_mismatch');
 
   let pushed = 0;
   const timestamp = nowIso();
