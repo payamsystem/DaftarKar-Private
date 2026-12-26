@@ -1695,11 +1695,11 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Added explicit all-entity bootstrap queueing. New records use the selected Workspace by default; explicit `workspaceId: null` remains device-local. Local-only records are not imported implicitly.
 - Added a local-only `syncDirty` marker for changes made while Sync consent is off. Re-enabling consent queues explicitly Workspace-scoped dirty/never-synced records; no network request occurs until Sync Now.
 - AccountSync UI now exposes Full Workspace Sync, manual Snapshot restore, all-entity conflict inventory and safe conflict choices. Logout clears selected Workspace scope.
-- Remaining: full end-to-end multi-device acceptance, complete tombstone acknowledgement/lifecycle, legacy `contact` Snapshot compatibility, and review of any unresolved entity-specific relationship semantics. Production Sync remains disabled.
+- Remaining: full end-to-end multi-device acceptance, server-side per-device tombstone acknowledgement/retention, and review of unresolved entity-specific relationship semantics. Legacy `contact` Pull/Snapshot compatibility now uses a strict fail-closed Customer projection. Production Sync remains disabled.
 - No tests/CI, deployment, SQL migration or Production DB/configuration change was performed.
 
 - Backup validation now round-trips Workspace ownership, server revision and the local dirty marker for all business entity stores; older backups without these fields remain compatible and local-only by default.
-- Generic Pull as well as Snapshot restore currently fails closed if legacy `contact` rows are returned; no legacy row is silently discarded.
+- Generic Pull and Snapshot accept legacy `contact` only through a strict read-only Customer projection; ambiguous/unknown payloads fail closed, and local Customer ID collisions become manual-remap conflicts.
 
 
 ## 2026-12-26 — Local Tombstone ledger integration
@@ -1710,3 +1710,11 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Incremental Pull and full Snapshot restore reconcile the local tombstone ledger with server-observed deletion/restore state; business rows remain present and are never physically purged by this flow.
 - No server migration or API endpoint was added. Per-device server acknowledgement and a formal retention policy remain open; no tombstone pruning, cron, purge, hard-delete enablement, deployment or Sync activation is authorized.
 - PR #219 remains Draft. No tests or CI were run, as explicitly requested.
+
+## 2026-12-26 — Legacy contact read compatibility
+
+- Added `normalizeIncomingSyncEntity` in the canonical registry. Legacy `contact` records are projected to canonical `customer` during Pull and Snapshot restore only; the server record is not rewritten and no migration is performed.
+- Supported aliases are explicit: `full_name/fullName/name` or `first_name + last_name`; `mobile/phone/phone_number`; `phone2/secondary_phone`; `business_name/business/company`; plus the canonical CRM fields and timestamps.
+- Unknown fields, conflicting aliases, missing name/created timestamp, invalid field types and invalid reference IDs fail closed. A Pull page/cursor is not advanced after such a failure.
+- Existing local Customer ID collisions are preserved as `legacy_contact_customer_collision` conflicts and require manual remapping; Snapshot duplicate canonical identities fail closed.
+- No server migration, automatic rewrite, deletion, tests/CI, deployment or Sync activation. PR #219 remains Draft.
