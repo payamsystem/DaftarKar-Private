@@ -138,3 +138,23 @@ Afaq paths reviewed include `login.php`, `register.php`, `activate.php`, `forgot
 The default application entry now opens a Word-style welcome screen. The account connection/login area is presented first, with a clearly separated **Continue offline** action directly beneath it. The offline action opens the existing local dashboard without requiring registration, sign-in, network access, or enabling cloud sync. The screen reuses the existing `AccountConnectionPanel`; it does not introduce a second authentication implementation. If production account UI remains disabled by runtime/build configuration, the page must continue to communicate that account access is unavailable until the separate owner approval is granted. This UI change does not enable account sync or alter production runtime configuration.
 
 صفحه شروع پیش‌فرض برنامه اکنون به شکل صفحه خوش‌آمدگویی مشابه Word طراحی شده است: بخش ورود/اتصال حساب در ابتدا نمایش داده می‌شود و گزینه «ادامه به‌صورت آفلاین» بلافاصله زیر آن قرار دارد. این گزینه مستقیماً داشبورد محلی را باز می‌کند و به ثبت‌نام، ورود، اینترنت یا فعال‌سازی Sync نیاز ندارد. برای ورود حساب از `AccountConnectionPanel` موجود استفاده می‌شود و سیستم احراز هویت موازی ساخته نشده است. اگر رابط حساب در تنظیمات Production همچنان غیرفعال باشد، صفحه باید غیرفعال‌بودن ورود را تا زمان تأیید جداگانه مالک شفاف نشان دهد. این تغییر رابط کاربری، Sync را فعال نمی‌کند و تنظیمات Production را تغییر نمی‌دهد.
+
+## Production account login gate / کلید مستقل ورود حساب در Production
+
+Account login is now independently controlled from Workspace synchronization. The public runtime configuration for the next web deployment is:
+
+```json
+{
+  "apiBaseUrl": "https://api.psqh.ir",
+  "enableAccountLogin": true,
+  "enableAccountSync": false
+}
+```
+
+The account client uses the account-login gate; the Workspace synchronization controls and actions remain hidden unless the separate sync gate is true. The build-time login flag is `VITE_ENABLE_ACCOUNT_LOGIN_UI=true`; the legacy sync flag continues to control sync and is not required to enable login. No account data is migrated and no production database migration is executed by this change.
+
+**Deployment boundary:** this commit updates the repository's public runtime-config template and application code only. The live file served from `https://app.psqh.ir/runtime-config.json` and the deployed web bundle are hosted outside the GitHub repository; no cPanel/hosting write connection is available in this session. Therefore the production site is not yet confirmed enabled. To complete activation, deploy this branch's web build and publish the exact runtime JSON above to the live app document root. Keep `enableAccountSync: false`.
+
+ورود حساب اکنون کلید مستقل از همگام‌سازی فضای کاری دارد. فایل تنظیمات عمومی برای استقرار بعدی وب، مقدار `enableAccountLogin: true` و `enableAccountSync: false` را تنظیم می‌کند. کلاینت حساب از کلید ورود استفاده می‌کند و کنترل‌ها و عملیات Sync فقط با روشن‌شدن کلید مستقل Sync نمایش داده می‌شوند. مقدار ساخت `VITE_ENABLE_ACCOUNT_LOGIN_UI=true` نیز فقط رابط ورود را فعال می‌کند؛ کلید قدیمی Sync همچنان مخصوص همگام‌سازی است.
+
+**محدودیت استقرار:** این Commit فقط کد و الگوی runtime config مخزن را تغییر می‌دهد. فایل زنده روی هاست `app.psqh.ir` و bundle مستقرشده خارج از GitHub هستند و در این نشست اتصال نوشتن به cPanel/هاست در دسترس نیست. بنابراین فعال‌شدن روی سایت Production هنوز تأیید نشده است. برای تکمیل، build وب این شاخه و JSON بالا باید روی document root سایت منتشر شوند؛ مقدار `enableAccountSync` حتماً false باقی بماند.
