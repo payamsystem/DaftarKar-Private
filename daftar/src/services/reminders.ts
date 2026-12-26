@@ -136,7 +136,9 @@ export async function setEntityReminder(
   const id = existing?.id ?? newId(); const creating = !existing;
   await executeLocalCommandForEnabledWorkspace({ database: d, tables: [d.reminders], workspaceId, command: creating ? 'reminder.create' : 'reminder.update', entityType: 'reminder', entityId: id, payload: {}, baseRevisions: { reminder: existing?.serverRevision ?? 0 }, payloadFromResult: (reminder) => ({ reminder }), mutate: async () => {
     const current = await d.reminders.get(id);
-    if (offsetDays == null || !dueDate) { if (!current) return null; const updated: Reminder = { ...current, deletedAt: now(), updatedAt: now() }; await d.reminders.put(updated); return updated; }
+    if (existing) assert(current, 'یادآوری هنگام به‌روزرسانی تغییر کرده است؛ دوباره تلاش کنید.');
+    else assert(!current, 'یادآوری هم‌زمان ایجاد شده است؛ دوباره تلاش کنید.');
+    if (offsetDays == null || !dueDate) { const updated: Reminder = { ...current!, deletedAt: now(), updatedAt: now() }; await d.reminders.put(updated); return updated; }
     const date = relativeReminderDate(dueDate, offsetDays);
     if (current) { const updated: Reminder = { ...current, title, date, offsetDays, priority, snoozedUntil: null, notifiedAt: null, updatedAt: now() }; await d.reminders.put(updated); return updated; }
     const ts = now(); const reminder: Reminder = { id, title, notes: '', entityType, entityId, date, time: null, offsetDays, priority, repeat: 'none', status: 'active', snoozedUntil: null, notifiedAt: null, completedAt: null, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
