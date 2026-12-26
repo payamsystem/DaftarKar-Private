@@ -706,6 +706,18 @@ final class SyncService
                 throw new RuntimeException('invalid_payload_field_type');
             }
         }
+        $numericFields = [
+            'amount', 'opening_balance', 'budget', 'contract_value', 'estimated_value',
+            'potential_cost', 'potential_revenue', 'total_amount', 'target_value', 'current_value',
+            'rating', 'progress', 'order', 'count', 'interval_days', 'estimate_minutes',
+            'offset_days', 'seq',
+        ];
+        foreach ($numericFields as $field) {
+            if (array_key_exists($field, $payload) && $payload[$field] !== null
+                && (!is_int($payload[$field]) && !is_float($payload[$field]) || !is_finite((float) $payload[$field]))) {
+                throw new RuntimeException('invalid_payload_field_type');
+            }
+        }
 
         if ($schemaVersion === 2) {
             $required = [
