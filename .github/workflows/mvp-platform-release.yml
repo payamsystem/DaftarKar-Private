@@ -134,13 +134,6 @@ jobs:
 
       - name: Build universal macOS DMG
         if: inputs.platform == 'macos'
-        env:
-          APPLE_CERTIFICATE: ${{ env.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ env.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ env.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ env.APPLE_ID }}
-          APPLE_PASSWORD: ${{ env.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID }}
         run: npm run tauri -- build --target universal-apple-darwin --bundles dmg
 
       - name: Verify signed and notarized macOS bundle
