@@ -40,3 +40,9 @@ if (typeof window !== 'undefined') {
     });
   });
 }
+
+
+/** Current explicitly selected account Workspace; null keeps new records device-local. */
+export function getActiveWorkspaceId(): string | null {
+  return useNotesWorkspace.getState().activeWorkspaceId;
+}
