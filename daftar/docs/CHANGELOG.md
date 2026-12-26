@@ -266,3 +266,11 @@
 - Preserved the commercial release-train runbook and corrected the public downloads page to reflect actual Web/Windows/Linux/Android assets in `all-platforms/v1.1.2`; macOS/iOS do not yet have public installable packages.
 - Added an exact-allowlist, manual-only workflow for retiring five reviewed `release/*` refs. It preflights same-repository open PRs and branch protection; the existing non-release cleanup workflow remains unchanged.
 - No release/retirement workflow was dispatched. Store submissions remain paused; GitHub public downloads remain allowed.
+
+
+
+## 2026-12-27 — Final branch reconciliation
+
+- Merged PR #234 (macOS build + Snapshot Cleanup), PR #236 (Sync acceptance docs), and PR #237 (commercial runbook/downloads + controlled Release branch retirement workflow).
+- Closed PR #205, #233 and duplicate #235 as superseded. PR #223 remains open for native acceptance fixes.
+- No branch refs have yet been deleted. Both non-release and Release retirement workflows remain manual and require exact branch names and explicit confirmation.
