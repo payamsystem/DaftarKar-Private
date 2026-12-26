@@ -39,12 +39,12 @@ jobs:
       name: ${{ inputs.publish_release && inputs.platform == 'macos' && 'desktop-production-signing' || 'desktop-build' }}
     timeout-minutes: 90
     env:
-      APPLE_CERTIFICATE: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_CERTIFICATE_PASSWORD }}
-      APPLE_SIGNING_IDENTITY: ${{ secrets.DAFTARKAR_APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.DAFTARKAR_APPLE_ID }}
-      APPLE_PASSWORD: ${{ secrets.DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.DAFTARKAR_APPLE_TEAM_ID }}
+      APPLE_CERTIFICATE: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_CERTIFICATE || '' }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_CERTIFICATE_PASSWORD || '' }}
+      APPLE_SIGNING_IDENTITY: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_SIGNING_IDENTITY || '' }}
+      APPLE_ID: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_ID || '' }}
+      APPLE_PASSWORD: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_APP_SPECIFIC_PASSWORD || '' }}
+      APPLE_TEAM_ID: ${{ inputs.publish_release && inputs.platform == 'macos' && secrets.DAFTARKAR_APPLE_TEAM_ID || '' }}
     defaults:
       run:
         shell: bash
@@ -144,8 +144,11 @@ jobs:
           dmg="$(find src-tauri/target/universal-apple-darwin/release/bundle -type f -name '*.dmg' -print -quit)"
           test -n "$app" && test -n "$dmg"
           codesign --verify --deep --strict --verbose=2 "$app"
-          spctl --assess --type execute --verbose=2 "$app"
+          details="$(codesign -dv --verbose=4 "$app" 2>&1)"
+          grep -F "TeamIdentifier=$APPLE_TEAM_ID" <<< "$details"
+          spctl --assess --type execute --verbose=4 "$app"
           xcrun stapler validate "$dmg"
+          mkdir -p src-tauri/target/universal-apple-darwin/release/bundle/macos
           printf 'codesign=verified\nnotarization=accepted-and-stapled\n' > src-tauri/target/universal-apple-darwin/release/bundle/macos/MACOS-SIGNING-STATUS.txt
 
       - name: Prepare Web/PWA release assets

@@ -1795,3 +1795,14 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ---
 
+
+
+
+## 2026-12-27 — Commercial release and branch retirement
+
+- [x] Preserve commercial runbook and correct public downloads availability claims.
+- [x] Add universal macOS DMG build as a manual-only option; keep artifact-only default and protected signing environment requirements explicit.
+- [x] Add exact-allowlist manual retirement workflow for reviewed Release refs.
+- [ ] Run the non-release Safe cleanup workflow with the exact reviewed list after this PR merges and all open-PR preflights pass.
+- [ ] Run the dedicated Release retirement workflow only after this PR merges, confirming all five refs and branch protection status.
+- [ ] Resolve PR #223 account-login/Sync-gate and native runtime-config blockers; complete physical device/OS credential-store acceptance.

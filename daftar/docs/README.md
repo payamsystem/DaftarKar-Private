@@ -63,3 +63,9 @@ npm run audit:database
 
 ## Sync status
 The Outbox schema and protocol documents do not prove that network transport, push/pull or conflict resolution is operational. Until the complete sync service is implemented and tested, move data between installations with Backup/Restore. Treat backups as confidential.
+
+
+- [Commercial release runbook](COMMERCIAL_RELEASE_TRAIN.md)
+- [Commercial release readiness](COMMERCIAL_RELEASE_READINESS_2026-12-27.md)
+- [Branch reconciliation record](BRANCH_RECONCILIATION_2026-12-27.md)
+- [Snapshot cleanup branch disposition](../../server/docs/SYNC_SNAPSHOT_CLEANUP_BRANCH_DISPOSITION_2026-12-27.md)

@@ -258,3 +258,11 @@
 - ورود آزمایشی قبلی با `401 invalid_credentials` موفق محسوب نمی‌شود و علت دقیق از پاسخ قابل استنتاج نیست. تحویل واقعی ایمیل، پذیرش فیزیکی دو دستگاه و ذخیره‌سازی امن Native همچنان باز است.
 - مرجع جزئیات و گیت‌ها: `SYNC_PHASE_ACCEPTANCE_RECONCILIATION_2026-12-27.md`.
 
+
+
+
+## 2026-12-27 — Commercial release and branch retirement controls
+
+- Preserved the commercial release-train runbook and corrected the public downloads page to reflect actual Web/Windows/Linux/Android assets in `all-platforms/v1.1.2`; macOS/iOS do not yet have public installable packages.
+- Added an exact-allowlist, manual-only workflow for retiring five reviewed `release/*` refs. It preflights same-repository open PRs and branch protection; the existing non-release cleanup workflow remains unchanged.
+- No release/retirement workflow was dispatched. Store submissions remain paused; GitHub public downloads remain allowed.

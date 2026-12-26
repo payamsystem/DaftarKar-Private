@@ -273,3 +273,14 @@ Source SHA و checksum هر artifact باید مشخص باشد. Artifact منق
 - macOS DMG بدون Developer ID و notarization فقط Artifact آزمایشی CI است؛ انتشار عمومی آن مسدود است.
 - iOS Simulator artifact قابل نصب روی iPhone نیست. نصب شخصی روی iPhone با Xcode و Personal Team انجام می‌شود؛ هیچ IPA بدون امضای معتبر به‌عنوان فایل نصب معرفی نمی‌شود.
 - هدف فعلی، ساخت خروجی‌ها برای نصب و آزمایش توسط مالک پروژه است؛ انتشار عمومی در فروشگاه‌های برنامه یا توزیع گسترده در دامنهٔ این مرحله نیست.
+
+
+
+## macOS manual build and controlled release — 2026-12-27
+
+- `.github/workflows/mvp-platform-release.yml` supports Web, Windows, Linux and a universal macOS DMG. It is `workflow_dispatch` only and requires `main`.
+- `publish_release=false` remains the default; ordinary runs upload an artifact only. An explicit macOS `publish_release=true` uses `desktop-production-signing`, and Apple secrets are injected only for that explicit macOS draft path.
+- The owner must configure required reviewers/protection rules and the Apple Developer ID secrets in that GitHub Environment before signed acceptance. Tauri performs signing/notarization; verification checks the app signature, Team ID, Gatekeeper assessment and stapled DMG.
+- The release job creates a GitHub Draft only. No automatic publishing, app-store submission or final publication is enabled.
+- Windows Authenticode remains unsigned. macOS has no public installable package until real signing, notarization and Mac acceptance succeed.
+- All Bazaar/Myket/App Store submissions remain paused; GitHub Releases and public downloads remain allowed.
