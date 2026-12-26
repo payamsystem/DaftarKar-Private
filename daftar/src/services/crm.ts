@@ -79,7 +79,7 @@ async function findDuplicateCustomer(mobile: string, exceptId?: ID) {
 }
 
 export async function createCustomer(input: CustomerInput, opts: { allowDuplicate?: boolean } = {}): Promise<Customer> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: CUSTOMER_TABLES(), workspaceId, command: 'customer.create', entityType: 'customer', entityId: id, payload: {}, baseRevisions: { customer: 0 }, payloadFromResult: (customer) => ({ customer }), mutate: async () => {
     const data = await validateCustomer({ ...input, workspaceId });
     if (!opts.allowDuplicate) { const dup = await findDuplicateCustomer(data.mobile); if (dup) throw new UserError(`مشتری دیگری با همین شماره موبایل ثبت شده است: ${dup.fullName}`); }
@@ -240,7 +240,7 @@ async function cancelLeadFollowUps(leadId: ID) {
 }
 
 export async function createLead(input: LeadInput): Promise<Lead> {
-  const d = db(); const id = newId(); const workspaceId = input.workspaceId?.trim() || getActiveWorkspaceId();
+  const d = db(); const id = newId(); const workspaceId = input.workspaceId === undefined ? getActiveWorkspaceId() : (input.workspaceId?.trim() || null);
   return executeLocalCommandForEnabledWorkspace({ database: d, tables: LEAD_TABLES(), workspaceId, command: 'lead.create', entityType: 'lead', entityId: id, payload: {}, baseRevisions: { lead: 0 }, payloadFromResult: (lead) => ({ lead }), mutate: async () => {
     const data = await validateLead({ ...input, workspaceId }); const ts = now();
     const lead: Lead = { id, ...data, convertedCustomerId: null, convertedAt: null, lastContactDate: data.initialContactDate, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
