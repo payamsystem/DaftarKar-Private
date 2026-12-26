@@ -1712,3 +1712,14 @@ Implemented on branch `feat/account-security-controls`:
 - setIdeaStatus preserves its Promise<void> API contract. Migration tests now expect Dexie schema version 5, and the backup dangling-reference test constructs the invalid reference in the imported backup payload rather than creating an invalid live reminder.
 - Shared Validation run #1035 was queued on the merge commit at the time of this update. Do not mark the unit/integration suite green until the completed run and all test results are inspected.
 - No production migration, deployment, runtime configuration change, or Sync activation was performed. Production Sync remains disabled.
+
+## 2026-12-27 — macOS build capability and Snapshot Cleanup schema alignment
+
+- Added a manually dispatched universal macOS DMG build path on `macos-15`; no automatic trigger was added. `publish_release` defaults to false. An explicit true selection requires the protected Apple signing environment; Tauri handles signing/notarization and the workflow verifies the signature and stapled DMG before creating a GitHub draft only.
+- Store submission/publication remains paused. No workflow was dispatched, no build/sign/notarization/release/deployment was performed, and no credentials were committed.
+- Added `server/bin/sync-snapshot-cleanup.php` against main's migration 009 schema (`sync_snapshot_sessions.id` and cascading `sync_snapshot_items.session_id`). Dry-run is read-only by default; mutation requires explicit `--execute`. No cleanup was run and no production DB/migration/cron was touched.
+- The two historical Snapshot branches are not merged. Their scripts reference incompatible `sync_snapshot_records` structures and branch-specific recovery migrations; both are superseded by the schema-aligned utility and should be retired after this PR is accepted.
+- No tests or CI were run during this implementation, consistent with the current project execution preference. Source-level review only; operational acceptance remains pending.
+
+---
+

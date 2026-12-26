@@ -1771,3 +1771,14 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - setIdeaStatus preserves its Promise<void> API contract. Migration tests now expect Dexie schema version 5, and the backup dangling-reference test constructs the invalid reference in the imported backup payload rather than creating an invalid live reminder.
 - Shared Validation run #1035 was queued on the merge commit at the time of this update. Do not mark the unit/integration suite green until the completed run and all test results are inspected.
 - No production migration, deployment, runtime configuration change, or Sync activation was performed. Production Sync remains disabled.
+
+## 2026-12-27 — macOS and Snapshot Cleanup reconciliation
+
+- [x] Add a manually dispatched universal macOS DMG build path; retain `publish_release=false` by default and protected Apple signing/notarization gates. Only a GitHub draft can be created by the explicit manual option; store publication remains paused.
+- [x] Replace incompatible historical Snapshot Cleanup assumptions with a CLI aligned to migration 009 in main; read-only dry-run by default, bounded explicit execution, and FK cascade for snapshot items.
+- [ ] Review/merge the focused PR; configure protected Apple environment secrets only when the owner is ready for signed release acceptance.
+- [ ] Reconcile PR #205 documentation with current main and complete PR #223 native platform acceptance; neither PR is auto-merged by this change.
+- [ ] Retire the two obsolete Snapshot refs after merge; delete obsolete non-release branches only through the existing guarded cleanup workflow. Release namespace retirement remains a separate controlled operation.
+
+---
+
