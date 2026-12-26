@@ -340,6 +340,42 @@ $twoDeviceFinished = $service->finishSnapshot($secondPrincipal, $twoDeviceSnapsh
 expect($twoDeviceFinished['status'] === 'completed', 'second device completes its Snapshot session');
 echo "PASS: two-device Snapshot boundary and cross-device Pull replay" . PHP_EOL;
 
+// Per-device acknowledgement acceptance: each device advances independently,
+// retries are idempotent, and the safe floor is the minimum registered watermark.
+$deviceAHighWater = (int) $afterBoundaryPush['sequence'];
+$deviceAAck = $service->acknowledgeCursor($principal, $workspaceId, $deviceAHighWater);
+expect($deviceAAck['acknowledged_sequence'] === $deviceAHighWater
+    && $deviceAAck['registered_devices'] === 2
+    && $deviceAAck['pending_devices'] === 1
+    && $deviceAAck['safe_acknowledgement_floor'] === 0,
+    'device A acknowledgement does not advance device B watermark');
+$deviceBAck = $service->acknowledgeCursor($secondPrincipal, $workspaceId, $deviceAHighWater);
+expect($deviceBAck['acknowledged_sequence'] === $deviceAHighWater
+    && $deviceBAck['registered_devices'] === 2
+    && $deviceBAck['pending_devices'] === 0
+    && $deviceBAck['safe_acknowledgement_floor'] === $deviceAHighWater,
+    'safe acknowledgement floor advances only after both devices acknowledge');
+$deviceBAckRetry = $service->acknowledgeCursor($secondPrincipal, $workspaceId, $deviceAHighWater);
+expect($deviceBAckRetry['acknowledged_sequence'] === $deviceAHighWater
+    && $deviceBAckRetry['safe_acknowledgement_floor'] === $deviceAHighWater,
+    'repeating the same device acknowledgement is idempotent');
+try {
+    $service->acknowledgeCursor($secondPrincipal, $workspaceId, $deviceAHighWater - 1);
+    throw new RuntimeException('FAIL: device acknowledgement regression must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'acknowledgement_regression',
+        'a device cannot move its acknowledgement watermark backwards');
+}
+try {
+    $service->acknowledgeCursor($principal, $workspaceId, $deviceAHighWater + 1);
+    throw new RuntimeException('FAIL: acknowledgement ahead of server high-water mark must be rejected');
+} catch (RuntimeException $error) {
+    expect($error->getMessage() === 'acknowledgement_ahead',
+        'a device cannot acknowledge changes the server has not committed');
+}
+echo "PASS: per-device acknowledgement monotonicity and two-device safe floor" . PHP_EOL;
+
+
 $bootstrapMissingId = uuid();
 $beforeBootstrapPreview = [
     'records' => (int) $db->query('SELECT COUNT(*) FROM sync_records')->fetchColumn(),

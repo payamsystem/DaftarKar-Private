@@ -1,3 +1,13 @@
+## Full-App Sync acceptance update — 2026-12-26
+
+- PR #219 is merged into `main` (merge commit `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`); it is an implementation delivery, not production acceptance.
+- Added MariaDB integration assertions for two independently authenticated devices: each acknowledgement advances independently, the safe floor remains at the minimum device watermark, same-sequence retries are idempotent, regressions are rejected, and acknowledgements ahead of the server high-water mark are rejected.
+- Registration, email verification, login, refresh rotation, logout/revocation, password recovery/reset, and session revocation have server integration coverage. Actual SMTP delivery still requires owner inbox acceptance.
+- Shared Validation run #1035 currently reports TypeScript, ESLint, Unit/Integration tests and static audits successful; Browser E2E and downstream CSP/build stages were still running at the last inspection. Do not treat the whole run as green until it completes.
+- Physical two-device operation, six-platform credential-store/network behavior, Migration 011 deployment approval, backup/schema gate, SMTP delivery, final security sign-off and production activation remain owner-operated gates. `enableAccountSync=false` remains the runtime default; no Production migration, deployment or Sync activation is authorized by this change.
+
+---
+
 ## Authoritative Full-App Sync delivery status — 2026-12-26
 
 This status supersedes older PR-state and validation statements below. PR #219 is **MERGED** into `main` by squash commit `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`.

@@ -21,6 +21,10 @@ Execution status: NOT RUN — this document defines acceptance only.
 5. With explicit owner approval, apply Migration 011 exactly once in the isolated environment; record the migration identifier and resulting schema evidence. If any mismatch appears, stop and do not modify Production.
 6. Deploy the matching API source only after the table exists. Verify route authorization and that the device identity is taken from the authenticated principal, not the request body.
 
+## Automated evidence added — 2026-12-26
+
+The MariaDB integration suite now exercises two independently authenticated device identities against one synthetic Workspace for the acknowledgement lifecycle: independent advancement, minimum safe-floor calculation, idempotent same-sequence retry, regression rejection and ahead-of-server rejection. This is server-level protocol evidence only; it does not replace the physical-device Gate B below. The same integration suite covers server Push/Pull revision conflicts and Snapshot boundaries. The client-side atomic application and real offline/reconnect behavior still require the device run.
+
 ## Gate B — two-device protocol acceptance
 
 Use Device A and Device B, authenticated as separate registered devices in the same synthetic Workspace.
@@ -65,6 +69,6 @@ For every platform verify: app starts and remains usable offline; no Sync reques
 - Confirm all six platform rows and two-device scenarios have owner-supplied evidence. No scenario is considered passed based on source inspection alone.
 - Only after owner acceptance and the agreed validation policy is satisfied may PR #219 be marked ready for review. Until then keep it Draft and unmerged.
 
-## Current decision
+## Current decision — reconciled 2026-12-26
 
-PR #219 remains Draft and unmerged. Migration 011 must not be applied to Production by this runbook. Production Sync remains disabled. No tests, CI, deployment, database mutation, or physical-device acceptance were performed by authoring this document.
+PR #219 is merged into `main` as `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`. This is source delivery only. The current integration suite includes synthetic two-device server acknowledgement tests; the expanded assertions are being delivered separately. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox acceptance, physical-device acceptance, or six-platform acceptance is claimed. Complete every owner-operated gate above before considering production enablement.
