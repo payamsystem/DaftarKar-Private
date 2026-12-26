@@ -187,3 +187,51 @@ Current comparison base: `main` at `bfa77f0d123c7f84baeb52f70b50f2b568222312`.
 
 ---
 
+
+
+
+## Final branch reconciliation — 2026-12-27
+
+### Merged selective extractions
+- PR #234 merged as `032b81abfc14bf89897e5385d8e7676860af702d`: universal macOS DMG workflow (manual only, draft false by default) and schema-aligned Snapshot Cleanup CLI. The cleanup command is read-only by default and requires explicit `--execute`; no DB operation was run.
+- PR #236 merged as `4aebb293dec766158ae0f9b1055e29b626ae5efe`: PR #205 acceptance documentation corrected against current 21-entity source. PR #205 and duplicate PR #235 were closed as superseded.
+- The commercial branch's unique runbook and corrected downloads page are being extracted in this focused maintenance PR; the exact-allowlist release retirement workflow is included here.
+
+### Snapshot branch decision
+- `main` migration 009 is authoritative: `sync_snapshot_sessions.id` and `sync_snapshot_items.session_id` with FK cascade.
+- The new `server/bin/sync-snapshot-cleanup.php` is in main; dry-run is read-only, execution is bounded and requires `--execute`. It is not scheduled and has not been run.
+- Both old Sync cleanup branches remain incompatible historical variants; no branch migration or old script is used. After this record and open-PR preflight, both are deletion candidates.
+
+### PR #205 / PR #223
+- PR #205 is closed as superseded by PR #236; its stale branch is a non-release cleanup candidate.
+- PR #223 remains open. Review found its Native account client still couples login to `getSyncApiBaseUrl()` rather than current main's independent `getAccountApiBaseUrl()`, and the packaged native runtime config does not yet demonstrate `enableAccountLogin=true` while Sync remains false. Physical OS credential-store/device acceptance is also open. Do not merge until corrected and accepted.
+
+### Controlled retirement batches (after this PR merges)
+Non-release branches for the existing Safe manual cleanup workflow:
+```text
+docs/sync-phase-next-acceptance-2026-12-25
+feat/enable-production-web-account-sync
+feat/sync-snapshot-resync-revocation-2026-12-19
+feat/sync-snapshot-resync-revocation-rebased-2026-12-19
+personal-development-only-2026-12
+maintenance/branch-reconciliation-2026-12-27
+feat/macos-manual-release-and-snapshot-cleanup-2026-12-27
+docs/reconcile-sync-acceptance-2026-12-27
+docs/reconcile-sync-acceptance-after-macos-2026-12-27
+maintenance/branch-reconciliation-final-2026-12-27
+```
+
+Release branches for the dedicated exact-allowlist workflow:
+```text
+release/android-market-listing-pack
+release/android-stable-sdk-aab-2026-12
+release/selected-mvp-platforms-2026-12
+release/third-party-notice-bundle-2026-12
+release/commercial-distribution-train-2026-12
+```
+
+Preserve `feature/native-sync-production-readiness` (PR #223) and `feat/afaq-account-management-integration-2026-12-26`. Both workflows are manual and preflight open PRs/protection; no branch is deleted by this PR.
+
+### Safety
+- Production Sync remains disabled; Migration 011 remains unapplied to Production.
+- No tests/CI, workflow dispatch, build, signing, notarization, release, migration, production DB, cron or deployment was performed.
