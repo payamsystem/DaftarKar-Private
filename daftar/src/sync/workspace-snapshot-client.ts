@@ -4,7 +4,7 @@ import type { SyncAccountClient } from '@/auth/sync-client';
 import { SyncApiError } from '@/auth/sync-client';
 import { newId } from '@/lib/id';
 import { normalizeIncomingSyncEntity, SYNC_ENTITY_REGISTRY, SYNC_ENTITY_TYPES } from './registry';
-import type { SyncConflict, SyncOutboxOperation, SyncState } from './types';
+import type { SyncConflict, SyncOutboxOperation } from './types';
 import { acknowledgeWorkspaceTombstone } from './tombstones';
 
 interface SnapshotItem {
@@ -204,7 +204,6 @@ export async function restoreWorkspaceSnapshot(
         let applied = 0; let conflicts = 0; let preservedLocal = 0;
 
         for (const entry of remoteRecords) {
-          const key = entry.type + ':' + String(entry.value.id);
           const table = tableFor(db, entry.type);
           const local = await table.get(String(entry.value.id)) as Record<string, unknown> | undefined;
           const uniqueCollision = await findUniqueCollision(db, entry.type, entry.value);
@@ -223,7 +222,7 @@ export async function restoreWorkspaceSnapshot(
               const collision: SyncOutboxOperation = {
                 id: operationId, workspaceId, command: entry.type + '.snapshot_collision',
                 entityType: entry.type, entityId: String(entry.value.id),
-                payload: { [entry.type]: localSnapshot }, baseRevisions: { [entry.type]: Number(collisionRecord?.serverRevision ?? matchingOp?.baseRevisions[entry.type] ?? 0) },
+                payload: { [entry.type]: localSnapshot }, baseRevisions: { [entry.type]: Number(collisionRecord?.serverRevision ?? 0) },
                 dependencies: [], status: 'blocked', attempts: 0, nextAttemptAt: null,
                 lastErrorCode: 'snapshot_workspace_collision', createdAt: now, updatedAt: now,
               };
