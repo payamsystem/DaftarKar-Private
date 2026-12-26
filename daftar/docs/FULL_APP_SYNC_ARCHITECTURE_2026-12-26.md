@@ -213,7 +213,7 @@ The connected repository interface can inspect and commit text files, but this e
 - No tests/CI, deployment, SQL migration or Production database/configuration change was performed.
 
 - Backup schema base fields now preserve `workspaceId`, `serverRevision` and `syncDirty` for all business entities. Older backup files omit these optional fields and therefore remain device-local unless a Workspace is explicitly selected later.
-- Legacy `contact` records are not silently mapped or dropped: both generic Pull and Snapshot restore currently fail closed if that legacy entity is encountered.
+- Legacy `contact` records are projected to canonical `customer` only by a strict read-only client adapter during Pull/Snapshot. Unknown or ambiguous payloads fail closed; existing local Customer ID collisions require manual remapping. No server rewrite or migration occurs.
 
 
 ## 2026-12-26 — Local tombstone ledger implementation checkpoint
@@ -230,3 +230,16 @@ Not implemented by this slice:
 - Server-side per-device tombstone acknowledgement, safe global acknowledgement floors, and a retention/expiry policy.
 - Tombstone compaction, purge jobs, hard-delete support for Workspace-scoped records, or any database migration.
 - Cross-device real-world acceptance. No tests/CI, deployment, Production data/configuration change, or Sync activation was performed.
+
+## 2026-12-26 — Legacy contact compatibility boundary
+
+The canonical client registry now exposes `normalizeIncomingSyncEntity` for the legacy server entity type `contact`:
+
+- Pull and Snapshot map a known set of legacy aliases to the canonical Customer wire/domain shape. This is a read projection only; it does not mutate `sync_records`, rewrite server payloads, or change historical revisions.
+- Full name is accepted from one consistent `full_name/fullName/name` field or a `first_name + last_name` pair. Conflicting representations fail closed.
+- Phone, secondary phone, business, city, social contact fields, email, CRM references, notes, archive/contact dates and timestamps have explicit mappings.
+- Unknown fields, incompatible field types, missing identity/name/creation timestamp, or malformed foreign IDs fail closed. Pull does not advance its cursor when normalization fails.
+- If a legacy contact maps to an ID already present as a local Customer, the local row is preserved and a `legacy_contact_customer_collision` conflict is created; conflict resolution requires manual remapping.
+- Snapshot duplicate canonical identities fail closed rather than silently choosing one representation.
+
+This compatibility layer does not authorize contact writes, server-side migration, data deletion, or automatic merging.
