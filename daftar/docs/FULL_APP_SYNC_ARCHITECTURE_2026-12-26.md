@@ -211,3 +211,6 @@ The connected repository interface can inspect and commit text files, but this e
 - The separate `sync_tombstones` table is not yet the source of truth for acknowledgements/retention. Record deletion currently travels through each entity's `deletedAt` DTO and server tombstone column.
 - Cross-platform/multi-device acceptance remains open. Production Sync remains disabled.
 - No tests/CI, deployment, SQL migration or Production database/configuration change was performed.
+
+- Backup schema base fields now preserve `workspaceId`, `serverRevision` and `syncDirty` for all business entities. Older backup files omit these optional fields and therefore remain device-local unless a Workspace is explicitly selected later.
+- Legacy `contact` records are not silently mapped or dropped: both generic Pull and Snapshot restore currently fail closed if that legacy entity is encountered.
