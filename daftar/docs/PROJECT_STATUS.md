@@ -1616,3 +1616,10 @@ Implemented on branch `feat/account-security-controls`:
 - Push uses canonical serialization, base revisions, idempotency IDs, retry backoff and rebases queued operations sharing the accepted base revision. Pull applies remote rows in one page transaction, preserves pending/blocked local writes as conflicts and quarantines cross-Workspace local ID collisions.
 - This transport is not yet connected to AccountSync UI. Generic snapshot/bootstrap/restore, complete conflict resolution UI and server-side foreign-record existence checks remain open. Notes-only Sync remains the currently wired UI path.
 - No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
+
+
+### Final source-level refinement — 2026-12-26
+
+- Corrected Category archive payload construction and prevented local Category reactivation from changing its Workspace ownership.
+- Hardened Reminder Outbox mutation against stale/racing records; hardened generic client session/device checks and permanent DTO rejection handling.
+- No tests/CI, deployment, migration, Production mutation or Sync activation. PR #219 remains Draft.
