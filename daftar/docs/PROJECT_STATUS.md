@@ -1,13 +1,15 @@
-## Full-App Sync architecture checkpoint — 2026-12-26
+## Full-App Sync implementation checkpoint — 2026-12-26
 
-- Detailed contract: [FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md](FULL_APP_SYNC_ARCHITECTURE_2026-12-26.md).
-- Verified current scope: Notes-specific client adapter; server allow-list currently `note`, `task`, `contact`; local Dexie schema includes the wider business domains.
-- Canonical entity registry, DTO/schema versioning, dependency-ordered bootstrap, tombstones, conflict handling, privacy/security, and server/client/cross-platform acceptance matrix are now specified.
-- Architecture is now followed by an active implementation branch and draft PR [#219](https://github.com/payamsystem/DaftarKar-Private/pull/219). The branch introduces the 21-entity canonical registry, safe wire-key conversion, local metadata exclusion, attachment metadata filtering, and registry contract tests; `growth_occurrence` is now part of the domain entity union.
-- This is the first implementation slice, **not** full Sync completion. The previous 289-test/typecheck baseline predates these new files; PR CI must validate the current head. Generic Push/Pull application, multi-entity Snapshot restore, explicit per-record workspace scope, domain mutation-to-Outbox wiring, and conflict/deletion handling remain incomplete.
-- Sync remains disabled. No production host, database, migration, account, or user data was changed. Do not broaden the server allow-list or enable Sync until all client/server acceptance gates pass.
+- Implementation branch: `feat/full-app-sync-implementation-2026-12-26`; draft PR [#219](https://github.com/payamsystem/DaftarKar-Private/pull/219).
+- Source implementation covers 21 canonical entities, explicit Workspace scope, domain Outbox mutations, generic versioned Push/Pull, atomic Snapshot restore, collision/conflict handling, local tombstone lifecycle, and strict legacy contact projection.
+- Added per-device acknowledgement watermark source: migration `server/migrations/011_sync_device_acknowledgements.sql`, server service and authenticated `POST /api/v1/sync/acknowledge` endpoint, post-commit Pull acknowledgement, and post-restore Snapshot acknowledgement.
+- Safe floor is the minimum acknowledgement among registered devices. It is informational only; no pruning, TTL, cron, purge, hard-delete, or acknowledgement-row cleanup is implemented.
+- Migration 011 has not been applied. Do not deploy the new server code until the owner has a verified backup and has applied the migration through the approved procedure.
+- No tests or CI were run, per owner instruction. No runtime, Production database, host, user data, account, or Sync flag was changed.
+- Remaining acceptance: owner-operated two-device tests, all six platform acceptance, native secure credential-store/network checks, and final PR review/merge decision. The PR remains Draft.
 
 ---
+
 
 ## 2026-12-26 — Full Sync audit and production safety gate
 
