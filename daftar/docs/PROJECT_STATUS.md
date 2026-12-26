@@ -1734,3 +1734,13 @@ Implemented on branch `feat/account-security-controls`:
 
 ---
 
+
+
+
+## 2026-12-27 — Commercial branch extraction and retirement readiness
+
+- The commercial branch's unique runbook, accurate downloads page and macOS capability are selectively preserved in main; no wholesale branch merge is used.
+- Added `.github/workflows/retire-reviewed-release-branches.yml` with an exact five-branch allowlist, manual `workflow_dispatch`, explicit confirmation, open-PR preflight and protected-branch check.
+- Non-release retirement remains through the existing Safe manual branch cleanup workflow. Exact reviewed batches are in `BRANCH_RECONCILIATION_2026-12-27.md`.
+- PR #205 and duplicate PR #235 are closed; PR #223 remains open with account-login/Sync-gate and native runtime-config blockers plus physical-device acceptance pending.
+- No branch was deleted, no cleanup/release workflow was dispatched, and no tests/CI, build, release, production config/database/migration/deployment or Sync activation occurred.
