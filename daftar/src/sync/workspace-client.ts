@@ -162,7 +162,7 @@ export async function syncWorkspaceOnce(
       return data as PullResult;
     });
 
-    if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor) || result.next_cursor < cursor) {
+    if (!Array.isArray(result.changes) || !Number.isSafeInteger(result.next_cursor) || result.next_cursor < cursor || typeof result.has_more !== 'boolean') {
       throw new TypeError('Invalid Sync pull response.');
     }
 
@@ -171,12 +171,14 @@ export async function syncWorkspaceOnce(
       for (const item of result.changes) {
         const change = item.change;
         if (!change || !isSyncEntityType(change.entity_type) || typeof change.entity_id !== 'string'
-            || !Number.isSafeInteger(change.revision) || change.revision < 1 || !change.payload || typeof change.payload !== 'object') continue;
+            || !Number.isSafeInteger(change.revision) || change.revision < 1 || !change.payload || typeof change.payload !== 'object') {
+          throw new TypeError('Invalid Sync change payload.');
+        }
         const entityType = change.entity_type;
         const table = tableFor(db, entityType);
         const existing = await table.get(change.entity_id) as Record<string, unknown> | undefined;
         const relatedOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId)
-          .filter((operation) => operation.entityType === entityType && operation.entityId === change.entity_id);
+          .filter((operation) => operation.entityType === entityType && operation.entityId === change.entity_id).toArray();
         const protectedOperation = relatedOperations.find((operation) => operation.status === 'blocked')
           ?? relatedOperations.find((operation) => operation.status === 'pending');
 
