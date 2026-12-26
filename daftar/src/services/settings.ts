@@ -60,7 +60,7 @@ export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
   assert(category, 'دسته پیدا نشد.');
   const workspaceId = category.workspaceId ?? null;
   if (workspaceId) {
-    return executeLocalCommandForEnabledWorkspace({
+    await executeLocalCommandForEnabledWorkspace({
       database: d,
       tables: [d.categories, d.app_settings, d.transactions, d.projects, d.customers, d.growth_activities, d.ai_tools, d.ideas, d.notes, d.tasks],
       workspaceId, command: 'category.update', entityType: 'category', entityId: id,
@@ -71,9 +71,10 @@ export async function deleteCategory(id: ID): Promise<'deleted' | 'archived'> {
         const used = await categoryUsage(id);
         if (!used) throw new UserError('حذف فیزیکی دسته همگام‌شده تا زمان پشتیبانی tombstone غیرفعال است.');
         const updated: Category = { ...current, archived: true, updatedAt: now() };
-        await d.categories.put(updated); return 'archived' as const;
+        await d.categories.put(updated); return updated;
       },
     });
+    return 'archived';
   }
   return d.transaction('rw', [
     d.categories, d.app_settings, d.transactions, d.projects, d.customers,
