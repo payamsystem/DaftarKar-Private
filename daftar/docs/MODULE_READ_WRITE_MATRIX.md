@@ -439,8 +439,8 @@ See [KAN16_FINAL_SOURCE_RECONCILIATION_2026-12-21.md](KAN16_FINAL_SOURCE_RECONCI
 ## Sync implementation update — 2026-12-26
 
 - `sync/workspace-client.ts` adds the protocol-v2 generic transport for all 21 business entities, with explicit per-Workspace/device opt-in, bounded Push/Pull, base-revision handling, retry backoff, local conflict preservation and Workspace collision quarantine.
-- `sync/notes-client.ts` remains the only flow currently wired to AccountSync UI. Generic transport is source-level implementation only and is not exposed as an active user workflow.
-- Generic snapshot/bootstrap/restore and generic conflict-resolution UI remain incomplete. No tests/CI were run, and Production Sync remains disabled.
+- `AccountSync.tsx` is wired to generic Workspace Push/Pull, explicit bootstrap, full Snapshot restore and all-entity conflict resolution; Notes-only transport is no longer the sole UI path.
+- Generic Snapshot, local tombstone ledger and strict legacy contact-to-Customer read projection are implemented on the feature branch. Server per-device tombstone acknowledgement/retention and multi-device acceptance remain incomplete. No tests/CI were run, and Production Sync remains disabled.
 
 
 ## تکمیل مسیر محلی Tombstone — 2026-12-26
