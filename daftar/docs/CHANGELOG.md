@@ -250,3 +250,12 @@
 - Private host configuration and SMTP credentials remain excluded; the existing host private config must be preserved. No migrations are to be executed; Migration 010 is already applied.
 - PR #215 merged as `05b8e2da3b42a577c5ab47bf530c673b443d4364`. No new Actions run/artifact was returned for PR #215, so this package is a controlled repackaging of prior CI artifacts, not a new CI build. Do not claim a fresh full test suite for PR #215.
 - Host deployment and real mailbox/account lifecycle are not claimed. SMTP must be configured privately and real delivery verified in an owner-controlled inbox.
+
+
+## 2026-12-27 — PR #205 reconciliation and multi-device Sync acceptance gate
+
+- The documentation-only PR #205 recorded the earlier synthetic-account login attempt as **Not Accepted / Blocked** (`401 invalid_credentials`); that response does not establish whether the account or password was wrong. No credential, token, or CSRF value is retained.
+- The current main implementation includes the generic 21-entity Workspace transport and staged Full Snapshot restore, but implementation and automated test evidence are not equivalent to independent staging or two-physical-device acceptance.
+- The currently wired account/sync production path remains gated. The owner-approved runtime state remains `enableAccountSync=false`; `VITE_ENABLE_SYNC_ACCOUNT_UI=false` remains the build gate. No production migration, account creation, database mutation, cleanup job, deployment, or Sync activation is authorized by this record.
+- The next acceptance phase requires an isolated staging origin, database and secrets; two synthetic identities on two physical devices; verification of Workspace isolation, Push/Pull, conflict handling, snapshot boundary/replay, offline/reconnect, membership revocation, backup/restore, and native OS credential storage. Real mailbox delivery must be proven only with an explicitly designated test mailbox.
+- KAN-24 and KAN-42 remain In Progress. Production Sync remains disabled.
