@@ -128,39 +128,44 @@ export function normalizeIncomingSyncEntity(entityType: string, payload: Record<
   const allowed = new Set([
     'id', 'name', 'full_name', 'fullName', 'first_name', 'last_name',
     'mobile', 'phone', 'phone_number', 'phone2', 'secondary_phone',
-    'business', 'company', 'business_name', 'city', 'instagram', 'whatsapp', 'email',
-    'type_id', 'source_channel_id', 'campaign_id', 'lead_id', 'notes',
-    'last_contact_date', 'archived_at', 'created_at', 'updated_at', 'deleted_at',
+    'business', 'company', 'business_name', 'businessName', 'city', 'instagram', 'whatsapp', 'email',
+    'type_id', 'typeId', 'source_channel_id', 'sourceChannelId', 'campaign_id', 'campaignId', 'lead_id', 'leadId', 'notes',
+    'last_contact_date', 'lastContactDate', 'archived_at', 'archivedAt',
+    'created_at', 'createdAt', 'updated_at', 'updatedAt', 'deleted_at', 'deletedAt',
   ]);
   if (Object.keys(payload).some((key) => !allowed.has(key))) throw new TypeError('Legacy contact contains fields that cannot be mapped safely.');
   const first = readLegacyContactField(payload, ['first_name']);
   const last = readLegacyContactField(payload, ['last_name']);
+  if ((first !== undefined || last !== undefined)
+      && (typeof first !== 'string' || !first.trim() || typeof last !== 'string' || !last.trim())) {
+    throw new TypeError('Legacy contact contains an incomplete split name.');
+  }
   const splitName = [first, last].filter((part) => typeof part === 'string' && part.trim()).join(' ').trim();
   const fullName = readLegacyContactField(payload, ['full_name', 'fullName', 'name']);
   if (typeof fullName === 'string' && splitName && fullName.trim() !== splitName) {
     throw new TypeError('Legacy contact contains conflicting full-name representations.');
   }
-  const createdAt = readLegacyContactField(payload, ['created_at'], true);
-  const updatedAt = readLegacyContactField(payload, ['updated_at']) ?? createdAt;
+  const createdAt = readLegacyContactField(payload, ['created_at', 'createdAt'], true);
+  const updatedAt = readLegacyContactField(payload, ['updated_at', 'updatedAt']) ?? createdAt;
   const mapped: Record<string, unknown> = {
     id: payload.id,
     full_name: fullName ?? splitName,
     mobile: readLegacyContactField(payload, ['mobile', 'phone', 'phone_number']) ?? '',
     phone2: readLegacyContactField(payload, ['phone2', 'secondary_phone']) ?? '',
-    business_name: readLegacyContactField(payload, ['business_name', 'business', 'company']) ?? '',
+    business_name: readLegacyContactField(payload, ['business_name', 'businessName', 'business', 'company']) ?? '',
     city: readLegacyContactField(payload, ['city']) ?? '',
     instagram: readLegacyContactField(payload, ['instagram']) ?? '',
     whatsapp: readLegacyContactField(payload, ['whatsapp']) ?? '',
     email: readLegacyContactField(payload, ['email']) ?? '',
-    type_id: readLegacyContactField(payload, ['type_id']) ?? null,
-    source_channel_id: readLegacyContactField(payload, ['source_channel_id']) ?? null,
-    campaign_id: readLegacyContactField(payload, ['campaign_id']) ?? null,
-    lead_id: readLegacyContactField(payload, ['lead_id']) ?? null,
+    type_id: readLegacyContactField(payload, ['type_id', 'typeId']) ?? null,
+    source_channel_id: readLegacyContactField(payload, ['source_channel_id', 'sourceChannelId']) ?? null,
+    campaign_id: readLegacyContactField(payload, ['campaign_id', 'campaignId']) ?? null,
+    lead_id: readLegacyContactField(payload, ['lead_id', 'leadId']) ?? null,
     notes: readLegacyContactField(payload, ['notes']) ?? '',
-    last_contact_date: readLegacyContactField(payload, ['last_contact_date']) ?? null,
-    archived_at: readLegacyContactField(payload, ['archived_at']) ?? null,
+    last_contact_date: readLegacyContactField(payload, ['last_contact_date', 'lastContactDate']) ?? null,
+    archived_at: readLegacyContactField(payload, ['archived_at', 'archivedAt']) ?? null,
     created_at: createdAt, updated_at: updatedAt,
-    deleted_at: readLegacyContactField(payload, ['deleted_at']) ?? null,
+    deleted_at: readLegacyContactField(payload, ['deleted_at', 'deletedAt']) ?? null,
   };
   if (typeof mapped.full_name !== 'string' || mapped.full_name.trim() === ''
       || typeof mapped.created_at !== 'string' || typeof mapped.updated_at !== 'string'
