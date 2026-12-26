@@ -39,7 +39,10 @@ jobs:
               return;
             }
 
-            const branches = [...new Set(raw.split(/[\r\n,]+/).map(x => x.trim()).filter(Boolean))];
+            // GitHub's manual-input UI may normalize pasted newlines to spaces.
+            // Branch names cannot contain whitespace, so accept newline, comma,
+            // tab, or space separators without weakening exact-name validation.
+            const branches = [...new Set(raw.split(/[\\s,]+/).map(x => x.trim()).filter(Boolean))];
             if (branches.length === 0) {
               core.setFailed('No branch names were supplied.');
               return;
