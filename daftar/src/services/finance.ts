@@ -167,6 +167,10 @@ export async function createTransaction(input: TransactionInput): Promise<Transa
     const data = await validate({ ...input, workspaceId }); const ts = now();
     const tx: Transaction = { id, ...data, workspaceId, serverRevision: 0, createdAt: ts, updatedAt: ts, deletedAt: null };
     await d.transactions.add(tx);
+    if (tx.installmentId) {
+      const installment = await d.installments.get(tx.installmentId);
+      if (installment) await syncPlanReminder(installment.planId);
+    }
     if (tx.projectId || tx.customerId) await logActivity({ entityType: 'transaction', entityId: tx.id, action: tx.type === 'income' ? 'payment' : 'created', message: tx.type === 'income' ? `پرداخت دریافت شد: ${describe(tx)}` : `هزینه ثبت شد: ${describe(tx)}`, projectId: tx.projectId, customerId: tx.customerId });
     return tx;
   } });

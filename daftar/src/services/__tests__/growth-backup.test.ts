@@ -276,7 +276,7 @@ describe('backup', () => {
     const backup = await exportBackup();
     expect(BACKUP_SCHEMA_VERSION).toBe(3);
     expect(backup.schemaVersion).toBe(BACKUP_SCHEMA_VERSION);
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(validateBackup(backup).ok).toBe(true);
   });
 
@@ -500,8 +500,10 @@ describe('backup', () => {
   it('drops or detaches dangling references on import', async () => {
     const acc = await createAccount({ name: 'بانک', type: 'bank', openingBalance: 0 });
     await createTransaction({ type: 'income', amount: 100, date: today, accountId: acc.id, categoryId: await cat(db, 'income', 'مشاوره') });
-    await createReminder({ title: 'یادآوری یتیم', date: today, entityType: 'task', entityId: 'missing-task' });
+    await createReminder({ title: 'یادآوری یتیم', date: today });
     const b = JSON.parse(JSON.stringify(await exportBackup()));
+    b.tables.reminders[0].entityType = 'task';
+    b.tables.reminders[0].entityId = 'missing-task';
     b.tables.transactions[0].projectId = 'ghost';
     b.tables.transactions.push({ ...b.tables.transactions[0], id: 'orphan', accountId: 'ghost-account', projectId: null });
     const v = validateBackup(b);

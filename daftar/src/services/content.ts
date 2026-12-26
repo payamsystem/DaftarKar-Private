@@ -104,7 +104,7 @@ export async function setIdeaStatus(id: ID, status: IdeaStatus) {
   const before = await d.ideas.get(id);
   assert(before && !before.deletedAt, 'ایده پیدا نشد.');
   const workspaceId = before.workspaceId ?? null;
-  return executeLocalCommandForEnabledWorkspace({
+  await executeLocalCommandForEnabledWorkspace({
     database: d, tables: [d.ideas], workspaceId,
     command: 'idea.update', entityType: 'idea', entityId: id,
     payload: {}, baseRevisions: { idea: before.serverRevision ?? 0 },
