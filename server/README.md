@@ -151,3 +151,12 @@ php server/bin/staging-preflight.php
 Add `--check-db` to test the configured MySQL/MariaDB connection and execute `SELECT 1`. The preflight prints check names only; it never prints environment values, credentials, DSNs, or exception details. It does not apply migrations, deploy files, or modify data. The CLI environment must not be assumed to match PHP-FPM; verify environment injection in the actual hosting runtime separately.
 
 The shell regression suite is `bash server/tests/staging-preflight.sh`. No hosted staging environment is provisioned by this repository change.
+
+
+## Full-App Sync device acknowledgement (source-only)
+
+- `POST /api/v1/sync/acknowledge` records the authenticated device's monotonic applied sequence for a Workspace and returns the conservative minimum acknowledgement floor across registered devices.
+- Clients call it only after committing a Pull page locally or atomically applying a complete Snapshot. The server derives device identity from the authenticated Principal.
+- Migration: `migrations/011_sync_device_acknowledgements.sql`. This migration has not been applied to Production; take and verify a database backup and review the target schema before owner-operated application. Do not deploy the endpoint before the migration is confirmed.
+- The acknowledgement floor does not trigger deletion. Tombstones, change history and acknowledgement rows remain retained; no compaction, purge, TTL, cron or pruning is implemented.
+- Production Sync remains disabled. No tests or CI were run for this implementation slice per owner instruction.
