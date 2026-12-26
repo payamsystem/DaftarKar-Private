@@ -235,3 +235,45 @@ Preserve `feature/native-sync-production-readiness` (PR #223) and `feat/afaq-acc
 ### Safety
 - Production Sync remains disabled; Migration 011 remains unapplied to Production.
 - No tests/CI, workflow dispatch, build, signing, notarization, release, migration, production DB, cron or deployment was performed.
+
+
+
+## Final execution status after PR #237 — 2026-12-27
+
+- PR #234 merged: `032b81abfc14bf89897e5385d8e7676860af702d` (manual universal macOS workflow + schema-aligned Snapshot Cleanup CLI).
+- PR #236 merged: `4aebb293dec766158ae0f9b1055e29b626ae5efe` (corrected PR #205 acceptance documentation).
+- PR #237 merged: `cf454edae2766bc54de588c7f74646887e79808e` (commercial runbook/downloads page, conditional Apple secret scope + Team ID verification, exact-allowlist Release retirement workflow).
+- PRs #205, #233 and duplicate #235 are closed as superseded. PR #223 remains open and must be preserved pending fixes to native account-login/Sync gate separation, packaged runtime configuration and physical device/credential-store acceptance.
+
+### Exact non-release cleanup batch — existing Safe manual branch cleanup workflow
+```text
+docs/sync-phase-next-acceptance-2026-12-25
+feat/enable-production-web-account-sync
+feat/sync-snapshot-resync-revocation-2026-12-19
+feat/sync-snapshot-resync-revocation-rebased-2026-12-19
+personal-development-only-2026-12
+maintenance/branch-reconciliation-2026-12-27
+feat/macos-manual-release-and-snapshot-cleanup-2026-12-27
+docs/reconcile-sync-acceptance-2026-12-27
+docs/reconcile-sync-acceptance-after-macos-2026-12-27
+maintenance/branch-reconciliation-final-2026-12-27
+```
+
+Run manually from `main` only after a fresh open-PR check. Confirmation phrase: `DELETE THESE BRANCHES`.
+
+### Exact Release retirement batch — dedicated allowlist workflow
+```text
+release/android-market-listing-pack
+release/android-stable-sdk-aab-2026-12
+release/selected-mvp-platforms-2026-12
+release/third-party-notice-bundle-2026-12
+release/commercial-distribution-train-2026-12
+```
+
+Run `.github/workflows/retire-reviewed-release-branches.yml` manually from `main` only after confirming the runbook, downloads page and workflow are present in main. Confirmation phrase: `RETIRE REVIEWED RELEASE BRANCHES`. The workflow aborts if any requested ref is protected or used by an open same-repository PR.
+
+### Preserved
+- `feature/native-sync-production-readiness` — PR #223, acceptance blocked; do not delete.
+- `feat/afaq-account-management-integration-2026-12-26` — preserve; no wholesale merge.
+
+**Current result:** all requested code/docs/workflows are merged, but no branch deletion has yet been performed. The connected GitHub tools expose no workflow-dispatch or DELETE-ref operation, so both batches remain operator-triggered. No tests/CI, release workflow, cleanup workflow, DB/migration, deployment or Sync activation occurred. Production Sync remains disabled.
