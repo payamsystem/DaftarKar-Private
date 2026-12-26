@@ -290,7 +290,8 @@ export async function syncWorkspaceOnce(
       });
 
       if (result.status === 'accepted') {
-        if (!Number.isSafeInteger(result.revision) || (result.revision ?? 0) < 1) throw new TypeError('Invalid accepted Sync revision.');
+        if (typeof result.revision !== 'number' || !Number.isSafeInteger(result.revision) || result.revision < 1) throw new TypeError('Invalid accepted Sync revision.');
+        const acceptedRevision = result.revision;
         const table = tableFor(db, operation.entityType as EntityType);
         await db.transaction('rw', [table, db.sync_outbox, db.sync_tombstones], async () => {
           const latest = await table.get(operation.entityId) as Record<string, unknown> | undefined;
@@ -298,7 +299,7 @@ export async function syncWorkspaceOnce(
             await db.sync_outbox.update(operation.id, { status: 'blocked', lastErrorCode: 'workspace_scope_mismatch', updatedAt: nowIso() });
             return;
           }
-          if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: result.revision, syncDirty: false });
+          if (latest) await table.update(operation.entityId, { workspaceId, serverRevision: acceptedRevision, syncDirty: false });
           const laterOperations = await db.sync_outbox.where('workspaceId').equals(workspaceId).toArray();
           const laterForEntity = laterOperations.filter((later) => later.id !== operation.id
             && later.entityType === operation.entityType && later.entityId === operation.entityId
@@ -306,12 +307,15 @@ export async function syncWorkspaceOnce(
           for (const later of laterForEntity) {
             if ((later.baseRevisions[operation.entityType] ?? 0) !== baseRevision(operation)) continue;
             await db.sync_outbox.update(later.id, {
-              baseRevisions: { ...later.baseRevisions, [operation.entityType]: result.revision },
+              baseRevisions: Object.assign(
+                Object.fromEntries(Object.entries(later.baseRevisions).filter((entry): entry is [string, number] => typeof entry[1] === 'number')),
+                { [operation.entityType]: acceptedRevision },
+              ),
               updatedAt: nowIso(),
             });
           }
           await acknowledgeWorkspaceTombstone(db, { workspaceId, entityType: operation.entityType,
-            entityId: operation.entityId, deletedAt, serverRevision: result.revision });
+            entityId: operation.entityId, deletedAt, serverRevision: acceptedRevision });
           const newestPendingDelete = laterForEntity
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .map((later) => recordFromOperation(later))
@@ -319,7 +323,7 @@ export async function syncWorkspaceOnce(
           if (newestPendingDelete && typeof newestPendingDelete.deletedAt === 'string') {
             await stageWorkspaceTombstone(db, { workspaceId, entityType: operation.entityType,
               entityId: operation.entityId, deletedAt: newestPendingDelete.deletedAt,
-              baseRevision: result.revision });
+              baseRevision: acceptedRevision });
           }
           await db.sync_outbox.delete(operation.id);
           pushed += 1;
