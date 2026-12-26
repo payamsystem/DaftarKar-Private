@@ -1,7 +1,7 @@
 import type { Table, Transaction } from 'dexie';
 import type { DaftarDB } from '@/db/db';
 import type { SyncOutboxOperation } from './types';
-import { isSyncEntityType } from './registry';
+import { isSyncEntityType, SYNC_ENTITY_REGISTRY } from './registry';
 import { newId } from '@/lib/id';
 
 export interface ExecuteLocalCommandInput<T> {
@@ -102,7 +102,14 @@ export async function executeLocalCommandForEnabledWorkspace<T>(
     const workspaceId = input.workspaceId;
     if (!workspaceId) return input.mutate(transaction);
     const state = await input.database.sync_state.get(workspaceId);
-    if (!state?.syncEnabled) return input.mutate(transaction);
+    if (!state?.syncEnabled) {
+      const result = await input.mutate(transaction);
+      if (isSyncEntityType(input.entityType)) {
+        await input.database.table(SYNC_ENTITY_REGISTRY[input.entityType].table)
+          .update(input.entityId, { syncDirty: true });
+      }
+      return result;
+    }
     return executeLocalCommand({ ...input, workspaceId });
   });
 }
