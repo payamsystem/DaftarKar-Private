@@ -244,7 +244,6 @@ jobs:
           const files = [
             'src-tauri/tauri.conf.json',
             'src-tauri/tauri.android.conf.json',
-            'src-tauri/tauri.ios.conf.json',
           ];
           const configs = Object.fromEntries(files.map((file) => [
             file,
