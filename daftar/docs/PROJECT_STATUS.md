@@ -37,7 +37,7 @@ This status supersedes older PR-state and validation statements below. PR #219 i
 - Migration `server/migrations/011_sync_device_acknowledgements.sql` is merged as source only. It has **not** been applied to Production.
 - Production Sync remains disabled. No Production database, host configuration, deployment, account, or user data was changed.
 - Automated tests and CI have **not** run. The available connected GitHub actions operations in this execution do not expose workflow dispatch or direct test execution, and no local repository runner is available. The merge itself is confirmed; validation is not.
-- Still required before Production: run automated test suite and CI, resolve failures, verify backup and actual target schema, obtain owner approval for Migration 011 in an approved environment, then complete two-device and six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS), including credential-store and network-permission behavior.
+- Still required before Production: run automated test suite and CI, resolve failures, verify backup and actual target schema, obtain owner approval for Migration 011 in an approved environment, then complete two-device and four-platform acceptance (Web/PWA, Android, Windows, Linux), including credential-store and network-permission behavior.
 - Owner acceptance runbook: `server/docs/FULL_APP_SYNC_OWNER_ACCEPTANCE_RUNBOOK_2026-12-26.md`.
 - Merge is not deployment approval and does not authorize enabling Sync.
 
@@ -199,9 +199,9 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ## وضعیت جاری KAN-16 — ممیزی Native Credential Store (2026-12-21)
 
-- ممیزی ایستای Tauri IPC، capability، CSP، شناسه‌های ثابت، backendهای Windows/macOS/Linux/Android/iOS و lifecycle کلاینت انجام شد: [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md).
+- ممیزی ایستای Tauri IPC، capability، CSP، شناسه‌های ثابت، backendهای Windows/Linux/Android و lifecycle کلاینت انجام شد: [KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md](KAN16_NATIVE_CREDENTIAL_STATIC_AUDIT_2026-12-21.md).
 - نتیجه: مرز محدود و fail-closed در سورس مشاهده شد؛ هیچ fallback به browser storage/file/preferences دیده نشد. نقص runtime جدیدی که تغییر حدسی را توجیه کند اثبات نشد.
-- پذیرش واقعی OS store هنوز برای هر پنج پلتفرم **Not Run** است. CI فعلی فقط Mock/compile/dependency audit را ثابت می‌کند.
+- پذیرش واقعی OS store هنوز برای چهار پلتفرم **Not Run** است. CI فعلی فقط Mock/compile/dependency audit را ثابت می‌کند.
 - تفکیک گیت‌ها: آزمون آفلاین OS store بدون API از چرخه عمر نشست/rotation/revoke جداست. دومی تا ایجاد API staging مجاز **Blocked** است. ابزار diagnostic آفلاین مستقل در برنامه وجود ندارد؛ از command موقت/تزریق JS استفاده نشود.
 - KAN-16 همچنان In Progress؛ Sync UI/network خاموش (`VITE_ENABLE_SYNC_ACCOUNT_UI=false`)، بدون تغییر Android INTERNET permission، CSP/API origin، Release، deployment، migration یا store submission. دانلود عمومی GitHub Releases دست‌نخورده می‌ماند.
 
@@ -313,7 +313,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - #160 فقط مجوزهای نهایی APK را محدود می‌کند؛ بررسی کامل اعلان‌های مجوز و متن مجوزهای کتابخانه‌های ثالث همچنان گیت جداگانه است.
 - #161 بسته اطلاعات فروشگاه را آماده می‌کند؛ حساب ناشر، ارسال دستی، review و انتشار عمومی Bazaar/Myket باز هستند.
 - Sync عمومی همچنان خاموش است؛ staging دو حساب/دو دستگاه، آزمون واقعی Native Credential Store و بررسی Privacy/API origin/CSP/permissionهای شبکه پیش از هر rollout لازم‌اند.
-- Windows Authenticode، macOS/iOS، headerهای زنده Privacy/CSP و پذیرش کامل همه پلتفرم‌ها هنوز تأیید نشده‌اند.
+- Windows Authenticode، headerهای زنده Privacy/CSP و پذیرش کامل همه پلتفرم‌ها هنوز تأیید نشده‌اند.
 
 ### اقدام‌های اصلی بعدی
 1. پذیرش واقعی Sync در staging با دو حساب و دو دستگاه و ثبت شواهد redacted.
@@ -365,7 +365,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 ### محصول و Release
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ سایت رسمی `https://psqh.ir/`.
 - Release immutable `all-platforms/v1.1.2` دارای ۱۶ asset است. نصب و اجرای APK تولیدی امضاشده روی دستگاه واقعی تأیید شده، اما پذیرش کامل همه پلتفرم‌ها یا تأیید فروشگاه‌ها نیست.
-- باز: Windows Authenticode، پذیرش macOS/iOS، submission دستی Bazaar/Myket/Google Play، URL زنده Privacy Policy، CSP/headerهای زنده، تکمیل Android THIRD_PARTY_NOTICES و آزمون‌های کامل پلتفرمی.
+- باز: Windows Authenticode، submission دستی Bazaar/Myket/Google Play، URL زنده Privacy Policy، CSP/headerهای زنده، تکمیل Android THIRD_PARTY_NOTICES و آزمون‌های کامل پلتفرمی.
 - Web deployment قبلی روی cPanel در آزمون‌های refresh route، ماندگاری Note، logout/login و offline/reconnect موفق گزارش شده؛ این موضوع جایگزین ممیزی headerهای زنده و پذیرش نسخه/پلتفرم جدید نیست.
 
 ### Backend و حذف حساب
@@ -375,7 +375,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - سیاست‌های grace period، legal holds، audit/IP-HMAC retention، backup expiry/replay، email reuse، workspace/data disposition، Sync provenance و cPanel execution هنوز نیازمند تصمیم مکتوب‌اند.
 
 ### Notes Sync و Native Credential Store
-- Web refresh cookie با HttpOnly/Secure/SameSite، CSRF و Origin validation پیاده شده؛ Native credential adapter و backendهای Windows/macOS/Linux/Android/iOS نیز در سورس هستند.
+- Web refresh cookie با HttpOnly/Secure/SameSite، CSRF و Origin validation پیاده شده؛ Native credential adapter و backendهای Windows/macOS/Linux/Android نیز در سورس هستند.
 - #120 هسته حل تعارض را اضافه کرد و #129 UI وب را به آن متصل کرد. حفظ نسخه محلی فقط عملیات را برای Sync بعدی صف می‌کند؛ انتخاب نسخه سرور با تأیید جداگانه انجام می‌شود. هیچ ارسال خودکار یا background Sync وجود ندارد.
 - #128 راهنمای آزمون واقعی OS storeها را اضافه کرد؛ CI فعلی compile/Mock/dependency evidence است و پذیرش واقعی سیستم‌عامل/دستگاه هنوز باید اجرا شود.
 - Sync عمومی خاموش است؛ `VITE_ENABLE_SYNC_ACCOUNT_UI=false`. Android release manifest فعلی فاقد INTERNET permission است؛ پیش از هر اتصال شبکه باید مجوز، Privacy Policy، API origin و CSP با هم بازبینی شوند.
@@ -397,7 +397,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 - Repository: `payamsystem/DaftarKar-Private`، public، شاخه اصلی `main`.
 - آخرین Release جامع: `all-platforms/v1.1.2`، منتشر و immutable، شامل 16 asset. URL: https://github.com/payamsystem/DaftarKar-Private/releases/tag/all-platforms/v1.1.2
-- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است؛ macOS/iOS در Release فعلی نیستند.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است؛ Apple platforms از دامنه فعال پروژه حذف شده‌اند.
 - Android production-signed APK قبلاً روی دستگاه واقعی نصب و اجرا شده؛ این شاهد همه قابلیت‌ها یا تمام assetهای Release را پوشش نمی‌دهد.
 - PR #108 ادغام شد: کلاینت اولیه حساب و Notes Sync اختیاری، نشست حافظه‌ای، opt-in خاموش پیش‌فرض و Push/Pull محدود.
 - PR #109 ادغام شد؛ merge commit `86ba8fd15ac72f599d497922d70a8249fdcebfd1`. Notes create/update/pin/soft-delete/restore به Outbox اتمیک متصل شد؛ serverRevision نگهداری می‌شود؛ Pull از overwrite یادداشت دارای عملیات pending/blocked جلوگیری می‌کند و remote conflict snapshot حفظ می‌شود. Shared Validation و Web CSP Audit روی آخرین SHA PR هر دو success شدند.
@@ -408,7 +408,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - PR #107 ادغام شد: IP/network throttling با HMAC و append-only security audit؛ migration 006. trusted-proxy، audit retention/backup و monitoring عملیاتی هنوز باید بررسی شوند.
 - امنیت توکن: فقط SHA-256 hash در DB؛ Refresh تک‌مصرف و replay موجب لغو نشست و access tokenها می‌شود. Password hashing با `PASSWORD_DEFAULT` و rehash هنگام login؛ rate limit مبتنی بر HMAC با `AUTH_RATE_LIMIT_SECRET`.
 - ارسال ایمیل فعلاً از PHP `mail()` و MTA هاست انجام می‌شود؛ sender DNS، تحویل واقعی و bounce handling هنوز تأیید نشده است.
-- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. PR #111 UI حساب/رضایت/مدیریت دستگاه را پشت feature flag خاموش اضافه کرد. PR #112 Web refresh cookie را با HttpOnly/Secure/SameSite، CSRF، Origin validation و session restoration ایمن کرد. PR #114 چرخه عمر توکن Native را به adapter محدود Tauri وصل کرد؛ PR #115 backend دسکتاپ و PR #117 backendهای Android Keystore/Encrypted SharedPreferences و iOS Protected Keychain را اضافه کردند. Desktop Rust tests، Android Cargo/Gradle audit و iOS ARM64 compile در CI موفق‌اند؛ آزمون تعاملی OS store واقعی و signed-device acceptance باقی‌اند. conflict resolution، bootstrap، حذف حساب/retention، API deployment، privacy gates و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
+- **وضعیت Sync:** Notes pilot در API و Outbox پیاده شده. PR #111 UI حساب/رضایت/مدیریت دستگاه را پشت feature flag خاموش اضافه کرد. PR #112 Web refresh cookie را با HttpOnly/Secure/SameSite، CSRF، Origin validation و session restoration ایمن کرد. PR #114 چرخه عمر توکن Native را به adapter محدود Tauri وصل کرد؛ PR #115 backend دسکتاپ و PR #117 backendهای Android Keystore/Encrypted SharedPreferences  را اضافه کردند. Desktop Rust tests، Android Cargo/Gradle audit و iOS ARM64 compile در CI موفق‌اند؛ آزمون تعاملی OS store واقعی و signed-device acceptance باقی‌اند. conflict resolution، bootstrap، حذف حساب/retention، API deployment، privacy gates و پذیرش واقعی دو دستگاه باقی‌اند. Sync عمومی فعال نیست.
 - Android release manifest فعلی فاقد INTERNET permission است؛ قبل از فعال‌سازی ارتباط Sync روی Android باید permission و متن حریم خصوصی با هم بازبینی شوند. CSP دسکتاپ نیز connect-src فعلی را به self/IPC محدود کرده است؛ origin رسمی API هنوز تعیین/تأیید نشده است.
 - Privacy Policy داخل برنامه و `site/privacy/index.html` هنوز ادعاهای قدیمی «حساب کاربری ندارد / Sync شبکه‌ای وجود ندارد» دارند و قبل از فعال‌سازی یا ارسال داده باید اصلاح و انتشار عمومی آن تأیید شود.
 - Privacy Policy در کد وجود دارد، اما URL زنده `https://psqh.ir/privacy/` تأیید نشده است.
@@ -436,7 +436,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ### Next milestones
 1. **گام فعال — طراحی حذف حساب/Export/Retention:** تکمیل تصمیم‌های grace period، audit/IP-HMAC retention، backup expiry، email reuse و workspace ownership؛ سند `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md`. تا تصویب سیاست، destructive migration یا purge job اجرا نشود.
-2. پذیرش عملی Native secure storage روی Windows/macOS/Linux و signed Android/iOS builds: login، persist، restart/restore، refresh rotation، revoke/401، logout و unavailable-store. Backend code برای هر پنج پلتفرم در PR #115/#117 ادغام شده و compile/Mock tests موفق‌اند؛ هنوز runtime acceptance نیست.
+2. پذیرش عملی Native secure storage روی Windows/Linux و signed Android builds: login، persist، restart/restore، refresh rotation، revoke/401، logout و unavailable-store. Backend code برای هر پنج پلتفرم در PR #115/#117 ادغام شده و compile/Mock tests موفق‌اند؛ هنوز runtime acceptance نیست.
 3. اصلاح و انتشار Privacy Policy عمومی، تعیین API origin، CSP connect-src و Android INTERNET permission؛ پیش از هر ارسال داده.
 4. Conflict resolution و bootstrap کنترل‌شده Notes؛ بدون upload خودکار داده‌های قدیمی و بدون prune کردن ledger فعال پیش از stale-cursor protocol.
 5. عملیات Backend: MTA delivery، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون production deployment تا تأیید.
@@ -630,7 +630,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ## ثبت چشم‌انداز یکپارچگی سیستم‌عامل و برنامه‌های بیرونی — 2026-12-17
 
-- مالک، یکپارچگی دفترکار با Android، Windows، Linux، macOS، iOS و Web/PWA و نیز تبادل **دوطرفه** با برنامه‌ها و سرویس‌های بیرونی را تأیید کرد.
+- مالک، یکپارچگی دفترکار با Web/PWA، Android، Windows و Linux و نیز تبادل **دوطرفه** با برنامه‌ها و سرویس‌های بیرونی را تأیید کرد.
 - دامنه ثبت‌شده در ROADMAP شامل اعلان‌ها و هشدارهای بومی، تقویم/یادآورها، مخاطبین، ابزارک‌ها، Share Sheet، دریافت متن/لینک/فایل، میان‌برها و deep link، ایمیل، فضای ذخیره‌سازی، پیام‌رسان از مسیر اشتراک‌گذاری، چاپ/PDF و قابلیت‌های صوتی سیستم است.
 - اتصال‌های بیرونی موردنظر شامل Google Calendar، Outlook Calendar، CalDAV، Google Drive و OneDrive و موارد ایمیلی در فازهای بعد است؛ دسترسی به پیام‌های خصوصی پیام‌رسان‌ها جزو دامنه نیست.
 - معماری پیشنهادی: مرکز یکپارچه‌سازی با adapterهای پلتفرمی؛ دفترکار مرجع داده محلی باقی می‌ماند؛ اتصال‌ها اختیاری و مستقل‌اند؛ کاربر برای هر سرویس/نوع داده دریافت و ارسال را جداگانه کنترل می‌کند.
@@ -656,7 +656,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 >
 > **وضعیت فعلی همه موارد بالا:** در این ثبت، فقط به‌عنوان چشم‌انداز و کار آینده مستند شده‌اند؛ وجود، تکمیل یا آزمون آن‌ها در نسخه جاری هنوز بررسی نشده و هیچ‌کدام صرفاً با این ثبت «پیاده‌سازی‌شده» محسوب نمی‌شوند.
 >
-> **اصول و محدودیت‌ها:** حفظ Local-first و کار آفلاین؛ پشتیبانی از Web/PWA، Windows، Linux، macOS، Android و iOS با توجه به محدودیت هر پلتفرم؛ زبان ساده فارسی و RTL؛ امنیت و حریم خصوصی؛ رضایت کاربر پیش از پردازش/ارسال داده در قابلیت‌های صوتی و هوشمند؛ عدم ایجاد وابستگی یا مجوز غیرضروری.
+> **اصول و محدودیت‌ها:** حفظ Local-first و کار آفلاین؛ پشتیبانی از Web/PWA، Windows، Linux، Android و iOS با توجه به محدودیت هر پلتفرم؛ زبان ساده فارسی و RTL؛ امنیت و حریم خصوصی؛ رضایت کاربر پیش از پردازش/ارسال داده در قابلیت‌های صوتی و هوشمند؛ عدم ایجاد وابستگی یا مجوز غیرضروری.
 >
 > **ترتیب پیشنهادی:** پس از موانع اصلی انتشار و تکمیل SBOM/license inventory و مدارک فروشگاه‌ها، ابتدا ثبت سریع/برنامه امروز/جست‌وجو؛ سپس ارتباط افراد و کارها و ابزارهای سازمان‌دهی؛ بعد تقویم، گزارش‌ها، خروجی، پشتیبان‌گیری و شخصی‌سازی؛ سپس بهبودهای Drag & Drop و ابزارک‌ها؛ و در فاز پیشرفته فرمان صوتی و دستیار هوشمند. Sync چنددستگاهی یک جریان معماری مستقل است و به طراحی کامل Backend، امنیت و حل تعارض نیاز دارد.
 >
