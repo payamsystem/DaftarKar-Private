@@ -462,37 +462,41 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - هیچ APK/AAB، Release، permission شبکه، production deployment یا feature-flag activation انجام نشده است.
 - جزئیات نسخه‌ها و ریسک‌ها: `NATIVE_CREDENTIAL_STORE_PLAN_2026-12-19.md`.
 
-### نقشه راه اجرایی — وضعیت و گام بعد
-| فاز | وضعیت | خروجی/گیت باقیمانده |
-|---|---|---|
-| 0. تثبیت مبنا و مستندات | عمدتاً انجام‌شده؛ نیازمند reconciliation دوره‌ای | همگام‌سازی Jira، ROADMAP، PROJECT_STATUS و شواهد Release |
-| 1. پذیرش MVP محلی | Release جامع موجود؛ پذیرش کامل همه پلتفرم‌ها باز | Web/PWA، Windows، Linux و Android: تست install/upgrade/offline/restart/backup با evidence جداگانه |
-| 2. گیت‌های امنیت و انتشار | باز | Privacy عمومی، Android license/permissions/fingerprint evidence، THIRD_PARTY_NOTICES، CSP زنده و KAN-30/39 |
-| 3. بازارهای ایران | باز | listing فارسی، تصاویر، ناشر/پشتیبانی، submission دستی Bazaar/Myket و ثبت نتیجه |
-| 4. Web/Desktop hardening | باز | CSP زنده، Windows Authenticode، نام‌گذاری artifact و rollback |
-| 5. Apple | حذف‌شده | خارج از دامنه محصول از 2026-12-30 |
-| 6. Backend identity | هسته کد و secure token backend برای هر ۵ پلتفرم پیاده؛ عملیاتی نشده | account deletion/export/retention policy، signed-device acceptance، ایمیل واقعی، trusted proxy، staging و migration/recovery review |
-| 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل؛ Web session و native secure-store backends پیاده شده‌اند | آزمون واقعی OS stores، conflict resolution، bootstrap، API deployment، دو دستگاه و offline/reconnect |
-| 8. معماری ماژول‌ها | بعد از Sync پایدار | data ownership، قراردادها، Static Module Registry و read/write matrix |
-| 9. کیفیت نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
+### نقشه راه اجرایی — وضعیت و گام بعد (بازبینی 2026-12-30)
 
-### اولویت نزدیک — مسیر اجرایی
-1. **Account deletion/export/retention design — گام فعال بعدی:** ممیزی schema نشان داده حذف حساب به دلیل FKهای RESTRICT، workspace ownership، device provenance و Sync ledger ساده نیست. سند طراحی `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md` تهیه شده؛ grace period، audit/IP-HMAC retention، backup expiry و ownership transfer باید پیش از migration تصویب شوند. هیچ حذف مخرب یا purge job بدون تصمیم سیاستی اجرا نشود.
-2. **Native store acceptance:** Web cookie/CSRF در PR #112 و Native credential lifecycle/backend در PR #114–#117 پیاده شده‌اند؛ هر پنج پلتفرم مسیر OS store دارند. پس از تعیین staging، آزمون واقعی storeها با Windows/macOS/Linux و signed Android/iOS builds انجام شود. تا پایان این گیت‌ها feature flag خاموش می‌ماند؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
-2. **Account UX:** ورود، ثبت‌نام، تأیید ایمیل، بازیابی گذرواژه، مدیریت دستگاه و رضایت صریح Notes Sync در UI وب اضافه شده؛ UI تا تنظیم صریح feature flag و API origin خاموش است. تکمیل UX native و حذف حساب باقی است.
-3. **Platform connectivity/privacy:** تعیین API origin رسمی، CSP connect-src، Android INTERNET permission، iOS/network configuration و اصلاح Privacy Policy عمومی/داخل برنامه قبل از هر ارسال داده.
-4. **Conflict + bootstrap:** UI حل تعارض و فرآیند جداگانه، قابل بازبینی و قابل برگشت برای واردکردن Notes موجود؛ opt-in به‌تنهایی نباید داده‌های قبلی را upload کند.
-5. **Operational readiness:** آزمایش MTA، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون cPanel production deployment تا بسته‌شدن گیت‌ها.
-6. **Two-device acceptance:** replay، idempotency، قطع/وصل شبکه، tombstone، conflict و backup/restore روی دو نصب واقعی؛ فقط پس از آن Notes pilot قابل پذیرش عملیاتی است.
-7. در مسیر موازی اما بدون Build غیرضروری: بستن گیت‌های انتشار MVP و آماده‌سازی submission فروشگاه‌ها.
+ترتیب پلتفرم‌های تحت پشتیبانی: **Web/PWA → Android → Windows → Linux**. پلتفرم‌های Apple خارج از دامنه فعال هستند.
+
+| فاز | وضعیت واقعی | خروجی/گیت باقیمانده |
+|---|---|---|
+| 0. تثبیت مبنا و مستندات | دامنه چهارپلتفرمی در PR #238 پیاده شده؛ CI اصلی سبز | پذیرش نهایی PR #238، سپس انتقال وضعیت تأییدشده به main و تطبیق Jira |
+| 1. پذیرش MVP محلی | Release تاریخی v1.1.2 موجود؛ نصب APK تولیدی Android قبلاً روی دستگاه مالک تأیید شده | ماتریس install/upgrade/offline/restart/backup/restore برای Web، Android، Windows و Linux با شواهد مستقل |
+| 2. ورود و حساب | مسیر ورود بومی در PR #238؛ Web و native flow در کد | پذیرش Web cookie/CSRF و چرخه کامل login/refresh/logout؛ آزمون واقعی Android Keystore، Windows Credential Manager و Linux Secret Service |
+| 3. امنیت و آمادگی انتشار | CI و ممیزی مجوزها بخشی از گیت را پوشش می‌دهند | Privacy Policy عمومی، CSP زنده، Android permissions/fingerprint/notices، Windows Authenticode و rollback |
+| 4. بازارهای ایران | ارسال فروشگاهی متوقف و خارج از اجرای فعلی | فقط پس از تکمیل گیت‌های امنیت و انتشار؛ submission دستی Bazaar/Myket با تأیید جداگانه |
+| 5. Backend identity | هسته API و lifecycle در کد و تست integration وجود دارد؛ پذیرش عملیاتی کامل نیست | ایمیل واقعی، trusted proxy، account export/deletion/retention policy، staging و migration/recovery rehearsal |
+| 6. Full-App Sync | پیاده‌سازی 21 entity و acknowledgement در main؛ API integration و دو-device synthetic tests موفق؛ Production خاموش | staging واقعی، دو حساب و دو دستگاه، workspace isolation، snapshot/replay، conflict، قطع/وصل شبکه و backup/restore |
+| 7. معماری ماژول‌ها | وابسته به تثبیت Sync و مالکیت داده | Static Module Registry، قراردادها و read/write matrix |
+| 8. کیفیت و انتشار نهایی | باز | امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
+
+### اولویت اجرایی بعدی
+
+1. **بستن گیت PR #238:** بازبینی نهایی diff و پذیرش واقعی مخزن امن روی Android، Windows و Linux؛ Web نیز باید با cookie/CSRF و refresh/logout در مرورگر واقعی پذیرفته شود. تا پایان این مرحله PR Draft بماند.
+2. **پذیرش عملیاتی حساب:** ارسال واقعی ایمیل تأیید و بازیابی، ورود/خروج، چرخش توکن، لغو دستگاه و بازیابی نشست با حساب آزمایشی؛ بدون ثبت secret یا داده شخصی در مخزن.
+3. **آماده‌سازی staging مستقل Sync:** دیتابیس و secret مجزا، backup قابل بازیابی و اجرای Runbook دو حساب/دو دستگاه؛ هیچ Migration تولیدی یا فعال‌سازی Production مجاز نیست.
+4. **آزمون Full-App Sync در staging:** تمام entityها، جداسازی Workspace، acknowledgement مستقل دستگاه، snapshot، conflict، tombstone، replay و offline/reconnect.
+5. **بستن گیت‌های MVP و انتشار:** ماتریس چهار پلتفرم، Privacy/CSP زنده، اعلان مجوزها و امضای Windows؛ فروشگاه‌ها همچنان متوقف تا تأیید جداگانه.
+
+### وضعیت CI در آخرین اجرای PR #238
+
+- Shared Validation: موفق؛ E2E شامل 18 تست موفق و تست CSP مستقل موفق.
+- Sync API Integration با MariaDB و HTTP واقعی: موفق.
+- Native credential compile/tests روی Ubuntu و Windows: هرکدام 6 تست موفق؛ این تست‌ها از Mock Store استفاده می‌کنند و پذیرش OS store واقعی نیستند.
+- Mobile credential lockfile bootstrap و Third-party notice audit: موفق.
+- اجرای مستقل SBOM: لغو شده؛ به‌عنوان موفق ثبت نمی‌شود.
+- Android Gradle build و Android Keystore واقعی در این اجرا اثبات نشده‌اند.
+- Production Workspace Sync همچنان خاموش است؛ هیچ deployment، migration، release یا submission انجام نشده است.
 
 ### قواعد ثابت
-- ترتیب Sync: Notes؛ سپس Ideas/AI Tools؛ بعد Projects/Tasks و CRM؛ سپس Reminders/Growth/Advertising؛ Finance/Obligations در آخر.
-- Build فقط برای پلتفرم/تغییر لازم؛ Full Release فقط با قصد صریح؛ ابتدا Draft و بازبینی.
-- هیچ استقرار cPanel، migration تولیدی یا انتشار عمومی بدون گیت‌های امنیتی و تصمیم جداگانه انجام نمی‌شود.
-- هر milestone باید PR/commit، CI run، تست واقعی، artifact/checksum و محدودیت‌ها را جدا ثبت کند.
-- گزارش‌های قدیمی‌تر پایین این سند تاریخچه‌اند؛ عبارت‌هایی مانند «Release موجود نیست» یا «PR #109 در حال CI است» وضعیت امروز نیستند.
-
 ---
 ---
 
