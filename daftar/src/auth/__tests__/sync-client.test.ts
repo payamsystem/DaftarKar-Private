@@ -240,7 +240,7 @@ describe('SyncAccountClient', () => {
   it('releases the refresh single-flight lock after failure so a later retry can succeed', async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
-      .mockResolvedValueOnce(json({ csrf_token: 'g'.repeat(64) }))
+      .mockResolvedValueOnce(json({ csrf_token: 'a'.repeat(64) }))
       .mockResolvedValueOnce(json({ error: 'temporary_failure' }, 503))
       .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', expires_in: 900 }));
     const client = new SyncAccountClient('https://api.example.test', device, fetcher);
