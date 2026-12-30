@@ -7,9 +7,9 @@
   - Browser E2E: **18 passed**؛ تست CSP مستقل **1 passed**.
   - Sync API Integration با MariaDB و HTTP واقعی: **success**.
   - Native credential compile/tests روی Ubuntu و Windows: هرکدام **6 passed**؛ این تست‌ها از Mock Store استفاده می‌کنند.
-  - Mobile credential lockfile bootstrap و Third-party notice audit: **success**.
-  - اجرای مستقل SBOM: **cancelled**؛ موفق محسوب نمی‌شود.
-  - Android Gradle build و پذیرش واقعی Android Keystore در این اجرا انجام/اثبات نشده‌اند.
+  - Mobile credential lockfile bootstrap، Third-party notice audit و اجرای مجدد SBOM: **success** (SBOM run #52719937965).
+  - Android Gradle dependency audit برای همین تغییرات در حال اجراست؛ این workflow فقط dependency graph و Tauri Gradle integration را resolve می‌کند و APK/AAB نمی‌سازد.
+  - پذیرش واقعی Android Keystore و Android Gradle assemble/sign هنوز انجام/اثبات نشده‌اند.
 - کد PR #238 حذف Apple targets و وابستگی‌های فعال، محدودسازی شناسه platform به چهار هدف و single-flight refresh را شامل می‌شود. تست رقابت Refresh و اعتبارسنجی پاسخ توکن در Shared Validation سبز شده‌اند.
 - پذیرش واقعی OS secure store روی Android، Windows و Linux و پذیرش مرورگر واقعی Web هنوز گیت ادغام هستند؛ بنابراین PR Draft باقی می‌ماند.
 - PR #223 تا پذیرش و تعیین تکلیف PR #238 باز می‌ماند.
