@@ -404,12 +404,12 @@ This checkpoint records owner-reported backup, schema verification, API package 
 | 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
 | 5. Apple | حذف‌شده | خارج از دامنه محصول از 2026-12-30 |
 | 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
-| 7. Sync چنددستگاهی | Notes workspace scope، picker، snapshot/full-resync و membership locks در main؛ feature flag خاموش و پذیرش عملیاتی باز | staging واقعی، دو دستگاه، OS-store واقعی، backup/restore/replay، retention policy و privacy/network gates |
+| 7. Full-App Sync چنددستگاهی | پیاده‌سازی 21 entity و acknowledgement مستقل دستگاه در main؛ MariaDB/HTTP و سناریوی synthetic دو دستگاه موفق؛ Production خاموش و پذیرش عملیاتی باز | staging واقعی، دو حساب و دو دستگاه، جداسازی Workspace، snapshot/replay، conflict، tombstone، offline/reconnect و backup/restore |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
-1. اجرای Runbook پذیرش در staging مجزا با دو حساب و دو دستگاه فیزیکی؛ ثبت شواهد redacted برای workspace isolation، snapshot boundary، interruption، revocation، conflict و replay.
+1. پس از پذیرش حساب و مخزن امن در PR #238، اجرای Runbook Full-App Sync در staging مجزا با دو حساب و دو دستگاه فیزیکی؛ ثبت شواهد redacted برای workspace isolation، snapshot boundary، interruption، revocation، conflict، tombstone و replay.
 2. پذیرش تعاملی Native Credential Store روی دستگاه‌های واقعی و تکمیل backup/restore/replay drill و اندازه‌گیری Snapshot تحت بار.
 3. بازبینی یکپارچه Privacy Policy زنده، API origin/TLS، CSP و permissionهای هر پلتفرم؛ تا آن زمان Sync عمومی خاموش بماند.
 4. تصویب سیاست retention/deletion و طراحی cleanup/pruning فقط پس از restore/replay موفق؛ هیچ ledger فعالی بدون این گیت حذف نشود.
