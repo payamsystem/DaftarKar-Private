@@ -7,7 +7,7 @@ export interface SyncWorkspaceMembership extends SyncWorkspace { role: string }
 export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string | null; expiresIn: number }
 export interface SyncDeviceInfo {
   deviceKey: string;
-  platform: 'web' | 'windows' | 'linux' | 'macos' | 'ios' | 'android';
+  platform: 'web' | 'windows' | 'linux' | 'android';
   appVersion: string;
   label?: string;
 }
