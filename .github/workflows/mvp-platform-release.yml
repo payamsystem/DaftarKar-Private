@@ -35,7 +35,6 @@ jobs:
     name: Build ${{ inputs.platform }} v${{ inputs.version }}
     runs-on: ${{ inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-22.04' }}
     timeout-minutes: 90
-    env:
     defaults:
       run:
         shell: bash
