@@ -492,12 +492,17 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Sync API Integration با MariaDB و HTTP واقعی: موفق.
 - Native credential compile/tests روی Ubuntu و Windows: هرکدام 6 تست موفق؛ این تست‌ها از Mock Store استفاده می‌کنند و پذیرش OS store واقعی نیستند.
 - Mobile credential lockfile bootstrap و Third-party notice audit: موفق.
-- اجرای مستقل SBOM: لغو شده؛ به‌عنوان موفق ثبت نمی‌شود.
-- Android Gradle build و Android Keystore واقعی در این اجرا اثبات نشده‌اند.
+- اجرای مستقل SBOM: rerun موفق؛ گزارش قبلی لغوشده با اجرای موفق بعدی جایگزین شد.
+- Android Gradle dependency audit در حال اجراست؛ این workflow APK/AAB نمی‌سازد. پذیرش واقعی Android Keystore همچنان انجام نشده است.
 - Production Workspace Sync همچنان خاموش است؛ هیچ deployment، migration، release یا submission انجام نشده است.
 
 ### قواعد ثابت
----
+- Build فقط برای تغییر و پلتفرم لازم اجرا شود؛ Full Release فقط با قصد صریح انتشار.
+- هیچ Production migration، cPanel deployment، purge، ارسال داده یا فعال‌سازی Sync بدون گیت‌های امنیتی و تصمیم جداگانه انجام نشود.
+- برای هر milestone، PR/commit، CI، تست واقعی، artifact/checksum و محدودیت‌ها جداگانه ثبت شوند.
+- تست Mock یا CI جایگزین پذیرش OS secure store و دستگاه فیزیکی نیست.
+- بخش‌های قدیمی‌تر این سند تاریخچه‌اند؛ تصمیم دامنه چهارپلتفرمی 2026-12-30 و این جدول مرجع وضعیت جاری هستند.
+
 ---
 
 ## اولویت تحویل محصول — MVP-first (2026-12-18)
