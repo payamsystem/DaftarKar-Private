@@ -9,10 +9,8 @@ const STORAGE_ERROR: &str = "Secure credential storage is unavailable.";
 
 #[cfg(any(
     target_os = "windows",
-    target_os = "macos",
     target_os = "linux",
     target_os = "android",
-    target_os = "ios"
 ))]
 mod os_store {
     use std::sync::Mutex;
@@ -42,11 +40,6 @@ mod os_store {
             keyring_core::set_default_store(store);
         }
 
-        #[cfg(all(not(test), target_os = "macos"))]
-        {
-            let store = apple_native_keyring_store::keychain::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store);
-        }
 
         #[cfg(all(not(test), target_os = "linux"))]
         {
@@ -61,12 +54,6 @@ mod os_store {
             keyring_core::set_default_store(store);
         }
 
-        #[cfg(all(not(test), target_os = "ios"))]
-        {
-            // Use Protected Data, not the macOS Login Keychain. Default config is local-only.
-            let store = apple_native_keyring_store::protected::Store::new().map_err(|_| ())?;
-            keyring_core::set_default_store(store);
-        }
 
         *ready = true;
         Ok(())
@@ -136,11 +123,9 @@ mod os_store {
 pub async fn sync_get_refresh_token() -> Result<Option<String>, String> {
     #[cfg(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "linux",
+            target_os = "linux",
         target_os = "android",
-        target_os = "ios"
-    ))]
+        ))]
     {
         tauri::async_runtime::handle()
             .spawn_blocking(os_store::get_refresh_token)
@@ -149,11 +134,9 @@ pub async fn sync_get_refresh_token() -> Result<Option<String>, String> {
     }
     #[cfg(not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "linux",
+            target_os = "linux",
         target_os = "android",
-        target_os = "ios"
-    )))]
+        )))]
     { Err(STORAGE_ERROR.to_owned()) }
 }
 
@@ -161,11 +144,9 @@ pub async fn sync_get_refresh_token() -> Result<Option<String>, String> {
 pub async fn sync_set_refresh_token(token: String) -> Result<(), String> {
     #[cfg(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "linux",
+            target_os = "linux",
         target_os = "android",
-        target_os = "ios"
-    ))]
+        ))]
     {
         tauri::async_runtime::handle()
             .spawn_blocking(move || os_store::set_refresh_token(token))
@@ -174,11 +155,9 @@ pub async fn sync_set_refresh_token(token: String) -> Result<(), String> {
     }
     #[cfg(not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "linux",
+            target_os = "linux",
         target_os = "android",
-        target_os = "ios"
-    )))]
+        )))]
     { let _ = token; Err(STORAGE_ERROR.to_owned()) }
 }
 
@@ -186,11 +165,9 @@ pub async fn sync_set_refresh_token(token: String) -> Result<(), String> {
 pub async fn sync_delete_refresh_token() -> Result<(), String> {
     #[cfg(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "linux",
+            target_os = "linux",
         target_os = "android",
-        target_os = "ios"
-    ))]
+        ))]
     {
         tauri::async_runtime::handle()
             .spawn_blocking(os_store::delete_refresh_token)
@@ -199,11 +176,9 @@ pub async fn sync_delete_refresh_token() -> Result<(), String> {
     }
     #[cfg(not(any(
         target_os = "windows",
-        target_os = "macos",
-        target_os = "linux",
+            target_os = "linux",
         target_os = "android",
-        target_os = "ios"
-    )))]
+        )))]
     { Err(STORAGE_ERROR.to_owned()) }
 }
 
