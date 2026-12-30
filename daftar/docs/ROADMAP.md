@@ -40,7 +40,7 @@ This status supersedes older PR-state and validation statements below. PR #219 i
 - Migration `server/migrations/011_sync_device_acknowledgements.sql` is merged as source only. It has **not** been applied to Production.
 - Production Sync remains disabled. No Production database, host configuration, deployment, account, or user data was changed.
 - Automated tests and CI have **not** run. The available connected GitHub actions operations in this execution do not expose workflow dispatch or direct test execution, and no local repository runner is available. The merge itself is confirmed; validation is not.
-- Still required before Production: run automated test suite and CI, resolve failures, verify backup and actual target schema, obtain owner approval for Migration 011 in an approved environment, then complete two-device and six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS), including credential-store and network-permission behavior.
+- Still required before Production: run automated test suite and CI, resolve failures, verify backup and actual target schema, obtain owner approval for Migration 011 in an approved environment, then complete two-device and four-platform acceptance (Web/PWA, Android, Windows, Linux), including credential-store and network-permission behavior.
 - Owner acceptance runbook: `server/docs/FULL_APP_SYNC_OWNER_ACCEPTANCE_RUNBOOK_2026-12-26.md`.
 - Merge is not deployment approval and does not authorize enabling Sync.
 
@@ -319,7 +319,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 2. تکمیل پذیرش backup/restore/replay روی محیط staging؛ آزمون‌های #158/#159 فقط صحت rollback و round-trip رمزگذاری‌شده را در تست خودکار ثابت می‌کنند و جای تمرین بازیابی عملیاتی را نمی‌گیرند.
 3. تکمیل بررسی نهایی مجوزها و اعلان‌های شخص ثالث برای هر نوع خروجی؛ allowlist مجوز Android به‌تنهایی ممیزی مجوزهای کتابخانه‌ها نیست.
 4. ارسال دستی بسته فروشگاه‌ها پس از تأیید حساب ناشر، امضا و اطلاعات listing؛ ثبت نتیجه review.
-5. بستن گیت‌های امضای Windows، پذیرش macOS/iOS و تأیید headerهای زنده Privacy/CSP؛ از ساخت Full Release تا زمان نیاز خودداری شود.
+5. بستن گیت‌های امضای Windows، تأیید headerهای زنده Privacy/CSP؛ از ساخت Full Release تا زمان نیاز خودداری شود.
 
 ---
 
@@ -372,7 +372,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 ### محصول و انتشار
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
 - Release جامع و immutable نسخه `all-platforms/v1.1.2` با ۱۶ دارایی منتشر شده است. نصب و اجرای APK امضاشده تولیدی Android روی دستگاه واقعی تأیید شده؛ این شاهد پذیرش کامل همه پلتفرم‌ها یا تأیید فروشگاه‌ها نیست.
-- پذیرش کامل Web/PWA، Windows، Linux و Android با شواهد مستقل هنوز باید تکمیل شود. Windows Authenticode، macOS/iOS، ارسال Bazaar/Myket/Google Play، Privacy Policy زنده، CSP زنده و ممیزی نهایی مجوزهای ثالث Android بازند.
+- پذیرش کامل Web/PWA، Windows، Linux و Android با شواهد مستقل هنوز باید تکمیل شود. Windows Authenticode، ارسال Bazaar/Myket/Google Play، Privacy Policy زنده، CSP زنده و ممیزی نهایی مجوزهای ثالث Android بازند.
 - نام installer ویندوز در Release immutable فعلی نامناسب است و در Release بعدی اصلاح می‌شود.
 
 ### Backend، حساب و حذف حساب
@@ -402,7 +402,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 | 2. امنیت و آمادگی انتشار | باز | Privacy عمومی، Android license notices/permissions/fingerprint، CSP زنده، Windows signing و rollback |
 | 3. بازارهای ایران | باز | listing و ارسال دستی Bazaar/Myket؛ ثبت نتیجه review |
 | 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
-| 5. Apple | باز/بعدی | macOS signing/notarization و iOS signed device/TestFlight |
+| 5. Apple | حذف‌شده | خارج از دامنه محصول از 2026-12-30 |
 | 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
 | 7. Sync چنددستگاهی | Notes workspace scope، picker، snapshot/full-resync و membership locks در main؛ feature flag خاموش و پذیرش عملیاتی باز | staging واقعی، دو دستگاه، OS-store واقعی، backup/restore/replay، retention policy و privacy/network gates |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
@@ -426,7 +426,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
 - Release جامع `all-platforms/v1.1.2` در 2026-12-18 منتشر و immutable شده؛ 16 asset شامل Android APK/AAB، Windows installer، Linux AppImage/DEB و Web ZIP دارد.
 - نصب واقعی یک APK تولیدی 1.1.2 روی دستگاه تأیید شده؛ این شاهد معادل پذیرش تمام قابلیت‌ها یا همه assetهای Release نیست.
-- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و در Release بعدی اصلاح می‌شود. macOS/iOS در Release نیستند.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و در Release بعدی اصلاح می‌شود. Apple platforms از دامنه محصول حذف شده‌اند.
 - انتشار GitHub به معنی ارسال یا تأیید Bazaar/Myket/Google Play نیست؛ submission دستی و ثبت نتیجه review باز است.
 - Privacy Policy در سورس وجود دارد، اما URL زنده `https://psqh.ir/privacy/` هنوز از اتصال فعلی تأیید نشده است.
 - SBOM/provenance با نگهداری ۹۰روزه وجود دارد؛ مجوزهای مبهم Android و تکمیل نهایی THIRD_PARTY_NOTICES بازند.
@@ -470,7 +470,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 | 2. گیت‌های امنیت و انتشار | باز | Privacy عمومی، Android license/permissions/fingerprint evidence، THIRD_PARTY_NOTICES، CSP زنده و KAN-30/39 |
 | 3. بازارهای ایران | باز | listing فارسی، تصاویر، ناشر/پشتیبانی، submission دستی Bazaar/Myket و ثبت نتیجه |
 | 4. Web/Desktop hardening | باز | CSP زنده، Windows Authenticode، نام‌گذاری artifact و rollback |
-| 5. Apple | بعدی/باز | macOS sign/notarize و iOS device archive/TestFlight با credential و دستگاه واقعی |
+| 5. Apple | حذف‌شده | خارج از دامنه محصول از 2026-12-30 |
 | 6. Backend identity | هسته کد و secure token backend برای هر ۵ پلتفرم پیاده؛ عملیاتی نشده | account deletion/export/retention policy، signed-device acceptance، ایمیل واقعی، trusted proxy، staging و migration/recovery review |
 | 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل؛ Web session و native secure-store backends پیاده شده‌اند | آزمون واقعی OS stores، conflict resolution، bootstrap، API deployment، دو دستگاه و offline/reconnect |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | data ownership، قراردادها، Static Module Registry و read/write matrix |
@@ -508,7 +508,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 2. سلامت داده: PR #76 با commit `1e48fc95911f9d6e1f109c16ab176cdd447574e3` ادغام شد؛ guardهای missing/recycled و تست‌های regression هدفمند روی main هستند.
 3. بهینه‌سازی CI: PR #79 با commit `78c0012e8128369a345b1b637c505af2f2e56ba2` ادغام شد؛ آپلود Codecov حذف شد اما `npm run test:coverage` حفظ است. CodeQL حفظ می‌شود؛ SonarCloud در workflowهای فعال فعلی مشاهده نشد.
 4. KAN-15: PR #80 ادغام شد و workflow دستی انتشار انتخابی Web/Windows/Linux در GitHub Actions فعال است؛ Android نیز گزینه draft release دارد. گام بعد اجرای دستی Web artifact-only و بازبینی بسته است؛ سپس Linux، Windows و Android market package به‌صورت انتخابی.
-5. پس از اولین Release پایدار MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
+5. پس از اولین Release پایدار MVP: Backend/Sync و Module Registry؛ Apple platforms از دامنه محصول حذف شده‌اند.
 
 ### سیاست تست در فاز تحویل
 - تست جامع و تکراری چندپلتفرمی برای هر تغییر کوچک انجام نشود؛ workflowها باید متناسب با مسیر تغییر اجرا شوند.
@@ -559,7 +559,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Median زمان‌ها: Argon2id 19 MiB/t=2/p=1 برابر 133.6 ms؛ 12 MiB/t=3/p=1 برابر 120.5 ms؛ 46 MiB/t=1/p=1 برابر 175.8 ms. سه sample برای هر profile ثبت شد.
 - peak RSS کل process برابر 149,172 KiB روی AMD EPYC 7763 x64 با 4 CPU منطقی بود؛ این benchmark فقط host CI است و به دستگاه‌های موبایل تعمیم داده نمی‌شود.
 - package فقط در runner به‌صورت موقت دریافت شد؛ dependency یا lockfile پروژه تغییر نکرد و هیچ داده Backup پردازش نشد.
-- **گام بعدی:** benchmark روی کم‌توان‌ترین Android/iOS هدف و بررسی crypto.subtle در WebView؛ تا قبل از آن پارامتر KDF قطعی نیست و implementation رمزگذاری شروع نمی‌شود.
+- **گام بعدی:** benchmark روی کم‌توان‌ترین Android هدف و بررسی crypto.subtle در WebView؛ تا قبل از آن پارامتر KDF قطعی نیست و implementation رمزگذاری شروع نمی‌شود.
 
 ---
 
@@ -568,7 +568,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - سند طراحی دوزبانه ENCRYPTED_BACKUP_DESIGN.md اضافه شد؛ این مرحله فقط تصمیم معماری است و هیچ runtime code، dependency، schema، migration، Release یا داده کاربری را تغییر نداده است.
 - قالب پیشنهادی یک encrypted container مستقل از BACKUP_FORMAT و BACKUP_SCHEMA_VERSION است؛ payload رمزگشایی‌شده همان JSON فعلی می‌ماند تا Import فایل‌های plaintext قدیمی بدون گذرواژه حفظ شود.
 - پیشنهاد رمزنگاری: Argon2id v1.3 برای مشتق‌سازی کلید (پروفایل اولیه 19 MiB، دو iteration، parallelism=1، salt تصادفی 16 بایتی) و AES-256-GCM با IV تصادفی 12 بایتی و tag 128 بیتی؛ metadata header با AAD احراز اصالت می‌شود.
-- پارامترهای Argon2id تا benchmark روی Web، کم‌توان‌ترین Android و iOS قطعی نیستند. پارامترهای KDF باید allowlist شوند تا فایل مخرب نتواند مصرف RAM/CPU را تحمیل کند.
+- پارامترهای Argon2id تا benchmark روی Web و کم‌توان‌ترین Android قطعی نیستند. پارامترهای KDF باید allowlist شوند تا فایل مخرب نتواند مصرف RAM/CPU را تحمیل کند.
 - سقف plaintext فعلی 50 MiB حفظ می‌شود؛ encrypted JSON/Base64 سقف جداگانه اولیه 70 MiB و benchmark مصرف حافظه لازم دارد. اگر whole-buffer روی دستگاه کم‌حافظه مناسب نبود، قالب chunked باید پیش از پیاده‌سازی طراحی شود.
 - Snapshotهای محلی و IndexedDB در این طرح رمزگذاری نمی‌شوند؛ این دو موضوع و مدیریت کلید محلی، کار مستقل آینده‌اند. گذرواژه گم‌شده recovery ندارد.
 - **گام بعدی:** benchmark KDF و بررسی پشتیبانی crypto.subtle در WebViewهای Android/iOS/Desktop؛ سپس تثبیت پارامترها و پیاده‌سازی نسخه‌دار همراه با round-trip، wrong-passphrase، tamper، malformed/oversize و legacy-import tests. تا آن زمان پیاده‌سازی رمزگذاری آغاز نشده است.
@@ -726,8 +726,8 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ### بررسی فنی پیش از پیاده‌سازی
 - **Tauri Stronghold** به‌عنوان گزینه رسمی و مرتبط برای مخزن رمزگذاری‌شده بررسی شود. مستندات افزونه نمونه‌هایی برای بارگذاری مخزن، Store قابل‌خواندن برای داده‌های برنامه و Vault برای اسراری که نباید مستقیماً خوانده شوند ارائه می‌کنند.
-- **Tauri Biometric** نیز برای احراز هویت بیومتریک در Android و iOS گزینه‌ای برای بررسی است؛ بیومتریک به‌تنهایی جایگزین رمزنگاری داده یا مدیریت امن کلید نیست.
-- جدول پشتیبانی رسمی افزونه‌ها برای Stronghold، Windows/macOS/Linux را تا حدی پشتیبانی‌شده و Android/iOS را نامشخص/آزمایش‌نشده نشان می‌دهد؛ بنابراین سازگاری شش پلتفرم دفترکار نباید فرض شود.
+- **Tauri Biometric** نیز برای احراز هویت بیومتریک در Android گزینه‌ای برای بررسی است؛ بیومتریک به‌تنهایی جایگزین رمزنگاری داده یا مدیریت امن کلید نیست.
+- جدول پشتیبانی رسمی افزونه‌ها برای Stronghold، Windows/Linux را تا حدی پشتیبانی‌شده و Android را نامشخص/آزمایش‌نشده نشان می‌دهد؛ بنابراین سازگاری شش پلتفرم دفترکار نباید فرض شود.
 - پیش از انتخاب فناوری، نسخه و API جاری، وضعیت نگهداری پروژه، محدودیت هر سیستم‌عامل، روش تولید/نگهداری/بازیابی کلید، مشتق‌سازی کلید از رمز کاربر، نمک تصادفی و مقاوم در برابر حمله، قفل خودکار، رفتار پس‌زمینه، پشتیبان‌گیری و مهاجرت داده با مستندات رسمی و Context7 بررسی شود.
 - نمونه مستندات با کلید/نمک ثابت صرفاً آموزشی است و نباید عیناً در محصول استفاده شود. طراحی تولیدی باید توسط بازبینی امنیتی مستقل تأیید شود.
 - برای Web/PWA باید راهکار جداگانه و محدودیت مرورگرها بررسی شود؛ Stronghold یا قابلیت native را نباید بدون اثبات سازگاری به وب تعمیم داد.
@@ -932,7 +932,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 > **بازبینی زنده — 2026-12-14: اولویت انتشار ایرانی**
 >
 > - خط مبنای کد: `main` / `ecf3cef6e609f7ee61a53d72cf738eb021c9d335`.
-> - اولویت انتشار: Android در بازار و مایکت؛ iOS در سیب‌اپ/سیبچه پس از تأیید روش امضا؛ Web/PWA از `https://psqh.ir`؛ Windows و Linux از کانال مستقیم سایت. مارکت‌های خارجی در فاز بعدی هستند.
+> - اولویت انتشار: Android در بازار و مایکت؛ Web/PWA از `https://psqh.ir`؛ Windows و Linux از کانال مستقیم سایت. مارکت‌های خارجی در فاز بعدی هستند.
 > - وضعیت واقعی مخزن در این snapshot: صفر GitHub Release و صفر Actions artifact؛ سه workflow موجود و بدون workflow build/release پلتفرمی.
 > - موانع P0: pipeline انتشار انتخابی پلتفرم، امضای production و versionCode اندروید، سیاست حریم خصوصی عمومی، و تعیین روش IPA قابل قبول برای مارکت‌های ایرانی.
 > - P1: مواد صفحه فروشگاه، تست نصب/ارتقا روی دستگاه واقعی و ساخت Web ZIP واحد cPanel از SHA ثابت.
@@ -964,7 +964,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ## 2. چشم‌انداز محصول
 
-یک برنامه کسب‌وکار شخصی با معماری Modular Monolith، رابط فارسی/RTL، ذخیره‌سازی محلی و قابلیت کار آفلاین، در شش خروجی Web/PWA، Windows، Linux، macOS، Android و iOS؛ همراه با Sync دوطرفه امن بین دستگاه‌ها و Backend سازگار با cPanel.
+یک برنامه کسب‌وکار شخصی با معماری Modular Monolith، رابط فارسی/RTL، ذخیره‌سازی محلی و قابلیت کار آفلاین، در چهار خروجی Web/PWA، Android، Windows و Linux؛ همراه با Sync دوطرفه امن بین دستگاه‌ها و Backend سازگار با cPanel.
 
 **وضعیت واقعی فعلی:** برنامه در حالت Local-first کار می‌کند، اما Sync چنددستگاهی عملیاتی نیست. زیرساخت اولیه Dexie/Outbox وجود دارد، ولی Serviceهای اصلی هنوز به Outbox متصل نشده‌اند و Backend/API شبکه‌ای در محصول پیاده‌سازی نشده است.
 
@@ -1015,10 +1015,9 @@ This checkpoint records owner-reported backup, schema verification, API package 
 5. conflict detection/resolution و tombstones.
 6. توسعه مرحله‌ای به Tasks/Projects، CRM، Reminders/Growth و در پایان Finance.
 
-### مرحله E — موبایل و Apple
+### مرحله E — Android
 1. Android production signing و release.
-2. macOS signing و notarization.
-3. iOS device build، signing، IPA و TestFlight.
+
 4. آزمون واقعی نصب/upgrade روی دستگاه‌ها.
 
 ## 5. قواعد توقف و پذیرش
@@ -1032,7 +1031,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 ## 6. ممیزی فنی و چک‌لیست آمادگی فروشگاه‌ها — 2026-12-12
 
 ### دروازه‌های مشترک
-- [ ] سیاست حریم خصوصی عمومی با HTTPS، بدون نیاز به ورود، منتشر شود. متن درون‌برنامه‌ای در `src/pages/about/Privacy.tsx` در تاریخ `2026-12-12` به‌روزرسانی شده و رفتار Browser/PWA، Desktop، Android و محدودیت‌های اعتبارسنجی iOS را تفکیک می‌کند؛ بااین‌حال URL عمومی HTTPS هنوز منتشر و تأیید نشده است.
+- [ ] سیاست حریم خصوصی عمومی با HTTPS، بدون نیاز به ورود، منتشر شود. متن درون‌برنامه‌ای در `src/pages/about/Privacy.tsx` در تاریخ `2026-12-12` به‌روزرسانی شده و رفتار Browser/PWA، Desktop، Android و محدودیت‌های اعتبارسنجی Android را تفکیک می‌کند؛ بااین‌حال URL عمومی HTTPS هنوز منتشر و تأیید نشده است.
 - [ ] اطلاعات ناشر، راه تماس پشتیبانی، وب‌سایت، توضیح محصول، آیکون، تصاویر واقعی و metadata فارسی/انگلیسی آماده شود.
 - [ ] مجوزهای هر artifact نهایی از manifest همان پلتفرم استخراج و با فرم‌های Privacy/Data Safety تطبیق داده شود؛ ادعای «بدون اینترنت» فقط برای Android و با توجه به manifest واقعی همان نسخه مطرح شود.
 - [ ] ممیزی مجوز تمام وابستگی‌های npm و Cargo، فونت‌ها، آیکون‌ها و دارایی‌ها تکمیل؛ THIRD_PARTY_NOTICES و SBOM نسخه‌دار تولید شود.
@@ -1128,7 +1127,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ### مواردی که هنوز نباید ادعا شوند
 
-- [x] متن Privacy درون‌برنامه‌ای به‌روزرسانی شده و `POLICY_UPDATED=2026-12-12` است؛ متن رفتار Browser/PWA، Tauri desktop/mobile و محدودیت اعتبارسنجی iOS روی دستگاه واقعی را از هم تفکیک می‌کند. انتشار URL عمومی HTTPS هنوز باز است.
+- [x] متن Privacy درون‌برنامه‌ای به‌روزرسانی شده و `POLICY_UPDATED=2026-12-12` است؛ متن رفتار Browser/PWA، Tauri desktop/mobile و پذیرش Android روی دستگاه واقعی را از هم تفکیک می‌کند. انتشار URL عمومی HTTPS هنوز باز است.
 - [x] صفحه About رفتار local storage و درخواست‌های فنی Web به میزبان را تفکیک می‌کند؛ ثبت احتمالی technical request logs میزبان باید در متن Privacy عمومی نیز پوشش داده شود.
 - [ ] iOS فقط Simulator build دارد؛ entitlementها، permissionها، رفتار document picker و نصب روی دستگاه واقعی هنوز اعتبارسنجی نشده‌اند. برای iOS نباید ادعای privacy/permission نهایی ثبت شود.
 - [ ] هنوز URL عمومی HTTPS برای Privacy Policy منتشر و قابل دسترس بودن آن تأیید نشده است. صفحه داخل برنامه به‌تنهایی جای URL عمومی فروشگاه‌ها را نمی‌گیرد.
