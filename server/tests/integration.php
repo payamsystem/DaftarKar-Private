@@ -537,6 +537,20 @@ try {
 }
 expect((new Authenticator($db))->authenticate('Bearer ' . $rotated['access_token']) === null, 'refresh-token replay revokes the whole session');
 
+foreach (['ios', 'macos'] as $unsupportedPlatform) {
+    try {
+        $auth->login([
+            'email' => $authEmail,
+            'password' => 'changed correct horse battery',
+            'device_key' => uuid(),
+            'platform' => $unsupportedPlatform,
+        ]);
+        throw new RuntimeException('FAIL: unsupported Apple platform must be rejected');
+    } catch (RuntimeException $error) {
+        expect($error->getMessage() === 'invalid_device', 'unsupported platform is rejected: ' . $unsupportedPlatform);
+    }
+}
+
 $deviceEmail = 'device-' . bin2hex(random_bytes(5)) . '@example.test';
 $deviceKey = uuid();
 $deviceRegistration = $auth->register([
