@@ -15,13 +15,13 @@ Status: authenticated PHP Sync push/pull, account sessions, verified-email activ
 - `POST /api/v1/auth/logout`: revokes the current session and all its access tokens.
 - `GET /api/v1/auth/devices`: lists the authenticated user's enrolled devices.
 - `POST /api/v1/auth/devices/revoke`: revokes a device and all sessions/access tokens attached to it.
-- Registration/login require `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`); optional `app_version` and `device_label` are bounded. Passwords currently require 12–72 bytes. Access tokens expire after 15 minutes; refresh sessions after 30 days. New accounts remain `pending_email` until a 24-hour single-use verification code is redeemed.
+- Registration/login require `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `windows`, `linux`); optional `app_version` and `device_label` are bounded. Passwords currently require 12–72 bytes. Access tokens expire after 15 minutes; refresh sessions after 30 days. New accounts remain `pending_email` until a 24-hour single-use verification code is redeemed.
 - Both routes require a valid opaque bearer token mapped to an active access-token row, active session, active user and non-revoked device. Every workspace operation independently verifies active membership.
 - Financial entity types are deliberately excluded; financial mutations need domain-specific balance/overpayment invariants and cannot use generic last-write-wins.
 
 ## Native credential storage
 
-The API response contract remains refresh-token JSON for native clients and an HttpOnly refresh cookie for Web clients. Native client code now stores the refresh token only through fixed OS-backed Tauri commands. Backends exist for Windows Credential Manager, macOS Keychain, Linux Secret Service, Android Keystore/encrypted SharedPreferences and iOS Protected Keychain. Access tokens remain memory-only. This is compile/CI evidence only; real OS-store and signed-device acceptance is still required.
+The API response contract remains refresh-token JSON for native clients and an HttpOnly refresh cookie for Web clients. Native client code now stores the refresh token only through fixed OS-backed Tauri commands. Backends are in scope only for Windows Credential Manager, Linux Secret Service and Android Keystore/encrypted SharedPreferences; Web uses an HttpOnly refresh cookie. Access tokens remain memory-only. This is compile/CI evidence only; real OS-store and signed-device acceptance is still required.
 
 ## Account deletion and retention
 
