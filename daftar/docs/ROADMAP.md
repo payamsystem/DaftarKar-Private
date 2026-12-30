@@ -1,3 +1,17 @@
+## دامنه قطعی پلتفرم‌ها — 2026-12-30
+
+ترتیب اولویت توسعه و پذیرش:
+1. Web/PWA
+2. Android
+3. Windows
+4. Linux
+
+macOS و iOS از نقشه راه، ساخت، تست، انتشار و پشتیبانی حذف شده‌اند. حذف کد باید شامل native secure store، تشخیص پلتفرم، قرارداد platform در API، تنظیمات Tauri، workflowها، تست‌ها و مستندات فعال باشد. قابلیت‌های مشترک چهار پلتفرم باقی‌مانده حفظ شوند.
+
+این تصمیم انتشار تاریخی `all-platforms/v1.1.2` را تغییر نمی‌دهد و Production Workspace Sync را فعال نمی‌کند.
+
+---
+
 ## Full-App Sync two-device acknowledgement tests — 2026-12-26
 
 - PR #222 merged into `main` as `af9210aadf4ef3dbe411476e42a0075900d7c3b1`.
