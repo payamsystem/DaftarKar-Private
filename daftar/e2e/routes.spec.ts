@@ -4,7 +4,7 @@ import { openApp, ROUTES, trackErrors } from './helpers';
 test('app opens on the account welcome page and keeps offline work available, in Persian RTL with Vazirmatn', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/');
-  await expect(page).toHaveURL(/\\/welcome$/);
+  await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
   await expect(page.getByRole('heading', { name: 'به دفتر کار خوش آمدید' })).toBeVisible();
@@ -16,10 +16,10 @@ test('app opens on the account welcome page and keeps offline work available, in
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('16px "Vazirmatn Variable"'))).toBe(true);
   await offlineLink.click();
-  await expect(page).toHaveURL(/\\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('main h1').first()).toBeVisible();
   expect(errors).toEqual([]);
-});;
+});
 
 test('every major route renders without runtime errors (demo data)', async ({ page }) => {
   const errors = trackErrors(page);
