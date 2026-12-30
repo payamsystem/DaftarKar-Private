@@ -1,3 +1,14 @@
+## 2026-12-30 — Four-platform scope
+
+- Owner decision: Web/PWA first, Android second, Windows third, Linux fourth.
+- Removed Apple-specific native credential-store backends, iOS Tauri config, Apple platform guides/matrix and macOS release steps from the active release workflow.
+- Restricted native device identifiers and server account enrollment to `web`, `android`, `windows`, and `linux`; added integration assertions rejecting `ios` and `macos`.
+- Updated current release, platform, account-storage, README and download-page documentation.
+- This change does not alter historical release assets, deploy Production, run migrations, or enable Workspace Sync.
+- Validation is pending; no passing CI or physical-device acceptance is claimed.
+
+---
+
 ## 2026-12-25 — Unified production deployment archive
 
 - Combined the CI Web and API deployment payloads into one cPanel Home Directory ZIP for a single extraction.
