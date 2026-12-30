@@ -125,7 +125,9 @@ export function getNativeSyncAccountClient(): SyncAccountClient {
   const ua = navigator.userAgent.toLowerCase();
   const platform: 'windows' | 'linux' | 'android' =
     /android/.test(ua) ? 'android'
-      : /windows/.test(ua) ? 'windows' : 'linux';
+      : /windows/.test(ua) ? 'windows'
+        : /linux/.test(ua) ? 'linux'
+          : (() => { throw new Error('sync_unsupported_platform'); })();
   const deviceKey = getOrCreateDeviceKey(window.localStorage);
   return new SyncAccountClient(apiBaseUrl, {
     deviceKey, platform,
