@@ -40,8 +40,6 @@
 | Windows | Windows-DaftarKar-vX.Y.Z.exe |
 | Linux | Linux-DaftarKar-vX.Y.Z.AppImage |
 | Android | Android-DaftarKar-vX.Y.Z.apk |
-| macOS | macOS-DaftarKar-vX.Y.Z.dmg |
-| iOS | خروجی Simulator برای CI؛ بستهٔ دستگاه واقعی پس از امضای Xcode |
 
 قاعده انتشار یک بسته اصلی برای هر پلتفرم حفظ می‌شود. Release جامع GitHub با tag all-platforms/v1.1.2 منتشر شده و شامل 16 asset است. این انتشار به معنی ارسال یا تأیید فروشگاه‌ها نیست. Web/Windows/Linux نسخه 1.0.0 و Android نسخه 1.1.2 هستند؛ پروژه فقط از Web/PWA، Android، Windows و Linux پشتیبانی می‌کند.
 
