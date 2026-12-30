@@ -24,8 +24,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: daftarkar-sbom
-  cancel-in-progress: false
+  group: daftarkar-sbom-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   generate:
