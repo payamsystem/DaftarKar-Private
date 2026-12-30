@@ -1,21 +1,21 @@
 ## وضعیت جاری پروژه و دامنه قطعی پلتفرم‌ها — 2026-12-30
 
 - ترتیب پلتفرم‌های تحت پشتیبانی: **Web/PWA، Android، Windows، Linux**. macOS و iOS از دامنه فعال ساخت، تست، انتشار و پشتیبانی حذف شده‌اند.
-- PR #238 در شاخه `feat/native-account-login-mainline-2026-12-27` باز و Draft است؛ 49 فایل تغییر دارد و روی main هدف‌گیری شده است. این PR هنوز merge نشده است.
-- CI روی head فعلی `ed0475a59e4a0522284db064f03780551dc1ce36`:
-  - Shared Validation: **success**؛ TypeScript، ESLint، unit/integration، Browser E2E و build/CSP.
-  - Browser E2E: **18 passed**؛ تست CSP مستقل **1 passed**.
-  - Sync API Integration با MariaDB و HTTP واقعی: **success**.
-  - Native credential compile/tests روی Ubuntu و Windows: هرکدام **6 passed**؛ این تست‌ها از Mock Store استفاده می‌کنند.
-  - Mobile credential lockfile bootstrap، Third-party notice audit و اجرای مجدد SBOM: **success** (SBOM run #52719937965).
-  - Android Gradle dependency audit برای همین تغییرات در حال اجراست؛ این workflow فقط dependency graph و Tauri Gradle integration را resolve می‌کند و APK/AAB نمی‌سازد.
-  - پذیرش واقعی Android Keystore و Android Gradle assemble/sign هنوز انجام/اثبات نشده‌اند.
-- کد PR #238 حذف Apple targets و وابستگی‌های فعال، محدودسازی شناسه platform به چهار هدف و single-flight refresh را شامل می‌شود. تست رقابت Refresh و اعتبارسنجی پاسخ توکن در Shared Validation سبز شده‌اند.
-- پذیرش واقعی OS secure store روی Android، Windows و Linux و پذیرش مرورگر واقعی Web هنوز گیت ادغام هستند؛ بنابراین PR Draft باقی می‌ماند.
-- PR #223 تا پذیرش و تعیین تکلیف PR #238 باز می‌ماند.
+- PR #238 در شاخه `feat/native-account-login-mainline-2026-12-27` باز و Draft است؛ head فعلی `7599e85898549985b7e207c31ed6fa511b0da295`، شامل 49 فایل تغییر، و هنوز merge نشده است.
+- CI روی head فعلی PR #238 (commit `7599e858...`):
+  - Shared Validation run #1153: **success**؛ TypeScript، ESLint، unit/integration، معماری، ممیزی DB و Browser E2E، Web/PWA build و CSP.
+  - Sync API Integration run #262: **success**؛ MariaDB واقعی + API موقت HTTP و سناریوهای integration.
+  - Native credential backend validation run #57: **success**؛ Linux و Windows compile/tests. این‌ها Mock Store tests هستند و پذیرش واقعی سیستم‌عامل محسوب نمی‌شوند.
+  - Mobile credential lockfile bootstrap run #36: **success**.
+  - Android Gradle dependency audit run #38: **success**؛ dependency graph، Tauri Gradle integration و SBOM resolve شدند. این workflow APK/AAB نمی‌سازد و امضا نمی‌کند.
+  - Software Bill of Materials run #139 و Third-party notice bundle audit run #44: **success**.
+- بنابراین همه workflowهای مشاهده‌شده برای head فعلی موفق‌اند؛ اجرای لغوشده SBOM قدیمی، با اجرای موفق جدید جایگزین شده است.
+- کد PR #238 حذف Apple targets و وابستگی‌های فعال، محدودسازی شناسه platform به چهار هدف و single-flight refresh را شامل می‌شود.
+- گیت‌های باقی‌مانده برای پذیرش: Web واقعی (cookie/CSRF/login/refresh/logout و ایمیل)، Android واقعی (Keystore و نصب/اجرای اپ)، Windows Credential Manager و Linux Secret Service. تست Mock یا CI جایگزین این پذیرش‌ها نیست.
+- PR #223 تا پذیرش و تعیین تکلیف PR #238 باز می‌ماند؛ PR #238 نیز Draft می‌ماند.
 - Release تاریخی `all-platforms/v1.1.2` immutable است؛ هیچ tag یا artifact تاریخی تغییر نمی‌کند.
 - Production Workspace Sync خاموش می‌ماند. هیچ migration، deployment، تغییر Production، release یا submission فروشگاهی انجام نشده است.
-- نقشه راه جاری در `daftar/docs/ROADMAP.md` به‌روزرسانی شد؛ گام بعد، پذیرش عملی Native Credential Store و چرخه کامل حساب در چهار پلتفرم است، سپس staging واقعی Full-App Sync.
+- گام بعد طبق Roadmap: اجرای پذیرش مالک‌محور حساب و secure store روی چهار پلتفرم؛ پس از آن آماده‌سازی Staging مستقل Full-App Sync و پذیرش دو دستگاهی، بدون فعال‌سازی Production Sync.
 
 ---
 
