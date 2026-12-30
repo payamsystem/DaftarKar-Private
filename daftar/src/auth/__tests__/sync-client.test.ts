@@ -163,7 +163,7 @@ describe('SyncAccountClient', () => {
       user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
       device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900,
     })).mockRejectedValueOnce(new Error('offline'));
-    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'macos' }, fetcher, store);
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'windows' }, fetcher, store);
     await client.login('a@example.test', 'a sufficiently long password');
     await expect(client.logout()).rejects.toThrow('offline');
     expect(store.token).toBeNull();
@@ -203,6 +203,65 @@ describe('SyncAccountClient', () => {
     const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'android' }, fetcher, store);
     await expect(client.login('a@example.test', 'a sufficiently long password')).rejects.toThrow('backend details must not escape');
     expect(client.currentSession).toBeNull();
+  });
+
+  it('shares one refresh across concurrent 401 responses and retries with the rotated access token', async () => {
+    const store = {
+      token: null as string | null,
+      async getRefreshToken() { return this.token; },
+      async setRefreshToken(token: string) { this.token = token; },
+      async deleteRefreshToken() { this.token = null; },
+    };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({
+        user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+        device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900,
+      }))
+      .mockResolvedValueOnce(json({
+        user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
+        device_id: 'd1', access_token: 'access-2', refresh_token: 'refresh-2', expires_in: 900,
+      }));
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'windows' }, fetcher, store);
+    await client.login('a@example.test', 'a sufficiently long password');
+    const operation = async (token: string) => {
+      if (token === 'access-1') {
+        await Promise.resolve();
+        throw new SyncApiError(401, 'access_expired');
+      }
+      return token;
+    };
+    await expect(Promise.all([client.authorized(operation), client.authorized(operation)]))
+      .resolves.toEqual(['access-2', 'access-2']);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(new URL(String(fetcher.mock.calls[1][0])).pathname).toBe('/api/v1/auth/refresh');
+    expect(store.token).toBe('refresh-2');
+  });
+
+  it('releases the refresh single-flight lock after failure so a later retry can succeed', async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-1', expires_in: 900 }))
+      .mockResolvedValueOnce(json({ csrf_token: 'a'.repeat(64) }))
+      .mockResolvedValueOnce(json({ error: 'temporary_failure' }, 503))
+      .mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', access_token: 'access-2', expires_in: 900 }));
+    const client = new SyncAccountClient('https://api.example.test', device, fetcher);
+    await client.login('a@example.test', 'a sufficiently long password');
+    await expect(client.refresh()).rejects.toMatchObject({ status: 503 });
+    await expect(client.refresh()).resolves.toBeUndefined();
+    expect(client.accessToken).toBe('access-2');
+    expect(fetcher.mock.calls.filter((call) => new URL(String(call[0])).pathname === '/api/v1/auth/refresh')).toHaveLength(2);
+  });
+
+  it('rejects invalid token expiry values and empty token strings', async () => {
+    for (const payload of [
+      { access_token: 'access', expires_in: 0 },
+      { access_token: 'access', expires_in: -1 },
+      { access_token: 'access', expires_in: 901 },
+      { access_token: ' ', expires_in: 900 },
+    ]) {
+      const client = new SyncAccountClient('https://api.example.test', device,
+        vi.fn().mockResolvedValueOnce(json({ user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' }, device_id: 'd1', ...payload })));
+      await expect(client.login('a@example.test', 'a sufficiently long password')).rejects.toThrow('Invalid authentication response.');
+    }
   });
 
   it('does not refresh or retry non-authentication failures', async () => {

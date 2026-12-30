@@ -5,7 +5,7 @@
 راهنمای اجرای دستی encrypted Backup، Replace/Merge، حفظ تنظیمات محلی D-022، Snapshot restore و crash-recovery در [BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md](BACKUP_OFFLINE_OPERATIONAL_ACCEPTANCE_RUNBOOK_2026-12-21.md) ثبت شده است. این سند هنوز اجرا نشده و جایگزین پذیرش Sync staging یا آزمون Native Credential Store نیست.
 
 تاریخ: 2026-12-18
-وضعیت: **پیاده‌سازی PR #74 در main ادغام شده است؛ benchmark دستگاه‌های حداقل Android/iOS و تثبیت KDF هنوز باز است**
+وضعیت: **پیاده‌سازی PR #74 در main ادغام شده است؛ benchmark دستگاه‌های حداقل Android و تثبیت KDF هنوز باز است**
 دامنه: فایل قابل‌انتقال Backup؛ نه رمزگذاری پایگاه داده یا Snapshotهای محلی.
 
 ## 1. هدف و مرز امنیتی
@@ -77,7 +77,7 @@
 - salt = 16 bytes تصادفی برای هر فایل
 - version = 0x13
 
-این پارامترها یکی از حداقل پروفایل‌های پیشنهادی OWASP برای Argon2id هستند؛ RFC 9106 مشخصات و پروفایل‌های قوی‌تری هم دارد. چون پیاده‌سازی JavaScript می‌تواند از native کندتر باشد، **این پارامترها تا benchmark روی دستگاه‌های هدف قطعی نیستند**. پیش از merge پیاده‌سازی باید زمان و مصرف حافظه روی Web، Android حداقل پشتیبانی‌شده و iOS هدف اندازه‌گیری شود؛ در صورت نیاز پارامتر قوی‌تر یا پروفایل سازگار دیگری با نسخه KDF مستقل انتخاب شود.
+این پارامترها یکی از حداقل پروفایل‌های پیشنهادی OWASP برای Argon2id هستند؛ RFC 9106 مشخصات و پروفایل‌های قوی‌تری هم دارد. چون پیاده‌سازی JavaScript می‌تواند از native کندتر باشد، **این پارامترها تا benchmark روی دستگاه‌های هدف قطعی نیستند**. پیش از merge پیاده‌سازی باید زمان و مصرف حافظه روی Web و Android حداقل پشتیبانی‌شده اندازه‌گیری شود؛ در صورت نیاز پارامتر قوی‌تر یا پروفایل سازگار دیگری با نسخه KDF مستقل انتخاب شود.
 
 - API پیشنهادی async: argon2idAsync از @noble/hashes/argon2.js؛ کتابخانه pure JavaScript است و به WebAssembly یا unsafe-eval وابسته نیست.
 - همه پارامترهای KDF باید پیش از اجرای KDF با allowlist نسخه‌دار اعتبارسنجی شوند. مقادیر دلخواه داخل فایل نباید بتوانند مصرف RAM/CPU را به 1 GiB یا بیشتر افزایش دهند.
@@ -94,7 +94,7 @@
   - پروفایل حافظه بالاتر: 47,104 KiB / t=1 / p=1 — median برابر 175.8 ms (نمونه‌ها: 175.8، 172.4، 182.0 ms).
 - peak RSS کل process برابر 149,172 KiB بود؛ این مقدار حافظه کل Node process است، نه مصرف اختصاصی KDF.
 - این benchmark فقط روی runner x64 انجام شده و هیچ dependency یا lockfile به پروژه اضافه نکرده؛ package در محیط CI به‌صورت موقت و نسخه دقیق دریافت شد. هیچ داده Backup خوانده یا رمزگذاری نشد.
-- نتیجه فعلی: پروفایل 19 MiB/t=2/p=1 برای ادامه prototype مناسب است، اما هنوز پارامتر نهایی نیست. این اعداد قابل تعمیم به Android/iOS یا WebView دستگاه‌های ضعیف نیستند؛ پیش از تثبیت باید روی کم‌توان‌ترین دستگاه‌های هدف زمان، peak memory و وجود crypto.subtle اندازه‌گیری شود.
+- نتیجه فعلی: پروفایل 19 MiB/t=2/p=1 برای ادامه prototype مناسب است، اما هنوز پارامتر نهایی نیست. این اعداد قابل تعمیم به Android یا WebView دستگاه‌های ضعیف نیستند؛ پیش از تثبیت باید روی کم‌توان‌ترین دستگاه‌های هدف زمان، peak memory و وجود crypto.subtle اندازه‌گیری شود.
 
 ### 3.2.2 benchmark چندمعماری x64 و ARM64 (2026-12-18)
 
@@ -102,7 +102,7 @@
 - هر runner سه نمونه از هر profile اجرا کرد؛ package دقیق @noble/hashes 2.5.0 و Node v22.24.0:
   - x64 (AMD EPYC 9V74، چهار CPU منطقی): 19 MiB/t2/p1 = 105.4 ms؛ 12 MiB/t3/p1 = 89.5 ms؛ 46 MiB/t1/p1 = 148.9 ms. peak RSS کل process: 137,020 KiB.
   - ARM64 (چهار CPU منطقی؛ نام CPU در Node runner گزارش نشد): 19 MiB/t2/p1 = 105.8 ms؛ 12 MiB/t3/p1 = 92.4 ms؛ 46 MiB/t1/p1 = 133.5 ms. peak RSS کل process: 139,916 KiB.
-- این نتیجه نسبت به benchmark اولیه x64 قابل مقایسه‌تر است، اما runnerهای 16GB و چهار هسته‌ای به هیچ وجه نماینده گوشی کم‌توان نیستند. ARM64 فقط proxy معماری است، نه Android WebView یا iOS.
+- این نتیجه نسبت به benchmark اولیه x64 قابل مقایسه‌تر است، اما runnerهای 16GB و چهار هسته‌ای به هیچ وجه نماینده گوشی کم‌توان نیستند. ARM64 فقط proxy معماری است، نه Android WebView.
 - نتیجه: پروفایل 19 MiB/t2/p1 همچنان گزینه اولیه مناسب برای prototype است؛ انتخاب نهایی منوط به اندازه‌گیری روی دستگاه‌های هدف، زمان UI و peak memory واقعی است.
 
 ### 3.3 رمزگذاری و صحت‌سنجی
@@ -154,7 +154,7 @@
 - تأیید عدم نمایش counts/exportedAt/mode/جدول‌ها در header بیرونی.
 - آزمون passphrase فارسی/Unicode، NFC، فاصله‌های ابتدا/انتها و حداقل/حداکثر طول.
 - اندازه‌گیری زمان KDF و peak memory روی Web، Android حداقل API/device target و iOS؛ UI در زمان KDF responsive بماند.
-- آزمون روی Windows/Linux/macOS native نیز پیش از انتشار چندپلتفرمی؛ نبود crypto.subtle باید خطای روشن و fail-closed بدهد.
+- آزمون روی Windows/Linux native نیز پیش از انتشار چندپلتفرمی؛ نبود crypto.subtle باید خطای روشن و fail-closed بدهد.
 
 ## 7. خارج از دامنه و ریسک‌های باقی‌مانده
 
@@ -166,7 +166,7 @@
 
 ## 8. گام‌های اجرایی و وضعیت
 
-1. Benchmark اولیه روی runnerهای x64 و ARM64 انجام شد؛ اندازه‌گیری روی کم‌توان‌ترین Android/iOS و تأیید crypto.subtle در WebView هنوز باز است.
+1. Benchmark اولیه روی runnerهای x64 و ARM64 انجام شد؛ اندازه‌گیری روی کم‌توان‌ترین Android و تأیید crypto.subtle در WebView هنوز باز است.
 2. در PR #74، dependency دقیق @noble/hashes 2.5.0 اضافه شده و MIT notice آن در THIRD_PARTY_NOTICES.md ثبت شده است.
 3. PR #74 encrypted container v1، helperهای Argon2id/AES-GCM و UI export/import رمزگذاری‌شده را پیاده‌سازی می‌کند؛ Import فایل‌های plaintext قدیمی حفظ شده است.
 4. تست‌های unit و browser برای round-trip، Unicode/NFC، wrong-passphrase، tamper، header authentication و نسخه/KDF ناشناخته اضافه شده‌اند؛ CI نهایی PR باید سبز شود.
@@ -196,4 +196,4 @@ Design a versioned encrypted container for portable DaftarKar backups. Keep the 
 - **UX:** Encrypted export is the primary option; plaintext export remains an explicit secondary option with a clear warning. Import decrypts and validates fully before preview, snapshot, or any database write.
 - **Release gate:** Round-trip, wrong-password, tamper, malformed/oversized input, legacy compatibility, no-write-on-failure, and real-device performance tests are mandatory.
 
-**Status:** PR #74 is merged into main. Encrypted container and password-protected export/import are implemented with tests; legacy plaintext JSON import remains supported. The KDF profile is provisional pending minimum-device Android/iOS and WebView measurements. This does not encrypt IndexedDB or local snapshots.
+**Status:** PR #74 is merged into main. Encrypted container and password-protected export/import are implemented with tests; legacy plaintext JSON import remains supported. The KDF profile is provisional pending minimum-device Android and WebView measurements. This does not encrypt IndexedDB or local snapshots.

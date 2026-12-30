@@ -58,7 +58,7 @@ Requires the same bearer authentication. Returns ordered change batches and a `n
 The current branch adds these routes:
 
 - `POST /api/v1/auth/register`: creates a pending account, default owner workspace and initial device; sends an email verification code and does not issue a session.
-- `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device. For `platform=web`, the refresh token is returned only in an `HttpOnly; Secure; SameSite=Strict` host-only cookie scoped to `/api/v1/auth`; the JSON response contains only the short-lived access token and account context. Native clients still receive the refresh token once in the JSON API response, but the DaftarKar client now persists it through the platform OS credential store: Windows Credential Manager, macOS Keychain, Linux Secret Service, Android Keystore/encrypted SharedPreferences and iOS Protected Keychain. Signed-device/runtime acceptance remains pending.
+- `POST /api/v1/auth/login`: verifies credentials and enrolls/updates the supplied device. For `platform=web`, the refresh token is returned only in an `HttpOnly; Secure; SameSite=Strict` host-only cookie scoped to `/api/v1/auth`; the JSON response contains only the short-lived access token and account context. Native clients still receive the refresh token once in the JSON API response, but the DaftarKar client now persists it through the platform OS credential store: Windows Credential Manager, Linux Secret Service and Android Keystore/encrypted SharedPreferences. Signed-device/runtime acceptance remains pending.
 - `POST /api/v1/auth/refresh`: rotates the access and refresh tokens. Web requests use the HttpOnly cookie plus a matching `X-CSRF-Token` double-submit cookie/header and exact `Origin` validation; native requests continue to submit the refresh token in JSON. Refresh tokens are single-use; replay revokes the session.
 - `POST /api/v1/auth/logout`: revokes the current session.
 - `GET /api/v1/auth/devices`: lists only the authenticated user's enrolled devices and marks the current device.
@@ -68,14 +68,14 @@ The current branch adds these routes:
 - `POST /api/v1/auth/password/forgot` with `{"email":"..."}`: always returns the same generic status to avoid account enumeration.
 - `POST /api/v1/auth/password/reset` with `{"token":"...","new_password":"..."}`: changes password and revokes every existing session/access token.
 
-Registration/login JSON requires `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `ios`, `windows`, `linux`, `macos`). Optional `app_version` and `device_label` are length-bounded. Passwords currently require 12–72 bytes. Access tokens last 15 minutes; refresh sessions last 30 days.
+Registration/login JSON requires `email`, `password`, `device_key` (client-generated UUID) and `platform` (`web`, `android`, `windows`, `linux`). Optional `app_version` and `device_label` are length-bounded. Passwords currently require 12–72 bytes. Access tokens last 15 minutes; refresh sessions last 30 days.
 
 Passwords use PHP `password_hash(PASSWORD_DEFAULT)` / `password_verify()`, with rehash on successful login when needed. Opaque 256-bit access tokens are returned to clients; refresh tokens are returned in JSON only to native clients and in HttpOnly cookies to Web clients. Only SHA-256 hashes are stored. Login failures are throttled after five attempts per normalized-email hash in a 15-minute window. Authentication responses do not expose SQL errors or password validity details.
 
 ## Native refresh-token storage
 
 - The API contract remains JSON refresh tokens for native clients and HttpOnly cookie refresh for Web clients.
-- Native app code stores the refresh token only through fixed OS-backed Tauri commands. Platform backends are implemented for Windows, macOS, Linux, Android and iOS; real OS-store/signed-device acceptance remains outstanding.
+- Native app code stores the refresh token only through fixed OS-backed Tauri commands. Platform backends are in scope for Windows, Linux and Android; real OS-store/signed-device acceptance remains outstanding.
 - Access tokens remain memory-only. Do not use localStorage, IndexedDB, files or ordinary preferences as a fallback.
 
 ## Account deletion and retention

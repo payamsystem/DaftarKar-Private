@@ -117,6 +117,25 @@ export async function checkSyncApiHealth(
 
 let client: SyncAccountClient | null = null;
 
+/** Native account authentication uses the account-login gate, never the Workspace Sync gate. */
+export function getNativeSyncAccountClient(): SyncAccountClient {
+  if (typeof window === 'undefined') throw new Error('sync_native_runtime_required');
+  const apiBaseUrl = getAccountApiBaseUrl();
+  if (!apiBaseUrl) throw new Error('sync_api_not_configured');
+  const ua = navigator.userAgent.toLowerCase();
+  const platform: 'windows' | 'linux' | 'android' =
+    /android/.test(ua) ? 'android'
+      : /windows/.test(ua) ? 'windows'
+        : /linux/.test(ua) ? 'linux'
+          : (() => { throw new Error('sync_unsupported_platform'); })();
+  const deviceKey = getOrCreateDeviceKey(window.localStorage);
+  return new SyncAccountClient(apiBaseUrl, {
+    deviceKey, platform,
+    appVersion: import.meta.env.VITE_APP_VERSION?.trim() || '1.0.0',
+    label: `DaftarKar ${platform}`,
+  });
+}
+
 /** Web-only singleton: credentials remain in this object and never enter browser storage. */
 export function getWebSyncAccountClient(): SyncAccountClient {
   if (typeof window === 'undefined') throw new Error('sync_browser_required');

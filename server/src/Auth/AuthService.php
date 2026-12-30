@@ -433,7 +433,7 @@ final class AuthService
         $platform = $input['platform'] ?? null;
         $version = $input['app_version'] ?? null;
         $label = $input['device_label'] ?? null;
-        $allowed = ['web', 'android', 'ios', 'windows', 'linux', 'macos'];
+        $allowed = ['web', 'android', 'windows', 'linux'];
         if (!self::isUuid($key) || !is_string($platform) || !in_array($platform, $allowed, true)
             || ($version !== null && (!is_string($version) || strlen($version) > 32))
             || ($label !== null && (!is_string($label) || strlen($label) > 120))) {

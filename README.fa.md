@@ -7,7 +7,7 @@
 دفتر کار ابزارهای مالی، مشتریان، پروژه‌ها، کارها و گزارش‌ها را در یک برنامه گرد هم می‌آورد. برنامه برای استفادهٔ یک نفر طراحی شده، بدون ثبت‌نام باز می‌شود و داده‌های اصلی را به‌صورت محلی نگه می‌دارد.
 
 [![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml)
-![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![macOS](https://img.shields.io/badge/macOS-Experimental-f59e0b) ![iOS](https://img.shields.io/badge/iOS-Personal%20Test-f59e0b) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
+![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
 
 ## قابلیت‌ها
 
@@ -29,8 +29,6 @@
 | Windows | installer نسخه 1.0.0 در Release موجود است | Authenticode تأیید نشده؛ نام asset فعلی نامناسب است |
 | Linux | AppImage و DEB نسخه 1.0.0 در Release موجودند | تست نصب/پذیرش روی توزیع‌های هدف باید ثبت شود |
 | Android | APK و AAB نسخه 1.1.2 در Release موجودند | امضای تولیدی بررسی می‌شود؛ ارسال فروشگاهی جداست |
-| macOS | در Release جامع فعلی بسته ندارد | signing و notarization و تست دستگاه لازم است |
-| iOS | در Release جامع فعلی بسته ندارد | device signing و تست واقعی لازم است |
 
 ## دریافت نسخه‌ها
 
@@ -42,10 +40,8 @@
 | Windows | Windows-DaftarKar-vX.Y.Z.exe |
 | Linux | Linux-DaftarKar-vX.Y.Z.AppImage |
 | Android | Android-DaftarKar-vX.Y.Z.apk |
-| macOS | macOS-DaftarKar-vX.Y.Z.dmg |
-| iOS | خروجی Simulator برای CI؛ بستهٔ دستگاه واقعی پس از امضای Xcode |
 
-قاعده انتشار یک بسته اصلی برای هر پلتفرم حفظ می‌شود. Release جامع GitHub با tag all-platforms/v1.1.2 منتشر شده و شامل 16 asset است. این انتشار به معنی ارسال یا تأیید فروشگاه‌ها نیست. Web/Windows/Linux نسخه 1.0.0 و Android نسخه 1.1.2 هستند؛ macOS/iOS در این Release بسته ندارند.
+قاعده انتشار یک بسته اصلی برای هر پلتفرم حفظ می‌شود. Release جامع GitHub با tag all-platforms/v1.1.2 منتشر شده و شامل 16 asset است. این انتشار به معنی ارسال یا تأیید فروشگاه‌ها نیست. Web/Windows/Linux نسخه 1.0.0 و Android نسخه 1.1.2 هستند؛ پروژه فقط از Web/PWA، Android، Windows و Linux پشتیبانی می‌کند.
 
 ## حریم خصوصی و کار آفلاین
 
@@ -105,7 +101,6 @@ npm run audit:database
 - [معماری ماژول‌ها](daftar/docs/MODULE_BOUNDARIES.md) · [معماری Sync](daftar/docs/ARCHITECTURE_SYNC.md)
 - [سیاست انتشار](daftar/docs/PLATFORM_RELEASE_POLICY.md)
 - [استقرار Web روی cPanel](daftar/docs/WEB_DEPLOYMENT_CPANEL.md)
-- [راهنمای macOS و iOS](daftar/docs/APPLE.md)
 
 ## سازنده
 

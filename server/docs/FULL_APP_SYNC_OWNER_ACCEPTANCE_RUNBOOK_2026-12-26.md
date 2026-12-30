@@ -2,7 +2,7 @@
 
 PR #219 and PR #222 are merged into `main`. PR #222 adds synthetic MariaDB coverage for independent per-device acknowledgement watermarks, safe-floor calculation, idempotent retries, regression rejection and ahead-of-server rejection. Sync API Integration #193 passed. Shared Validation #1038 core tests and static audits passed; browser E2E and downstream CSP/build stages were still running at the last check.
 
-These automated tests do not replace the owner-operated two-physical-device and six-platform acceptance matrix. Native Account/Sync UI is not wired in Tauri and must not be described as supported. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox delivery or final owner security approval is claimed.# Full-App Sync owner-operated acceptance runbook
+These automated tests do not replace the owner-operated two-physical-device and six-platform acceptance matrix. Native Account login UI is now wired in source on a replacement branch based on current main; this is not yet merged or physically accepted. Workspace data Sync remains separately gated and disabled in Production. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox delivery or final owner security approval is claimed.# Full-App Sync owner-operated acceptance runbook
 
 Date: 2026-12-26  
 Scope: PR #219, Full-App Sync protocol v2  
@@ -76,3 +76,15 @@ For every platform verify: app starts and remains usable offline; no Sync reques
 ## Current decision — reconciled 2026-12-26
 
 PR #219 is merged into `main` as `2330b478bd33c1b9e8956b5993f8e5f70cbd0d5d`. This is source delivery only. The current integration suite includes synthetic two-device server acknowledgement tests; the expanded assertions are being delivered separately. Migration 011 remains unapplied to Production. Production Sync remains disabled. No deployment, Production database mutation, real mailbox acceptance, physical-device acceptance, or six-platform acceptance is claimed. Complete every owner-operated gate above before considering production enablement.
+
+## Native Account login source reconciliation — 2026-12-27
+
+A replacement branch `feat/native-account-login-mainline-2026-12-27` selectively ports native account authentication onto current main without merging the divergent PR #223 history.
+
+- The Account and Sync screen loads public runtime configuration only after the user opens it, then selects the native Tauri client or existing Browser/PWA client.
+- Native refresh tokens use the existing fixed OS credential-store commands. No browser-storage fallback is allowed; secure-store failure must fail closed.
+- Native requests use Bearer authorization and `credentials: omit`. Exact CORS origins are `http://tauri.localhost` and `tauri://localhost`; native origins receive no cookie credentials.
+- Tauri CSP permits the official API origin. Android INTERNET permission supports explicit HTTPS account requests.
+- Workspace Sync controls remain behind the current mainline `allowWorkspaceSync` prop and the independent `enableAccountSync` runtime gate. Production remains `enableAccountSync=false`.
+
+This is source-only reconciliation. No tests or CI were manually initiated. Opening PR #238 automatically triggered GitHub Shared Validation and Sync API Integration; both were in progress at the last status check, and no result is claimed. Physical devices and OS credential stores, real email delivery, Production database/configuration, migration, deployment or Sync data transfer were exercised. Keep all platform and two-device rows above BLOCKED / NOT RUN until evidence is collected.

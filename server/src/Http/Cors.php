@@ -12,13 +12,17 @@ final class Cors
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
         if ($origin !== null) {
-            $allowed = self::configuredOrigin();
+            $allowed = self::allowedOrigin($origin);
             if (!is_string($origin) || $allowed === null || !hash_equals($allowed, $origin)) {
                 Response::json(403, ['error' => 'origin_rejected'])->send();
             }
 
             header('Access-Control-Allow-Origin: ' . $allowed);
-            header('Access-Control-Allow-Credentials: true');
+            // Native clients use explicit Bearer tokens and credentials=omit.
+            // Only the configured Web origin receives cookie credentials.
+            if (!self::isNativeOrigin($origin)) {
+                header('Access-Control-Allow-Credentials: true');
+            }
             header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
             header('Access-Control-Allow-Headers: Authorization, Content-Type, X-CSRF-Token, X-Snapshot-Token');
             header('Access-Control-Max-Age: 600');
@@ -32,6 +36,24 @@ final class Cors
             http_response_code(204);
             exit;
         }
+    }
+
+    private static function allowedOrigin(?string $origin): ?string
+    {
+        if (self::isNativeOrigin($origin)) {
+            return $origin;
+        }
+        return self::configuredOrigin();
+    }
+
+    private static function isNativeOrigin(?string $origin): bool
+    {
+        // Exact Tauri v2 WebView origins; never accept arbitrary localhost,
+        // wildcard origins, or caller-supplied subdomains.
+        return is_string($origin) && in_array($origin, [
+            'http://tauri.localhost',
+            'tauri://localhost',
+        ], true);
     }
 
     private static function configuredOrigin(): ?string

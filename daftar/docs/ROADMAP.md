@@ -1,3 +1,17 @@
+## دامنه قطعی پلتفرم‌ها — 2026-12-30
+
+ترتیب اولویت توسعه و پذیرش:
+1. Web/PWA
+2. Android
+3. Windows
+4. Linux
+
+macOS و iOS از نقشه راه، ساخت، تست، انتشار و پشتیبانی حذف شده‌اند. حذف کد باید شامل native secure store، تشخیص پلتفرم، قرارداد platform در API، تنظیمات Tauri، workflowها، تست‌ها و مستندات فعال باشد. قابلیت‌های مشترک چهار پلتفرم باقی‌مانده حفظ شوند.
+
+این تصمیم انتشار تاریخی `all-platforms/v1.1.2` را تغییر نمی‌دهد و Production Workspace Sync را فعال نمی‌کند.
+
+---
+
 ## Full-App Sync two-device acknowledgement tests — 2026-12-26
 
 - PR #222 merged into `main` as `af9210aadf4ef3dbe411476e42a0075900d7c3b1`.
@@ -26,7 +40,7 @@ This status supersedes older PR-state and validation statements below. PR #219 i
 - Migration `server/migrations/011_sync_device_acknowledgements.sql` is merged as source only. It has **not** been applied to Production.
 - Production Sync remains disabled. No Production database, host configuration, deployment, account, or user data was changed.
 - Automated tests and CI have **not** run. The available connected GitHub actions operations in this execution do not expose workflow dispatch or direct test execution, and no local repository runner is available. The merge itself is confirmed; validation is not.
-- Still required before Production: run automated test suite and CI, resolve failures, verify backup and actual target schema, obtain owner approval for Migration 011 in an approved environment, then complete two-device and six-platform acceptance (Web/PWA, Windows, Linux, macOS, Android, iOS), including credential-store and network-permission behavior.
+- Still required before Production: run automated test suite and CI, resolve failures, verify backup and actual target schema, obtain owner approval for Migration 011 in an approved environment, then complete two-device and four-platform acceptance (Web/PWA, Android, Windows, Linux), including credential-store and network-permission behavior.
 - Owner acceptance runbook: `server/docs/FULL_APP_SYNC_OWNER_ACCEPTANCE_RUNBOOK_2026-12-26.md`.
 - Merge is not deployment approval and does not authorize enabling Sync.
 
@@ -305,7 +319,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 2. تکمیل پذیرش backup/restore/replay روی محیط staging؛ آزمون‌های #158/#159 فقط صحت rollback و round-trip رمزگذاری‌شده را در تست خودکار ثابت می‌کنند و جای تمرین بازیابی عملیاتی را نمی‌گیرند.
 3. تکمیل بررسی نهایی مجوزها و اعلان‌های شخص ثالث برای هر نوع خروجی؛ allowlist مجوز Android به‌تنهایی ممیزی مجوزهای کتابخانه‌ها نیست.
 4. ارسال دستی بسته فروشگاه‌ها پس از تأیید حساب ناشر، امضا و اطلاعات listing؛ ثبت نتیجه review.
-5. بستن گیت‌های امضای Windows، پذیرش macOS/iOS و تأیید headerهای زنده Privacy/CSP؛ از ساخت Full Release تا زمان نیاز خودداری شود.
+5. بستن گیت‌های امضای Windows، تأیید headerهای زنده Privacy/CSP؛ از ساخت Full Release تا زمان نیاز خودداری شود.
 
 ---
 
@@ -358,7 +372,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 ### محصول و انتشار
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
 - Release جامع و immutable نسخه `all-platforms/v1.1.2` با ۱۶ دارایی منتشر شده است. نصب و اجرای APK امضاشده تولیدی Android روی دستگاه واقعی تأیید شده؛ این شاهد پذیرش کامل همه پلتفرم‌ها یا تأیید فروشگاه‌ها نیست.
-- پذیرش کامل Web/PWA، Windows، Linux و Android با شواهد مستقل هنوز باید تکمیل شود. Windows Authenticode، macOS/iOS، ارسال Bazaar/Myket/Google Play، Privacy Policy زنده، CSP زنده و ممیزی نهایی مجوزهای ثالث Android بازند.
+- پذیرش کامل Web/PWA، Windows، Linux و Android با شواهد مستقل هنوز باید تکمیل شود. Windows Authenticode، ارسال Bazaar/Myket/Google Play، Privacy Policy زنده، CSP زنده و ممیزی نهایی مجوزهای ثالث Android بازند.
 - نام installer ویندوز در Release immutable فعلی نامناسب است و در Release بعدی اصلاح می‌شود.
 
 ### Backend، حساب و حذف حساب
@@ -388,14 +402,14 @@ This checkpoint records owner-reported backup, schema verification, API package 
 | 2. امنیت و آمادگی انتشار | باز | Privacy عمومی، Android license notices/permissions/fingerprint، CSP زنده، Windows signing و rollback |
 | 3. بازارهای ایران | باز | listing و ارسال دستی Bazaar/Myket؛ ثبت نتیجه review |
 | 4. Web/Desktop hardening | باز | CSP زنده، امضای Windows، نام‌گذاری artifact و rollback |
-| 5. Apple | باز/بعدی | macOS signing/notarization و iOS signed device/TestFlight |
+| 5. Apple | حذف‌شده | خارج از دامنه محصول از 2026-12-30 |
 | 6. Backend و حساب | هسته پیاده؛ عملیات تولیدی باز | retention/deletion policy، staging، ایمیل واقعی، trusted proxy و migration/recovery rehearsal |
-| 7. Sync چنددستگاهی | Notes workspace scope، picker، snapshot/full-resync و membership locks در main؛ feature flag خاموش و پذیرش عملیاتی باز | staging واقعی، دو دستگاه، OS-store واقعی، backup/restore/replay، retention policy و privacy/network gates |
+| 7. Full-App Sync چنددستگاهی | پیاده‌سازی 21 entity و acknowledgement مستقل دستگاه در main؛ MariaDB/HTTP و سناریوی synthetic دو دستگاه موفق؛ Production خاموش و پذیرش عملیاتی باز | staging واقعی، دو حساب و دو دستگاه، جداسازی Workspace، snapshot/replay، conflict، tombstone، offline/reconnect و backup/restore |
 | 8. معماری ماژول‌ها | بعد از Sync پایدار | مالکیت داده، قراردادها، Static Module Registry و read/write matrix |
 | 9. کیفیت و انتشار نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات و پشتیبانی |
 
 ### اولویت اجرایی بعدی
-1. اجرای Runbook پذیرش در staging مجزا با دو حساب و دو دستگاه فیزیکی؛ ثبت شواهد redacted برای workspace isolation، snapshot boundary، interruption، revocation، conflict و replay.
+1. پس از پذیرش حساب و مخزن امن در PR #238، اجرای Runbook Full-App Sync در staging مجزا با دو حساب و دو دستگاه فیزیکی؛ ثبت شواهد redacted برای workspace isolation، snapshot boundary، interruption، revocation، conflict، tombstone و replay.
 2. پذیرش تعاملی Native Credential Store روی دستگاه‌های واقعی و تکمیل backup/restore/replay drill و اندازه‌گیری Snapshot تحت بار.
 3. بازبینی یکپارچه Privacy Policy زنده، API origin/TLS، CSP و permissionهای هر پلتفرم؛ تا آن زمان Sync عمومی خاموش بماند.
 4. تصویب سیاست retention/deletion و طراحی cleanup/pruning فقط پس از restore/replay موفق؛ هیچ ledger فعالی بدون این گیت حذف نشود.
@@ -412,7 +426,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - مخزن فعال: `payamsystem/DaftarKar-Private`؛ برند Payam System / DaftarKar؛ سایت رسمی `https://psqh.ir/`.
 - Release جامع `all-platforms/v1.1.2` در 2026-12-18 منتشر و immutable شده؛ 16 asset شامل Android APK/AAB، Windows installer، Linux AppImage/DEB و Web ZIP دارد.
 - نصب واقعی یک APK تولیدی 1.1.2 روی دستگاه تأیید شده؛ این شاهد معادل پذیرش تمام قابلیت‌ها یا همه assetهای Release نیست.
-- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و در Release بعدی اصلاح می‌شود. macOS/iOS در Release نیستند.
+- Windows Authenticode تأیید نشده؛ نام asset ویندوز در Release فعلی نامناسب است و در Release بعدی اصلاح می‌شود. Apple platforms از دامنه محصول حذف شده‌اند.
 - انتشار GitHub به معنی ارسال یا تأیید Bazaar/Myket/Google Play نیست؛ submission دستی و ثبت نتیجه review باز است.
 - Privacy Policy در سورس وجود دارد، اما URL زنده `https://psqh.ir/privacy/` هنوز از اتصال فعلی تأیید نشده است.
 - SBOM/provenance با نگهداری ۹۰روزه وجود دارد؛ مجوزهای مبهم Android و تکمیل نهایی THIRD_PARTY_NOTICES بازند.
@@ -448,38 +462,47 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - هیچ APK/AAB، Release، permission شبکه، production deployment یا feature-flag activation انجام نشده است.
 - جزئیات نسخه‌ها و ریسک‌ها: `NATIVE_CREDENTIAL_STORE_PLAN_2026-12-19.md`.
 
-### نقشه راه اجرایی — وضعیت و گام بعد
-| فاز | وضعیت | خروجی/گیت باقیمانده |
-|---|---|---|
-| 0. تثبیت مبنا و مستندات | عمدتاً انجام‌شده؛ نیازمند reconciliation دوره‌ای | همگام‌سازی Jira، ROADMAP، PROJECT_STATUS و شواهد Release |
-| 1. پذیرش MVP محلی | Release جامع موجود؛ پذیرش کامل همه پلتفرم‌ها باز | Web/PWA، Windows، Linux و Android: تست install/upgrade/offline/restart/backup با evidence جداگانه |
-| 2. گیت‌های امنیت و انتشار | باز | Privacy عمومی، Android license/permissions/fingerprint evidence، THIRD_PARTY_NOTICES، CSP زنده و KAN-30/39 |
-| 3. بازارهای ایران | باز | listing فارسی، تصاویر، ناشر/پشتیبانی، submission دستی Bazaar/Myket و ثبت نتیجه |
-| 4. Web/Desktop hardening | باز | CSP زنده، Windows Authenticode، نام‌گذاری artifact و rollback |
-| 5. Apple | بعدی/باز | macOS sign/notarize و iOS device archive/TestFlight با credential و دستگاه واقعی |
-| 6. Backend identity | هسته کد و secure token backend برای هر ۵ پلتفرم پیاده؛ عملیاتی نشده | account deletion/export/retention policy، signed-device acceptance، ایمیل واقعی، trusted proxy، staging و migration/recovery review |
-| 7. Sync چنددستگاهی | Notes pilot نیمه‌کامل؛ Web session و native secure-store backends پیاده شده‌اند | آزمون واقعی OS stores، conflict resolution، bootstrap، API deployment، دو دستگاه و offline/reconnect |
-| 8. معماری ماژول‌ها | بعد از Sync پایدار | data ownership، قراردادها، Static Module Registry و read/write matrix |
-| 9. کیفیت نهایی | باز | آزمون جامع، امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
+### نقشه راه اجرایی — وضعیت و گام بعد (بازبینی 2026-12-30)
 
-### اولویت نزدیک — مسیر اجرایی
-1. **Account deletion/export/retention design — گام فعال بعدی:** ممیزی schema نشان داده حذف حساب به دلیل FKهای RESTRICT، workspace ownership، device provenance و Sync ledger ساده نیست. سند طراحی `server/docs/ACCOUNT_DELETION_RETENTION_DESIGN.md` تهیه شده؛ grace period، audit/IP-HMAC retention، backup expiry و ownership transfer باید پیش از migration تصویب شوند. هیچ حذف مخرب یا purge job بدون تصمیم سیاستی اجرا نشود.
-2. **Native store acceptance:** Web cookie/CSRF در PR #112 و Native credential lifecycle/backend در PR #114–#117 پیاده شده‌اند؛ هر پنج پلتفرم مسیر OS store دارند. پس از تعیین staging، آزمون واقعی storeها با Windows/macOS/Linux و signed Android/iOS builds انجام شود. تا پایان این گیت‌ها feature flag خاموش می‌ماند؛ هیچ refresh token در localStorage/IndexedDB ذخیره نشود.
-2. **Account UX:** ورود، ثبت‌نام، تأیید ایمیل، بازیابی گذرواژه، مدیریت دستگاه و رضایت صریح Notes Sync در UI وب اضافه شده؛ UI تا تنظیم صریح feature flag و API origin خاموش است. تکمیل UX native و حذف حساب باقی است.
-3. **Platform connectivity/privacy:** تعیین API origin رسمی، CSP connect-src، Android INTERNET permission، iOS/network configuration و اصلاح Privacy Policy عمومی/داخل برنامه قبل از هر ارسال داده.
-4. **Conflict + bootstrap:** UI حل تعارض و فرآیند جداگانه، قابل بازبینی و قابل برگشت برای واردکردن Notes موجود؛ opt-in به‌تنهایی نباید داده‌های قبلی را upload کند.
-5. **Operational readiness:** آزمایش MTA، trusted proxy، audit retention/backup، staging، migration rehearsal و recovery drill؛ بدون cPanel production deployment تا بسته‌شدن گیت‌ها.
-6. **Two-device acceptance:** replay، idempotency، قطع/وصل شبکه، tombstone، conflict و backup/restore روی دو نصب واقعی؛ فقط پس از آن Notes pilot قابل پذیرش عملیاتی است.
-7. در مسیر موازی اما بدون Build غیرضروری: بستن گیت‌های انتشار MVP و آماده‌سازی submission فروشگاه‌ها.
+ترتیب پلتفرم‌های تحت پشتیبانی: **Web/PWA → Android → Windows → Linux**. پلتفرم‌های Apple خارج از دامنه فعال هستند.
+
+| فاز | وضعیت واقعی | خروجی/گیت باقیمانده |
+|---|---|---|
+| 0. تثبیت مبنا و مستندات | دامنه چهارپلتفرمی در PR #238 پیاده شده؛ CI اصلی سبز | پذیرش نهایی PR #238، سپس انتقال وضعیت تأییدشده به main و تطبیق Jira |
+| 1. پذیرش MVP محلی | Release تاریخی v1.1.2 موجود؛ نصب APK تولیدی Android قبلاً روی دستگاه مالک تأیید شده | ماتریس install/upgrade/offline/restart/backup/restore برای Web، Android، Windows و Linux با شواهد مستقل |
+| 2. ورود و حساب | مسیر ورود بومی در PR #238؛ Web و native flow در کد | پذیرش Web cookie/CSRF و چرخه کامل login/refresh/logout؛ آزمون واقعی Android Keystore، Windows Credential Manager و Linux Secret Service |
+| 3. امنیت و آمادگی انتشار | CI و ممیزی مجوزها بخشی از گیت را پوشش می‌دهند | Privacy Policy عمومی، CSP زنده، Android permissions/fingerprint/notices، Windows Authenticode و rollback |
+| 4. بازارهای ایران | ارسال فروشگاهی متوقف و خارج از اجرای فعلی | فقط پس از تکمیل گیت‌های امنیت و انتشار؛ submission دستی Bazaar/Myket با تأیید جداگانه |
+| 5. Backend identity | هسته API و lifecycle در کد و تست integration وجود دارد؛ پذیرش عملیاتی کامل نیست | ایمیل واقعی، trusted proxy، account export/deletion/retention policy، staging و migration/recovery rehearsal |
+| 6. Full-App Sync | پیاده‌سازی 21 entity و acknowledgement در main؛ API integration و دو-device synthetic tests موفق؛ Production خاموش | staging واقعی، دو حساب و دو دستگاه، workspace isolation، snapshot/replay، conflict، قطع/وصل شبکه و backup/restore |
+| 7. معماری ماژول‌ها | وابسته به تثبیت Sync و مالکیت داده | Static Module Registry، قراردادها و read/write matrix |
+| 8. کیفیت و انتشار نهایی | باز | امنیت مستقل، عملکرد، دسترس‌پذیری، عملیات، rollback و پشتیبانی |
+
+### اولویت اجرایی بعدی
+
+1. **بستن گیت PR #238:** بازبینی نهایی diff و پذیرش واقعی مخزن امن روی Android، Windows و Linux؛ Web نیز باید با cookie/CSRF و refresh/logout در مرورگر واقعی پذیرفته شود. تا پایان این مرحله PR Draft بماند.
+2. **پذیرش عملیاتی حساب:** ارسال واقعی ایمیل تأیید و بازیابی، ورود/خروج، چرخش توکن، لغو دستگاه و بازیابی نشست با حساب آزمایشی؛ بدون ثبت secret یا داده شخصی در مخزن.
+3. **آماده‌سازی staging مستقل Sync:** دیتابیس و secret مجزا، backup قابل بازیابی و اجرای Runbook دو حساب/دو دستگاه؛ هیچ Migration تولیدی یا فعال‌سازی Production مجاز نیست.
+4. **آزمون Full-App Sync در staging:** تمام entityها، جداسازی Workspace، acknowledgement مستقل دستگاه، snapshot، conflict، tombstone، replay و offline/reconnect.
+5. **بستن گیت‌های MVP و انتشار:** ماتریس چهار پلتفرم، Privacy/CSP زنده، اعلان مجوزها و امضای Windows؛ فروشگاه‌ها همچنان متوقف تا تأیید جداگانه.
+
+### وضعیت CI در آخرین اجرای PR #238
+
+- Shared Validation: موفق؛ E2E شامل 18 تست موفق و تست CSP مستقل موفق.
+- Sync API Integration با MariaDB و HTTP واقعی: موفق.
+- Native credential compile/tests روی Ubuntu و Windows: هرکدام 6 تست موفق؛ این تست‌ها از Mock Store استفاده می‌کنند و پذیرش OS store واقعی نیستند.
+- Mobile credential lockfile bootstrap و Third-party notice audit: موفق.
+- اجرای مستقل SBOM: rerun موفق؛ گزارش قبلی لغوشده با اجرای موفق بعدی جایگزین شد.
+- Android Gradle dependency audit در حال اجراست؛ این workflow APK/AAB نمی‌سازد. پذیرش واقعی Android Keystore همچنان انجام نشده است.
+- Production Workspace Sync همچنان خاموش است؛ هیچ deployment، migration، release یا submission انجام نشده است.
 
 ### قواعد ثابت
-- ترتیب Sync: Notes؛ سپس Ideas/AI Tools؛ بعد Projects/Tasks و CRM؛ سپس Reminders/Growth/Advertising؛ Finance/Obligations در آخر.
-- Build فقط برای پلتفرم/تغییر لازم؛ Full Release فقط با قصد صریح؛ ابتدا Draft و بازبینی.
-- هیچ استقرار cPanel، migration تولیدی یا انتشار عمومی بدون گیت‌های امنیتی و تصمیم جداگانه انجام نمی‌شود.
-- هر milestone باید PR/commit، CI run، تست واقعی، artifact/checksum و محدودیت‌ها را جدا ثبت کند.
-- گزارش‌های قدیمی‌تر پایین این سند تاریخچه‌اند؛ عبارت‌هایی مانند «Release موجود نیست» یا «PR #109 در حال CI است» وضعیت امروز نیستند.
+- Build فقط برای تغییر و پلتفرم لازم اجرا شود؛ Full Release فقط با قصد صریح انتشار.
+- هیچ Production migration، cPanel deployment، purge، ارسال داده یا فعال‌سازی Sync بدون گیت‌های امنیتی و تصمیم جداگانه انجام نشود.
+- برای هر milestone، PR/commit، CI، تست واقعی، artifact/checksum و محدودیت‌ها جداگانه ثبت شوند.
+- تست Mock یا CI جایگزین پذیرش OS secure store و دستگاه فیزیکی نیست.
+- بخش‌های قدیمی‌تر این سند تاریخچه‌اند؛ تصمیم دامنه چهارپلتفرمی 2026-12-30 و این جدول مرجع وضعیت جاری هستند.
 
----
 ---
 
 ## اولویت تحویل محصول — MVP-first (2026-12-18)
@@ -494,7 +517,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 2. سلامت داده: PR #76 با commit `1e48fc95911f9d6e1f109c16ab176cdd447574e3` ادغام شد؛ guardهای missing/recycled و تست‌های regression هدفمند روی main هستند.
 3. بهینه‌سازی CI: PR #79 با commit `78c0012e8128369a345b1b637c505af2f2e56ba2` ادغام شد؛ آپلود Codecov حذف شد اما `npm run test:coverage` حفظ است. CodeQL حفظ می‌شود؛ SonarCloud در workflowهای فعال فعلی مشاهده نشد.
 4. KAN-15: PR #80 ادغام شد و workflow دستی انتشار انتخابی Web/Windows/Linux در GitHub Actions فعال است؛ Android نیز گزینه draft release دارد. گام بعد اجرای دستی Web artifact-only و بازبینی بسته است؛ سپس Linux، Windows و Android market package به‌صورت انتخابی.
-5. پس از اولین Release پایدار MVP: macOS/iOS، Backend/Sync و Module Registry؛ سپس آزمون جامع و hardening عمیق.
+5. پس از اولین Release پایدار MVP: Backend/Sync و Module Registry؛ Apple platforms از دامنه محصول حذف شده‌اند.
 
 ### سیاست تست در فاز تحویل
 - تست جامع و تکراری چندپلتفرمی برای هر تغییر کوچک انجام نشود؛ workflowها باید متناسب با مسیر تغییر اجرا شوند.
@@ -545,7 +568,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - Median زمان‌ها: Argon2id 19 MiB/t=2/p=1 برابر 133.6 ms؛ 12 MiB/t=3/p=1 برابر 120.5 ms؛ 46 MiB/t=1/p=1 برابر 175.8 ms. سه sample برای هر profile ثبت شد.
 - peak RSS کل process برابر 149,172 KiB روی AMD EPYC 7763 x64 با 4 CPU منطقی بود؛ این benchmark فقط host CI است و به دستگاه‌های موبایل تعمیم داده نمی‌شود.
 - package فقط در runner به‌صورت موقت دریافت شد؛ dependency یا lockfile پروژه تغییر نکرد و هیچ داده Backup پردازش نشد.
-- **گام بعدی:** benchmark روی کم‌توان‌ترین Android/iOS هدف و بررسی crypto.subtle در WebView؛ تا قبل از آن پارامتر KDF قطعی نیست و implementation رمزگذاری شروع نمی‌شود.
+- **گام بعدی:** benchmark روی کم‌توان‌ترین Android هدف و بررسی crypto.subtle در WebView؛ تا قبل از آن پارامتر KDF قطعی نیست و implementation رمزگذاری شروع نمی‌شود.
 
 ---
 
@@ -554,7 +577,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 - سند طراحی دوزبانه ENCRYPTED_BACKUP_DESIGN.md اضافه شد؛ این مرحله فقط تصمیم معماری است و هیچ runtime code، dependency، schema، migration، Release یا داده کاربری را تغییر نداده است.
 - قالب پیشنهادی یک encrypted container مستقل از BACKUP_FORMAT و BACKUP_SCHEMA_VERSION است؛ payload رمزگشایی‌شده همان JSON فعلی می‌ماند تا Import فایل‌های plaintext قدیمی بدون گذرواژه حفظ شود.
 - پیشنهاد رمزنگاری: Argon2id v1.3 برای مشتق‌سازی کلید (پروفایل اولیه 19 MiB، دو iteration، parallelism=1، salt تصادفی 16 بایتی) و AES-256-GCM با IV تصادفی 12 بایتی و tag 128 بیتی؛ metadata header با AAD احراز اصالت می‌شود.
-- پارامترهای Argon2id تا benchmark روی Web، کم‌توان‌ترین Android و iOS قطعی نیستند. پارامترهای KDF باید allowlist شوند تا فایل مخرب نتواند مصرف RAM/CPU را تحمیل کند.
+- پارامترهای Argon2id تا benchmark روی Web و کم‌توان‌ترین Android قطعی نیستند. پارامترهای KDF باید allowlist شوند تا فایل مخرب نتواند مصرف RAM/CPU را تحمیل کند.
 - سقف plaintext فعلی 50 MiB حفظ می‌شود؛ encrypted JSON/Base64 سقف جداگانه اولیه 70 MiB و benchmark مصرف حافظه لازم دارد. اگر whole-buffer روی دستگاه کم‌حافظه مناسب نبود، قالب chunked باید پیش از پیاده‌سازی طراحی شود.
 - Snapshotهای محلی و IndexedDB در این طرح رمزگذاری نمی‌شوند؛ این دو موضوع و مدیریت کلید محلی، کار مستقل آینده‌اند. گذرواژه گم‌شده recovery ندارد.
 - **گام بعدی:** benchmark KDF و بررسی پشتیبانی crypto.subtle در WebViewهای Android/iOS/Desktop؛ سپس تثبیت پارامترها و پیاده‌سازی نسخه‌دار همراه با round-trip، wrong-passphrase، tamper، malformed/oversize و legacy-import tests. تا آن زمان پیاده‌سازی رمزگذاری آغاز نشده است.
@@ -712,8 +735,8 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ### بررسی فنی پیش از پیاده‌سازی
 - **Tauri Stronghold** به‌عنوان گزینه رسمی و مرتبط برای مخزن رمزگذاری‌شده بررسی شود. مستندات افزونه نمونه‌هایی برای بارگذاری مخزن، Store قابل‌خواندن برای داده‌های برنامه و Vault برای اسراری که نباید مستقیماً خوانده شوند ارائه می‌کنند.
-- **Tauri Biometric** نیز برای احراز هویت بیومتریک در Android و iOS گزینه‌ای برای بررسی است؛ بیومتریک به‌تنهایی جایگزین رمزنگاری داده یا مدیریت امن کلید نیست.
-- جدول پشتیبانی رسمی افزونه‌ها برای Stronghold، Windows/macOS/Linux را تا حدی پشتیبانی‌شده و Android/iOS را نامشخص/آزمایش‌نشده نشان می‌دهد؛ بنابراین سازگاری شش پلتفرم دفترکار نباید فرض شود.
+- **Tauri Biometric** نیز برای احراز هویت بیومتریک در Android گزینه‌ای برای بررسی است؛ بیومتریک به‌تنهایی جایگزین رمزنگاری داده یا مدیریت امن کلید نیست.
+- جدول پشتیبانی رسمی افزونه‌ها برای Stronghold، Windows/Linux را تا حدی پشتیبانی‌شده و Android را نامشخص/آزمایش‌نشده نشان می‌دهد؛ بنابراین سازگاری شش پلتفرم دفترکار نباید فرض شود.
 - پیش از انتخاب فناوری، نسخه و API جاری، وضعیت نگهداری پروژه، محدودیت هر سیستم‌عامل، روش تولید/نگهداری/بازیابی کلید، مشتق‌سازی کلید از رمز کاربر، نمک تصادفی و مقاوم در برابر حمله، قفل خودکار، رفتار پس‌زمینه، پشتیبان‌گیری و مهاجرت داده با مستندات رسمی و Context7 بررسی شود.
 - نمونه مستندات با کلید/نمک ثابت صرفاً آموزشی است و نباید عیناً در محصول استفاده شود. طراحی تولیدی باید توسط بازبینی امنیتی مستقل تأیید شود.
 - برای Web/PWA باید راهکار جداگانه و محدودیت مرورگرها بررسی شود؛ Stronghold یا قابلیت native را نباید بدون اثبات سازگاری به وب تعمیم داد.
@@ -918,7 +941,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 > **بازبینی زنده — 2026-12-14: اولویت انتشار ایرانی**
 >
 > - خط مبنای کد: `main` / `ecf3cef6e609f7ee61a53d72cf738eb021c9d335`.
-> - اولویت انتشار: Android در بازار و مایکت؛ iOS در سیب‌اپ/سیبچه پس از تأیید روش امضا؛ Web/PWA از `https://psqh.ir`؛ Windows و Linux از کانال مستقیم سایت. مارکت‌های خارجی در فاز بعدی هستند.
+> - اولویت انتشار: Android در بازار و مایکت؛ Web/PWA از `https://psqh.ir`؛ Windows و Linux از کانال مستقیم سایت. مارکت‌های خارجی در فاز بعدی هستند.
 > - وضعیت واقعی مخزن در این snapshot: صفر GitHub Release و صفر Actions artifact؛ سه workflow موجود و بدون workflow build/release پلتفرمی.
 > - موانع P0: pipeline انتشار انتخابی پلتفرم، امضای production و versionCode اندروید، سیاست حریم خصوصی عمومی، و تعیین روش IPA قابل قبول برای مارکت‌های ایرانی.
 > - P1: مواد صفحه فروشگاه، تست نصب/ارتقا روی دستگاه واقعی و ساخت Web ZIP واحد cPanel از SHA ثابت.
@@ -950,7 +973,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ## 2. چشم‌انداز محصول
 
-یک برنامه کسب‌وکار شخصی با معماری Modular Monolith، رابط فارسی/RTL، ذخیره‌سازی محلی و قابلیت کار آفلاین، در شش خروجی Web/PWA، Windows، Linux، macOS، Android و iOS؛ همراه با Sync دوطرفه امن بین دستگاه‌ها و Backend سازگار با cPanel.
+یک برنامه کسب‌وکار شخصی با معماری Modular Monolith، رابط فارسی/RTL، ذخیره‌سازی محلی و قابلیت کار آفلاین، در چهار خروجی Web/PWA، Android، Windows و Linux؛ همراه با Sync دوطرفه امن بین دستگاه‌ها و Backend سازگار با cPanel.
 
 **وضعیت واقعی فعلی:** برنامه در حالت Local-first کار می‌کند، اما Sync چنددستگاهی عملیاتی نیست. زیرساخت اولیه Dexie/Outbox وجود دارد، ولی Serviceهای اصلی هنوز به Outbox متصل نشده‌اند و Backend/API شبکه‌ای در محصول پیاده‌سازی نشده است.
 
@@ -1001,10 +1024,9 @@ This checkpoint records owner-reported backup, schema verification, API package 
 5. conflict detection/resolution و tombstones.
 6. توسعه مرحله‌ای به Tasks/Projects، CRM، Reminders/Growth و در پایان Finance.
 
-### مرحله E — موبایل و Apple
+### مرحله E — Android
 1. Android production signing و release.
-2. macOS signing و notarization.
-3. iOS device build، signing، IPA و TestFlight.
+
 4. آزمون واقعی نصب/upgrade روی دستگاه‌ها.
 
 ## 5. قواعد توقف و پذیرش
@@ -1018,7 +1040,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 ## 6. ممیزی فنی و چک‌لیست آمادگی فروشگاه‌ها — 2026-12-12
 
 ### دروازه‌های مشترک
-- [ ] سیاست حریم خصوصی عمومی با HTTPS، بدون نیاز به ورود، منتشر شود. متن درون‌برنامه‌ای در `src/pages/about/Privacy.tsx` در تاریخ `2026-12-12` به‌روزرسانی شده و رفتار Browser/PWA، Desktop، Android و محدودیت‌های اعتبارسنجی iOS را تفکیک می‌کند؛ بااین‌حال URL عمومی HTTPS هنوز منتشر و تأیید نشده است.
+- [ ] سیاست حریم خصوصی عمومی با HTTPS، بدون نیاز به ورود، منتشر شود. متن درون‌برنامه‌ای در `src/pages/about/Privacy.tsx` در تاریخ `2026-12-12` به‌روزرسانی شده و رفتار Browser/PWA، Desktop، Android و محدودیت‌های اعتبارسنجی Android را تفکیک می‌کند؛ بااین‌حال URL عمومی HTTPS هنوز منتشر و تأیید نشده است.
 - [ ] اطلاعات ناشر، راه تماس پشتیبانی، وب‌سایت، توضیح محصول، آیکون، تصاویر واقعی و metadata فارسی/انگلیسی آماده شود.
 - [ ] مجوزهای هر artifact نهایی از manifest همان پلتفرم استخراج و با فرم‌های Privacy/Data Safety تطبیق داده شود؛ ادعای «بدون اینترنت» فقط برای Android و با توجه به manifest واقعی همان نسخه مطرح شود.
 - [ ] ممیزی مجوز تمام وابستگی‌های npm و Cargo، فونت‌ها، آیکون‌ها و دارایی‌ها تکمیل؛ THIRD_PARTY_NOTICES و SBOM نسخه‌دار تولید شود.
@@ -1114,7 +1136,7 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ### مواردی که هنوز نباید ادعا شوند
 
-- [x] متن Privacy درون‌برنامه‌ای به‌روزرسانی شده و `POLICY_UPDATED=2026-12-12` است؛ متن رفتار Browser/PWA، Tauri desktop/mobile و محدودیت اعتبارسنجی iOS روی دستگاه واقعی را از هم تفکیک می‌کند. انتشار URL عمومی HTTPS هنوز باز است.
+- [x] متن Privacy درون‌برنامه‌ای به‌روزرسانی شده و `POLICY_UPDATED=2026-12-12` است؛ متن رفتار Browser/PWA، Tauri desktop/mobile و پذیرش Android روی دستگاه واقعی را از هم تفکیک می‌کند. انتشار URL عمومی HTTPS هنوز باز است.
 - [x] صفحه About رفتار local storage و درخواست‌های فنی Web به میزبان را تفکیک می‌کند؛ ثبت احتمالی technical request logs میزبان باید در متن Privacy عمومی نیز پوشش داده شود.
 - [ ] iOS فقط Simulator build دارد؛ entitlementها، permissionها، رفتار document picker و نصب روی دستگاه واقعی هنوز اعتبارسنجی نشده‌اند. برای iOS نباید ادعای privacy/permission نهایی ثبت شود.
 - [ ] هنوز URL عمومی HTTPS برای Privacy Policy منتشر و قابل دسترس بودن آن تأیید نشده است. صفحه داخل برنامه به‌تنهایی جای URL عمومی فروشگاه‌ها را نمی‌گیرد.
@@ -1821,3 +1843,16 @@ This checkpoint records owner-reported backup, schema verification, API package 
 
 ---
 
+## 2026-12-27 — Native Account login mainline reconciliation
+
+- [x] Recreate a clean branch directly from current main instead of rebasing/merging PR #223's divergent history.
+- [x] Port native account-client initialization while preserving mainline Account/Sync consent props and separate Workspace Sync gate.
+- [x] Add exact Tauri CSP/CORS origins, omit cookie credentials for native clients, and add Android INTERNET permission for explicit account requests.
+- [x] Reconcile in-app and public privacy policy language; add native CORS contract/HTTP assertions.
+- [ ] Review replacement PR; keep it Draft until source review and owner-operated acceptance plan are complete.
+- [ ] Run focused tests/CI only when requested, then perform Windows/Linux/macOS/Android/iOS packaged and physical-device credential-store acceptance.
+- [ ] Keep Production Workspace Sync disabled until two-device acceptance, independent security review and explicit owner authorization.
+- [ ] After replacement PR acceptance, close PR #223 as superseded and retire its branch with the guarded cleanup workflow.
+
+- [x] Open replacement Draft PR #238 from a clean branch based on main (0 behind; GitHub mergeable=true at last read).
+- [ ] Review and accept PR #238; keep physical-device and secure-store acceptance open.

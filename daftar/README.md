@@ -143,22 +143,12 @@ Shortcuts also work with the Persian keyboard layout.
 
 The unified GitHub Release `all-platforms/v1.1.2` includes Linux AppImage and DEB version 1.0.0. This is a published package, not proof of installation acceptance on every target distribution. The next release should preserve one primary recommended package and clearly document the DEB as an additional supported format.
 
-## macOS desktop app
-
-No macOS build workflow or current DMG artifact exists in the cleaned repository. Any future public macOS Release requires Developer ID signing, Hardened Runtime and notarization.
-
-## iOS personal-device testing
-
-The current unified Release does not include an iOS package; iOS remains a future platform requiring device signing and real-device validation. The simulator ZIP is not an iPhone IPA; no current iOS artifact or IPA exists. To test on a personal iPhone without public distribution, use a Mac with Xcode, sign in with an Apple ID, select the Xcode Personal Team for automatic signing, and run the generated project on the connected device. A free Personal Team is for personal development/testing and is not an App Store or TestFlight distribution identity. See the iOS user and developer guides in docs/platforms/.
-
 ## Release asset policy
 
-Each platform Release contains one primary package only:
+The supported platform order is Web/PWA, Android, Windows, Linux. Each platform Release contains one primary package only:
 - Web-DaftarKar-vX.Y.Z.zip — deploy-ready Web/PWA files for cPanel.
 - Windows-DaftarKar-vX.Y.Z.exe — Windows installer.
 - Linux-DaftarKar-vX.Y.Z.AppImage — Linux AppImage.
 - Android-DaftarKar-vX.Y.Z.apk — production-signed APK only.
-- macOS-DaftarKar-vX.Y.Z.dmg — local-test DMG while signing/notarization remain unavailable.
-- iOS Simulator artifacts are CI-only and are never published as a device IPA.
 
 The unified Release includes platform checksum and metadata files as assets. Release `all-platforms/v1.1.2` is immutable; its current Windows asset filename cannot be corrected in place and must be fixed in a future release. The built-in GitHub Releases interface itself cannot be re-skinned; the separate download landing page provides a branded, mobile-friendly guide.

@@ -7,7 +7,7 @@ export interface SyncWorkspaceMembership extends SyncWorkspace { role: string }
 export interface SyncSession { user: SyncAccount; workspace: SyncWorkspace; deviceId: string; accessToken: string; refreshToken: string | null; expiresIn: number }
 export interface SyncDeviceInfo {
   deviceKey: string;
-  platform: 'web' | 'windows' | 'linux' | 'macos' | 'ios' | 'android';
+  platform: 'web' | 'windows' | 'linux' | 'android';
   appVersion: string;
   label?: string;
 }
@@ -18,7 +18,13 @@ type TokenResponse = { access_token: string; refresh_token?: string; expires_in:
 type LoginResponse = TokenResponse & { user: SyncAccount; workspace: SyncWorkspace; device_id: string };
 function isRecord(value: unknown): value is Record<string, unknown> { return !!value && typeof value === 'object' && !Array.isArray(value); }
 function tokens(value: unknown, requireRefresh: boolean): TokenResponse {
-  if (!isRecord(value) || typeof value.access_token !== 'string' || typeof value.expires_in !== 'number' || (requireRefresh && typeof value.refresh_token !== 'string')) throw new TypeError('Invalid authentication response.');
+  if (!isRecord(value)
+    || typeof value.access_token !== 'string' || !value.access_token.trim()
+    || typeof value.expires_in !== 'number' || !Number.isInteger(value.expires_in)
+    || value.expires_in <= 0 || value.expires_in > 900
+    || (requireRefresh && (typeof value.refresh_token !== 'string' || !value.refresh_token.trim()))) {
+    throw new TypeError('Invalid authentication response.');
+  }
   return value as TokenResponse;
 }
 /** Device key is an identifier, not an authentication secret. */
@@ -29,6 +35,7 @@ export function getOrCreateDeviceKey(storage: Pick<Storage, 'getItem' | 'setItem
 }
 export class SyncAccountClient {
   #session: SyncSession | null = null;
+  #refreshPromise: Promise<void> | null = null;
   #csrfToken: string | null = null;
   #serverWorkspace: SyncWorkspace | null = null;
   #workspaceOverride: SyncWorkspace | null = null;
@@ -112,6 +119,16 @@ export class SyncAccountClient {
     return this.#session;
   }
   async refresh(): Promise<void> {
+    if (this.#refreshPromise) return this.#refreshPromise;
+    const pending = this.performRefresh();
+    this.#refreshPromise = pending;
+    try {
+      await pending;
+    } finally {
+      if (this.#refreshPromise === pending) this.#refreshPromise = null;
+    }
+  }
+  private async performRefresh(): Promise<void> {
     const isWeb = this.device.platform === 'web';
     const storedRefreshToken = isWeb ? null : await this.nativeCredentials.getRefreshToken();
     if (!isWeb && !storedRefreshToken) throw new SyncApiError(401, 'sign_in_required');
@@ -161,10 +178,14 @@ export class SyncAccountClient {
   }
   async authorized<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
     if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
-    try { return await operation(this.#session.accessToken); }
+    const attemptedToken = this.#session.accessToken;
+    try { return await operation(attemptedToken); }
     catch (error) {
       if (!(error instanceof SyncApiError) || error.status !== 401) throw error;
-      await this.refresh(); if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+      if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
+      // Another request may have rotated the session while this request was in flight.
+      if (this.#session.accessToken === attemptedToken) await this.refresh();
+      if (!this.#session) throw new SyncApiError(401, 'sign_in_required');
       return operation(this.#session.accessToken);
     }
   }

@@ -1,3 +1,14 @@
+## 2026-12-30 — Four-platform scope
+
+- Owner decision: Web/PWA first, Android second, Windows third, Linux fourth.
+- Removed Apple-specific native credential-store backends, iOS Tauri config, Apple platform guides/matrix and macOS release steps from the active release workflow.
+- Restricted native device identifiers and server account enrollment to `web`, `android`, `windows`, and `linux`; added integration assertions rejecting `ios` and `macos`.
+- Updated current release, platform, account-storage, README and download-page documentation.
+- This change does not alter historical release assets, deploy Production, run migrations, or enable Workspace Sync.
+- Validation is pending; no passing CI or physical-device acceptance is claimed.
+
+---
+
 ## 2026-12-25 — Unified production deployment archive
 
 - Combined the CI Web and API deployment payloads into one cPanel Home Directory ZIP for a single extraction.
@@ -274,3 +285,12 @@
 - Merged PR #234 (macOS build + Snapshot Cleanup), PR #236 (Sync acceptance docs), and PR #237 (commercial runbook/downloads + controlled Release branch retirement workflow).
 - Closed PR #205, #233 and duplicate #235 as superseded. PR #223 remains open for native acceptance fixes.
 - No branch refs have yet been deleted. Both non-release and Release retirement workflows remain manual and require exact branch names and explicit confirmation.
+
+## 2026-12-27 — Native Account login mainline reconciliation
+
+- Selectively ported native Account client initialization from divergent PR #223 onto a clean branch based on current main; preserved mainline consent props and separate Workspace Sync gate.
+- Added exact Tauri CORS origins without cookie credentials, official API CSP allowance, Android INTERNET permission for explicit HTTPS account actions, and matching contract/HTTP acceptance assertions.
+- Updated Persian in-app and public privacy disclosures to distinguish account authentication from disabled Workspace data Sync.
+- No tests/CI/build, physical-device acceptance, Production configuration/database/migration/deployment, Sync activation or release was performed.
+
+- Opened replacement Draft PR #238 from a clean mainline branch (0 behind; mergeable metadata true). No test or CI result is implied.

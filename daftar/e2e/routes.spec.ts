@@ -1,18 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { openApp, ROUTES, trackErrors } from './helpers';
 
-test('app opens directly on the dashboard, in Persian RTL with Vazirmatn, without any login', async ({ page }) => {
+test('first launch shows the Persian welcome screen with optional account and offline entry', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/');
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/welcome$/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
-  await expect(page.locator('main h1').first()).toBeVisible();
-  await expect(page.getByText(/ورود|رمز عبور|ثبت‌نام/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'به دفتر کار خوش آمدید' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ورود یا ساخت حساب' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /ادامه به‌صورت آفلاین/ })).toBeVisible();
   const font = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
   expect(font).toContain('Vazirmatn');
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('16px "Vazirmatn Variable"'))).toBe(true);
+  await page.getByRole('link', { name: /ادامه به‌صورت آفلاین/ }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
   expect(errors).toEqual([]);
 });
 
