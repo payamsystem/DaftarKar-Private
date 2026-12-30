@@ -2,6 +2,14 @@ name: Android Gradle dependency audit
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/android-gradle-audit.yml"
+      - ".github/scripts/enrich_android_gradle_sbom.py"
+      - "daftar/src-tauri/**"
+      - "daftar/package-lock.json"
   push:
     branches:
       - main
@@ -16,7 +24,7 @@ permissions:
 
 concurrency:
   group: android-gradle-dependency-audit-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   resolve:
@@ -179,7 +187,7 @@ jobs:
             android-gradle-license-summary.txt
             android-gradle-provenance.txt
           if-no-files-found: warn
-          retention-days: 90
+          retention-days: 14
 
 # This workflow builds frontend assets and runs cargo check for one Android ABI
 # only to generate Tauri's Gradle integration files. It does not run Gradle

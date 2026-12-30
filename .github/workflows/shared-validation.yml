@@ -16,10 +16,10 @@ on:
 permissions:
   contents: read
 
-# Never cancel a running validation job just because another commit arrived.
+# Preserve main push validation; coalesce superseded PR/manual runs per ref.
 concurrency:
   group: shared-validation-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   classify:
