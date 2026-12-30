@@ -1,3 +1,14 @@
+## تصمیم قطعی دامنه پلتفرم‌ها — 2026-12-30
+
+- پلتفرم‌های پشتیبانی‌شده به ترتیب اولویت: Web/PWA، Android، Windows، Linux.
+- macOS و iOS از دامنه فعال پروژه حذف شده‌اند؛ هیچ build، test، release، secure-store backend یا پشتیبانی جدیدی برای Apple مجاز نیست.
+- PR #238 در حال پاک‌سازی native account authentication برای همین چهار پلتفرم است و تا پذیرش تست‌ها Draft می‌ماند.
+- نسخه تاریخی `all-platforms/v1.1.2` immutable است و دست‌کاری نمی‌شود.
+- Production Workspace Sync خاموش می‌ماند؛ این تغییر صرفاً دامنه پلتفرم‌ها و کدهای پشتیبانی را اصلاح می‌کند.
+- هنوز CI و تست‌های پس از این تغییر اجرا/تأیید نشده‌اند.
+
+---
+
 ## 2026-12-26 — Full-App Sync acknowledgement test merged
 
 - PR #222 merged to `main` as `af9210aadf4ef3dbe411476e42a0075900d7c3b1`.
