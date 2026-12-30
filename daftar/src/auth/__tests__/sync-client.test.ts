@@ -163,7 +163,7 @@ describe('SyncAccountClient', () => {
       user: { id: 'u1', email: 'a@example.test' }, workspace: { id: 'w1', name: 'دفترکار' },
       device_id: 'd1', access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 900,
     })).mockRejectedValueOnce(new Error('offline'));
-    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'macos' }, fetcher, store);
+    const client = new SyncAccountClient('https://api.example.test', { ...device, platform: 'windows' }, fetcher, store);
     await client.login('a@example.test', 'a sufficiently long password');
     await expect(client.logout()).rejects.toThrow('offline');
     expect(store.token).toBeNull();
