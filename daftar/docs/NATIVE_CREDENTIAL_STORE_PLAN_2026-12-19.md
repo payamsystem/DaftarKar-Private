@@ -1,3 +1,18 @@
+# تصمیم جاری: مخزن امن فقط برای پلتفرم‌های پشتیبانی‌شده
+
+از 2026-12-30 دامنه فعال پروژه فقط Web/PWA، Android، Windows و Linux است. پشتیبانی macOS و iOS حذف شده و هر جدول یا گزارش تاریخی پایین این سند که Apple را ذکر می‌کند صرفاً سابقه تاریخی است، نه تعهد یا هدف جاری.
+
+| پلتفرم | محل نگهداری اعتبارنامه |
+|---|---|
+| Web/PWA | Refresh token در cookie امن HttpOnly؛ Access token در حافظه |
+| Android | Android Keystore / encrypted SharedPreferences از طریق backend native |
+| Windows | Windows Credential Manager |
+| Linux | Secret Service |
+
+در مسیر native، شکست مخزن امن باید fail-closed باشد و هیچ fallback به localStorage یا فایل مجاز نیست. پذیرش واقعی روی دستگاه‌های Windows، Android و Linux همچنان لازم است.
+
+---
+
 # Native Credential Store — Engineering Plan
 # مخزن امن اعتبارنامه بومی — طرح اجرایی
 
