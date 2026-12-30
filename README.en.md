@@ -7,7 +7,7 @@
 DaftarKar brings everyday finance, customer relationships, projects, tasks, reminders, growth activities and reports into one application. It is designed for a single user, opens without an account, and keeps core business data locally.
 
 [![CI](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml/badge.svg?branch=main)](https://github.com/payamsystem/DaftarKar-Private/actions/workflows/shared-validation.yml)
-![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![macOS](https://img.shields.io/badge/macOS-Experimental-f59e0b) ![iOS](https://img.shields.io/badge/iOS-Personal%20Test-f59e0b) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
+![Web](https://img.shields.io/badge/Web-PWA-2563eb) ![Windows](https://img.shields.io/badge/Windows-Tauri-2563eb) ![Linux](https://img.shields.io/badge/Linux-Tauri-2563eb) ![Android](https://img.shields.io/badge/Android-Tauri-16a34a) ![Publisher](https://img.shields.io/badge/Publisher-Payam%20System-0f172a)
 
 ## What it helps you manage
 
@@ -29,8 +29,6 @@ DaftarKar brings everyday finance, customer relationships, projects, tasks, remi
 | Windows | Version 1.0.0 installer is included | Authenticode is not verified; current asset name is poor |
 | Linux | Version 1.0.0 AppImage and DEB are included | Installation acceptance on target distributions remains |
 | Android | Version 1.1.2 APK and AAB are included | Production signature is verified; store submission is separate |
-| macOS | No package in current unified Release | Signing, notarization and device testing remain |
-| iOS | No package in current unified Release | Device signing and real-device testing remain |
 
 ## Downloads
 
@@ -42,10 +40,8 @@ Open the [DaftarKar download guide](site/downloads/index.html) for platform note
 | Windows | Windows-DaftarKar-vX.Y.Z.exe |
 | Linux | Linux-DaftarKar-vX.Y.Z.AppImage |
 | Android | Android-DaftarKar-vX.Y.Z.apk |
-| macOS | macOS-DaftarKar-vX.Y.Z.dmg |
-| iOS | Simulator CI artifact; a real-device package requires Xcode signing |
 
-The one-primary-package-per-platform rule remains. The public repository has a published immutable unified Release, all-platforms/v1.1.2, with 16 assets for Web, Windows, Linux and Android. This is not equivalent to store approval. macOS/iOS are not included. Windows Authenticode is not verified; its current asset filename must be corrected in a future release.
+The one-primary-package-per-platform rule remains. The public repository has a published immutable unified Release, all-platforms/v1.1.2, with 16 assets for Web, Windows, Linux and Android. This is not equivalent to store approval. Only Web/PWA, Android, Windows and Linux are supported; macOS/iOS are out of scope. Windows Authenticode is not verified; its current asset filename must be corrected in a future release.
 
 ## Offline-first and privacy
 
@@ -107,7 +103,6 @@ Native builds require the matching operating-system SDK. Read the platform devel
 - [Module boundaries](daftar/docs/MODULE_BOUNDARIES.md) · [Sync architecture](daftar/docs/ARCHITECTURE_SYNC.md)
 - [Platform release policy](daftar/docs/PLATFORM_RELEASE_POLICY.md)
 - [cPanel Web deployment](daftar/docs/WEB_DEPLOYMENT_CPANEL.md)
-- [Apple platforms](daftar/docs/APPLE.md)
 
 ## Publisher
 
