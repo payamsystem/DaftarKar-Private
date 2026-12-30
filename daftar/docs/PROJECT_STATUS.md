@@ -1,11 +1,21 @@
-## تصمیم قطعی دامنه پلتفرم‌ها — 2026-12-30
+## وضعیت جاری پروژه و دامنه قطعی پلتفرم‌ها — 2026-12-30
 
-- پلتفرم‌های پشتیبانی‌شده به ترتیب اولویت: Web/PWA، Android، Windows، Linux.
-- macOS و iOS از دامنه فعال پروژه حذف شده‌اند؛ هیچ build، test، release، secure-store backend یا پشتیبانی جدیدی برای Apple مجاز نیست.
-- PR #238 در حال پاک‌سازی native account authentication برای همین چهار پلتفرم است و تا پذیرش تست‌ها Draft می‌ماند.
-- نسخه تاریخی `all-platforms/v1.1.2` immutable است و دست‌کاری نمی‌شود.
-- Production Workspace Sync خاموش می‌ماند؛ این تغییر صرفاً دامنه پلتفرم‌ها و کدهای پشتیبانی را اصلاح می‌کند.
-- هنوز CI و تست‌های پس از این تغییر اجرا/تأیید نشده‌اند.
+- ترتیب پلتفرم‌های تحت پشتیبانی: **Web/PWA، Android، Windows، Linux**. macOS و iOS از دامنه فعال ساخت، تست، انتشار و پشتیبانی حذف شده‌اند.
+- PR #238 در شاخه `feat/native-account-login-mainline-2026-12-27` باز و Draft است؛ 49 فایل تغییر دارد و روی main هدف‌گیری شده است. این PR هنوز merge نشده است.
+- CI روی head فعلی `ed0475a59e4a0522284db064f03780551dc1ce36`:
+  - Shared Validation: **success**؛ TypeScript، ESLint، unit/integration، Browser E2E و build/CSP.
+  - Browser E2E: **18 passed**؛ تست CSP مستقل **1 passed**.
+  - Sync API Integration با MariaDB و HTTP واقعی: **success**.
+  - Native credential compile/tests روی Ubuntu و Windows: هرکدام **6 passed**؛ این تست‌ها از Mock Store استفاده می‌کنند.
+  - Mobile credential lockfile bootstrap و Third-party notice audit: **success**.
+  - اجرای مستقل SBOM: **cancelled**؛ موفق محسوب نمی‌شود.
+  - Android Gradle build و پذیرش واقعی Android Keystore در این اجرا انجام/اثبات نشده‌اند.
+- کد PR #238 حذف Apple targets و وابستگی‌های فعال، محدودسازی شناسه platform به چهار هدف و single-flight refresh را شامل می‌شود. تست رقابت Refresh و اعتبارسنجی پاسخ توکن در Shared Validation سبز شده‌اند.
+- پذیرش واقعی OS secure store روی Android، Windows و Linux و پذیرش مرورگر واقعی Web هنوز گیت ادغام هستند؛ بنابراین PR Draft باقی می‌ماند.
+- PR #223 تا پذیرش و تعیین تکلیف PR #238 باز می‌ماند.
+- Release تاریخی `all-platforms/v1.1.2` immutable است؛ هیچ tag یا artifact تاریخی تغییر نمی‌کند.
+- Production Workspace Sync خاموش می‌ماند. هیچ migration، deployment، تغییر Production، release یا submission فروشگاهی انجام نشده است.
+- نقشه راه جاری در `daftar/docs/ROADMAP.md` به‌روزرسانی شد؛ گام بعد، پذیرش عملی Native Credential Store و چرخه کامل حساب در چهار پلتفرم است، سپس staging واقعی Full-App Sync.
 
 ---
 
